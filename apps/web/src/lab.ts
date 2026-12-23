@@ -194,13 +194,27 @@ export function createLab(options: LabOptions): HTMLElement {
     return chips;
   };
 
+  const flowName = (id: string): string => profile.macros.find((m) => m.id === id)?.phrases[locale][0]?.text.replace(/\s*\{n\}\s*/, ' ') ?? id;
+
   const partBlock = (part: Extract<Part, { status: 'ok' }>): HTMLElement => {
     const list = h('ol', { class: 'mini-steps' });
     for (const step of part.steps) list.append(h('li', { dir: 'auto' }, say(step)));
     const box = h('div', { class: 'part' }, h('p', { class: 'part-said', dir: 'auto' }, h('q', {}, part.source)), list);
     for (const match of part.matches.filter((m) => m.how !== 'exact')) {
-      box.append(h('p', { class: `match ${match.how}`, dir: 'auto' }, match.how === 'inferred' ? tr('inferredOpen', { said: match.said, matched: match.matched }) : tr('understoodMatch', { said: match.said, kind: tr(KIND_KEY[match.kind]), matched: match.matched })));
+      const inferredPage = match.how === 'inferred' && match.kind === 'page';
+      box.append(h('p', { class: `match ${match.how}`, dir: 'auto' }, inferredPage ? tr('inferredOpen', { said: match.said, matched: match.matched }) : tr('understoodMatch', { said: match.said, kind: tr(KIND_KEY[match.kind]), matched: match.matched })));
     }
+    const note = (text: string): void => {
+      box.append(h('p', { class: 'match inferred', dir: 'auto', 'data-testid': 'part-note' }, text));
+    };
+    if (part.reach) note(tr('noteReach', { name: part.reach }));
+    else if (part.guess && !part.skips) note(tr('noteGuess'));
+    if (part.absorbed) note(tr('noteSame'));
+    if (part.skips) note(tr('noteSkips', { flow: flowName(part.skips) }));
+    if (part.times) note(tr('noteTimes', { n: String(part.times) }));
+    if (part.intent === 'works' || part.expects === 'works') note(tr('noteExpectWorks'));
+    else if (part.intent === 'refused' || part.expects === 'refused') note(tr('noteExpectRefused'));
+    else if (part.intent === 'look') note(tr('noteLook'));
     return box;
   };
 
@@ -215,6 +229,7 @@ export function createLab(options: LabOptions): HTMLElement {
     const ok = u.parts.filter((p): p is Extract<Part, { status: 'ok' }> => p.status === 'ok');
     const asked = u.parts.find((p): p is Extract<Part, { status: 'question' }> => p.status === 'question');
     if (ok.length > 0) box.append(h('p', {}, h('strong', {}, asked ? tr('keptParts') : tr('understoodTitle'))), ...ok.map(partBlock));
+    if (u.skipped?.length) box.append(h('p', { class: 'match inferred', dir: 'auto', 'data-testid': 'skipped-note' }, tr('noteSkipped', { flows: u.skipped.map(flowName).join(locale === 'ar' ? '، ' : ', ') })));
     if (asked) {
       const q = asked.question;
       box.append(h('p', { 'data-testid': 'question' }, h('strong', {}, tr('askPart')), ' ', h('q', { dir: 'auto' }, asked.source)), h('p', { dir: 'auto' }, questionText(locale, q.code, q.term || asked.source, q.detail)));
@@ -250,7 +265,7 @@ export function createLab(options: LabOptions): HTMLElement {
     if (u.assumption && (!u.needsConfirm || card.confirmed)) {
       const list = h('ul', { class: 'mini-steps' });
       for (const step of u.assumption.steps) list.append(h('li', { dir: 'auto' }, say(step)));
-      box.append(h('p', { 'data-testid': 'assumption' }, h('span', { class: 'tag' }, tr('assumeTag')), ' ', tr('assumeTitle'), ' ', h('strong', {}, tr(u.assumption.kind === 'refused' ? 'assumeRefused' : 'assumeWorked'))), list);
+      box.append(h('p', { 'data-testid': 'assumption' }, h('span', { class: 'tag' }, tr('assumeTag')), ' ', tr(u.assumption.stated ? 'assumeStated' : 'assumeTitle'), ' ', h('strong', {}, tr(u.assumption.kind === 'refused' ? 'assumeRefused' : 'assumeWorked'))), list);
       if (!card.done && card.assume === undefined) {
         const choose = (value: boolean) => (): void => {
           card.assume = value;

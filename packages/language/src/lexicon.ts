@@ -1,6 +1,6 @@
-import type { AppMap, Locale } from '@qa/core';
+import type { AppMap, Locale, MapState } from '@qa/core';
 import { alternatives, key, normalize, tokenize, type Token } from './text';
-import { conceptAt, isFiller, isFillerWord, KNOWN_WORDS } from './vocab';
+import { conceptAt, FUNCTION_WORDS, isFiller, isFillerWord, KNOWN_WORDS } from './vocab';
 
 /** The real names in the app under test: what words are matched against. */
 export interface Lexicon {
@@ -12,6 +12,35 @@ export interface Lexicon {
   valueLabels: string[];
   /** Which pages show each value label, so a check can open the right page first. */
   labelPages?: Record<string, string[]>;
+  /** Where each button, field and text was seen, so a step can first go where the thing is. */
+  where?: { buttons: Record<string, Where>; fields: Record<string, Where>; texts: Record<string, Where> };
+  /** The button that sends each field, when one is clearly attached to it. */
+  fieldSubmit?: Record<string, string>;
+  /**
+   * Buttons nobody saw yet that follow a naming family that was seen: when the app has
+   * "Add: X" for four things and "Remove: X" for two of them, the other two are expected.
+   * A match on one of these is always shown as a guess.
+   */
+  expectedButtons?: string[];
+  /** The page a press was always seen to end on, so the engine knows where the user is afterwards. */
+  leads?: Record<string, string>;
+}
+
+export type PathStep = MapState['path'][number];
+
+export interface Where {
+  /** Every page it was seen on. */
+  pages: string[];
+  /** Pages that show it as soon as they are opened, before anything is done. */
+  plainPages: string[];
+  /** Recorded ways to a screen that has it, shortest first, when it needs something done before it shows. */
+  ways?: Way[];
+}
+
+export interface Way {
+  steps: PathStep[];
+  /** The page the way ends on. */
+  pageId: string;
 }
 
 export type GlossaryKind = 'button' | 'field' | 'text' | 'label' | 'page' | 'ignore';
@@ -45,14 +74,76 @@ export function lexiconFromMap(map: AppMap): Lexicon {
     }
   }
   for (const transition of map.transitions) for (const message of transition.newMessages) texts.add(message);
-  return { buttons: [...buttons], fields: [...fields].map(([name, secret]) => ({ name, secret })), texts: [...texts], valueLabels: [...valueLabels], labelPages };
+
+  const where = { buttons: {} as Record<string, Where>, fields: {} as Record<string, Where>, texts: {} as Record<string, Where> };
+  const fieldSubmit: Record<string, string> = {};
+  const note = (into: Record<string, Where>, name: string, state: MapState): void => {
+    const entry = (into[name] ??= { pages: [], plainPages: [] });
+    if (!entry.pages.includes(state.pageId)) entry.pages.push(state.pageId);
+    const plain = state.path.every((step) => step.kind === 'open');
+    if (plain) {
+      if (!entry.plainPages.includes(state.pageId)) entry.plainPages.push(state.pageId);
+    } else (entry.ways ??= []).push({ steps: state.path, pageId: state.pageId });
+  };
+  for (const state of map.states) {
+    const s = state.survey;
+    for (const name of [...s.buttons, ...s.links]) note(where.buttons, name, state);
+    for (const field of s.fields) {
+      note(where.fields, field.name, state);
+      if (field.submit) fieldSubmit[field.name] ??= field.submit;
+    }
+    // Messages come and go with actions, so only lasting texts say where a text lives.
+    for (const text of [...s.headings, ...s.texts]) note(where.texts, text, state);
+  }
+
+  for (const group of Object.values(where)) {
+    for (const entry of Object.values(group)) if (entry.ways) entry.ways = entry.ways.sort((a, b) => a.steps.length - b.steps.length).slice(0, 6);
+  }
+  // Where a press ends, when it always ends on the same page.
+  const pageOf = new Map(map.states.map((state) => [state.id, state.pageId]));
+  const ends = new Map<string, Set<string>>();
+  for (const transition of map.transitions) {
+    const name = transition.action.kind === 'click' ? transition.action.name : transition.action.submit;
+    const to = pageOf.get(transition.to);
+    if (!to) continue;
+    const seen = ends.get(name) ?? new Set<string>();
+    seen.add(to);
+    ends.set(name, seen);
+  }
+  const leads: Record<string, string> = {};
+  for (const [name, pages] of ends) if (pages.size === 1) leads[name] = [...pages][0] ?? '';
+
+  // Naming families: "Add to cart: X", "Remove: X".
+  const families = new Map<string, Set<string>>();
+  for (const name of buttons) {
+    const at = name.indexOf(': ');
+    if (at <= 0) continue;
+    const family = families.get(name.slice(0, at)) ?? new Set<string>();
+    family.add(name.slice(at + 2));
+    families.set(name.slice(0, at), family);
+  }
+  const largest = [...families.values()].sort((a, b) => b.size - a.size)[0];
+  const expectedButtons: string[] = [];
+  for (const [prefix, members] of families) {
+    if (!largest || members === largest || members.size < 1 || ![...members].every((m) => largest.has(m))) continue;
+    const seen = [...members][0];
+    for (const member of largest) {
+      if (members.has(member)) continue;
+      const name = `${prefix}: ${member}`;
+      expectedButtons.push(name);
+      const like = seen ? where.buttons[`${prefix}: ${seen}`] : undefined;
+      if (like) where.buttons[name] = { pages: like.pages.slice(), plainPages: like.plainPages.slice() };
+    }
+  }
+  return { buttons: [...buttons], fields: [...fields].map(([name, secret]) => ({ name, secret })), texts: [...texts], valueLabels: [...valueLabels], labelPages, where, fieldSubmit, expectedButtons, leads };
 }
 
 /** Turn words into comparable ids: a concept id when the word (or phrase) is a known synonym, else its stem. */
 export function idsOf(tokens: Array<Pick<Token, 'norm'>>, known: ReadonlySet<string>): string[] {
   const keys = tokens.map((token) => {
     const options = alternatives(token.norm);
-    return options.find((option) => known.has(option) || KNOWN_WORDS.has(option)) ?? options[0] ?? '';
+    // A general word ("ودفع" is "و" + "دفع") is read before the app's own spelling of it.
+    return options.find((option) => KNOWN_WORDS.has(option)) ?? options.find((option) => known.has(option)) ?? options[0] ?? '';
   });
   const ids: string[] = [];
   for (let i = 0; i < keys.length; ) {
@@ -121,7 +212,7 @@ function score(queryNorm: string, queryIds: Set<string>, queryPlain: Set<string>
   if (shared === queryIds.size) return { score: 0.6 + (0.3 * shared) / c.ids.size, how: 'partial' };
   if (shared === c.ids.size) {
     // An extra word nobody knows ("the sparkly thing") may be exactly what tells two things apart: offer, do not accept.
-    const stranger = [...queryIds].some((id) => !c.ids.has(id) && !known.has(id) && !KNOWN_WORDS.has(id) && !/^[A-Z_]+$/.test(id));
+    const stranger = [...queryIds].some((id) => !c.ids.has(id) && !known.has(id) && !KNOWN_WORDS.has(id) && !FUNCTION_WORDS.has(id) && !/^[A-Z_]+$/.test(id));
     return { score: stranger ? 0.4 : 0.55 + (0.3 * shared) / queryIds.size, how: 'partial' };
   }
   return { score: (0.5 * shared) / (queryIds.size + c.ids.size - shared), how: 'partial' };
