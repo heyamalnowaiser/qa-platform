@@ -232,6 +232,8 @@ export interface Driver {
   capture(): Promise<Evidence>;
   /** What is on the screen right now, by meaning. Needed for exploring; optional per driver. */
   survey?(): Promise<PageSurvey>;
+  /** Loads the current address again, as the browser's reload button does. Optional per driver. */
+  reload?(): Promise<void>;
 }
 
 /* ---------- What a driver can see on a screen ---------- */
@@ -244,7 +246,7 @@ export interface SurveyField {
   required: boolean;
 }
 export interface SurveyIssue {
-  code: 'unnamed-control' | 'unlabelled-field' | 'duplicate-id' | 'image-without-alt' | 'raw-text' | 'wrong-direction' | 'foreign-text' | 'console-error' | 'sum-mismatch' | 'negative-amount';
+  code: 'unnamed-control' | 'unlabelled-field' | 'duplicate-id' | 'image-without-alt' | 'raw-text' | 'wrong-direction' | 'foreign-text' | 'console-error' | 'sum-mismatch' | 'negative-amount' | 'duplicate-control' | 'percent-mismatch';
   detail: string;
 }
 export interface PageSurvey {
@@ -260,6 +262,8 @@ export interface PageSurvey {
   values: Array<{ label: string; value: string }>;
   /** Other short visible texts. */
   texts: string[];
+  /** Table rows as their cell texts; a cell with a control holds the control's name. */
+  rows?: string[][];
   issues: SurveyIssue[];
 }
 
@@ -317,6 +321,8 @@ export interface MacroDef {
   success?: Record<Locale, string>;
   /** Text the app must show when the flow is refused, e.g. after a wrong password. */
   failure?: Record<Locale, string>;
+  /** Text the app must show when someone who is not signed in tries this flow; leave it out when a guest may do it. */
+  guest?: Record<Locale, string>;
 }
 
 /** Sample values the explorer may type into a field. All of them are demo data. */
@@ -336,6 +342,11 @@ export interface AppProfile {
   pages: PageDef[];
   macros: MacroDef[];
   inputs?: InputDef[];
+  /**
+   * False when the app keeps everything in memory on purpose, so a reload is a fresh start by design
+   * (both demo apps). Exploring then skips its "state lost after reload" check instead of raising a false alarm.
+   */
+  keepsStateOnReload?: boolean;
   /**
    * Extra query for a demo-app variant, e.g. "bugs=none&latency=450". It becomes part of
    * every page address, so the Lab and the code it generates always open the same variant.

@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { QualityResults } from '../pages';
+import type { FreshScore, QualityResults } from '../pages';
 import { PARTS_DIR } from './parts/part';
 import { mergeParts, type PartResult } from './run';
 import { VISIBLE_BENCHMARK } from './visible';
@@ -51,7 +51,17 @@ describe('the visible benchmark', () => {
     const parts = readdirSync(PARTS_DIR)
       .filter((name) => name.endsWith('.json'))
       .map((name) => JSON.parse(readFileSync(resolve(PARTS_DIR, name), 'utf8')) as PartResult);
-    const results = mergeParts(VISIBLE_BENCHMARK, parts);
+    // The first-try results of the sets of new sentences are stored once and never rewritten; they are published as they are.
+    const freshDir = resolve(import.meta.dirname, '..', 'corpus', 'fresh');
+    const fresh = readdirSync(freshDir)
+      .filter((name) => name.endsWith('.first-run.json'))
+      .sort()
+      .map((name) => {
+        const run = JSON.parse(readFileSync(resolve(freshDir, name), 'utf8')) as { set: string; score: Omit<FreshScore, 'set'>; outcomes: Array<{ verdict: string; text: string }> };
+        const { total, understood, askedRight, askedNeedlessly, wrongNotRun, misreadRan, rate } = run.score;
+        return { set: run.set, total, understood, askedRight, askedNeedlessly, wrongNotRun, misreadRan, rate, failures: run.outcomes.filter((o) => o.verdict !== 'understood' && o.verdict !== 'asked-right').map((o) => `[${o.verdict}] ${o.text}`) };
+      });
+    const results = mergeParts(VISIBLE_BENCHMARK, parts, fresh);
     mkdirSync(resolve(FILE, '..'), { recursive: true });
     writeFileSync(FILE, `${JSON.stringify(results, null, 2)}\n`, 'utf8');
     console.warn(results.measures.map((m) => `${m.id}: ${m.value}${m.unit === 'percent' ? '%' : ''} of ${m.sample}${m.met === undefined ? '' : m.met ? ' (met)' : ' (MISSED)'}`).join('\n'));

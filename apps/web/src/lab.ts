@@ -99,6 +99,8 @@ export const labApi: { runTests: (tests: TestCase[]) => Promise<void>; submit: (
 };
 
 const TABS: Tab[] = ['scenarios', 'steps', 'code', 'evidence', 'issues'];
+/** How long exploring waits for a press to show a reaction. A test waits much longer (see CONFIRM_MS); exploring presses many things that rightly do nothing. */
+const EXPLORE_CONFIRM_MS = 800;
 const STATUS_KEY = { ok: 'statusOk', 'check-failed': 'statusCheckFailed', 'not-found': 'statusNotFound', error: 'statusError', unconfirmed: 'statusUnconfirmed' } as const satisfies Record<StepStatus, string>;
 const CATEGORY_KEY = { happy: 'catHappy', negative: 'catNegative', edge: 'catEdge', validation: 'catValidation', permission: 'catPermission', interruption: 'catInterruption' } as const satisfies Record<ScenarioCategory, StringKey>;
 const TYPE_KEY = { manual: 'typeManual', automation: 'typeAutomation', 'first-manual': 'typeFirstManual' } as const;
@@ -887,6 +889,8 @@ export function createLab(options: LabOptions): HTMLElement {
           h('div', { class: 'scenario-tags' }, h('span', { class: 'tag' }, tr(ISSUE_KIND_KEY[issue.kind])), h('span', { class: `pill ${issue.status === 'open' ? 'failed' : 'passed'}` }, tr(issue.status === 'open' ? 'isOpen' : 'isClosed')), h('span', { class: 'muted' }, tr('isSeen', { n: issue.count }))),
           h('p', { class: 'scenario-text', dir: 'auto' }, noteText(locale, issue.what)),
           h('details', {}, h('summary', {}, tr('isSteps')), steps),
+          ...(issue.evidence && issue.evidence.length > 0 ? [h('details', { 'data-testid': 'issue-evidence' }, h('summary', {}, tr('isEvidence')), h('ul', { class: 'mini-steps' }, ...issue.evidence.map((line) => h('li', { dir: 'auto' }, line))))] : []),
+          ...(issue.basis ? [h('p', { class: 'muted', 'data-basis': issue.basis }, tr(issue.basis === 'general' ? 'isBasisGeneral' : issue.basis === 'profile' ? 'isBasisProfile' : 'isBasisGood'))] : []),
           actions,
         ),
       );
@@ -1094,7 +1098,8 @@ export function createLab(options: LabOptions): HTMLElement {
     setBusy(true);
     renderChat();
     try {
-      const result = await explore(new DomDriver(host, { onTarget: point }), profile, locale, {
+      // Exploring presses many things that rightly do nothing; it waits a short while for a reaction, not the five seconds a test waits.
+      const result = await explore(new DomDriver(host, { onTarget: point, confirmMs: EXPLORE_CONFIRM_MS }), profile, locale, {
         ...limits,
         quietMs: 220,
         pollMs: 60,
@@ -1113,7 +1118,7 @@ export function createLab(options: LabOptions): HTMLElement {
         scenarioSteps.clear();
       }
       for (const finding of result.findings) {
-        workspace.reportIssue({ fingerprint: `${profile.id}|${locale}|finding|${finding.code}|${finding.detail}`, kind: 'finding', appId: profile.id, locale, what: { code: `finding-${finding.code}`, params: { detail: finding.detail } }, steps: finding.path.map((step) => say(step)), testIds: [] });
+        workspace.reportIssue({ fingerprint: `${profile.id}|${locale}|finding|${finding.code}|${finding.detail}`, kind: 'finding', appId: profile.id, locale, what: { code: `finding-${finding.code}`, params: { detail: finding.detail } }, steps: finding.path.map((step) => say(step)), evidence: finding.evidence, basis: finding.basis, testIds: [] });
       }
       state.messages.push({ role: 'explore-done', actions: result.map.actions, states: result.map.states.length, truncated: result.map.truncated, findings: result.findings.length, kept });
     } finally {

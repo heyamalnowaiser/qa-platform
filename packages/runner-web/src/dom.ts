@@ -269,6 +269,8 @@ export function labelledText(doc: Document, label: string, options: DomOptions):
 
 const MESSAGE = '[role=alert], [role=status], [aria-live]';
 const RAW_TEXT = /\b(?:undefined|NaN)\b|\[object Object\]|\{\{[^}]*\}\}|^(?:error|خطأ|خطا)\s*#?\d+$|\bnull\b|^[a-z]+(?:\.[a-z_]+)+$/i;
+/** An internal code shown to the user: ERR_INS_404, E_TIMEOUT. */
+const CODE_TEXT = /(?:^|[\s:(])[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+(?:[\s.)]|$)/;
 const LATIN_WORD = /[A-Za-z]{4,}/;
 const ARABIC = /[\u0600-\u06FF]/;
 
@@ -358,6 +360,18 @@ export function surveyDocument(doc: Document, options: DomOptions): PageSurvey {
     }
   }
 
+  // Two buttons with the same name cannot be told apart by a screen reader, a tester or a test.
+  for (const name of unique(buttons)) if (buttons.filter((other) => other === name).length > 1) issues.push({ code: 'duplicate-control', detail: name });
+
+  const rows: string[][] = [];
+  for (const row of visible<HTMLElement>('tbody tr')) {
+    const cells = [...row.children].map((cell) => {
+      const control = cell.matches(CLICKABLE) ? cell : cell.querySelector(CLICKABLE);
+      return control ? accessibleName(control as HTMLElement) : clean(cell.textContent);
+    });
+    if (cells.some((cell) => cell !== '')) rows.push(cells);
+  }
+
   const ids = new Map<string, number>();
   for (const el of doc.querySelectorAll('[id]')) ids.set(el.id, (ids.get(el.id) ?? 0) + 1);
   for (const [id, count] of ids) if (id && count > 1) issues.push({ code: 'duplicate-id', detail: id });
@@ -368,7 +382,7 @@ export function surveyDocument(doc: Document, options: DomOptions): PageSurvey {
   if (lang.startsWith('ar') && dir !== 'rtl') issues.push({ code: 'wrong-direction', detail: `dir="${dir}"` });
   const shown = unique([...buttons, ...links, ...headings, ...messages, ...texts, ...values.map((v) => v.label), ...fields.map((f) => f.name)]);
   for (const text of shown) {
-    if (RAW_TEXT.test(text)) issues.push({ code: 'raw-text', detail: text });
+    if (RAW_TEXT.test(text) || CODE_TEXT.test(text)) issues.push({ code: 'raw-text', detail: text });
     // Codes, addresses and numbers are the same in every language; whole Latin words in an Arabic screen are not.
     else if (lang.startsWith('ar') && !ARABIC.test(text) && LATIN_WORD.test(text) && !/[@\d]/.test(text) && text !== text.toUpperCase()) issues.push({ code: 'foreign-text', detail: text });
     else if (lang.startsWith('en') && ARABIC.test(text)) issues.push({ code: 'foreign-text', detail: text });
@@ -384,6 +398,7 @@ export function surveyDocument(doc: Document, options: DomOptions): PageSurvey {
     messages,
     values,
     texts: unique(texts).slice(0, 80),
+    rows,
     issues,
   };
 }

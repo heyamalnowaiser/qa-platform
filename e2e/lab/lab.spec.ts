@@ -253,6 +253,22 @@ test('explore, suggested scenarios, the library, the glossary and Home work toge
   expect(errors).toEqual([]);
 });
 
+test('a finding from exploring shows its steps, what the screen showed and where it comes from', async ({ page }) => {
+  const errors = watchErrors(page);
+  // The clinic with one seeded bug: only the first appointment is counted in the fees.
+  await openLab(page, 'en', 'app=mawid&bugs=B3');
+  await page.getByTestId('qa-explore').click();
+  await page.getByTestId('explore-quick').click();
+  await expect(page.getByTestId('explore-done')).toBeVisible({ timeout: 200_000 });
+  await page.getByTestId('tab-issues').click();
+  const finding = page.locator('[data-issue="finding"]').first();
+  await expect(finding).toContainText('do not add up');
+  await expect(finding.getByTestId('issue-evidence')).toContainText('Fees');
+  await expect(finding.locator('[data-basis="general"]')).toBeVisible();
+  await expect(finding.locator('ol li').first()).toBeAttached();
+  expect(errors).toEqual([]);
+});
+
 test('the second demo app is tested by the same engine, in Arabic', async ({ page }) => {
   const errors = watchErrors(page);
   await openLab(page, 'ar', 'app=mawid');
@@ -284,6 +300,9 @@ test('language, theme and pages work with the keyboard and without errors', asyn
   await expect(page.locator('#lab')).toBeHidden();
   await page.getByTestId('nav-quality').click();
   await expect(page.getByTestId('quality-table').locator('tbody tr').first()).toBeVisible();
+  // The first-try scores of the new sentences are published as they are, missed target included.
+  await expect(page.getByTestId('quality-fresh').locator('tbody tr')).toHaveCount(4);
+  await expect(page.locator('[data-measure="fresh-handled"] [data-met="false"]')).toBeVisible();
   await expect(page.getByTestId('quality-disclaimer')).toBeVisible();
   await page.getByTestId('nav-runs').click();
   await expect(page.getByRole('heading', { level: 1, name: 'Cloud runs' })).toBeVisible();

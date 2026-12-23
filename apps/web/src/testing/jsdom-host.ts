@@ -26,8 +26,20 @@ export class JsdomHost implements PageHost {
   }
 
   async hardLoad(path: string): Promise<void> {
+    await this.load(this.url(path), false);
+  }
+
+  /** The browser's reload button: memory is gone, what the app saved in storage stays. */
+  async reload(): Promise<void> {
+    if (!this.dom) throw new Error('The page under test is not loaded');
+    await this.load(new URL(this.dom.window.location.href), true);
+  }
+
+  private async load(url: URL, keepStorage: boolean): Promise<void> {
+    const saved = (store: Storage | undefined): Array<[string, string]> => (store && keepStorage ? Object.keys(store).map((name) => [name, store.getItem(name) ?? '']) : []);
+    const local = saved(this.dom?.window.localStorage);
+    const session = saved(this.dom?.window.sessionStorage);
     this.dom?.window.close();
-    const url = this.url(path);
     const base = Object.keys(this.apps).find((prefix) => url.pathname.slice(1).startsWith(prefix));
     const mount = base ? this.apps[base] : undefined;
     if (!mount) throw new Error(`No demo app is served at ${url.pathname}`);
@@ -40,6 +52,8 @@ export class JsdomHost implements PageHost {
       this.errors.push(args.map(String).join(' '));
       void original;
     };
+    for (const [name, value] of local) dom.window.localStorage.setItem(name, value);
+    for (const [name, value] of session) dom.window.sessionStorage.setItem(name, value);
     mount(dom.window as unknown as Window);
   }
 

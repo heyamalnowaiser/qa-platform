@@ -673,6 +673,15 @@ function strip(ctx: Ctx, tokens: Token[], extra: ReadonlySet<string> = new Set()
 
 /* ---------- Single actions ---------- */
 
+/**
+ * Several buttons fit what was said, but only one is there without doing anything first
+ * ("Add: Saffron" on the shop page; "Remove: Saffron" only once it is in the cart): that is the one a person means.
+ */
+function readyOne(ctx: Ctx, words: Token[], options: string[]): Named | undefined {
+  const ready = options.filter((name) => (ctx.lexicon?.where?.buttons[name]?.plainPages.length ?? 0) > 0);
+  return options.length > 1 && ready.length === 1 ? lookup(ctx, words, ready, 'button', 'button').named : undefined;
+}
+
 function parseClick(ctx: Ctx, clause: Token[], rest: Token[]): Part {
   const words = strip(ctx, rest, WORDS.towards);
   const quoted = words.find((t) => t.quote);
@@ -683,9 +692,11 @@ function parseClick(ctx: Ctx, clause: Token[], rest: Token[]): Part {
   else if (!names) named = { name: rawOf(words), soft: false, match: { said: rawOf(words), matched: rawOf(words), how: 'as-written', kind: 'button' } };
   else {
     // The matcher sees every word: "Log out" is a name even though "out" alone means nothing.
-    const found = lookup(ctx, rest.filter((t) => !t.quote), names, 'button', 'button');
-    if (!found.named) return question(clause, 'which-button', rawOf(words), glossaryOptions(ctx, rawOf(words), 'button', found.options));
-    named = found.named;
+    const said = rest.filter((t) => !t.quote);
+    const found = lookup(ctx, said, names, 'button', 'button');
+    const sole = found.named ?? readyOne(ctx, said, found.options);
+    if (!sole) return question(clause, 'which-button', rawOf(words), glossaryOptions(ctx, rawOf(words), 'button', found.options));
+    named = sole;
   }
   return { status: 'ok', source: sourceOf(clause), matches: [named.match], steps: [{ kind: 'click', source: sourceOf(clause), target: { name: named.name } }] };
 }
@@ -1461,7 +1472,12 @@ function parseAct(ctx: Ctx, clause: Token[], tokens: Token[]): Part | null {
     // Only the buttons that do this action compete: "book ... appointment" is not the "My appointments" link.
     const pool = names.filter(does);
     const found = lookup(ctx, words, pool.length > 0 ? pool : names, 'button', 'button');
-    if (!found.named) return { options: found.options.filter(does) };
+    if (!found.named) {
+      const options = found.options.filter(does);
+      const sole = readyOne(ctx, words, options);
+      if (!sole) return { options };
+      found.named = sole;
+    }
     if (!does(found.named.name)) return { options: names.filter(does).slice(0, 4) };
     const named = found.named;
     // The user gave the action and the whole item ("add saffron" for "Add to cart: Saffron"): the rest of the name is the same on every such button.

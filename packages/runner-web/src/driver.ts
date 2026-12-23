@@ -10,6 +10,8 @@ export interface PageHost {
   document(): Document;
   /** Console errors and uncaught exceptions since the last call, when the host can see them. */
   takeErrors?(): string[];
+  /** Load the current address again, keeping what a browser keeps over a reload (storage, cookies). */
+  reload?(): Promise<void>;
 }
 
 export interface DomDriverOptions {
@@ -46,6 +48,12 @@ export class DomDriver implements Driver {
     private readonly host: PageHost,
     private readonly options: DomDriverOptions = {},
   ) {
+    if (host.reload) {
+      this.reload = async (): Promise<void> => {
+        this.silent = false;
+        await host.reload?.();
+      };
+    }
     this.timeoutMs = options.timeoutMs ?? 3000;
     this.pollMs = options.pollMs ?? 50;
     this.settleMs = options.settleMs ?? HIDDEN_SETTLE_MS;
@@ -59,6 +67,9 @@ export class DomDriver implements Driver {
     this.silent = false;
     await this.host.hardLoad(startPath);
   }
+
+  /** Present only when the host can reload: exploring uses it to see whether state survives. */
+  readonly reload?: () => Promise<void>;
 
   private async waitFor<T>(probe: () => T | null): Promise<T | null> {
     const deadline = Date.now() + this.timeoutMs;
