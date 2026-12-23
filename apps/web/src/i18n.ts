@@ -181,6 +181,7 @@ const S = {
   statusCheckFailed: ['Check failed', 'فشل التحقق'],
   statusNotFound: ['Not found', 'غير موجود'],
   statusError: ['Error', 'خطأ'],
+  statusUnconfirmed: ['Not confirmed', 'غير مؤكد'],
   statusSkipped: ['Not reached', 'لم يُنفذ'],
   verdict: ['Verdict', 'الحكم'],
   cause: ['Likely cause', 'السبب المرجّح'],
@@ -370,6 +371,10 @@ const REASON: Record<ReasonCode, readonly [string, string]> = {
   'element-not-found': ['An element the test needs could not be found, so the test could not continue. The name may be wrong, or the element may really be missing.', 'عنصر يحتاجه الاختبار ما انوجد، فما قدر يكمل. يمكن الاسم غلط، ويمكن العنصر فعلاً ناقص.'],
   'driver-error': ['The page could not be driven (it did not load or stopped responding).', 'تعذّر التحكم بالصفحة (ما حمّلت أو توقفت عن الاستجابة).'],
   'needs-judgement': ['The steps ran. The result is yours to judge: I show what the app said and I do not call it right or wrong.', 'الخطوات تنفذت. الحكم لك: أعرض وش قال التطبيق وما أقول صح أو غلط.'],
+  'check-unconfirmed': [
+    'A check held, but the app showed no reaction at all to the click before it. So what I checked is the screen as it was before the click, and that proves nothing. This is not a pass and not a bug.',
+    'تحقق صحّ، لكن التطبيق ما أظهر أي تغيّر بعد الضغطة اللي قبله. يعني اللي تحققت منه هو الشاشة مثل ما كانت قبل الضغطة، وهذا ما يثبت شيء. ما ينحسب نجاح ولا خطأ.',
+  ],
   'attempts-disagree': ['The two attempts gave different results, so this is not reported as a bug.', 'المحاولتان أعطت نتيجتين مختلفتين، فما ينحسب خطأ.'],
 };
 const QUESTION: Record<QuestionCode, readonly [string, string]> = {
@@ -397,6 +402,7 @@ const NOTE: Record<string, readonly [string, string]> = {
   'text-not-seen': ['"{text}" never became visible', '"{text}" ما ظهر أبداً'],
   'text-seen-unexpectedly': ['"{text}" was visible but should not be', '"{text}" ظاهر والمفروض ما يظهر'],
   'value-matched': ['"{label}" is {expected}', '"{label}" يساوي {expected}'],
+  'check-unconfirmed': ['This held, but the app showed no reaction to the last click, so it could not be confirmed', 'هذا صحّ، لكن التطبيق ما أظهر أي تغيّر بعد آخر ضغطة، فما قدرت أتأكد منه'],
   'value-mismatch': ['"{label}" is {actual}, expected {expected}', '"{label}" يساوي {actual}، والمتوقع {expected}'],
   'label-not-found': ['No value named "{label}" was found on the screen', 'ما انوجدت قيمة باسم "{label}" في الشاشة'],
   observed: ['The app showed: {text}', 'التطبيق عرض: {text}'],

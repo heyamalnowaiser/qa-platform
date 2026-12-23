@@ -130,6 +130,98 @@ describe('DomDriver', () => {
   });
 });
 
+/**
+ * The reported risk: an app that reacts later than a short pause could wrongly pass.
+ * The page below answers a click only after `delay` ms. Before the fix the driver
+ * waited 250 ms, saw nothing, and then checked the screen from before the click.
+ */
+describe('a check is never passed on the screen from before the click', () => {
+  const click = (name: string): Step => ({ id: 'c', kind: 'click', source: '', target: { name } });
+  const later = (name: string, delay: number, react: () => void): void => {
+    const button = [...document.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent) === name);
+    button?.addEventListener('click', () => setTimeout(react, delay));
+  };
+  const slow = (): DomDriver => new DomDriver(host(), { useLayout: false, timeoutMs: 300, pollMs: 10, settleMs: 100 });
+
+  for (const delay of [500, 1000, 3000]) {
+    it(`a message that arrives ${delay} ms after the click fails "is not visible"`, { timeout: 15_000 }, async () => {
+      const d = slow();
+      later('Add to cart: Coffee', delay, () => document.body.insertAdjacentHTML('beforeend', '<p>Added to cart</p>'));
+      expect(await d.perform(click('Add to cart: Coffee'))).toMatchObject({ status: 'ok' });
+      expect(await d.perform({ id: 'h', kind: 'expectHidden', source: '', text: 'Added to cart' })).toMatchObject({ status: 'check-failed', note: { code: 'text-seen-unexpectedly' } });
+    });
+
+    it(`a value that was already true and changes ${delay} ms after the click is not passed`, { timeout: 15_000 }, async () => {
+      const d = slow();
+      later('Remove', delay, () => {
+        const strong = document.querySelector('strong');
+        if (strong) strong.textContent = '60 SAR';
+      });
+      // "Total 105 SAR" is on the screen before the click. The click changes it, late.
+      expect(await d.perform(click('Remove'))).toMatchObject({ status: 'ok' });
+      expect(await d.perform({ id: 'v', kind: 'expectValue', source: '', label: 'Total', expected: { number: 105, unit: 'SAR' } })).toMatchObject({ status: 'check-failed', note: { code: 'value-mismatch', params: { actual: '60 SAR' } } });
+      expect(await d.perform({ id: 'w', kind: 'expectValue', source: '', label: 'Total', expected: { number: 60, unit: 'SAR' } })).toMatchObject({ status: 'ok' });
+    });
+
+    it(`a message that arrives ${delay} ms after the click passes "is visible"`, { timeout: 15_000 }, async () => {
+      const d = slow();
+      later('Add to cart: Coffee', delay, () => document.body.insertAdjacentHTML('beforeend', '<p>Added to cart</p>'));
+      await d.perform(click('Add to cart: Coffee'));
+      expect(await d.perform({ id: 's', kind: 'expectVisible', source: '', text: 'Added to cart' })).toMatchObject({ status: 'ok' });
+    });
+  }
+
+  it('a check that holds after a click the app never reacted to is unconfirmed, and the verdict is inconclusive', async () => {
+    const d = new DomDriver(host(), { useLayout: false, timeoutMs: 60, pollMs: 10, settleMs: 10, confirmMs: 200 });
+    // "Remove" does nothing here. "Total 105 SAR" was already on the screen.
+    const steps: Step[] = [click('Remove'), { id: 'v', kind: 'expectValue', source: '', label: 'Total', expected: { number: 105, unit: 'SAR' } }];
+    const test: TestCase = { id: 't', title: 't', locale: 'en', appId: 'a', startPath: 'start', source: '', steps };
+    const run = await runTest(test, d);
+    expect(run.attempts[0]?.steps[1]).toMatchObject({ status: 'unconfirmed', note: { code: 'check-unconfirmed' } });
+    expect(run.verdict).toMatchObject({ result: 'inconclusive', reason: 'check-unconfirmed', cause: null, failedStepId: 'v', attempts: 2 });
+    expect(run.verdict.expectations.map((e) => e.outcome)).toEqual(['not-evaluated']);
+  });
+
+  it('a check that fails after a silent click still fails, and "not visible" is unconfirmed too', async () => {
+    const d = new DomDriver(host(), { useLayout: false, timeoutMs: 60, pollMs: 10, settleMs: 10, confirmMs: 200 });
+    await d.perform(click('Remove'));
+    expect(await d.perform({ id: 'a', kind: 'expectVisible', source: '', text: 'Order placed' })).toMatchObject({ status: 'check-failed' });
+    expect(await d.perform({ id: 'b', kind: 'expectHidden', source: '', text: 'Order placed' })).toMatchObject({ status: 'unconfirmed' });
+    expect(await d.perform({ id: 'c2', kind: 'expectVisible', source: '', text: 'Total' })).toMatchObject({ status: 'unconfirmed' });
+  });
+
+  it('a reaction, even a synchronous one, confirms the checks after it; a new start clears a silent click', async () => {
+    const h = host();
+    const d = new DomDriver(h, { useLayout: false, timeoutMs: 60, pollMs: 10, settleMs: 10, confirmMs: 200 });
+    await d.perform(click('Remove'));
+    expect(await d.perform({ id: 'a', kind: 'expectVisible', source: '', text: 'Total' })).toMatchObject({ status: 'unconfirmed' });
+    [...document.querySelectorAll('button')].find((b) => b.textContent === 'Log in')?.addEventListener('click', (event) => {
+      event.preventDefault();
+      document.body.insertAdjacentHTML('beforeend', '<p>Welcome</p>');
+    });
+    await d.perform(click('Log in'));
+    expect(await d.perform({ id: 'b', kind: 'expectVisible', source: '', text: 'Total' })).toMatchObject({ status: 'ok' });
+    await d.perform(click('Remove'));
+    await d.reset('start');
+    expect(await d.perform({ id: 'c2', kind: 'expectVisible', source: '', text: 'Total' })).toMatchObject({ status: 'ok' });
+  });
+
+  it('waits while the app marks itself busy, even though it changed the page at once', async () => {
+    const d = new DomDriver(host(), { useLayout: false, timeoutMs: 60, pollMs: 10, settleMs: 10 });
+    const button = [...document.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Add to cart: Dates');
+    button?.addEventListener('click', () => {
+      document.body.setAttribute('aria-busy', 'true');
+      setTimeout(() => {
+        document.body.insertAdjacentHTML('beforeend', '<p>Added to cart</p>');
+        document.body.removeAttribute('aria-busy');
+      }, 700);
+    });
+    await d.perform(click('Add to cart: Dates'));
+    document.body.removeAttribute('aria-busy');
+    expect(await d.perform({ id: 'h', kind: 'expectHidden', source: '', text: 'Added to cart' })).toMatchObject({ status: 'check-failed' });
+  });
+});
+
 describe('snapshotHtml', () => {
   it('drops inline handlers', () => {
     document.body.innerHTML = '<button onclick="alert(1)">Go</button>';

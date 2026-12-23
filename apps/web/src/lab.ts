@@ -99,7 +99,7 @@ export const labApi: { runTests: (tests: TestCase[]) => Promise<void>; submit: (
 };
 
 const TABS: Tab[] = ['scenarios', 'steps', 'code', 'evidence', 'issues'];
-const STATUS_KEY = { ok: 'statusOk', 'check-failed': 'statusCheckFailed', 'not-found': 'statusNotFound', error: 'statusError' } as const satisfies Record<StepStatus, string>;
+const STATUS_KEY = { ok: 'statusOk', 'check-failed': 'statusCheckFailed', 'not-found': 'statusNotFound', error: 'statusError', unconfirmed: 'statusUnconfirmed' } as const satisfies Record<StepStatus, string>;
 const CATEGORY_KEY = { happy: 'catHappy', negative: 'catNegative', edge: 'catEdge', validation: 'catValidation', permission: 'catPermission', interruption: 'catInterruption' } as const satisfies Record<ScenarioCategory, StringKey>;
 const TYPE_KEY = { manual: 'typeManual', automation: 'typeAutomation', 'first-manual': 'typeFirstManual' } as const;
 const PRIORITY_KEY = { high: 'prioHigh', medium: 'prioMedium', low: 'prioLow' } as const;
@@ -645,7 +645,8 @@ export function createLab(options: LabOptions): HTMLElement {
     if (current.run.verdict.result !== 'passed') {
       const note = h('p', { class: 'state', 'data-testid': 'code-unavailable' }, tr('codeNotPassed'));
       // A failed check is still worth keeping as code: it fails the same way until the bug is fixed.
-      if (current.run.verdict.result !== 'failed') return note;
+      // So is a check that could not be confirmed: the code stops the same way, as inconclusive.
+      if (current.run.verdict.result !== 'failed' && current.run.verdict.reason !== 'check-unconfirmed') return note;
       const failing = generatePlaywright(current.test);
       const area = h('textarea', { class: 'code-edit', readonly: '', rows: '14', dir: 'ltr', spellcheck: 'false', 'aria-label': tr('codeFailingShow'), 'data-testid': 'failing-code', 'data-file': failing.fileName });
       area.value = failing.code;

@@ -75,11 +75,23 @@ export const HIDDEN_SETTLE_MS = 400;
 export const HIDDEN_POLL_MS = 50;
 
 /**
- * After a click the app needs a moment to react (a request, a redirect, a message).
- * Both the Lab and generated code wait the same way: up to REACT_MS for the page to
- * start changing, then until it has been still for QUIET_MS, and never past the cap.
+ * After a click the app needs time to react (a request, a redirect, a message), and
+ * nobody can know in advance how long. So nothing is assumed from a short pause:
+ *
+ *  - The page is watched from just before the click. The click is finished when the
+ *    page has started changing and has then been still for QUIET_MS (never more than
+ *    SETTLE_CAP_MS after the first change).
+ *  - If the page shows no change at all within CONFIRM_MS, the click is "silent".
+ *    A check that fails after a silent click still fails. A check that HOLDS after a
+ *    silent click only describes the screen as it was before the click, so it is
+ *    never a pass: the step is "unconfirmed" and the verdict is inconclusive.
+ *
+ * The Lab's in-page driver and generated Playwright code follow the same rule with
+ * the same numbers. Known limit: an app that changes the page at once (a spinner)
+ * and shows the real result later is only waited for while it marks itself busy
+ * with aria-busy="true".
  */
-export const REACT_MS = 250;
+export const CONFIRM_MS = 5000;
 export const QUIET_MS = 100;
 export const SETTLE_CAP_MS = 3000;
 
@@ -108,8 +120,10 @@ export type ResolvedLocator =
  * check-failed the page was reachable but the expectation did not hold
  * not-found    an element needed for an action could not be found
  * error        the driver itself could not work (navigation failed, page gone)
+ * unconfirmed  a check held, but the app showed no reaction to the click before it,
+ *              so what was checked is the screen from before the click
  */
-export type StepStatus = 'ok' | 'check-failed' | 'not-found' | 'error';
+export type StepStatus = 'ok' | 'check-failed' | 'not-found' | 'error' | 'unconfirmed';
 
 /** A machine-readable note; the UI turns it into Arabic or English. */
 export interface Note {
@@ -159,7 +173,8 @@ export type ReasonCode =
   | 'element-not-found'
   | 'driver-error'
   | 'attempts-disagree'
-  | 'needs-judgement';
+  | 'needs-judgement'
+  | 'check-unconfirmed';
 
 export interface AttemptOutcome {
   result: Result;

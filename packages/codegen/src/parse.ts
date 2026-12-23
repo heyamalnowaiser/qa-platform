@@ -1,5 +1,5 @@
 import type { Step, TestCase } from '@qa/core';
-import { generatePlaywright, HIDDEN_HELPER_NAME, SETTLE_LINE } from './playwright';
+import { generatePlaywright, HELPER_LINES, HIDDEN_HELPER_NAME } from './playwright';
 
 /**
  * The way back: reads edited Playwright code and says which steps it now
@@ -80,8 +80,8 @@ export function parsePlaywright(edited: string, original: TestCase, originalCode
       inTest = false;
       continue;
     }
-    // The wait after a click belongs to the click; it is not a step of its own.
-    if (!line || line.startsWith('//') || line === SETTLE_LINE) continue;
+    // The waits around a click or a check belong to that step; they are not steps of their own.
+    if (!line || line.startsWith('//') || HELPER_LINES.has(line)) continue;
     const queue = known.get(line);
     const from = queue?.shift();
     if (from) {
@@ -114,7 +114,7 @@ export function parsePlaywright(edited: string, original: TestCase, originalCode
 function linesOf(test: TestCase, code: string): Array<{ stepId: string; line: string }> {
   const body = code.split('\n').map((l) => l.trim());
   const start = body.findIndex((l) => /^test\(/.test(l));
-  const statements = body.slice(start + 1).filter((l) => l && !l.startsWith('//') && l !== '});' && l !== SETTLE_LINE);
+  const statements = body.slice(start + 1).filter((l) => l && !l.startsWith('//') && l !== '});' && !HELPER_LINES.has(l));
   const steps = test.steps.filter((s, i) => !(i === 0 && s.kind === 'open' && s.path === test.startPath) && s.kind !== 'observe');
   // statements[0] is the opening goto.
   return steps.flatMap((step, i) => {

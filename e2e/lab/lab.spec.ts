@@ -97,14 +97,15 @@ test('a typed test runs live, shows each step and masks the password', async ({ 
 test('one unclear word gets one short question and the rest is kept', async ({ page }) => {
   const errors = watchErrors(page);
   await openLab(page, 'en');
-  await say(page, 'Log in, press the sparkly thing and check that "Welcome, Demo" is visible');
+  await say(page, 'Log in, press the sparkly thing and check that "Your cart is empty" is visible');
   const question = page.getByTestId('question');
   await expect(question).toBeVisible();
   // Nothing runs on a guess, and the understood parts are still shown.
   await expect(page.getByTestId('verdict')).toHaveCount(0);
-  await expect(page.getByTestId('understanding').last()).toContainText('Welcome, Demo');
-  // Answering in plain words fixes only that part.
-  await say(page, 'click Products');
+  await expect(page.getByTestId('understanding').last()).toContainText('Your cart is empty');
+  // Answering in plain words fixes only that part. (The answer is a click the app visibly reacts to:
+  // a check after a click that changes nothing is inconclusive by design, see the "silent-click" parity case.)
+  await say(page, 'click Cart');
   await expect(page.getByTestId('verdict')).toHaveAttribute('data-result', 'passed', VERDICT_WAIT);
   expect(errors).toEqual([]);
 });

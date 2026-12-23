@@ -44,6 +44,8 @@ export function judgeAttempt(test: TestCase, records: StepRecord[]): AttemptOutc
   if (bad) {
     if (bad.status === 'check-failed') return { result: 'failed', reason: 'check-failed', failedStepId: bad.stepId };
     if (bad.status === 'not-found') return { result: 'blocked', reason: 'element-not-found', failedStepId: bad.stepId };
+    // The check held on a screen the app had not been seen to change: no evidence either way.
+    if (bad.status === 'unconfirmed') return { result: 'inconclusive', reason: 'check-unconfirmed', failedStepId: bad.stepId };
     return { result: 'blocked', reason: 'driver-error', failedStepId: bad.stepId };
   }
   // No evidence means "inconclusive", never "passed".
@@ -63,6 +65,7 @@ const CAUSE_BY_REASON: Record<ReasonCode, Cause | null> = {
   'driver-error': 'environment-problem',
   'attempts-disagree': 'test-problem',
   'needs-judgement': null,
+  'check-unconfirmed': null,
 };
 
 function sameOutcome(a: AttemptOutcome, b: AttemptOutcome): boolean {
@@ -78,7 +81,7 @@ function expectationsFor(test: TestCase, attempt: Attempt): ExpectationResult[] 
   for (const step of test.steps) {
     if (!isCheck(step)) continue;
     const record = attempt.steps.find((r) => r.stepId === step.id);
-    if (!record || record.status === 'error' || record.status === 'not-found') {
+    if (!record || record.status === 'error' || record.status === 'not-found' || record.status === 'unconfirmed') {
       out.push({ stepId: step.id, kind: step.kind, text: checkSubject(step), outcome: 'not-evaluated', evidenceStepIds: [], attempt: attempt.number });
       continue;
     }

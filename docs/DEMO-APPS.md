@@ -11,7 +11,7 @@ Add these to a demo app's address, or to the Lab's own address (the Lab then tes
 | `?bugs=B4` or `?bugs=B4,B7` | Turn on exactly these seeded bugs |
 | `?bugs=none` | No bugs at all (the correct app) |
 | `?ui=H2` | Turn on a harmless UI change |
-| `?latency=450` | The app answers after this many milliseconds (default 120, at most 2000) |
+| `?latency=450` | The app answers after this many milliseconds (default 120, at most 5000) |
 | `?app=mawid` (Lab only) | Open the Lab on the clinic instead of the shop |
 
 Without `?bugs=`, the shop runs with B1, B2 and B3 on (so the Lab has real bugs to find) and the clinic runs with none.

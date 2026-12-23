@@ -13,15 +13,16 @@ export const DEMO_MOUNTS: Record<string, Mount> = {
 
 /**
  * Timing used when a demo app runs in jsdom: the app answers in 5 ms instead of 120.
- * The wait for the app to react to a click (reactMs) is kept as long as in the Lab: with a
- * shorter wait, a busy machine could check a value before the app had changed it, and a
- * bug would pass unseen. That happened in the first benchmark runs (shop B17).
+ * The wait for the app to react to a click (confirmMs) stays generous: with a short wait,
+ * a busy machine could check a value before the app had changed it, and a bug would pass
+ * unseen. That happened in the first benchmark runs (shop B17). A click the app never
+ * reacts to costs this long, and a check that holds after it is "unconfirmed".
  */
-export const FAST = { latencyMs: 5, pollMs: 4, quietMs: 16, timeoutMs: 1200, settleMs: 40, reactMs: 250, clickQuietMs: 25 };
+export const FAST = { latencyMs: 5, pollMs: 4, quietMs: 16, timeoutMs: 1200, settleMs: 40, confirmMs: 400, clickQuietMs: 25 };
 
 export function testDriver(extraQuery = ''): { driver: DomDriver; host: JsdomHost } {
   const host = new JsdomHost(DEMO_MOUNTS, `latency=${FAST.latencyMs}${extraQuery ? `&${extraQuery}` : ''}`);
-  const driver = new DomDriver(host, { useLayout: false, pollMs: FAST.pollMs, timeoutMs: FAST.timeoutMs, settleMs: FAST.settleMs, reactMs: FAST.reactMs, quietMs: FAST.clickQuietMs });
+  const driver = new DomDriver(host, { useLayout: false, pollMs: FAST.pollMs, timeoutMs: FAST.timeoutMs, settleMs: FAST.settleMs, confirmMs: FAST.confirmMs, quietMs: FAST.clickQuietMs });
   return { driver, host };
 }
 

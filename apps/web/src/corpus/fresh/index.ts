@@ -13,4 +13,4 @@ export interface FreshSet {
   sentences: FreshSentence[];
 }
 
-export const FRESH_SETS: FreshSet[] = [{ name: 'set-01', used: false, sentences: SET_01 }];
+export const FRESH_SETS: FreshSet[] = [{ name: 'set-01', used: true, sentences: SET_01 }];
