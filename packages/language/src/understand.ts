@@ -495,8 +495,9 @@ function arrange(ctx: Ctx, clauses: Clause[]): Clause[] {
     if ((clause.link === 'after' || clause.link === 'cond') && !clause.fresh && main) {
       const group = [clause];
       // "what happens if I leave it blank and press Log in": everything done belongs to the situation.
-      if (isAsking(ctx, main)) {
-        for (let next = clauses[i + 1]; next && (next.link === 'and' || next.link === 'then') && !isAsking(ctx, next); next = clauses[i + 1]) {
+      // "I should see X after I log in, add an item and press Checkout": the same holds when the main part only states a result.
+      if (isAsking(ctx, main) || !startsAction(main.tokens, 0, ctx)) {
+        for (let next = clauses[i + 1]; next && (next.link === 'and' || next.link === 'then' || next.link === 'sep') && !isAsking(ctx, next) && startsAction(next.tokens, 0, ctx); next = clauses[i + 1]) {
           group.push(next);
           i++;
         }
@@ -943,7 +944,20 @@ function checkOne(ctx: Ctx, clause: Token[], tokens: Token[]): Part {
         if (numberAt >= 0) expected = valueSpec(valueToken, unit);
         else if (quotedNumber !== null && spoken.length <= 2) expected = valueSpec(spoken[0] as Token, spoken[1] && isKnownUnit(spoken[1].raw) ? spoken[1] : undefined);
         else expected = { text: valueToken.raw };
-        return { status: 'ok', source, matches: [named.match], steps: [{ kind: 'expectValue', source, label: named.name, expected }] };
+        const first: OkPart = { status: 'ok', source, matches: [named.match], steps: [{ kind: 'expectValue', source, label: named.name, expected }] };
+        // "the count must be 1 and the fees 150 SAR": what follows the value is a second check, never words to drop.
+        const labelFirst = middle.slice(0, at).some(isLabelWord);
+        let tail = labelFirst ? middle.slice(at + (unit ? 2 : 1)) : [];
+        while (tail[0] && !tail[0].quote && (WORDS.and.has(tail[0].norm) || fillerTok(ctx, tail[0]))) tail = tail.slice(1);
+        const head = tail[0];
+        if (head && !head.quote && hasArabic(head.norm) && head.norm.startsWith('و') && head.norm.length > 2 && !ctx.known.has(key(head.norm))) tail = [{ ...head, raw: head.raw.slice(1), norm: head.norm.slice(1) }, ...tail.slice(1)];
+        if (tail.some((t) => !t.quote && !fillerTok(ctx, t))) {
+          if (!tail.some((t) => !t.quote && numberOf(t.norm) !== null)) return { ...first, guess: true };
+          const second = parseCheck(ctx, tail, tail);
+          if (second.status !== 'ok') return second;
+          return { ...first, matches: [...first.matches, ...second.matches], steps: [...first.steps, ...second.steps.filter((step) => step.kind !== 'open').map((step) => ({ ...step, source }) as DraftStep)], ...(second.guess ? { guess: true } : {}) };
+        }
+        return first;
       }
       // A number with words that are not a known label: is the whole thing a text the app shows?
       if (!quoted && texts) {
