@@ -2,14 +2,14 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-23 (end of Stage 1)
+Last updated: 2026-12-23 (Stage 2 in progress)
 
 ## Stages
 
 | # | Stage | State |
 |---|-------|-------|
-| 1 | Foundation and first live link | DONE (2026-12-23) |
-| 2 | Web testing core | NEXT |
+| 1 | Foundation and first live link | DONE and ACCEPTED by the owner (2026-12-23) |
+| 2 | Web testing core | IN PROGRESS (see "Stage 2 order" below) |
 | 3 | Held-out benchmark only | not started |
 | 4 | Android | not started |
 | 5 | iOS | not started |
@@ -50,11 +50,69 @@ No benchmark numbers exist yet. Nothing is claimed.
 
 ## The owner's choices
 
-- New ideas chosen for Stage 9: none yet. Top 3 recommended in `docs/IDEAS.md`: Suite strictness ledger, Must-reach situations, Open benchmark kit.
+- Stage 1 is accepted.
+- New ideas:
+  - **A8 Project glossary and question queue: approved, build in Stage 2A.**
+  - **A2 Suite strictness ledger, A1 Must-reach situations, A5 Twin runs (Arabic and English only): approved for Stage 9.**
+  - A6 Open benchmark kit: not now. Nothing else is approved yet.
+- Testing real websites stays in Stage 6 as planned. Keep the notice on the site.
+- Competitor complaints that could not be verified stay marked "not verified" and must not drive decisions. No more research is needed now.
+- The `qa-platform/` folder is approved. Never touch the personal files next to it.
 
-## Reported by the owner
+## Reported by the owner (fix before anything else)
 
-- Nothing yet.
+### R1. The product does not understand normal speech (reported 2026-12-23, start of Stage 2)
+
+On the live site in Arabic these were all rejected:
+
+1. "سجل دخول وضيف منتجين للسلة وتأكد إن المجموع 105 ريال"
+2. "جرب أدخل بكلمة مرور غلط وشف وش يصير"
+3. "اختبر لي السلة"
+
+Testing in plain language is the heart of the product. Exact sentence shapes and quotation marks must not be required.
+
+Required behaviour (acceptance list):
+
+- Understand everyday Saudi Arabic, standard Arabic and casual English: spelling variants, missing hamza, attached "و", synonyms, different word order, Arabic and Western digits, and several actions in one sentence without commas.
+- Quotation marks are optional. Match words to the real buttons, fields, pages and texts in the app under test.
+- Sentence 1 runs and checks that the total itself is 105 SAR, not just that "105" appears somewhere.
+- Sentence 2 is a negative test. If the expected result is not stated, propose one, label it an assumption, and let the owner confirm with one click.
+- Sentence 3 is a broad goal: suggest cart scenarios that run with one click.
+- For a vague check such as "the error is clear", show the actual message and ask what counts as clear. Never invent a verdict.
+- Always show what was understood before running. If only one part is unclear, keep the rest and ask one short question about that part. Never run a guess silently, and never reject the whole sentence because of one word.
+- Do not solve this by hardcoding the examples. Write at least 150 development sentences, varied in dialect and wording, and publish the pass rate separately for Arabic and English. The held-out sentence set belongs to Stage 3; do not create or read it now.
+- Keep it honest: rule-based, not labelled as AI. Also build the missing model-provider interface with its scripted fake model, switched off.
+
+### R2. From the known problems (owner asked for it in Stage 2)
+
+- Generated "not visible" checks must handle a late message the same way the Lab does. The Lab and the generated code must never give different verdicts for the same test. Add a regression test.
+
+## Stage 2 order (set by the owner)
+
+- **2A.** R1 language fix, project glossary (idea A8), test library with save, export, import and reset, and the Home summary (what is broken, what needs me, can we release).
+- **2B.** Explore and scenario suggestions with accept, edit and reject.
+- **2C.** Editable code with two-way sync, issues, replay and healing.
+- **2D.** The visible benchmark: at least 40 seeded bugs, 40 correct behaviours and 10 harmless UI changes, with real published numbers, spread over at least 2 different demo apps (to prove nothing is built only for the shop).
+
+If it does not all fit in one session: finish complete parts in this order, record exactly what is left here, and tell the owner to write "كمل" again. Do not start Stage 3.
+
+Before reporting Stage 2 (or any finished part of it):
+
+- On the live link, type at least 20 new everyday sentences that are not in the tests, in both languages. Report how many worked and list every one that failed.
+- Test on phone and desktop sizes, with no console errors.
+- Use only the `heyamalnowaiser` account.
+- Report in simple Saudi Arabic, in the SPEC section 13 format.
+
+### Stage 2 progress
+
+| Part | State | What is left |
+|------|-------|--------------|
+| R1 language fix | in progress | everything |
+| R2 late-message parity | not started | everything |
+| 2A glossary, library, Home | not started | everything |
+| 2B explore, scenarios | not started | everything |
+| 2C code sync, issues, replay, healing | not started | everything |
+| 2D visible benchmark | not started | everything |
 
 ## Where things are
 
