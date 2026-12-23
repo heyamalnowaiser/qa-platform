@@ -40,6 +40,7 @@ Stage 1 "done when" check: a plain-language test runs live in the Lab in Arabic 
 
 ## Left over from Stage 2 (exactly what is not done)
 
+- **New everyday sentences still fail too often**: 9 of 25 on the live link (listed under "Live check before the Stage 2 report"). Two of them ran a wrong reading instead of asking.
 - **Exploring finds few seeded bugs by itself** (target 70%, see the table). The explorer reports broken flows, raw error codes and console errors. It does not yet compare what it sees with a known-good map, and it has no rules for wrong sums, missing confirmations or permissions.
 - **Scenario suggestions cover few of the reference behaviours** (target 90%, see the table). The rules do not yet suggest: applying a valid coupon and checking the sums, removing an item, repeating an action, letter-case and spacing variants, logging out, or an empty form.
 - Scenario sentences use a number where Arabic wants a word form ("أضف 1 منتجات"). They are understood and run, but read awkwardly.
@@ -146,7 +147,24 @@ Before reporting Stage 2 (or any finished part of it):
 
 ### Live check before the Stage 2 report
 
-Not done yet when this was committed; the result is added here after the site is published.
+Done on 2026-12-23 on the live link (commit d953ff0), in a real Chrome, Arabic and English, desktop width and phone width (375 px). No console errors, no sideways scrolling. The three sentences the owner reported all work on the live link.
+
+25 new everyday sentences that are in no test and no development list (13 Arabic, 12 English; 3 about the clinic, 2 deliberate nonsense):
+
+- **5 understood fully and handled right** (ran, offered scenarios, or correctly refused nonsense).
+- **11 mostly understood**: the clear parts were kept and one short question was asked about the rest. Nothing ran before the answer.
+- **9 failed.** Every one is listed:
+  1. "ابي اتأكد ان تسجيل الدخول شغال" and
+  2. "can you check the login works": read as "see what happens" and run without logging in at all. The verdict was "inconclusive", not a pass, but this is a wrong reading that ran. The worst of the nine.
+  3. "جرب تطلب بدون ما تسجل دخول" and
+  4. "try checking out without logging in": "without" is not understood; a wrong question was asked.
+  5. "ادخل بايميل غلط وتأكد انه يطلع خطأ": "خطأ" was matched to the unrelated text "خطأ 17" (it asked before running).
+  6. "هل رسالة الخطأ واضحة لما ادخل كلمة سر غلط؟" and
+  7. "is the error message clear when the password is wrong": a question form with the condition after it is not understood.
+  8. "what happens if i leave the email blank and hit login": only "hit login" was understood.
+  9. "make sure i can log out after logging in": "log out" and "after" are not understood.
+
+So the 100% on the development sentences does not carry over to new sentences: 16 of 25 (64%) were handled acceptably and 5 of 25 (20%) with no question at all. The fixes (requests that start with "can you check / ابي اتأكد", "without", "after", question forms, logging out, never running when the only thing understood is "see what happens") are the first job of the next language pass, and the held-out set in Stage 3 will measure it properly.
 
 ## Where things are
 
