@@ -2,9 +2,90 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-23 (Stage 2 finish session, published as 8ca7955 and checked on the live link: three of the four fixes reach their targets; everyday language does not, see "Stage 2 finish: result")
+Last updated: 2026-12-24 (Stage 2X session: the local app; see "Stage 2X: result")
 
-## Owner's decision (2026-12-23): Stage 2 is NOT accepted yet
+## Owner's decision (2026-12-24): Stage 2 is accepted with one known gap; Stage 2X comes before Stage 3
+
+- **Stage 2 is accepted with one known gap**: the built-in rules handle only 35% of new everyday sentences on the first try (target 95%). **No more language rules are to be added.** The 35% stays published exactly as it is, marked as missed.
+- **New order.** A new stage, **Stage 2X: the local app**, is built now, before Stage 3: QA Platform running on the owner's own computer and testing any website she names. Stage 3 (held-out benchmark only) follows it. No held-out tests are written in Stage 2X.
+- **Real AI is a future feature.** The owner has no AI account. Its place is prepared and stays switched off. Never ask her for an account, key, payment or token. The exact activation steps for later are in `docs/LATER.md`.
+- The CLI and the MCP server stay in Stage 6.
+- `docs/SPEC.md` is not edited; this decision and `docs/DECISIONS.md` (35 onwards) record the change of order.
+
+## Stage 2X: result (2026-12-24)
+
+**Stage 2X is finished.** QA Platform runs on the owner's computer from one desktop icon and tests any website she names in a real browser. Everything below was run and seen in this session; what does not work is listed at the end.
+
+**How it is opened.** Double-click **QA Platform** on the desktop (made by `npm run desktop-icon`; it runs `apps/local/start.mjs`). It opens in the browser at `http://127.0.0.1:4817/`, same design as the live site. `npm run local` does the same without the icon.
+
+**What was built** (decisions 35 to 47 in `docs/DECISIONS.md`):
+
+1. **Local Playwright engine** (`packages/runner-playwright`): the Lab's own page code inside a real browser, the same test model, waiting rule, evidence and verdict rules, plus a picture after every step.
+2. **Local app** (`apps/local`): a server on 127.0.0.1 only, guarded against requests from other websites, serving the existing interface.
+3. **Build a test without typing**, in Arabic and English, desktop and phone width; and the closest real choices when a sentence is not understood.
+4. **Projects**: each website has its own saved tests, runs, issues, glossary and map, in one folder outside git (`%USERPROFILE%\.qa-platform-local`).
+5. **AI ready and switched off**: OpenRouter adapter tested only against a fake server, Windows credential store vault, cost cap per run, model names in one file, one "coming later" card in Settings with no control, activation steps in `docs/LATER.md`.
+6. **The public live site stays the demo** and says that testing any website works from the local app.
+7. The CLI and the MCP server were left for Stage 6.
+
+**Proof 1: the seeded-bug benchmark on the local engine** (`npm run benchmark:local`, published on the Quality page from `apps/web/public/quality/local-engine.json`). Every benchmark test was run on the Lab engine and on the local engine, and counted as the same only when result, reason and failed step all match.
+
+| Runs | Compared | Same verdict as the Lab |
+|------|----------|-------------------------|
+| No bug | 80 | 80 |
+| With each of the 40 seeded bugs | 1600 | 1600 |
+| Harmless change, self-repair on | 400 | 400 |
+
+Seeded bugs missed by the local engine: 0 of 40. Measured 2026-12-23 on Chromium 161.0.8219.4.
+
+**Proof 2: three public websites, read-only** (`node scripts/prove-real-sites.mjs`, published on the Quality page from `apps/web/public/quality/real-sites.json`). Each was driven through the local app's own interface: explore, run and accept a suggested scenario, build one test without typing, run, save, replay from the library. Nothing was approved to be sent to any site. One run each, on 2026-12-23.
+
+| Site | Explore | Suggested scenario run | Test built without typing | Saved | Replayed |
+|------|---------|------------------------|---------------------------|-------|----------|
+| ar.wikipedia.org (interface: ar) | 8 pages read, 867 links, 42 buttons, 3 fields | 25 suggested; first one: inconclusive (needs-judgement) | اضغط "نقاش" then تحقق أن "المحتويات" ظاهر: passed | worked | passed |
+| books.toscrape.com (interface: en) | 8 pages read, 123 links, 1 buttons, 0 fields | 21 suggested; first one: passed | Click "Books" then Check that "Books" is visible: passed | worked | passed |
+| the-internet.herokuapp.com (interface: en) | 8 pages read, 81 links, 2 buttons, 3 fields | 19 suggested; first one: passed | Click "A/B Testing" then Check that "A/B Test Variation 1" is visible: inconclusive (attempts-disagree) | worked | passed |
+
+What these runs showed honestly:
+
+- **the-internet.herokuapp.com**: the built test landed on a page that shows one of two headings at random (the site's A/B test page). The first attempt failed, the second passed, so the verdict was **inconclusive: the attempts disagree**, not a pass. The replay happened to pass. This is the engine being correct about a page that is not stable; it is not a pass to count.
+- **ar.wikipedia.org**: the first suggested scenario is "open the page and see what happens", so it is inconclusive by design until a person judges it. Some page names are weak (a heading such as "المحتويات" used as a page name).
+- **books.toscrape.com**: a second listing page got the name "next" (its link text), because its title is the same as the first page's.
+- The first proof run found three real defects, fixed before the run recorded here: a redirect could carry the browser to another website and that page was read (now left at once and reported as `left-site`); "skip to content" links were used as page names; "/" and "/index.html" were counted as two pages.
+
+**Proof 3: opened from the desktop icon after a clean start.** Done on 2026-12-24: the app's data folder did not exist and nothing was listening on port 4817. Starting the desktop shortcut started the app by itself (it answered on `http://127.0.0.1:4817/` within about a minute). Opening that address showed the local Lab in Arabic; exploring `books.toscrape.com` read 8 pages; the first suggested scenario ran in the real browser and passed with a picture of the page; Settings showed the data folder, the site and the "coming later" AI card; removing the site and "Close QA Platform" worked, and the port was free afterwards. One thing was not seen: the shortcut asks Windows to open the owner's default browser, and that window cannot be observed from the agent's side, so the same address was opened in another browser to check the app.
+
+**Other things run and seen:**
+
+- A step that would change data on a site set to "ask" is held (**blocked: needs approval**), and runs after the on-screen approval (browser test, Arabic interface).
+- The sign-in window opens visibly, other jobs are refused while it is open, the session is saved for that site only in the project folder, a later run uses it, and the delete button removes it (tried on a small pretend site on this computer that sets a sign-in cookie; no real account was used).
+- The local server refuses a request without its token, with a wrong Host, or from another website (unit tests and a browser test).
+- Arabic and English, desktop and phone width, no sideways scrolling, no console errors (12 browser tests on the local app, `e2e/local`).
+
+**Checks.** Run on the final code on 2026-12-24, all finished before this was written:
+
+- `npm run check`: passed. Types, lint, module boundaries (10 modules), secret scan (0 findings), unit tests 286 passed and 22 skipped (the skipped ones are the long benchmark runs, started by their own commands), site build, local app build.
+- `npm run e2e`: passed. Lab suite 86 passed, generated code 8 passed, parity 40 of 40 runs the same in the Lab and in the generated code, local app suite 12 passed (6 tests at desktop width and 6 at phone width).
+- One existing Lab test ("a finding from exploring...") went over its one-minute limit on this computer on the first full run. Its exploring step alone takes about 55 seconds (54.7 s in the last cloud run on main, before this stage), so the limit left no room; the published version behaves the same from this computer. The test now has an explicit time limit like the other exploring test. Nothing about what it checks was changed.
+- The site build now warns that the main script is larger than 500 kB (630 kB, 116 kB compressed). It works; splitting it is not done.
+
+**What still does not work or is limited:**
+
+- **Exploring a website reads only the first pages it reaches** (8, or 25 on request) and only what a visitor sees without acting. It presses nothing, so what a button or form does is suggested as "see what happens", not as a ready check.
+- **Page names can be clumsy** on real sites (see above).
+- **An action a site performs with a plain link (GET) is not stopped by the request check**, only by the check on the button's name (words for buy, pay, send, delete, create, sign out, in English and Arabic). A site that words such a link unusually would not be held.
+- **A redirect to another website costs one request to that site** before the engine leaves it; nothing is read there.
+- **Sign-in was tried on a pretend site only**, never with a real account.
+- **Sites with a captcha or a human check stop the run**, by design.
+- **Windows only for the icon.** `npm run local` works anywhere Node and the test browser are installed.
+- **The language gap is unchanged on purpose**: 35% of new everyday sentences handled on the first try (target 95%), published as missed. No language rule was added in this stage; the builder and the closest-choice buttons are the way around it.
+- The local app's browser tests run in CI against a locally served copy of the demo shop; the real-site proof needs the internet and other people's sites, so it is run by hand and is not part of CI.
+
+## Owner's decision (2026-12-23), now closed: finish Stage 2
+
+Kept for the record. It asked for four fixes; three reached their targets and everyday language did not (see "Stage 2 finish: result"). The decision above closes it.
+
+The text of that decision, unchanged:
 
 The next session finishes Stage 2 only. It must not start Stage 3 and must not write any held-out tests. It works alone (no technical questions, tokens or permissions asked of the owner) and uses only the `heyamalnowaiser` account. Four fixes, in this order:
 
@@ -81,8 +162,9 @@ Checked again by hand on the live link:
 | # | Stage | State |
 |---|-------|-------|
 | 1 | Foundation and first live link | DONE and ACCEPTED by the owner (2026-12-23) |
-| 2 | Web testing core | BUILT and published; NOT accepted yet. Finish session done: exploring and scenario targets met, early checks fixed; **everyday language target missed** (35% on new sentences, target 95%). Waiting for the owner's decision; Stage 3 must not start before it |
-| 3 | Held-out benchmark only | not started |
+| 2 | Web testing core | DONE and ACCEPTED by the owner (2026-12-24) **with one known gap**: everyday language, 35% on new sentences against a target of 95%, published as missed. No more language rules are to be added |
+| 2X | The local app: QA Platform on the owner's computer, testing any website (added by the owner, before Stage 3) | BUILT and published (2026-12-24); see "Stage 2X: result". Waiting for the owner to try it |
+| 3 | Held-out benchmark only | not started (next) |
 | 4 | Android | not started |
 | 5 | iOS | not started |
 | 6 | Manual testing and reports, CLI, MCP | not started |
@@ -125,6 +207,13 @@ Stage 1 "done when" check: a plain-language test runs live in the Lab in Arabic 
 - The in-page accessible-name logic is simplified; it matches Playwright on the demo apps (proven by the generated and parity suites) but is not a full implementation.
 - Playwright logs one "Blocked script execution in about:srcdoc" console message when it probes the sandboxed evidence frame. A normal browser does not (checked by hand). The Lab suite ignores exactly that message and nothing else.
 - Review sites (G2, Capterra, TrustRadius) blocked automated reading, so some competitor complaints in `docs/RESEARCH.md` are marked "not verified".
+
+## Stage 2X: what exists
+
+- `packages/runner-playwright` (page agent, `PlaywrightDriver`, safety rules), `packages/provider-openrouter` (switched off), `apps/local` (server, engine, store, guard, vault, launcher, icon).
+- `packages/core/src/web.ts` (addresses, robots rules), `packages/explorer/src/site.ts` (read-only site explorer), `suggestSiteScenarios` in `packages/scenarios`, `testFromSteps` and `closestChoices` in `packages/language` (no change to the language rules).
+- In `apps/web`: `local.ts` (talks to the local app), `builder.ts` (no-typing builder), `settings.ts`, `quality-local.ts`, and the Lab's website projects, approvals and pictures.
+- Commands: `npm run local`, `npm run desktop-icon`, `npm run build:local`, `npm run benchmark:local`, `node scripts/prove-real-sites.mjs`; `npm run check` now also builds the local app and `npm run e2e` also drives it.
 
 ## Benchmark numbers (visible part, measured 2026-12-23)
 

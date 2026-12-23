@@ -1,0 +1,31 @@
+{
+ "generatedAt": "2026-12-23T22:39:47.114Z",
+ "browser": "Chromium 161.0.8219.4",
+ "totals": {
+  "bugs": 40,
+  "behaviours": 40,
+  "harmless": 10
+ },
+ "compared": [
+  {
+   "kind": "clean",
+   "runs": 80,
+   "same": 80
+  },
+  {
+   "kind": "bug",
+   "runs": 1600,
+   "same": 1600
+  },
+  {
+   "kind": "harmless",
+   "runs": 400,
+   "same": 400
+  }
+ ],
+ "bugsMissed": {
+  "lab": [],
+  "local": []
+ },
+ "differences": []
+}

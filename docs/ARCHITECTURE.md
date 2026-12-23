@@ -12,12 +12,33 @@ packages/runner-web  in-page Driver for a same-origin page, healing        (impo
 packages/codegen     Playwright TypeScript generator and reader            (imports core)
 packages/explorer    walks an app through a Driver and draws its map       (imports core, language)
 packages/scenarios   scenario suggestions from a profile and a map         (imports core, language)
-apps/web             the site: Lab, Home, Library, Quality, demo apps      (imports all six)
-e2e                  Playwright suites: drive the Lab, run its generated code, check parity
-scripts              boundary check, secret scan, cloud-results builder, parity check
+packages/runner-playwright  the local engine: the Lab's page code inside a real browser,
+                     a Node Driver around it, and the safety rules         (imports core, runner-web)
+packages/provider-openrouter  AI adapter, switched off, fake-server tests  (imports core)
+apps/web             the site: Lab, Home, Library, Quality, demo apps      (imports the packages above)
+apps/local           the local app: a 127.0.0.1 server that serves apps/web
+                     and runs the local engine                             (imports the packages above)
+e2e                  Playwright suites: drive the Lab, run its generated code, check parity,
+                     drive the local app; e2e/engine compares the two engines
+scripts              boundary check, secret scan, cloud-results builder, parity check,
+                     local build, desktop icon, real-site proof
 ```
 
-Planned modules, added in their stage: `evidence`, `reports`, `runner-playwright` (local engine), `runner-mobile`, `cli`, `mcp`.
+Planned modules, added in their stage: `evidence`, `reports`, `runner-mobile`, `cli`, `mcp`.
+
+## The local app (Stage 2X)
+
+```
+desktop icon -> apps/local/start.mjs -> apps/local/dist/server.mjs (127.0.0.1 only)
+                                          |- serves the built apps/web, with a per-launch token in the page
+                                          |- /api: projects, saved work, explore, run, sign-in (one job at a time)
+                                          '- Engine -> PlaywrightDriver -> Chromium -> the website the user named
+```
+
+- **One engine, two homes.** `packages/runner-web` holds the DOM logic (find by role, name, label, text; survey a page; watch a press). The Lab runs it inside the page. `packages/runner-playwright` bundles the same code as a page agent, injects it into every page of a real browser, and wraps it in `PlaywrightDriver`, which implements the same `Driver` interface with the same waiting numbers. `runTest` and the verdict rules are literally the same code. `e2e/engine/local-engine.test.ts` runs the whole seeded-bug benchmark on both and compares result, reason and failed step.
+- **Projects.** Each website is a project in `%USERPROFILE%\.qa-platform-local\projects\<id>`: `project.json`, the explored map (`site.json`), saved work (`workspace.json`), last runs, and the site's browser session if the user signed in. The pages keep using `WorkspaceStore`; in the local app its `KeyValueStore` writes through the server instead of to the browser.
+- **The same pages.** `apps/web` detects the token the local server puts in the page (`apps/web/src/local.ts`). With it, the Lab offers website projects, sends runs to the engine and shows the browser's pictures; without it (the public site) nothing changes.
+- **Exploring a website** (`packages/explorer/src/site.ts`) only opens and reads pages; `suggestSiteScenarios` turns what was read into suggestions whose expectations are labelled as assumptions.
 
 `scripts/check-boundaries.mjs` enforces the import rules above and keeps `core`, `language` and `codegen` free of browser and Node APIs, so the same code runs in the site, the CLI and the MCP server.
 
@@ -69,11 +90,17 @@ The demo apps run in jsdom through the same in-page driver (`apps/web/src/testin
 
 Understanding, exploring, scenario suggestions and healing are all rules over the app's real vocabulary. They never guess: anything unclear becomes a question, an assumption to confirm, or a request for the user's judgement. The interface labels this "rule-based engine, no AI".
 
+`packages/provider-openrouter` completes that interface for OpenRouter and is equally switched off: nothing constructs it, it is tested only against a fake server on this computer, and `docs/LATER.md` lists the exact steps that would turn it on.
+
 `packages/core/src/provider.ts` defines the model-provider interface (understanding, exploration, scenarios, failure analysis). It is switched off: `selectProvider` returns nothing unless a provider is enabled and has a key, and this release never asks for a key. It is exercised only by `ScriptedFakeModel`, which reports `isAI: false`. `redactRequest` removes secrets before a request could leave, and `validateModelSteps` rejects any step that names an element the page does not have, so text on a page cannot steer a run.
 
 ## Safety design
 
-- **Hosts.** The hosted Lab can only drive same-origin demo apps (the browser enforces this). The local engine (Stage 6) will take an explicit allow-list of hosts and enforce it itself, including redirects, and will be read-only for real sites by default.
+- **Hosts.** The hosted Lab can only drive same-origin demo apps (the browser enforces this). The local engine drives only the site the user named: a navigation to another host is stopped before it is sent, and a redirect that lands elsewhere is left at once with nothing read (`left-site`).
+- **Read-only by default.** On a real site, a press that looks like buying, paying, sending, deleting, creating or signing out, or that tries to send a non-read request, is held until the user approves that step on screen (`needs-approval`). Approvals are per step, per test, in memory only.
+- **Bot checks.** A captcha or human check stops the run (`bot-check`). Nothing tries to pass it; the browser does not hide what it is.
+- **The local server** listens on 127.0.0.1 only, checks Host, Origin and Sec-Fetch-Site, requires a per-launch token on every API call, accepts JSON only and sends no CORS headers (`apps/local/src/guard.ts`, unit-tested).
+- **Sign-in on a real site** happens in a visible window where the user types. The session is stored for that site only, on this computer, outside git, with a delete button.
 - **Secrets.** Only demo accounts made for the demo apps are accepted. Password fields are masked in notes and snapshots. A secret scan runs in `npm run check`; GitHub secret scanning and push protection are enabled.
 - **Page content is data.** Text read from a page is only ever compared, displayed as text, or quoted through an escaping function in generated code. It is never executed or interpreted as an instruction. Evidence snapshots have scripts and event handlers removed and are shown in an iframe with `sandbox=""`.
 - **Generated code.** Every user or page string passes through `quoteJs`; a test proves a hostile title cannot break out of the string.

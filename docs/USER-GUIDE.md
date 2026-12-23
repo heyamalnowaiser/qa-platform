@@ -1,6 +1,8 @@
 # User guide
 
-Open the live site: https://heyamalnowaiser.github.io/qa-platform/
+Open the live site (the demo): https://heyamalnowaiser.github.io/qa-platform/
+
+To test any website, use the local app on your own computer: see "QA Platform on your own computer" below.
 
 ## Run your first test
 
@@ -40,6 +42,32 @@ The engine works with rules and the app's real vocabulary. It is not AI and neve
 - **Inconclusive**: there was nothing to judge, the attempts disagreed, or the check needs your judgement.
 - **Blocked**: the test could not continue (an element was not found, or the page did not load).
 
+## QA Platform on your own computer: test any website
+
+The live site is the demo. To test a real website, use the local app. It has the same design and runs on your computer only.
+
+**Open it.** Double-click the **QA Platform** icon on the desktop. It opens in your browser at an address that starts with `http://127.0.0.1`. The first opening after an update takes a few seconds longer. (No icon yet? In the project folder run `npm install` once, then `npm run desktop-icon`. `npm run local` opens it without the icon.)
+
+**Test a website.**
+
+1. Type the address in **Test a website** and press **Explore**. It opens the pages it can reach and reads them: pages, buttons, links and fields. It presses nothing and sends nothing. A project running on your computer works too (for example `localhost:3000`).
+2. Look at the **Scenarios** tab. Every expected text there was read from the site itself, so it is labelled as needing your confirmation. Run one, accept it, edit it or reject it.
+3. Make a test in either way: **Write a sentence**, or **Build without typing**: pick what to do (open a page, press, type in a field, check a text, look at what happens) and pick the real page, button, field or text from the lists. When a sentence is not understood you are offered the closest real things to click.
+4. It runs in a real browser. You get the verdict, the evidence for every step and a picture of the page after each step. Save it to the **Library**, run it again from there, and take the Playwright code from the **Code** tab (the site root to use is shown under the code).
+
+Each website is its own project with its own saved tests, runs, issues and glossary. Choose between your websites and the demo apps in the list above the picture.
+
+**It only reads unless you say otherwise.** A step that would buy, pay, send, delete, create or sign out is stopped before anything is sent, and the verdict is **Blocked** with the reason. Press **Allow this step and run again** if that is what you want; the approval is for that step, in that test, for this visit. Sites on your own computer may be changed by default. Settings has the switch for each site.
+
+**Sites that need a login.** In **Settings**, press **Sign in yourself** for that site. A browser window opens; you sign in there with your own hands. The engine types nothing in that window. The sign-in is kept on this computer only, for that site only, and **Delete the saved sign-in** removes it.
+
+**What it will not do.** It never tries to pass a captcha or an "are you human" check: it stops and tells you. It does not follow a site to another website. It does not use AI: Settings shows where real AI will plug in later, switched off.
+
+**Where things are kept.** One folder on your computer, shown in Settings (normally `.qa-platform-local` in your user folder). Nothing is uploaded. **Close QA Platform** in Settings stops it.
+
 ## What it cannot do yet
 
-The live lab tests the two demo apps on the site only. Testing real sites needs the local engine, which is not connected yet. See the **Coming later** page for the full list.
+- The public live site tests the two demo apps only; testing any website works from the local app above.
+- The local app explores only the first pages it reaches (8, or 25 on request) and only what a visitor sees. Page names come from titles and link texts and can be clumsy.
+- A site that sends an action with a plain link (a GET request) is not stopped by the request check, only by the check on the button's name.
+- No command line and no MCP server yet (Stage 6). No real AI (switched off). See the **Coming later** page for the full list.

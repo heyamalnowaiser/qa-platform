@@ -4,7 +4,7 @@ A chat-first QA teammate for web and mobile. Describe a test in plain Arabic or 
 
 **Live:** https://heyamalnowaiser.github.io/qa-platform/
 
-## What works today (Stage 2 of 10)
+## What works today (Stages 1, 2 and 2X)
 
 - A live lab in the browser that understands everyday Arabic and English with rules (no AI): it matches your words to the app's real buttons, fields, pages and texts, shows what it understood, asks one short question about an unclear part, and never runs a guess.
 - A real in-page runner on two demo apps (a shop and a clinic) with seeded bugs, step-by-step evidence, replay, and verdicts (passed, failed, inconclusive, blocked) with the likely cause shown separately.
@@ -13,7 +13,9 @@ A chat-first QA teammate for web and mobile. Describe a test in plain Arabic or 
 - A Quality page with the visible benchmark: 40 seeded bugs, 40 correct behaviours and 10 harmless UI changes over the two apps, with real numbers and every failure.
 - Cloud runs: GitHub Actions drives the Lab, runs the code the Lab generated, and publishes the real results, screenshots, run date and commit to the site.
 
-What does not exist yet is listed on the site's "Coming later" page and in `STATUS.md`. The live lab tests the demo apps only; real sites will be tested from a computer in a later stage.
+- **The local app (Stage 2X): the same interface on your own computer, testing any website in a real browser.** Explore a site by reading only, get suggested scenarios, write a test or build it without typing from the site's real buttons and fields, run it, see evidence and screenshots, save, replay and export Playwright code. Read-only by default on real sites; each website is its own project.
+
+What does not exist yet is listed on the site's "Coming later" page and in `STATUS.md`. The public live site is the demo and tests the demo apps only; testing any website works from the local app.
 
 ## Run it locally
 
@@ -25,6 +27,9 @@ npm run e2e        # drives the Lab, runs the code it generated, then checks Lab
 npm run maps       # explore the demo apps again and rewrite their maps
 npm run benchmark  # run the visible benchmark and rewrite the Quality numbers
 npm run dev        # http://localhost:5173/qa-platform/
+npm run local      # the local app: opens QA Platform in your browser from this computer
+npm run desktop-icon     # Windows: puts a "QA Platform" icon on the desktop
+npm run benchmark:local  # the seeded-bug benchmark on the local engine, compared with the Lab
 ```
 
 ## Documents
@@ -37,7 +42,7 @@ npm run dev        # http://localhost:5173/qa-platform/
 
 ## Honesty
 
-Rule-based output is never labelled as AI. Results on the site come from real runs. Benchmarks, when published, will be built by this same project and are not an independent audit.
+Rule-based output is never labelled as AI. No AI is used anywhere today; the place for it is prepared and switched off. Results on the site come from real runs. Benchmarks, when published, will be built by this same project and are not an independent audit.
 
 ## License
 
