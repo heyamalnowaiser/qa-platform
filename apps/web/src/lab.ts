@@ -1,20 +1,65 @@
-import { generatePlaywright } from '@qa/codegen';
-import { pagePath, runTest, type Locale, type RunResult, type StepRecord, type StepStatus, type TestCase } from '@qa/core';
-import { buildTestCase, parse, type ParseResult } from '@qa/language';
-import { DomDriver } from '@qa/runner-web';
+import { generatePlaywright, parsePlaywright } from '@qa/codegen';
+import { pagePath, runTest, type AppProfile, type Locale, type RunResult, type Step, type StepRecord, type StepStatus, type TestCase } from '@qa/core';
+import { DEFAULT_LIMITS, explore, type ExploreOptions } from '@qa/explorer';
+import { buildTestCase, stepSignature, understand, type DraftStep, type Part, type QuestionOption, type Understanding } from '@qa/language';
+import { DomDriver, HealingDriver, type Heal } from '@qa/runner-web';
+import { scenariosFor as scenariosForTopic, type Scenario, type ScenarioCategory } from '@qa/scenarios';
 import { IframeHost } from './host';
-import { causeLabel, describeStep, noteText, reasonText, resultLabel, t, unsupportedText } from './i18n';
-import { shopProfile } from './profiles/shop';
-import { SAMPLES } from './samples';
+import { causeLabel, noteText, questionText, reasonText, resultLabel, scenarioTypeReason, scenarioWhy, t, type StringKey } from './i18n';
+import { CLINIC_SAMPLES, SAMPLES } from './samples';
+import { allProfiles, currentProfile, demoVariant, lexiconFor, rememberExploration, scenariosFor, selectProfile, workspace } from './session';
+import { diffLines, planLines, sayStep, stepsFromCode, stepsFromPlan, withSteps, type DiffLine, type Problem } from './sync';
 import { h } from './ui';
+import type { Issue } from './workspace';
 
-type Tab = 'steps' | 'code' | 'evidence';
+type Tab = 'scenarios' | 'steps' | 'code' | 'evidence' | 'issues';
+type Params = Record<string, string | number>;
+
+/** One "this is what I understood" card and the answers the user gave on it. */
+interface Card {
+  u: Understanding;
+  confirmed: boolean;
+  /** true: use the proposed expected result. false: just show what happens. */
+  assume?: boolean;
+  /** Closed: it ran, was replaced by a clearer one, or the user said no. */
+  done: boolean;
+  declined?: boolean;
+}
+
+interface VerdictMessage {
+  role: 'verdict';
+  test: TestCase;
+  run: RunResult;
+  /** The user asked for a judgement in words like "clear". */
+  vague: boolean;
+  judged?: 'accepted' | 'rejected';
+  issue?: Issue;
+}
+
+interface HealMessage {
+  role: 'heal';
+  test: TestCase;
+  heals: Heal[];
+  run: RunResult | null;
+  state: 'open' | 'accepted' | 'rejected';
+}
 
 type Message =
   | { role: 'user'; text: string }
-  | { role: 'understood'; test: TestCase }
-  | { role: 'not-understood'; parsed: ParseResult }
-  | { role: 'verdict'; test: TestCase; run: RunResult };
+  | { role: 'card'; card: Card }
+  | { role: 'goal'; topic: string; scenarios: Scenario[]; total: number }
+  | VerdictMessage
+  | HealMessage
+  | { role: 'info'; key: StringKey; params?: Params }
+  | { role: 'explore-ask'; done: boolean }
+  | { role: 'explore-done'; actions: number; states: number; truncated: boolean; findings: number; kept: boolean }
+  | { role: 'bug-form'; done: boolean };
+
+interface Proposal {
+  kind: 'steps' | 'code';
+  diff: DiffLine[];
+  next: TestCase;
+}
 
 interface Current {
   test: TestCase;
@@ -22,6 +67,13 @@ interface Current {
   liveAttempt: number;
   liveRecords: StepRecord[];
   activeIndex: number | null;
+  /** What is in the code box when the user has edited it. */
+  codeDraft?: string;
+  /** Edited code that could not be converted; kept as the user wrote it. */
+  customCode?: string;
+  planDraft?: string;
+  proposal?: Proposal;
+  problems?: { kind: 'steps' | 'code'; items: Problem[] };
 }
 
 /** Lab state outlives a language switch; the DOM is rebuilt around it. */
@@ -32,12 +84,39 @@ const state = {
   selected: null as { attempt: number; stepId: string } | null,
   draft: '',
   running: false,
+  exploring: null as { actions: number; states: number; last: string; stop: boolean } | null,
+  category: 'all' as ScenarioCategory | 'all',
+  showRejected: false,
+  playing: false,
 };
 
 export const isRunning = (): boolean => state.running;
 
-const TABS: Tab[] = ['steps', 'code', 'evidence'];
+/** Lets other pages (Library, Home) start work in the Lab. Set each time the Lab is built. */
+export const labApi: { runTests: (tests: TestCase[]) => Promise<void>; submit: (text: string) => Promise<void> } = {
+  runTests: async () => undefined,
+  submit: async () => undefined,
+};
+
+const TABS: Tab[] = ['scenarios', 'steps', 'code', 'evidence', 'issues'];
 const STATUS_KEY = { ok: 'statusOk', 'check-failed': 'statusCheckFailed', 'not-found': 'statusNotFound', error: 'statusError' } as const satisfies Record<StepStatus, string>;
+const CATEGORY_KEY = { happy: 'catHappy', negative: 'catNegative', edge: 'catEdge', validation: 'catValidation', permission: 'catPermission', interruption: 'catInterruption' } as const satisfies Record<ScenarioCategory, StringKey>;
+const TYPE_KEY = { manual: 'typeManual', automation: 'typeAutomation', 'first-manual': 'typeFirstManual' } as const;
+const PRIORITY_KEY = { high: 'prioHigh', medium: 'prioMedium', low: 'prioLow' } as const;
+const KIND_KEY = { button: 'kindButton', field: 'kindField', text: 'kindText', label: 'kindLabel', page: 'kindPage' } as const;
+const ISSUE_KIND_KEY = { 'failed-check': 'isKindCheck', finding: 'isKindFinding', judgement: 'isKindJudgement' } as const;
+
+function shortHash(text: string): string {
+  let hash = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(36);
+}
+
+const progressOf = (p: { actions: number; states: number; last: string }): Params => ({ actions: p.actions, states: p.states, last: p.last });
+const stepsKey = (steps: ReadonlyArray<DraftStep | Step>): string => steps.map((s) => stepSignature(s)).join('>');
 
 export interface LabOptions {
   locale: Locale;
@@ -48,10 +127,17 @@ export interface LabOptions {
 
 export function createLab(options: LabOptions): HTMLElement {
   const { locale, base } = options;
-  const tr = (key: Parameters<typeof t>[1], params?: Record<string, string | number>): string => t(locale, key, params);
+  const tr = (key: StringKey, params?: Params): string => t(locale, key, params);
+  let profile: AppProfile = currentProfile();
+  const context = (): Parameters<typeof understand>[1] => {
+    const lexicon = lexiconFor(profile, locale);
+    return { profile, locale, glossary: workspace.value.glossary, ...(lexicon ? { lexicon } : {}) };
+  };
+  const isSecret = (field: string): boolean => lexiconFor(profile, locale)?.fields.some((f) => f.name === field && f.secret) ?? /pass|كلمة المرور|سري/i.test(field);
+  const say = (step: Step | DraftStep, forLocale: Locale = locale): string => sayStep(profile, forLocale, { id: '', ...step } as Step, step.kind === 'fill' && isSecret(step.target.name));
 
   /* ---------- App under test ---------- */
-  const frame = h('iframe', { title: tr('appFrameTitle'), src: base + pagePath(shopProfile, shopProfile.startPageId, locale), 'data-testid': 'app-frame' });
+  const frame = h('iframe', { title: tr('appFrameTitle'), src: base + pagePath(profile, profile.startPageId, locale), 'data-testid': 'app-frame' });
   const overlay = h('div', { class: 'target-ring', hidden: true, 'aria-hidden': 'true' });
   const addressBar = h('span', { class: 'address', dir: 'ltr' }, '');
   const liveStatus = h('span', { class: 'live-status', role: 'status', 'aria-live': 'polite', 'data-testid': 'live-status' }, tr('liveStatusIdle'));
@@ -93,29 +179,105 @@ export function createLab(options: LabOptions): HTMLElement {
   const bubble = (who: 'user' | 'assistant', ...children: Array<Node | string | null>): HTMLElement =>
     h('article', { class: `bubble ${who}` }, h('h3', { class: 'who' }, who === 'user' ? tr('you') : tr('assistant')), ...children);
 
+  const button = (label: string, cls: string, onClick: () => void, attrs: Record<string, string> = {}): HTMLButtonElement => {
+    const node = h('button', { type: 'button', class: cls, ...attrs }, label);
+    node.addEventListener('click', () => {
+      if (state.running) return;
+      onClick();
+    });
+    return node;
+  };
+
   const sampleChips = (): HTMLElement => {
     const chips = h('div', { class: 'chips' });
-    for (const sample of SAMPLES.filter((s) => s.locale === locale)) {
-      const chip = h('button', { type: 'button', class: 'chip', 'data-sample': sample.id }, sample.label);
-      chip.addEventListener('click', () => {
-        if (state.running) return;
-        void run(sample.text);
-      });
-      chips.append(chip);
-    }
+    for (const sample of (profile.id === 'mawid' ? CLINIC_SAMPLES : SAMPLES).filter((s) => s.locale === locale)) chips.append(button(sample.label, 'chip', () => void submit(sample.text), { 'data-sample': sample.id }));
     return chips;
   };
 
-  const stepList = (test: TestCase): HTMLElement => {
+  const partBlock = (part: Extract<Part, { status: 'ok' }>): HTMLElement => {
     const list = h('ol', { class: 'mini-steps' });
-    for (const step of test.steps) list.append(h('li', { dir: 'auto' }, describeStep(locale, step, step.kind === 'fill' && /pass|كلمة/i.test(step.target.name))));
-    return list;
+    for (const step of part.steps) list.append(h('li', { dir: 'auto' }, say(step)));
+    const box = h('div', { class: 'part' }, h('p', { class: 'part-said', dir: 'auto' }, h('q', {}, part.source)), list);
+    for (const match of part.matches.filter((m) => m.how !== 'exact')) {
+      box.append(h('p', { class: `match ${match.how}`, dir: 'auto' }, match.how === 'inferred' ? tr('inferredOpen', { said: match.said, matched: match.matched }) : tr('understoodMatch', { said: match.said, kind: tr(KIND_KEY[match.kind]), matched: match.matched })));
+    }
+    return box;
   };
 
-  const verdictCard = (message: Extract<Message, { role: 'verdict' }>): HTMLElement => {
+  const optionLabel = (option: QuestionOption): string => (option.glossary?.kind === 'ignore' ? `${tr('glKindIgnore')}: ${option.label}` : option.label);
+
+  const cardView = (card: Card): HTMLElement => {
+    const { u } = card;
+    if (u.kind === 'empty') return bubble('assistant', h('p', { 'data-testid': 'not-understood' }, tr('emptyInput')));
+    const box = bubble('assistant');
+    box.setAttribute('data-testid', 'understanding');
+    box.setAttribute('data-ready', String(u.ready));
+    const ok = u.parts.filter((p): p is Extract<Part, { status: 'ok' }> => p.status === 'ok');
+    const asked = u.parts.find((p): p is Extract<Part, { status: 'question' }> => p.status === 'question');
+    if (ok.length > 0) box.append(h('p', {}, h('strong', {}, asked ? tr('keptParts') : tr('understoodTitle'))), ...ok.map(partBlock));
+    if (asked) {
+      const q = asked.question;
+      box.append(h('p', { 'data-testid': 'question' }, h('strong', {}, tr('askPart')), ' ', h('q', { dir: 'auto' }, asked.source)), h('p', { dir: 'auto' }, questionText(locale, q.code, q.term || asked.source, q.detail)));
+      if (!card.done) {
+        const chips = h('div', { class: 'chips' });
+        for (const option of q.options) chips.append(button(optionLabel(option), 'chip', () => answer(card, asked, option), { dir: 'auto', 'data-option': option.label }));
+        box.append(chips, h('p', { class: 'muted' }, `${tr('askOr')} ${tr('nothingRun')}`));
+      }
+      box.append(h('p', { class: 'muted' }, tr('offline')));
+      return box;
+    }
+    if (u.needsConfirm) {
+      box.append(h('p', { 'data-testid': 'confirm-guess' }, tr('confirmGuess')));
+      if (!card.done && !card.confirmed) {
+        box.append(
+          h(
+            'div',
+            { class: 'chips' },
+            button(tr('confirmYes'), 'secondary', () => {
+              card.confirmed = true;
+              advance(card);
+            }),
+            button(tr('confirmNo'), 'ghost', () => {
+              card.done = true;
+              card.declined = true;
+              renderChat();
+            }),
+          ),
+        );
+      }
+      if (card.declined) box.append(h('p', { class: 'muted' }, tr('confirmNoHint')));
+    }
+    if (u.assumption && (!u.needsConfirm || card.confirmed)) {
+      const list = h('ul', { class: 'mini-steps' });
+      for (const step of u.assumption.steps) list.append(h('li', { dir: 'auto' }, say(step)));
+      box.append(h('p', { 'data-testid': 'assumption' }, h('span', { class: 'tag' }, tr('assumeTag')), ' ', tr('assumeTitle'), ' ', h('strong', {}, tr(u.assumption.kind === 'refused' ? 'assumeRefused' : 'assumeWorked'))), list);
+      if (!card.done && card.assume === undefined) {
+        const choose = (value: boolean) => (): void => {
+          card.assume = value;
+          advance(card);
+        };
+        box.append(h('div', { class: 'chips' }, button(tr('assumeConfirm'), 'secondary', choose(true), { 'data-testid': 'assume-confirm' }), button(tr('assumeSkip'), 'ghost', choose(false), { 'data-testid': 'assume-skip' })));
+      }
+    }
+    box.append(h('p', { class: 'muted' }, tr('offline')));
+    return box;
+  };
+
+  const scenarioLine = (scenario: Scenario): HTMLElement => {
+    const row = h('li', { class: 'goal-item' }, h('span', { class: 'tag' }, tr(CATEGORY_KEY[scenario.category])), h('span', { dir: 'auto' }, scenario.sentence));
+    if (scenario.runnable) row.append(button(tr('scRun'), 'secondary', () => void submit(scenario.sentence), { 'data-scenario': scenario.id }));
+    return row;
+  };
+
+  const observedOf = (run: RunResult): string[] => {
+    const cited = run.attempts.find((a) => a.number === run.verdict.citedAttempt);
+    return [...new Set((cited?.steps ?? []).flatMap((r) => r.observed ?? []))];
+  };
+
+  const verdictCard = (message: VerdictMessage): HTMLElement => {
     const { run, test } = message;
     const verdict = run.verdict;
-    const card = h('div', { class: `verdict ${verdict.result}`, 'data-testid': 'verdict', 'data-result': verdict.result, 'data-cause': verdict.cause ?? '' });
+    const card = h('div', { class: `verdict ${verdict.result}`, 'data-testid': 'verdict', 'data-result': verdict.result, 'data-cause': verdict.cause ?? '', 'data-reason': verdict.reason });
     card.append(
       h('div', { class: 'verdict-head' }, h('span', { class: 'label' }, tr('verdict')), h('strong', { class: `stamp ${verdict.result}` }, resultLabel(locale, verdict.result))),
       h('p', {}, reasonText(locale, verdict.reason)),
@@ -130,7 +292,7 @@ export function createLab(options: LabOptions): HTMLElement {
       for (const expectation of verdict.expectations) {
         const step = test.steps.find((s) => s.id === expectation.stepId);
         const outcomeKey = expectation.outcome === 'met' ? 'expMet' : expectation.outcome === 'not-met' ? 'expNotMet' : 'expNotEvaluated';
-        const item = h('li', {}, h('span', { class: `pill ${expectation.outcome === 'met' ? 'passed' : expectation.outcome === 'not-met' ? 'failed' : 'inconclusive'}` }, tr(outcomeKey)), ' ', h('span', { dir: 'auto' }, step ? describeStep(locale, step) : expectation.text), ' ');
+        const item = h('li', {}, h('span', { class: `pill ${expectation.outcome === 'met' ? 'passed' : expectation.outcome === 'not-met' ? 'failed' : 'inconclusive'}` }, tr(outcomeKey)), ' ', h('span', { dir: 'auto' }, step ? say(step, test.locale) : expectation.text), ' ');
         if (expectation.evidenceStepIds.length === 0) item.append(h('span', { class: 'muted' }, `(${tr('noEvidence')})`));
         for (const stepId of expectation.evidenceStepIds) {
           const number = test.steps.findIndex((s) => s.id === stepId) + 1;
@@ -142,57 +304,203 @@ export function createLab(options: LabOptions): HTMLElement {
       }
       card.append(h('h4', {}, tr('expectations')), list);
     }
+    if (verdict.reason === 'needs-judgement') card.append(judgement(message));
     card.append(h('p', { class: 'muted' }, verdict.attempts > 1 ? tr('attemptsTwo') : tr('attemptsOne')));
-    if (verdict.result === 'passed' && state.current?.run === run) {
-      const toCode = h('button', { type: 'button', class: 'secondary', 'data-testid': 'see-code' }, tr('seeCode'));
-      toCode.addEventListener('click', () => setTab('code', true));
-      card.append(toCode);
+    if (message.issue) card.append(h('p', { class: 'muted', 'data-testid': 'issue-recorded' }, tr('issueRecorded', { n: message.issue.count })));
+    const actions = h('div', { class: 'chips' });
+    const latest = state.current?.run === run;
+    if (verdict.result === 'passed' && latest) actions.append(button(tr('seeCode'), 'secondary', () => setTab('code', true), { 'data-testid': 'see-code' }));
+    if (workspace.test(test.id)) actions.append(h('span', { class: 'pill passed', 'data-testid': 'saved' }, tr('saved')));
+    else if (test.steps.length > 0 && verdict.reason !== 'needs-judgement') {
+      actions.append(
+        button(
+          tr('save'),
+          'secondary',
+          () => {
+            workspace.saveTest(test);
+            workspace.recordRun(test, run);
+            renderChat();
+          },
+          { 'data-testid': 'save-test' },
+        ),
+      );
     }
+    if (actions.childElementCount > 0) card.append(actions);
     return card;
+  };
+
+  /** A vague check, or "see what happens": the app's own words are shown and the user decides. */
+  const judgement = (message: VerdictMessage): HTMLElement => {
+    const { test, run } = message;
+    const seen = observedOf(run);
+    const box = h('div', { class: 'judge', 'data-testid': 'judgement' }, h('p', {}, h('strong', {}, tr('judgeTitle'))));
+    if (seen.length === 0) box.append(h('p', { class: 'seen' }, tr('judgeNothing')));
+    for (const text of seen) box.append(h('blockquote', { class: 'seen', dir: 'auto', 'data-testid': 'observed-text' }, text));
+    if (message.vague) box.append(h('p', {}, tr('judgeVague')));
+    if (message.judged) {
+      if (message.judged === 'rejected') box.append(h('p', { class: 'muted' }, tr('judgeDone')));
+      return box;
+    }
+    if (state.current?.run !== run) return box;
+    const withCheck = (text: string): void => {
+      const kept = test.steps.filter((s) => s.kind !== 'observe');
+      const check: Step = { id: `s${kept.length + 1}`, kind: 'expectVisible', source: text, text };
+      const steps = [...kept.map((s, i) => ({ ...s, id: `s${i + 1}` })), check] as Step[];
+      message.judged = 'accepted';
+      void runTestCase({ ...test, id: `${test.id}-${shortHash(text)}`, steps, source: `${test.source}\n${sayStep(profile, test.locale, check)}` }, false);
+    };
+    const reject = (text: string): void => {
+      message.judged = 'rejected';
+      message.issue = workspace.reportIssue({
+        fingerprint: `${test.appId}|${test.locale}|judgement|${stepsKey(test.steps)}|${text}`,
+        kind: 'judgement',
+        appId: test.appId,
+        locale: test.locale,
+        what: { code: 'judged-wrong', params: { text: text || tr('judgeNothing') } },
+        steps: planLines(test, profile),
+        testIds: [test.id],
+      });
+      renderChat();
+      renderTabs();
+    };
+    for (const text of seen) {
+      box.append(h('div', { class: 'chips' }, button(`${tr('judgeAccept')}: "${text}"`, 'secondary', () => withCheck(text), { 'data-testid': 'judge-accept', dir: 'auto' }), button(tr('judgeReject'), 'ghost', () => reject(text), { 'data-testid': 'judge-reject' })));
+    }
+    if (seen.length === 0) box.append(h('div', { class: 'chips' }, button(tr('judgeReject'), 'ghost', () => reject(''), { 'data-testid': 'judge-reject' })));
+    const expected = h('input', { type: 'text', id: `expected-${run.startedAt}`, dir: 'auto', 'data-testid': 'expected-text' });
+    const form = h('form', { class: 'inline-form' }, h('label', { for: expected.id }, tr('judgeExpected')), expected, h('button', { type: 'submit', class: 'secondary', 'data-testid': 'expected-check' }, tr('judgeCheck')));
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const text = expected.value.trim();
+      if (text && !state.running) withCheck(text);
+    });
+    box.append(form);
+    return box;
+  };
+
+  const healCard = (message: HealMessage): HTMLElement => {
+    const box = bubble('assistant');
+    box.setAttribute('data-testid', 'heal');
+    if (message.heals.length === 0 || !message.run) {
+      box.append(h('p', {}, tr('healNone')));
+      return box;
+    }
+    box.append(h('p', {}, h('strong', {}, tr('healTitle'))));
+    const diff = h('div', { class: 'diff', dir: 'auto' });
+    for (const heal of message.heals) {
+      const step = message.test.steps.find((s) => s.id === heal.stepId);
+      if (!step || (step.kind !== 'click' && step.kind !== 'fill')) continue;
+      diff.append(h('p', { class: 'remove' }, `- ${say(step, message.test.locale)}`), h('p', { class: 'add' }, `+ ${say({ ...step, target: { name: heal.to } }, message.test.locale)}`), h('p', { class: 'muted' }, tr(heal.reason === 'similar-name' ? 'healReasonName' : heal.reason === 'submit-of-field' ? 'healReasonSubmit' : 'healReasonOnly')));
+    }
+    box.append(diff, h('p', { 'data-testid': 'heal-checks' }, tr('healChecks')), h('p', {}, tr('healResult', { result: resultLabel(locale, message.run.verdict.result) })));
+    if (message.state === 'open') {
+      box.append(h('div', { class: 'chips' }, button(tr('healAccept'), 'secondary', () => acceptHeal(message), { 'data-testid': 'heal-accept' }), button(tr('healReject'), 'ghost', () => rejectHeal(message), { 'data-testid': 'heal-reject' })));
+    } else box.append(h('p', { class: 'muted' }, tr(message.state === 'accepted' ? 'healAccepted' : 'healRejected')));
+    return box;
+  };
+
+  const exploreAsk = (message: Extract<Message, { role: 'explore-ask' }>): HTMLElement => {
+    const box = bubble('assistant', h('p', {}, tr('exploreAsk')));
+    if (message.done) return box;
+    const start = (limits: ExploreOptions, full: boolean) => (): void => {
+      message.done = true;
+      void runExplore(limits, full);
+    };
+    const chips = h('div', { class: 'chips' }, button(tr('exploreQuick'), 'secondary', start({ maxActions: 30, depth: 1 }, false), { 'data-testid': 'explore-quick' }));
+    for (const page of profile.pages) chips.append(button(tr('explorePage', { page: page.names[locale][0] ?? page.id }), 'chip', start({ focusPageId: page.id, maxActions: 40, depth: 1 }, false)));
+    chips.append(button(tr('exploreFull'), 'chip', start({ ...DEFAULT_LIMITS }, true)));
+    box.append(chips);
+    return box;
+  };
+
+  const bugForm = (message: Extract<Message, { role: 'bug-form' }>): HTMLElement => {
+    const box = bubble('assistant');
+    const current = state.current;
+    if (message.done || !current) return bubble('assistant', h('p', { class: 'muted' }, tr('judgeDone')));
+    const what = h('textarea', { id: 'bug-text', rows: '2', dir: 'auto', 'data-testid': 'bug-text' });
+    const form = h('form', { class: 'composer' }, h('label', { for: 'bug-text' }, tr('bugLabel')), what, h('div', { class: 'chips' }, h('button', { type: 'submit', class: 'secondary', 'data-testid': 'bug-send' }, tr('bugSend'))));
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const text = what.value.trim();
+      if (!text) return;
+      message.done = true;
+      workspace.reportIssue({ fingerprint: `${current.test.appId}|${current.test.locale}|report|${stepsKey(current.test.steps)}|${text}`, kind: 'judgement', appId: current.test.appId, locale: current.test.locale, what: { code: 'user-report', params: { text } }, steps: planLines(current.test, profile), testIds: [current.test.id] });
+      renderChat();
+      setTab('issues', false);
+    });
+    box.append(form);
+    return box;
   };
 
   const renderChat = (): void => {
     const nodes: HTMLElement[] = [bubble('assistant', h('p', {}, tr('intro')), h('p', { class: 'muted' }, tr('introHow')), h('p', { class: 'label' }, tr('examples')), sampleChips())];
     for (const message of state.messages) {
-      if (message.role === 'user') nodes.push(bubble('user', h('p', { dir: 'auto' }, message.text)));
-      else if (message.role === 'understood') nodes.push(bubble('assistant', h('p', {}, tr('understood', { n: message.test.steps.length })), stepList(message.test), h('p', { class: 'muted' }, tr('offline'))));
-      else if (message.role === 'verdict') nodes.push(bubble('assistant', verdictCard(message)));
-      else {
-        const box = bubble('assistant', h('p', { 'data-testid': 'not-understood' }, h('strong', {}, tr('notUnderstoodTitle'))));
-        for (const clause of message.parsed.clauses) {
-          if (clause.ok) continue;
-          box.append(h('p', { dir: 'auto' }, h('span', { class: 'label' }, `${tr('notUnderstoodClause')} `), h('q', {}, clause.source)), h('p', {}, unsupportedText(locale, clause.reason, clause.detail)));
-          if (clause.suggestions.length > 0) {
-            const chips = h('div', { class: 'chips' });
-            for (const suggestion of clause.suggestions) {
-              const chip = h('button', { type: 'button', class: 'chip', dir: 'auto', title: tr('useThis') }, suggestion);
-              chip.addEventListener('click', () => {
-                input.value = suggestion;
-                state.draft = suggestion;
-                input.focus();
-              });
-              chips.append(chip);
-            }
-            box.append(h('p', { class: 'label' }, tr('closest')), chips);
+      switch (message.role) {
+        case 'user':
+          nodes.push(bubble('user', h('p', { dir: 'auto' }, message.text)));
+          break;
+        case 'card':
+          nodes.push(cardView(message.card));
+          break;
+        case 'goal': {
+          const box = bubble('assistant');
+          box.setAttribute('data-testid', 'goal');
+          if (message.scenarios.length === 0) box.append(h('p', {}, tr('goalNone')));
+          else {
+            const list = h('ul', { class: 'goal-list' });
+            for (const scenario of message.scenarios) list.append(scenarioLine(scenario));
+            box.append(h('p', {}, tr('goalTitle', { topic: message.topic })), list, button(tr('goalMore', { n: message.total }), 'cite', () => setTab('scenarios', true)));
           }
+          box.append(h('p', { class: 'muted' }, tr('offline')));
+          nodes.push(box);
+          break;
         }
-        box.append(h('p', { class: 'muted' }, tr('offline')));
-        nodes.push(box);
+        case 'verdict':
+          nodes.push(bubble('assistant', verdictCard(message)));
+          break;
+        case 'heal':
+          nodes.push(healCard(message));
+          break;
+        case 'info':
+          nodes.push(bubble('assistant', h('p', {}, tr(message.key, message.params))));
+          break;
+        case 'explore-ask':
+          nodes.push(exploreAsk(message));
+          break;
+        case 'explore-done': {
+          const box = bubble('assistant', h('p', { 'data-testid': 'explore-done' }, tr('exploreDone', { actions: message.actions, states: message.states })));
+          if (message.truncated) box.append(h('p', {}, tr('exploreStopped')));
+          box.append(h('p', {}, message.findings > 0 ? tr('exploreFindings', { n: message.findings }) : tr('exploreNoFindings')), h('p', { class: 'muted' }, tr(message.kept ? 'exploreUse' : 'exploreKept')));
+          if (message.findings > 0) box.append(button(tr('tabIssues'), 'secondary', () => setTab('issues', true)));
+          nodes.push(box);
+          break;
+        }
+        case 'bug-form':
+          nodes.push(bugForm(message));
+          break;
       }
+    }
+    if (state.exploring) {
+      const stop = h('button', { type: 'button', class: 'ghost', 'data-testid': 'explore-stop' }, tr('exploreStop'));
+      stop.addEventListener('click', () => {
+        if (state.exploring) state.exploring.stop = true;
+      });
+      nodes.push(bubble('assistant', h('p', { 'data-testid': 'explore-progress' }, tr('exploreRunning', progressOf(state.exploring))), stop));
     }
     log.replaceChildren(...nodes);
     log.scrollTop = log.scrollHeight;
+    renderQuick();
   };
 
   /* ---------- Tabs ---------- */
   const tabButtons = new Map<Tab, HTMLButtonElement>();
   const panel = h('div', { class: 'tab-panel', role: 'tabpanel', id: 'tab-panel', tabindex: '0' });
   const tabList = h('div', { class: 'tabs', role: 'tablist', 'aria-label': tr('tabsLabel') });
-  const TAB_LABEL = { steps: 'tabSteps', code: 'tabCode', evidence: 'tabEvidence' } as const;
+  const TAB_LABEL = { scenarios: 'tabScenarios', steps: 'tabSteps', code: 'tabCode', evidence: 'tabEvidence', issues: 'tabIssues' } as const;
   for (const tab of TABS) {
-    const button = h('button', { type: 'button', role: 'tab', id: `tab-${tab}`, 'aria-controls': 'tab-panel', 'data-testid': `tab-${tab}` }, tr(TAB_LABEL[tab]));
-    button.addEventListener('click', () => setTab(tab, false));
-    button.addEventListener('keydown', (event) => {
+    const tabButton = h('button', { type: 'button', role: 'tab', id: `tab-${tab}`, 'aria-controls': 'tab-panel', 'data-testid': `tab-${tab}` }, tr(TAB_LABEL[tab]));
+    tabButton.addEventListener('click', () => setTab(tab, false));
+    tabButton.addEventListener('keydown', (event) => {
       const dir = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
       if (dir === 0) return;
       event.preventDefault();
@@ -200,11 +508,18 @@ export function createLab(options: LabOptions): HTMLElement {
       const next = TABS[(TABS.indexOf(tab) + step + TABS.length) % TABS.length] ?? 'steps';
       setTab(next, true);
     });
-    tabButtons.set(tab, button);
-    tabList.append(button);
+    tabButtons.set(tab, tabButton);
+    tabList.append(tabButton);
   }
 
+  let playTimer = 0;
+  const stopPlaying = (): void => {
+    window.clearInterval(playTimer);
+    state.playing = false;
+  };
+
   function setTab(tab: Tab, focus: boolean): void {
+    if (tab !== 'evidence') stopPlaying();
     state.tab = tab;
     renderTabs();
     if (focus) tabButtons.get(tab)?.focus();
@@ -214,6 +529,47 @@ export function createLab(options: LabOptions): HTMLElement {
     state.selected = { attempt, stepId };
     setTab('evidence', true);
   }
+
+  const diffView = (diff: DiffLine[]): HTMLElement => {
+    const box = h('div', { class: 'diff', dir: 'auto', 'data-testid': 'diff' });
+    for (const line of diff) box.append(h('p', { class: line.op }, `${line.op === 'add' ? '+' : line.op === 'remove' ? '-' : ' '} ${line.text}`));
+    return box;
+  };
+
+  const proposalView = (current: Current, kind: 'steps' | 'code'): HTMLElement | null => {
+    if (current.problems?.kind === kind) {
+      const list = h('ul', { class: 'problems', 'data-testid': 'cannot-convert' });
+      for (const problem of current.problems.items) list.append(h('li', { dir: 'ltr' }, problem.line > 0 ? `${tr('codeLine', { n: problem.line })}: ` : '', h('code', {}, problem.text)));
+      return h('div', { class: 'proposal' }, h('p', {}, h('strong', {}, tr(kind === 'code' ? 'codeCannot' : 'stepsCannot'))), list);
+    }
+    const proposal = current.proposal;
+    if (!proposal || proposal.kind !== kind) return null;
+    const changed = proposal.diff.some((line) => line.op !== 'same');
+    const box = h('div', { class: 'proposal', 'data-testid': 'proposal' }, h('p', {}, h('strong', {}, tr(changed ? (kind === 'code' ? 'proposalSteps' : 'proposalCode') : 'proposalNone'))));
+    if (!changed) return box;
+    box.append(
+      diffView(proposal.diff),
+      h(
+        'div',
+        { class: 'chips' },
+        button(
+          tr('proposalApply'),
+          'secondary',
+          () => {
+            const next = proposal.next;
+            if (workspace.test(next.id)) workspace.saveTest(next);
+            void runTestCase(next, false);
+          },
+          { 'data-testid': 'proposal-apply' },
+        ),
+        button(tr('proposalDiscard'), 'ghost', () => {
+          delete current.proposal;
+          renderTabs();
+        }),
+      ),
+    );
+    return box;
+  };
 
   const stepsPanel = (): HTMLElement => {
     const current = state.current;
@@ -226,11 +582,7 @@ export function createLab(options: LabOptions): HTMLElement {
       const running = !current.run && current.activeIndex === index && !record;
       const statusClass = record ? record.status : running ? 'running' : current.run ? 'skipped' : 'pending';
       const statusText = record ? tr(STATUS_KEY[record.status]) : running ? tr('statusRunning') : current.run ? tr('statusSkipped') : tr('statusPending');
-      const item = h(
-        'li',
-        { class: `step ${statusClass}`, 'data-status': statusClass },
-        h('div', { class: 'step-main' }, h('span', { class: 'step-title', dir: 'auto' }, describeStep(locale, step, record?.note.code === 'filled-secret')), h('span', { class: `pill ${statusClass}` }, statusText)),
-      );
+      const item = h('li', { class: `step ${statusClass}`, 'data-status': statusClass }, h('div', { class: 'step-main' }, h('span', { class: 'step-title', dir: 'auto' }, say(step, current.test.locale)), h('span', { class: `pill ${statusClass}` }, statusText)));
       if (record) {
         item.append(h('p', { class: 'step-note', dir: 'auto' }, noteText(locale, record.note), ' · ', tr('ms', { n: record.durationMs })));
         const view = h('button', { type: 'button', class: 'cite' }, tr('viewEvidence'));
@@ -239,34 +591,109 @@ export function createLab(options: LabOptions): HTMLElement {
       }
       list.append(item);
     }
-    return h('div', {}, h('p', { class: 'muted' }, tr('liveAttempt', { n: attemptNumber })), list);
+    const box = h('div', {}, h('p', { class: 'muted' }, tr('liveAttempt', { n: attemptNumber })), list);
+    if (!current.run || state.running) return box;
+    // The plain-language side of the two-way sync: edit the steps, see the code change before it is applied.
+    const lines = planLines(current.test, profile).join('\n');
+    const area = h('textarea', { id: 'plan-edit', rows: String(Math.max(3, current.test.steps.length + 1)), dir: 'auto', 'data-testid': 'plan-edit' });
+    area.value = current.planDraft ?? lines;
+    area.addEventListener('input', () => {
+      current.planDraft = area.value;
+    });
+    const check = button(
+      tr('stepsCheck'),
+      'secondary',
+      () => {
+        delete current.proposal;
+        delete current.problems;
+        const result = stepsFromPlan(area.value, current.test, profile, lexiconFor(profile, current.test.locale), workspace.value.glossary);
+        if (result.problems.length > 0 || result.steps.length === 0) current.problems = { kind: 'steps', items: result.problems };
+        else {
+          const next = withSteps(current.test, result.steps, profile);
+          current.proposal = { kind: 'steps', next, diff: diffLines(generatePlaywright(current.test).code.split('\n'), generatePlaywright(next).code.split('\n')).filter((l) => !l.text.startsWith('//')) };
+        }
+        renderTabs();
+      },
+      { 'data-testid': 'plan-check' },
+    );
+    const details = h('details', { class: 'editor' }, h('summary', { 'data-testid': 'plan-open' }, tr('stepsEdit')), h('label', { for: 'plan-edit', class: 'muted' }, tr('stepsEditHint')), area, h('div', { class: 'chips' }, check));
+    if (current.planDraft !== undefined || current.proposal?.kind === 'steps' || current.problems?.kind === 'steps') details.open = true;
+    box.append(details);
+    const proposal = proposalView(current, 'steps');
+    if (proposal) box.append(proposal);
+    return box;
   };
 
   const codePanel = (): HTMLElement => {
     const current = state.current;
     if (!current?.run) return h('p', { class: 'state' }, tr('codeEmpty'));
-    if (current.run.verdict.result !== 'passed') return h('p', { class: 'state', 'data-testid': 'code-unavailable' }, tr('codeNotPassed'));
+    if (current.run.verdict.result !== 'passed') {
+      const note = h('p', { class: 'state', 'data-testid': 'code-unavailable' }, tr('codeNotPassed'));
+      // A failed check is still worth keeping as code: it fails the same way until the bug is fixed.
+      if (current.run.verdict.result !== 'failed') return note;
+      const failing = generatePlaywright(current.test);
+      const area = h('textarea', { class: 'code-edit', readonly: '', rows: '14', dir: 'ltr', spellcheck: 'false', 'aria-label': tr('codeFailingShow'), 'data-testid': 'failing-code', 'data-file': failing.fileName });
+      area.value = failing.code;
+      return h('div', {}, note, h('details', { 'data-testid': 'failing-code-box' }, h('summary', {}, tr('codeFailingShow')), h('p', { class: 'muted' }, tr('codeFailingHint')), area));
+    }
     const generated = generatePlaywright(current.test, current.run);
+    const shown = (): string => current.codeDraft ?? current.customCode ?? generated.code;
     const copy = h('button', { type: 'button', class: 'secondary' }, tr('copy'));
     copy.addEventListener('click', () => {
-      void navigator.clipboard?.writeText(generated.code).then(() => {
+      void navigator.clipboard?.writeText(shown()).then(() => {
         copy.textContent = tr('copied');
         window.setTimeout(() => (copy.textContent = tr('copy')), 1500);
       });
     });
     const download = h('button', { type: 'button', class: 'secondary' }, tr('download'));
     download.addEventListener('click', () => {
-      const url = URL.createObjectURL(new Blob([generated.code], { type: 'text/plain' }));
+      const url = URL.createObjectURL(new Blob([shown()], { type: 'text/plain' }));
       const link = h('a', { href: url, download: generated.fileName });
       link.click();
       URL.revokeObjectURL(url);
     });
-    return h(
-      'div',
-      {},
-      h('div', { class: 'code-head' }, h('strong', {}, tr('codeTitle')), h('span', { class: 'address', dir: 'ltr' }, generated.fileName), copy, download),
-      h('pre', { class: 'code', dir: 'ltr', tabindex: '0', 'data-testid': 'generated-code', 'data-file': generated.fileName }, h('code', {}, generated.code)),
+    const area = h('textarea', { id: 'code-edit', class: 'code', dir: 'ltr', spellcheck: 'false', rows: String(Math.min(26, generated.code.split('\n').length + 1)), 'data-testid': 'generated-code', 'data-file': generated.fileName });
+    area.value = shown();
+    area.addEventListener('input', () => {
+      current.codeDraft = area.value;
+    });
+    const check = button(
+      tr('codeCheck'),
+      'secondary',
+      () => {
+        delete current.proposal;
+        delete current.problems;
+        const parsed = parsePlaywright(area.value, current.test, generated.code);
+        const result = stepsFromCode(parsed, current.test, profile);
+        if (parsed.unchanged) {
+          delete current.codeDraft;
+          delete current.customCode;
+          current.proposal = { kind: 'code', next: current.test, diff: [] };
+        } else if (result.problems.length > 0 || result.steps.length === 0) {
+          // Never overwrite an edit that cannot be converted: keep it, and leave the steps alone.
+          current.problems = { kind: 'code', items: result.problems };
+          current.customCode = area.value;
+          workspace.updateTest(current.test.id, (saved) => (saved.customCode = area.value));
+        } else {
+          const next = withSteps(current.test, result.steps, profile);
+          current.proposal = { kind: 'code', next, diff: diffLines(planLines(current.test, profile), planLines(next, profile)) };
+        }
+        renderTabs();
+      },
+      { 'data-testid': 'code-check' },
     );
+    const revert = button(tr('codeRevert'), 'ghost', () => {
+      delete current.codeDraft;
+      delete current.customCode;
+      delete current.proposal;
+      delete current.problems;
+      workspace.updateTest(current.test.id, (saved) => delete saved.customCode);
+      renderTabs();
+    });
+    const box = h('div', {}, h('div', { class: 'code-head' }, h('label', { for: 'code-edit' }, h('strong', {}, tr('codeLabel'))), h('span', { class: 'address', dir: 'ltr' }, generated.fileName), copy, download), h('p', { class: 'muted' }, tr(current.customCode ? 'codeCustom' : 'codeEditHint')), area, h('div', { class: 'chips' }, check, revert));
+    const proposal = proposalView(current, 'code');
+    if (proposal) box.append(proposal);
+    return box;
   };
 
   const evidencePanel = (): HTMLElement => {
@@ -277,8 +704,42 @@ export function createLab(options: LabOptions): HTMLElement {
     const step = current?.test.steps.find((s) => s.id === selected?.stepId);
     if (!current || !record || !step || !attempt) return h('p', { class: 'state' }, tr('evidenceEmpty'));
     const box = h('div', { class: 'evidence', 'data-testid': 'evidence' });
+    // Replay: walk through the recorded steps of this attempt, one snapshot at a time.
+    const go = (delta: number): boolean => {
+      const next = attempt.steps[record.index + delta];
+      if (!next) return false;
+      state.selected = { attempt: attempt.number, stepId: next.stepId };
+      renderTabs();
+      return true;
+    };
+    const prev = h('button', { type: 'button', class: 'ghost', 'data-testid': 'replay-prev' }, tr('replayPrev'));
+    prev.disabled = record.index === 0;
+    prev.addEventListener('click', () => go(-1));
+    const next = h('button', { type: 'button', class: 'ghost', 'data-testid': 'replay-next' }, tr('replayNext'));
+    next.disabled = record.index >= attempt.steps.length - 1;
+    next.addEventListener('click', () => go(1));
+    const play = h('button', { type: 'button', class: 'secondary', 'data-testid': 'replay-play' }, tr(state.playing ? 'replayPause' : 'replayPlay'));
+    play.addEventListener('click', () => {
+      if (state.playing) {
+        stopPlaying();
+        renderTabs();
+        return;
+      }
+      const first = attempt.steps[0];
+      if (record.index >= attempt.steps.length - 1 && first) state.selected = { attempt: attempt.number, stepId: first.stepId };
+      state.playing = true;
+      renderTabs();
+      playTimer = window.setInterval(() => {
+        const at = attempt.steps.findIndex((r) => r.stepId === state.selected?.stepId);
+        const following = attempt.steps[at + 1];
+        if (!following) stopPlaying();
+        else state.selected = { attempt: attempt.number, stepId: following.stepId };
+        renderTabs();
+      }, 1200);
+    });
     box.append(
-      h('h3', {}, tr('evidenceFor', { n: record.index + 1 })),
+      h('div', { class: 'replay', role: 'group', 'aria-label': tr('replay') }, h('strong', {}, tr('replay')), prev, play, next, h('span', { class: 'muted', 'data-testid': 'replay-position' }, tr('replayOf', { n: record.index + 1, total: attempt.steps.length }))),
+      h('h3', { dir: 'auto' }, `${tr('evidenceFor', { n: record.index + 1 })}: ${say(step, current.test.locale)}`),
       h('p', { dir: 'auto' }, h('span', { class: `pill ${record.status}` }, tr(STATUS_KEY[record.status])), ' ', noteText(locale, record.note)),
       h(
         'dl',
@@ -302,14 +763,133 @@ export function createLab(options: LabOptions): HTMLElement {
     return box;
   };
 
-  function renderTabs(): void {
-    for (const [tab, button] of tabButtons) {
-      const active = tab === state.tab;
-      button.setAttribute('aria-selected', String(active));
-      button.tabIndex = active ? 0 : -1;
+  /* ---------- Scenarios ---------- */
+  const scenarioSteps = new Map<string, string | null>();
+  const scenarioKey = (scenario: Scenario): string | null => {
+    if (!scenario.runnable) return null;
+    let key = scenarioSteps.get(scenario.id);
+    if (key === undefined) {
+      const u = understand(scenario.sentence, context());
+      key = u.kind === 'test' && u.ready ? stepsKey(u.parts.flatMap((p) => (p.status === 'ok' ? p.steps : []))) : null;
+      scenarioSteps.set(scenario.id, key);
     }
+    return key;
+  };
+
+  const acceptScenario = (scenario: Scenario): void => {
+    const u = scenario.runnable ? understand(scenario.sentence, context()) : null;
+    const built = u ? buildTestCase(u, profile) : null;
+    // A manual scenario has nothing to run; it is saved as a reminder with its instructions.
+    const test: TestCase = built ?? { id: scenario.id, title: scenario.sentence, locale, appId: profile.id, startPath: pagePath(profile, profile.startPageId, locale), source: scenario.sentence, steps: [] };
+    workspace.saveTest(test, scenario.type, scenario.id);
+    workspace.decideScenario(scenario.id, 'accepted');
+    renderTabs();
+  };
+
+  const scenariosPanel = (): HTMLElement => {
+    const all = scenariosFor(profile, locale);
+    if (all.length === 0) return h('p', { class: 'state' }, tr('scEmpty'));
+    const decisions = workspace.value.scenarios;
+    const saved = new Set(workspace.value.tests.filter((s) => s.appId === profile.id && s.locale === locale).map((s) => stepsKey(s.test.steps)));
+    const rejected = all.filter((s) => decisions[s.id] === 'rejected');
+    const visible = all.filter((s) => (state.showRejected ? decisions[s.id] === 'rejected' : decisions[s.id] !== 'rejected')).filter((s) => state.category === 'all' || s.category === state.category);
+    const filters = h('div', { class: 'chips', role: 'group', 'aria-label': tr('scFilter') });
+    const filter = (value: ScenarioCategory | 'all', label: string): void => {
+      const count = value === 'all' ? all.length - rejected.length : all.filter((s) => s.category === value && decisions[s.id] !== 'rejected').length;
+      const chip = h('button', { type: 'button', class: 'chip', 'aria-pressed': String(!state.showRejected && state.category === value) }, `${label} (${count})`);
+      chip.addEventListener('click', () => {
+        state.category = value;
+        state.showRejected = false;
+        renderTabs();
+      });
+      filters.append(chip);
+    };
+    filter('all', tr('scAll'));
+    for (const category of Object.keys(CATEGORY_KEY) as ScenarioCategory[]) filter(category, tr(CATEGORY_KEY[category]));
+    if (rejected.length > 0) {
+      const chip = h('button', { type: 'button', class: 'chip', 'aria-pressed': String(state.showRejected) }, tr('scRejected', { n: rejected.length }));
+      chip.addEventListener('click', () => {
+        state.showRejected = !state.showRejected;
+        renderTabs();
+      });
+      filters.append(chip);
+    }
+    const list = h('ul', { class: 'scenarios', 'data-testid': 'scenarios' });
+    for (const scenario of visible) {
+      const key = scenarioKey(scenario);
+      const covered = decisions[scenario.id] === 'accepted' || (key !== null && saved.has(key));
+      const actions = h('div', { class: 'chips' });
+      if (decisions[scenario.id] === 'rejected') actions.append(button(tr('scRestore'), 'ghost', () => (workspace.decideScenario(scenario.id, null), renderTabs())));
+      else {
+        if (scenario.runnable) actions.append(button(tr('scRun'), 'secondary', () => void submit(scenario.sentence), { 'data-testid': 'scenario-run' }));
+        if (decisions[scenario.id] === 'accepted') actions.append(h('span', { class: 'pill passed' }, tr('scAccepted')));
+        else actions.append(button(tr('scAccept'), 'secondary', () => acceptScenario(scenario), { 'data-testid': 'scenario-accept' }));
+        actions.append(
+          button(
+            tr('scEdit'),
+            'ghost',
+            () => {
+              input.value = scenario.sentence;
+              state.draft = scenario.sentence;
+              input.focus();
+            },
+            { 'data-testid': 'scenario-edit' },
+          ),
+          button(tr('scReject'), 'ghost', () => (workspace.decideScenario(scenario.id, 'rejected'), renderTabs()), { 'data-testid': 'scenario-reject' }),
+        );
+      }
+      list.append(
+        h(
+          'li',
+          { class: 'scenario', 'data-scenario': scenario.id, 'data-category': scenario.category, 'data-type': scenario.type },
+          h('div', { class: 'scenario-tags' }, h('span', { class: 'tag' }, tr(CATEGORY_KEY[scenario.category])), h('span', { class: 'tag' }, `${tr('prio')}: ${tr(PRIORITY_KEY[scenario.priority])}`), h('span', { class: `tag type-${scenario.type}` }, tr(TYPE_KEY[scenario.type])), h('span', { class: `pill ${covered ? 'passed' : 'inconclusive'}`, 'data-covered': String(covered) }, tr(covered ? 'scCovered' : 'scNotCovered'))),
+          h('p', { class: 'scenario-text', dir: 'auto' }, scenario.sentence),
+          h('p', { class: 'muted' }, h('strong', {}, `${tr('scWhy')} `), scenarioWhy(locale, scenario.why)),
+          h('p', { class: 'muted' }, h('strong', {}, `${tr(TYPE_KEY[scenario.type])}: `), scenarioTypeReason(locale, scenario.typeReason)),
+          actions,
+        ),
+      );
+    }
+    return h('div', {}, h('p', { class: 'muted' }, tr('scIntro', { n: all.length })), filters, list);
+  };
+
+  /* ---------- Issues ---------- */
+  const issuesPanel = (): HTMLElement => {
+    const issues = workspace.value.issues.filter((i) => i.appId === profile.id).sort((a, b) => (a.status === b.status ? b.lastSeen - a.lastSeen : a.status === 'open' ? -1 : 1));
+    if (issues.length === 0) return h('p', { class: 'state', 'data-testid': 'issues-empty' }, tr('isEmpty'));
+    const list = h('ul', { class: 'scenarios', 'data-testid': 'issues' });
+    for (const issue of issues) {
+      const steps = h('ol', { class: 'mini-steps' });
+      for (const step of issue.steps) steps.append(h('li', { dir: 'auto' }, step));
+      const actions = h('div', { class: 'chips' });
+      if (issue.steps.length > 0 && issue.locale === locale) actions.append(button(tr('isRerun'), 'secondary', () => void submit(issue.steps.join('\n')), { 'data-testid': 'issue-rerun' }));
+      actions.append(button(tr(issue.status === 'open' ? 'isClose' : 'isReopen'), 'ghost', () => workspace.setIssueStatus(issue.id, issue.status === 'open' ? 'closed' : 'open')));
+      list.append(
+        h(
+          'li',
+          { class: `scenario issue ${issue.status}`, 'data-issue': issue.kind },
+          h('div', { class: 'scenario-tags' }, h('span', { class: 'tag' }, tr(ISSUE_KIND_KEY[issue.kind])), h('span', { class: `pill ${issue.status === 'open' ? 'failed' : 'passed'}` }, tr(issue.status === 'open' ? 'isOpen' : 'isClosed')), h('span', { class: 'muted' }, tr('isSeen', { n: issue.count }))),
+          h('p', { class: 'scenario-text', dir: 'auto' }, noteText(locale, issue.what)),
+          h('details', {}, h('summary', {}, tr('isSteps')), steps),
+          actions,
+        ),
+      );
+    }
+    return h('div', {}, list);
+  };
+
+  function renderTabs(): void {
+    for (const [tab, tabButton] of tabButtons) {
+      const active = tab === state.tab;
+      tabButton.setAttribute('aria-selected', String(active));
+      tabButton.tabIndex = active ? 0 : -1;
+    }
+    const openIssues = workspace.value.issues.filter((i) => i.appId === profile.id && i.status === 'open').length;
+    const issuesTab = tabButtons.get('issues');
+    if (issuesTab) issuesTab.textContent = openIssues > 0 ? `${tr('tabIssues')} (${openIssues})` : tr('tabIssues');
     panel.setAttribute('aria-labelledby', `tab-${state.tab}`);
-    panel.replaceChildren(state.tab === 'steps' ? stepsPanel() : state.tab === 'code' ? codePanel() : evidencePanel());
+    const view = state.tab === 'scenarios' ? scenariosPanel() : state.tab === 'steps' ? stepsPanel() : state.tab === 'code' ? codePanel() : state.tab === 'evidence' ? evidencePanel() : issuesPanel();
+    panel.replaceChildren(view);
   }
 
   /* ---------- Running ---------- */
@@ -318,53 +898,80 @@ export function createLab(options: LabOptions): HTMLElement {
     runButton.disabled = busy;
     runButton.textContent = busy ? tr('running') : tr('run');
     options.onBusy(busy);
+    renderQuick();
   };
 
-  async function run(text: string): Promise<void> {
-    const source = text.trim();
-    if (!source || state.running) return;
-    state.messages.push({ role: 'user', text: source });
-    const parsed = parse(source, shopProfile);
-    const test = buildTestCase(source, parsed, shopProfile);
-    if (!test) {
-      state.messages.push({ role: 'not-understood', parsed });
-      renderChat();
-      return;
+  const reportFailure = (test: TestCase, run: RunResult): Issue | undefined => {
+    const { verdict } = run;
+    if (verdict.result !== 'failed' || verdict.cause !== 'product-bug' || !verdict.failedStepId) return undefined;
+    const index = test.steps.findIndex((s) => s.id === verdict.failedStepId);
+    const step = test.steps[index];
+    const record = run.attempts.find((a) => a.number === verdict.citedAttempt)?.steps.find((r) => r.stepId === verdict.failedStepId);
+    if (!step || !record) return undefined;
+    return workspace.reportIssue({ fingerprint: `${test.appId}|${test.locale}|check|${stepSignature(step)}|${record.note.code}|${record.note.params.actual ?? ''}`, kind: 'failed-check', appId: test.appId, locale: test.locale, what: record.note, steps: planLines({ ...test, steps: test.steps.slice(0, index + 1) }, profile), testIds: [test.id] });
+  };
+
+  async function execute(test: TestCase, live: boolean, healing: boolean): Promise<{ run: RunResult; heals: Heal[] }> {
+    const dom = new DomDriver(host, live ? { onTarget: point } : {});
+    const driver = healing ? new HealingDriver(dom) : dom;
+    const current = state.current;
+    const run = await runTest(test, driver, {
+      stepDelayMs: live ? 160 : 0,
+      onEvent: (event) => {
+        if (!live || !current) return;
+        if (event.type === 'attempt-start') {
+          current.liveAttempt = event.attempt;
+          current.liveRecords = [];
+          current.activeIndex = null;
+        } else if (event.type === 'step-start') {
+          current.activeIndex = event.index;
+          liveStatus.textContent = `${tr('liveAttempt', { n: event.attempt })} · ${tr('stepN', { n: event.index + 1 })}: ${say(event.step, test.locale)}`;
+        } else if (event.type === 'step-end') {
+          current.liveRecords.push(event.record);
+        }
+        if (state.tab === 'steps') renderTabs();
+      },
+    });
+    return { run, heals: driver instanceof HealingDriver ? [...driver.heals] : [] };
+  }
+
+  const showRun = (test: TestCase, run: RunResult, vague: boolean): VerdictMessage => {
+    const current = state.current;
+    if (current) {
+      current.test = test;
+      current.run = run;
     }
+    const message: VerdictMessage = { role: 'verdict', test, run, vague };
+    workspace.recordRun(test, run);
+    const issue = reportFailure(test, run);
+    if (issue) message.issue = issue;
+    state.messages.push(message);
+    const cited = run.attempts.find((a) => a.number === run.verdict.citedAttempt);
+    const focusStep = run.verdict.failedStepId ?? cited?.steps.at(-1)?.stepId;
+    state.selected = focusStep ? { attempt: run.verdict.citedAttempt, stepId: focusStep } : null;
+    liveStatus.textContent = `${tr('verdict')}: ${resultLabel(locale, run.verdict.result)}`;
+    return message;
+  };
+
+  async function runTestCase(test: TestCase, vague: boolean): Promise<void> {
+    if (state.running) return;
+    stopPlaying();
     input.value = '';
     state.draft = '';
-    state.messages.push({ role: 'understood', test });
-    const current: Current = { test, run: null, liveAttempt: 1, liveRecords: [], activeIndex: null };
-    state.current = current;
+    state.current = { test, run: null, liveAttempt: 1, liveRecords: [], activeIndex: null };
     state.selected = null;
     state.tab = 'steps';
     setBusy(true);
     renderChat();
     renderTabs();
-    const driver = new DomDriver(host, { onTarget: point });
     try {
-      const result = await runTest(test, driver, {
-        stepDelayMs: 280,
-        onEvent: (event) => {
-          if (event.type === 'attempt-start') {
-            current.liveAttempt = event.attempt;
-            current.liveRecords = [];
-            current.activeIndex = null;
-          } else if (event.type === 'step-start') {
-            current.activeIndex = event.index;
-            liveStatus.textContent = `${tr('liveAttempt', { n: event.attempt })} · ${tr('stepN', { n: event.index + 1 })}: ${describeStep(locale, event.step)}`;
-          } else if (event.type === 'step-end') {
-            current.liveRecords.push(event.record);
-          }
-          if (state.tab === 'steps') renderTabs();
-        },
-      });
-      current.run = result;
-      state.messages.push({ role: 'verdict', test, run: result });
-      const cited = result.attempts.find((a) => a.number === result.verdict.citedAttempt);
-      const focusStep = result.verdict.failedStepId ?? cited?.steps.at(-1)?.stepId;
-      if (focusStep) state.selected = { attempt: result.verdict.citedAttempt, stepId: focusStep };
-      liveStatus.textContent = `${tr('verdict')}: ${resultLabel(locale, result.verdict.result)}`;
+      const { run } = await execute(test, true, false);
+      showRun(test, run, vague);
+      // An element that is gone may only have been renamed. Look for its replacement, but change nothing yet.
+      if (run.verdict.reason === 'element-not-found') {
+        const repair = await execute(test, false, true);
+        state.messages.push({ role: 'heal', test, heals: repair.heals, run: repair.heals.length > 0 ? repair.run : null, state: 'open' });
+      }
     } finally {
       overlay.hidden = true;
       setBusy(false);
@@ -373,22 +980,191 @@ export function createLab(options: LabOptions): HTMLElement {
     }
   }
 
-  const form = h(
-    'form',
-    { class: 'composer' },
-    h('label', { for: 'test-input' }, tr('inputLabel')),
-    input,
-    h('div', { class: 'composer-row' }, h('span', { class: 'muted' }, tr('inputHint')), runButton),
-  );
+  function acceptHeal(message: HealMessage): void {
+    if (!message.run) return;
+    const steps = message.test.steps.map((step) => {
+      const heal = message.heals.find((x) => x.stepId === step.id);
+      return heal && (step.kind === 'click' || step.kind === 'fill') ? { ...step, target: { name: heal.to } } : step;
+    });
+    const healed: TestCase = { ...message.test, steps };
+    message.state = 'accepted';
+    if (workspace.test(healed.id)) workspace.saveTest(healed);
+    state.current = { test: healed, run: null, liveAttempt: 1, liveRecords: [], activeIndex: null };
+    showRun(healed, message.run, false);
+    workspace.updateTest(healed.id, (saved) => {
+      if (saved.lastRun) saved.lastRun.healed = message.heals.length;
+    });
+    renderChat();
+    renderTabs();
+  }
+
+  function rejectHeal(message: HealMessage): void {
+    message.state = 'rejected';
+    renderChat();
+  }
+
+  function advance(card: Card): void {
+    const { u } = card;
+    if (card.done || u.kind !== 'test' || !u.ready) return renderChat();
+    if (u.needsConfirm && !card.confirmed) return renderChat();
+    if (u.assumption && card.assume === undefined) return renderChat();
+    const test = buildTestCase(u, profile, { withAssumption: card.assume === true });
+    if (!test) return renderChat();
+    card.done = true;
+    void runTestCase(test, u.parts.some((p) => p.status === 'ok' && p.observe === 'vague'));
+  }
+
+  const questions = (u: Understanding): number => u.parts.filter((p) => p.status === 'question').length;
+  const rebuild = (u: Understanding, target: Part, text: string): string => u.parts.map((p) => (p === target ? text : p.source)).join(u.locale === 'ar' ? '، ' : ', ');
+
+  function present(u: Understanding): void {
+    if (u.kind === 'goal') {
+      const all = scenariosFor(profile, locale).filter((s) => workspace.value.scenarios[s.id] !== 'rejected');
+      const mine = scenariosForTopic(all, profile, locale, u.goal?.pageId).filter((s) => s.runnable);
+      const topic = u.goal?.pageId ? (profile.pages.find((p) => p.id === u.goal?.pageId)?.names[locale][0] ?? u.goal.topic) : tr('goalWhole');
+      state.messages.push({ role: 'goal', topic, scenarios: mine.slice(0, 6), total: mine.length });
+      state.category = 'all';
+      input.value = '';
+      state.draft = '';
+      renderChat();
+      return;
+    }
+    const card: Card = { u, confirmed: false, done: u.kind === 'empty' };
+    state.messages.push({ role: 'card', card });
+    if (u.kind === 'test' && !u.ready) {
+      // Keep what was understood; the box is cleared so the next thing typed is the answer.
+      input.value = '';
+      state.draft = '';
+    }
+    advance(card);
+  }
+
+  function answer(card: Card, part: Extract<Part, { status: 'question' }>, option: QuestionOption): void {
+    card.done = true;
+    if (option.glossary) workspace.addGlossary(option.glossary);
+    const text = option.rewritePart ? rebuild(card.u, part, option.rewritePart) : card.u.source;
+    state.messages.push({ role: 'user', text: optionLabel(option) });
+    present(understand(text, context()));
+  }
+
+  async function submit(text: string): Promise<void> {
+    const source = text.trim();
+    if (!source || state.running) return;
+    state.messages.push({ role: 'user', text: source });
+    // If a question is waiting, the reply may be the answer to it rather than a new test.
+    const waiting = state.messages.findLast((m): m is Extract<Message, { role: 'card' }> => m.role === 'card' && !m.card.done && m.card.u.kind === 'test' && !m.card.u.ready);
+    const asked = waiting?.card.u.parts.find((p) => p.status === 'question');
+    for (const message of state.messages) if (message.role === 'card' && !message.card.done) message.card.done = true;
+    if (waiting && asked) {
+      const merged = understand(rebuild(waiting.card.u, asked, source), context());
+      if (merged.kind === 'test' && questions(merged) < questions(waiting.card.u)) return present(merged);
+    }
+    present(understand(source, context()));
+  }
+
+  async function runTests(tests: TestCase[]): Promise<void> {
+    for (const test of tests) {
+      if (test.steps.length === 0) continue;
+      await runTestCase(test, false);
+    }
+  }
+  labApi.runTests = runTests;
+  labApi.submit = submit;
+
+  /* ---------- Explore ---------- */
+  async function runExplore(limits: ExploreOptions, full: boolean): Promise<void> {
+    if (state.running) return;
+    state.exploring = { actions: 0, states: 0, last: '', stop: false };
+    setBusy(true);
+    renderChat();
+    try {
+      const result = await explore(new DomDriver(host, { onTarget: point }), profile, locale, {
+        ...limits,
+        quietMs: 220,
+        pollMs: 60,
+        shouldStop: () => state.exploring?.stop ?? true,
+        onProgress: (progress) => {
+          if (!state.exploring) return;
+          Object.assign(state.exploring, progress);
+          const line = log.querySelector('[data-testid="explore-progress"]');
+          if (line) line.textContent = tr('exploreRunning', progressOf(state.exploring));
+        },
+      });
+      // Only a complete map replaces the one in use; a partial look still reports what it found.
+      const kept = full && !result.map.truncated;
+      if (kept) {
+        rememberExploration(profile.id, locale, result);
+        scenarioSteps.clear();
+      }
+      for (const finding of result.findings) {
+        workspace.reportIssue({ fingerprint: `${profile.id}|${locale}|finding|${finding.code}|${finding.detail}`, kind: 'finding', appId: profile.id, locale, what: { code: `finding-${finding.code}`, params: { detail: finding.detail } }, steps: finding.path.map((step) => say(step)), testIds: [] });
+      }
+      state.messages.push({ role: 'explore-done', actions: result.map.actions, states: result.map.states.length, truncated: result.map.truncated, findings: result.findings.length, kept });
+    } finally {
+      state.exploring = null;
+      overlay.hidden = true;
+      setBusy(false);
+      renderChat();
+      renderTabs();
+    }
+  }
+
+  /* ---------- Quick actions ---------- */
+  const quick = h('div', { class: 'chips quick', role: 'group', 'aria-label': tr('quick') });
+  function renderQuick(): void {
+    const exploreButton = button(tr('qaExplore'), 'chip', () => (state.messages.push({ role: 'explore-ask', done: false }), renderChat()), { 'data-testid': 'qa-explore' });
+    const suggest = button(tr('qaSuggest'), 'chip', () => setTab('scenarios', true), { 'data-testid': 'qa-suggest' });
+    const nodes = [exploreButton, suggest];
+    // "Write the code" and "Report a bug" need a run to work on, so they appear only then.
+    if (state.current?.run?.verdict.result === 'passed') nodes.push(button(tr('seeCode'), 'chip', () => setTab('code', true), { 'data-testid': 'qa-code' }));
+    if (state.current?.run) nodes.push(button(tr('qaBug'), 'chip', () => (state.messages.push({ role: 'bug-form', done: false }), renderChat()), { 'data-testid': 'qa-bug' }));
+    for (const node of nodes) node.disabled = state.running;
+    quick.replaceChildren(...nodes);
+  }
+
+  const form = h('form', { class: 'composer' }, quick, h('label', { for: 'test-input' }, tr('inputLabel')), input, h('div', { class: 'composer-row' }, h('span', { class: 'muted' }, tr('inputHint')), runButton));
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    void run(input.value);
+    void submit(input.value);
   });
   input.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
-      void run(input.value);
+      void submit(input.value);
     }
+  });
+
+  /* ---------- App picker ---------- */
+  const stageHead = h('div', { class: 'stage-head' }, h('h2', {}, tr('appTitle')));
+  if (allProfiles().length > 1) {
+    const picker = h('select', { id: 'app-pick', 'aria-label': tr('appPick'), 'data-testid': 'app-pick' });
+    for (const app of allProfiles()) {
+      const option = h('option', { value: app.id }, app.names[locale]);
+      option.selected = app.id === profile.id;
+      picker.append(option);
+    }
+    picker.addEventListener('change', () => {
+      if (state.running) {
+        picker.value = profile.id;
+        return;
+      }
+      selectProfile(picker.value);
+      profile = currentProfile();
+      state.current = null;
+      state.selected = null;
+      scenarioSteps.clear();
+      frame.src = base + pagePath(profile, profile.startPageId, locale);
+      window.dispatchEvent(new Event('qa:app-changed'));
+      renderChat();
+      renderTabs();
+    });
+    stageHead.append(picker);
+  }
+  stageHead.append(liveStatus);
+
+  const unsubscribe = workspace.subscribe(() => {
+    if (!panel.isConnected) return unsubscribe();
+    if (!state.running && (state.tab === 'issues' || state.tab === 'scenarios')) renderTabs();
   });
 
   renderChat();
@@ -398,18 +1174,12 @@ export function createLab(options: LabOptions): HTMLElement {
     'section',
     { class: 'lab', id: 'lab', 'aria-label': tr('navLab') },
     h('p', { class: 'honest', 'data-testid': 'honest-note' }, tr('honest')),
+    ...(demoVariant ? [h('p', { class: 'honest', 'data-testid': 'variant-note', dir: 'auto' }, tr('variantNote', { variant: demoVariant }))] : []),
     h(
       'div',
       { class: 'lab-grid' },
       h('div', { class: 'pane chat' }, h('h2', {}, tr('chatTitle')), log, form),
-      h(
-        'div',
-        { class: 'pane stage' },
-        h('div', { class: 'stage-head' }, h('h2', {}, tr('appTitle')), liveStatus),
-        h('div', { class: 'browser' }, h('div', { class: 'browser-bar' }, h('span', { class: 'dots', 'aria-hidden': 'true' }), addressBar), h('div', { class: 'frame-wrap' }, frame, overlay)),
-        tabList,
-        panel,
-      ),
+      h('div', { class: 'pane stage' }, stageHead, h('div', { class: 'browser' }, h('div', { class: 'browser-bar' }, h('span', { class: 'dots', 'aria-hidden': 'true' }), addressBar), h('div', { class: 'frame-wrap' }, frame, overlay)), tabList, panel),
     ),
   );
 }

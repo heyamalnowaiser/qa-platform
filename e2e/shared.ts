@@ -7,7 +7,7 @@ import { devices, type PlaywrightTestConfig } from '@playwright/test';
 const external = process.env.QA_BASE_URL;
 export const baseURL = external ?? 'http://localhost:4173/qa-platform/';
 
-export function config(name: 'lab' | 'generated', testDir: string): PlaywrightTestConfig {
+export function config(name: 'lab' | 'generated' | 'parity', testDir: string): PlaywrightTestConfig {
   const base: PlaywrightTestConfig = {
     testDir,
     outputDir: `.results/${name}-output`,

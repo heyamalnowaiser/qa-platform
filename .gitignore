@@ -1,6 +1,7 @@
 node_modules/
 dist/
 e2e/generated/
+e2e/parity/
 e2e/.results/
 playwright-report/
 test-results/
@@ -8,3 +9,5 @@ test-results/
 .env
 .env.*
 .DS_Store
+.claude/
+apps/web/src/benchmark/.parts/

@@ -42,15 +42,46 @@ export interface ExpectHiddenStep extends StepBase {
   kind: 'expectHidden';
   text: string;
 }
+/** What a labelled value must be: a number (with an optional unit) or an exact text. */
+export interface ValueSpec {
+  number?: number;
+  unit?: string;
+  text?: string;
+}
+/** Checks the value shown next to a label ("Total" is "105 SAR"), not just that the text exists somewhere. */
+export interface ExpectValueStep extends StepBase {
+  kind: 'expectValue';
+  label: string;
+  expected: ValueSpec;
+}
+/** Records the messages the app is showing. It is never a check: a person judges what was seen. */
+export interface ObserveStep extends StepBase {
+  kind: 'observe';
+}
 
-export type Step = OpenStep | ClickStep | FillStep | ExpectVisibleStep | ExpectHiddenStep;
+export type Step = OpenStep | ClickStep | FillStep | ExpectVisibleStep | ExpectHiddenStep | ExpectValueStep | ObserveStep;
 export type StepKind = Step['kind'];
+export type CheckStep = ExpectVisibleStep | ExpectHiddenStep | ExpectValueStep;
+export type CheckKind = CheckStep['kind'];
 
-export const CHECK_KINDS: readonly StepKind[] = ['expectVisible', 'expectHidden'];
+export const CHECK_KINDS: readonly StepKind[] = ['expectVisible', 'expectHidden', 'expectValue'];
 
-export function isCheck(step: Step): step is ExpectVisibleStep | ExpectHiddenStep {
+export function isCheck(step: Step): step is CheckStep {
   return CHECK_KINDS.includes(step.kind);
 }
+
+/** How long a "not visible" check keeps watching. The Lab and generated code share this number. */
+export const HIDDEN_SETTLE_MS = 400;
+export const HIDDEN_POLL_MS = 50;
+
+/**
+ * After a click the app needs a moment to react (a request, a redirect, a message).
+ * Both the Lab and generated code wait the same way: up to REACT_MS for the page to
+ * start changing, then until it has been still for QUIET_MS, and never past the cap.
+ */
+export const REACT_MS = 250;
+export const QUIET_MS = 100;
+export const SETTLE_CAP_MS = 3000;
 
 export interface TestCase {
   id: string;
@@ -69,7 +100,8 @@ export type ResolvedLocator =
   | { strategy: 'role'; role: string; name: string; exact: boolean; nth?: number }
   | { strategy: 'label'; label: string; exact: boolean }
   | { strategy: 'placeholder'; text: string; exact: boolean }
-  | { strategy: 'text'; text: string };
+  | { strategy: 'text'; text: string }
+  | { strategy: 'labelled-value'; label: string };
 
 /**
  * ok           the action happened / the check held
@@ -89,6 +121,8 @@ export interface StepObservation {
   status: StepStatus;
   note: Note;
   locator?: ResolvedLocator;
+  /** Messages seen by an "observe" step, exactly as the app showed them. */
+  observed?: string[];
 }
 
 /** What the driver recorded right after a step. */
@@ -109,6 +143,7 @@ export interface StepRecord {
   status: StepStatus;
   note: Note;
   locator?: ResolvedLocator;
+  observed?: string[];
   startedAt: number;
   durationMs: number;
   evidence: Evidence;
@@ -123,7 +158,8 @@ export type ReasonCode =
   | 'no-checks'
   | 'element-not-found'
   | 'driver-error'
-  | 'attempts-disagree';
+  | 'attempts-disagree'
+  | 'needs-judgement';
 
 export interface AttemptOutcome {
   result: Result;
@@ -139,7 +175,8 @@ export interface Attempt {
 
 export interface ExpectationResult {
   stepId: string;
-  kind: 'expectVisible' | 'expectHidden';
+  kind: CheckKind;
+  /** The text or label the check is about. */
   text: string;
   outcome: 'met' | 'not-met' | 'not-evaluated';
   /** Recorded steps that back this outcome. Empty only when not evaluated. */
@@ -178,6 +215,64 @@ export interface Driver {
   reset(startPath: string): Promise<void>;
   perform(step: Step): Promise<StepObservation>;
   capture(): Promise<Evidence>;
+  /** What is on the screen right now, by meaning. Needed for exploring; optional per driver. */
+  survey?(): Promise<PageSurvey>;
+}
+
+/* ---------- What a driver can see on a screen ---------- */
+
+export interface SurveyField {
+  name: string;
+  secret: boolean;
+  /** The button that submits this field, when one is clearly attached to it. */
+  submit?: string;
+  required: boolean;
+}
+export interface SurveyIssue {
+  code: 'unnamed-control' | 'unlabelled-field' | 'duplicate-id' | 'image-without-alt' | 'raw-text' | 'wrong-direction' | 'foreign-text' | 'console-error' | 'sum-mismatch' | 'negative-amount';
+  detail: string;
+}
+export interface PageSurvey {
+  url: string;
+  title: string;
+  buttons: string[];
+  links: string[];
+  fields: SurveyField[];
+  headings: string[];
+  /** Status and alert messages currently shown. */
+  messages: string[];
+  /** Label and value pairs such as "Total" and "105 SAR". */
+  values: Array<{ label: string; value: string }>;
+  /** Other short visible texts. */
+  texts: string[];
+  issues: SurveyIssue[];
+}
+
+/** One distinct screen state found while exploring, and how to reach it again. */
+export interface MapState {
+  id: string;
+  pageId: string;
+  /** Plain steps from a fresh start that lead here. */
+  path: Array<Omit<OpenStep, 'id'> | Omit<ClickStep, 'id'> | Omit<FillStep, 'id'>>;
+  survey: PageSurvey;
+}
+export interface MapTransition {
+  from: string;
+  to: string;
+  /** Human-readable action, e.g. click "Apply". */
+  action: { kind: 'click'; name: string } | { kind: 'fill'; field: string; value: string; submit: string };
+  newMessages: string[];
+  changed: boolean;
+}
+/** What exploring learned about an app in one language. It is data the user owns and can export. */
+export interface AppMap {
+  appId: string;
+  locale: Locale;
+  states: MapState[];
+  transitions: MapTransition[];
+  actions: number;
+  /** True when exploring stopped because it hit its limits. */
+  truncated: boolean;
 }
 
 /* ---------- App profile: everything app-specific is configuration ---------- */
@@ -203,6 +298,16 @@ export interface MacroDef {
   steps?: Record<Locale, string[]>;
   /** Plain-language sentences; the first N are used for a counted macro. */
   each?: Record<Locale, string[]>;
+  /** Text that proves the flow worked, e.g. the welcome message after logging in. */
+  success?: Record<Locale, string>;
+  /** Text the app must show when the flow is refused, e.g. after a wrong password. */
+  failure?: Record<Locale, string>;
+}
+
+/** Sample values the explorer may type into a field. All of them are demo data. */
+export interface InputDef {
+  field: Record<Locale, string>;
+  values: string[];
 }
 
 export interface AppProfile {
@@ -215,11 +320,24 @@ export interface AppProfile {
   startPageId: string;
   pages: PageDef[];
   macros: MacroDef[];
+  inputs?: InputDef[];
+  /**
+   * Extra query for a demo-app variant, e.g. "bugs=none&latency=450". It becomes part of
+   * every page address, so the Lab and the code it generates always open the same variant.
+   */
+  variant?: string;
+}
+
+const VARIANT = /^(bugs|ui|latency)=[A-Za-z0-9,]{1,80}(&(bugs|ui|latency)=[A-Za-z0-9,]{1,80}){0,2}$/;
+
+/** Only the three demo switches are allowed in a variant; anything else is ignored. */
+export function safeVariant(text: string | null | undefined): string | undefined {
+  return text && VARIANT.test(text) ? text : undefined;
 }
 
 export function pagePath(profile: AppProfile, pageId: string, locale: Locale): string {
   const page = profile.pages.find((p) => p.id === pageId);
   if (!page) throw new Error(`Unknown page "${pageId}" in app profile "${profile.id}"`);
-  const query = profile.localeQuery ? `?${profile.localeQuery}=${locale}` : '';
-  return `${profile.basePath}${query}${page.route}`;
+  const parts = [profile.localeQuery ? `${profile.localeQuery}=${locale}` : '', safeVariant(profile.variant) ?? ''].filter(Boolean);
+  return `${profile.basePath}${parts.length > 0 ? `?${parts.join('&')}` : ''}${page.route}`;
 }

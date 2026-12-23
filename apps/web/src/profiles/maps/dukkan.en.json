@@ -1,0 +1,8006 @@
+{
+ "appId": "dukkan",
+ "locale": "en",
+ "states": [
+  {
+   "id": "st1",
+   "pageId": "products",
+   "path": [],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Add to cart: Arabic coffee",
+     "Add to cart: Dates box",
+     "Add to cart: Saffron",
+     "Add to cart: Cardamom"
+    ],
+    "links": [
+     "Products",
+     "Cart",
+     "Account"
+    ],
+    "fields": [],
+    "headings": [
+     "Products"
+    ],
+    "messages": [],
+    "values": [],
+    "texts": [
+     "Dukkan",
+     "Arabic coffee",
+     "45 SAR",
+     "Dates box",
+     "60 SAR",
+     "Saffron",
+     "120 SAR",
+     "Cardamom",
+     "35 SAR",
+     "Demo app for testing. Nothing here is real."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st2",
+   "pageId": "login",
+   "path": [
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "login",
+     "path": "demo/shop/?lang=en#/login"
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/login",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Log in"
+    ],
+    "links": [
+     "Products",
+     "Cart",
+     "Account"
+    ],
+    "fields": [
+     {
+      "name": "Email",
+      "secret": false,
+      "required": false,
+      "submit": "Log in"
+     },
+     {
+      "name": "Password",
+      "secret": true,
+      "required": false,
+      "submit": "Log in"
+     }
+    ],
+    "headings": [
+     "Log in"
+    ],
+    "messages": [],
+    "values": [],
+    "texts": [
+     "Dukkan",
+     "Demo app for testing. Nothing here is real."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st3",
+   "pageId": "cart",
+   "path": [
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "cart",
+     "path": "demo/shop/?lang=en#/cart"
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/cart",
+    "title": "Dukkan demo shop",
+    "buttons": [],
+    "links": [
+     "Products",
+     "Cart",
+     "Account"
+    ],
+    "fields": [],
+    "headings": [
+     "Your cart"
+    ],
+    "messages": [],
+    "values": [],
+    "texts": [
+     "Dukkan",
+     "Your cart is empty",
+     "Demo app for testing. Nothing here is real."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st4",
+   "pageId": "products",
+   "path": [
+    {
+     "kind": "open",
+     "source": "log in",
+     "pageId": "login",
+     "path": "demo/shop/?lang=en#/login",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Email"
+     },
+     "value": "demo@shop.test",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Password"
+     },
+     "value": "demo1234",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "click",
+     "source": "log in",
+     "target": {
+      "name": "Log in"
+     },
+     "viaMacro": "login"
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Log out",
+     "Add to cart: Arabic coffee",
+     "Add to cart: Dates box",
+     "Add to cart: Saffron",
+     "Add to cart: Cardamom"
+    ],
+    "links": [
+     "Products",
+     "Cart"
+    ],
+    "fields": [],
+    "headings": [
+     "Products"
+    ],
+    "messages": [
+     "Welcome, Demo"
+    ],
+    "values": [],
+    "texts": [
+     "Dukkan",
+     "Arabic coffee",
+     "45 SAR",
+     "Dates box",
+     "60 SAR",
+     "Saffron",
+     "120 SAR",
+     "Cardamom",
+     "35 SAR",
+     "Demo app for testing. Nothing here is real."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st5",
+   "pageId": "login",
+   "path": [
+    {
+     "kind": "open",
+     "source": "log in",
+     "pageId": "login",
+     "path": "demo/shop/?lang=en#/login",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Email"
+     },
+     "value": "demo@shop.test",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Password"
+     },
+     "value": "demo1234",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "click",
+     "source": "log in",
+     "target": {
+      "name": "Log in"
+     },
+     "viaMacro": "login"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "login",
+     "path": "demo/shop/?lang=en#/login"
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/login",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Log out",
+     "Log in"
+    ],
+    "links": [
+     "Products",
+     "Cart"
+    ],
+    "fields": [
+     {
+      "name": "Email",
+      "secret": false,
+      "required": false,
+      "submit": "Log in"
+     },
+     {
+      "name": "Password",
+      "secret": true,
+      "required": false,
+      "submit": "Log in"
+     }
+    ],
+    "headings": [
+     "Log in"
+    ],
+    "messages": [],
+    "values": [],
+    "texts": [
+     "Dukkan",
+     "Demo app for testing. Nothing here is real."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st6",
+   "pageId": "cart",
+   "path": [
+    {
+     "kind": "open",
+     "source": "log in",
+     "pageId": "login",
+     "path": "demo/shop/?lang=en#/login",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Email"
+     },
+     "value": "demo@shop.test",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Password"
+     },
+     "value": "demo1234",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "click",
+     "source": "log in",
+     "target": {
+      "name": "Log in"
+     },
+     "viaMacro": "login"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "cart",
+     "path": "demo/shop/?lang=en#/cart"
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/cart",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Log out"
+    ],
+    "links": [
+     "Products",
+     "Cart"
+    ],
+    "fields": [],
+    "headings": [
+     "Your cart"
+    ],
+    "messages": [],
+    "values": [],
+    "texts": [
+     "Dukkan",
+     "Your cart is empty",
+     "Demo app for testing. Nothing here is real."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st7",
+   "pageId": "products",
+   "path": [
+    {
+     "kind": "open",
+     "source": "add 1 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 1 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Add to cart: Arabic coffee",
+     "Add to cart: Dates box",
+     "Add to cart: Saffron",
+     "Add to cart: Cardamom"
+    ],
+    "links": [
+     "Products",
+     "Cart (1)",
+     "Account"
+    ],
+    "fields": [],
+    "headings": [
+     "Products"
+    ],
+    "messages": [
+     "Added to cart"
+    ],
+    "values": [],
+    "texts": [
+     "Dukkan",
+     "Arabic coffee",
+     "45 SAR",
+     "Dates box",
+     "60 SAR",
+     "Saffron",
+     "120 SAR",
+     "Cardamom",
+     "35 SAR",
+     "Demo app for testing. Nothing here is real."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st8",
+   "pageId": "login",
+   "path": [
+    {
+     "kind": "open",
+     "source": "add 1 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 1 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "login",
+     "path": "demo/shop/?lang=en#/login"
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/login",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Log in"
+    ],
+    "links": [
+     "Products",
+     "Cart (1)",
+     "Account"
+    ],
+    "fields": [
+     {
+      "name": "Email",
+      "secret": false,
+      "required": false,
+      "submit": "Log in"
+     },
+     {
+      "name": "Password",
+      "secret": true,
+      "required": false,
+      "submit": "Log in"
+     }
+    ],
+    "headings": [
+     "Log in"
+    ],
+    "messages": [],
+    "values": [],
+    "texts": [
+     "Dukkan",
+     "Demo app for testing. Nothing here is real."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st9",
+   "pageId": "cart",
+   "path": [
+    {
+     "kind": "open",
+     "source": "add 1 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 1 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "cart",
+     "path": "demo/shop/?lang=en#/cart"
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/cart",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Remove: Arabic coffee",
+     "Apply",
+     "Checkout"
+    ],
+    "links": [
+     "Products",
+     "Cart (1)",
+     "Account"
+    ],
+    "fields": [
+     {
+      "name": "Coupon code",
+      "secret": false,
+      "required": false,
+      "submit": "Apply"
+     }
+    ],
+    "headings": [
+     "Your cart"
+    ],
+    "messages": [],
+    "values": [
+     {
+      "label": "Subtotal",
+      "value": "45 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "0 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "45 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "4.50 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "40.50 SAR"
+     }
+    ],
+    "texts": [
+     "Dukkan",
+     "Item",
+     "Qty",
+     "Price",
+     "Arabic coffee",
+     "45 SAR",
+     "Subtotal",
+     "Discount",
+     "0 SAR",
+     "Total",
+     "Demo app for testing. Nothing here is real.",
+     "4.50 SAR",
+     "40.50 SAR"
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st10",
+   "pageId": "cart",
+   "path": [
+    {
+     "kind": "open",
+     "source": "add 2 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Dates box"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "cart",
+     "path": "demo/shop/?lang=en#/cart"
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/cart",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Remove: Arabic coffee",
+     "Remove: Dates box",
+     "Apply",
+     "Checkout"
+    ],
+    "links": [
+     "Products",
+     "Cart (2)",
+     "Account"
+    ],
+    "fields": [
+     {
+      "name": "Coupon code",
+      "secret": false,
+      "required": false,
+      "submit": "Apply"
+     }
+    ],
+    "headings": [
+     "Your cart"
+    ],
+    "messages": [],
+    "values": [
+     {
+      "label": "Subtotal",
+      "value": "105 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "0 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "105 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "10.50 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "94.50 SAR"
+     }
+    ],
+    "texts": [
+     "Dukkan",
+     "Item",
+     "Qty",
+     "Price",
+     "Arabic coffee",
+     "45 SAR",
+     "Dates box",
+     "60 SAR",
+     "Subtotal",
+     "105 SAR",
+     "Discount",
+     "0 SAR",
+     "Total",
+     "Demo app for testing. Nothing here is real.",
+     "10.50 SAR",
+     "94.50 SAR"
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st11",
+   "pageId": "products",
+   "path": [
+    {
+     "kind": "open",
+     "source": "log in",
+     "pageId": "login",
+     "path": "demo/shop/?lang=en#/login",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Email"
+     },
+     "value": "demo@shop.test",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Password"
+     },
+     "value": "demo1234",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "click",
+     "source": "log in",
+     "target": {
+      "name": "Log in"
+     },
+     "viaMacro": "login"
+    },
+    {
+     "kind": "open",
+     "source": "add 1 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 1 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/"
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Log out",
+     "Add to cart: Arabic coffee",
+     "Add to cart: Dates box",
+     "Add to cart: Saffron",
+     "Add to cart: Cardamom"
+    ],
+    "links": [
+     "Products",
+     "Cart (1)"
+    ],
+    "fields": [],
+    "headings": [
+     "Products"
+    ],
+    "messages": [
+     "Added to cart"
+    ],
+    "values": [],
+    "texts": [
+     "Dukkan",
+     "Arabic coffee",
+     "45 SAR",
+     "Dates box",
+     "60 SAR",
+     "Saffron",
+     "120 SAR",
+     "Cardamom",
+     "35 SAR",
+     "Demo app for testing. Nothing here is real."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st12",
+   "pageId": "login",
+   "path": [
+    {
+     "kind": "open",
+     "source": "log in",
+     "pageId": "login",
+     "path": "demo/shop/?lang=en#/login",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Email"
+     },
+     "value": "demo@shop.test",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Password"
+     },
+     "value": "demo1234",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "click",
+     "source": "log in",
+     "target": {
+      "name": "Log in"
+     },
+     "viaMacro": "login"
+    },
+    {
+     "kind": "open",
+     "source": "add 1 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 1 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "login",
+     "path": "demo/shop/?lang=en#/login"
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/login",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Log out",
+     "Log in"
+    ],
+    "links": [
+     "Products",
+     "Cart (1)"
+    ],
+    "fields": [
+     {
+      "name": "Email",
+      "secret": false,
+      "required": false,
+      "submit": "Log in"
+     },
+     {
+      "name": "Password",
+      "secret": true,
+      "required": false,
+      "submit": "Log in"
+     }
+    ],
+    "headings": [
+     "Log in"
+    ],
+    "messages": [],
+    "values": [],
+    "texts": [
+     "Dukkan",
+     "Demo app for testing. Nothing here is real."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st13",
+   "pageId": "cart",
+   "path": [
+    {
+     "kind": "open",
+     "source": "log in",
+     "pageId": "login",
+     "path": "demo/shop/?lang=en#/login",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Email"
+     },
+     "value": "demo@shop.test",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Password"
+     },
+     "value": "demo1234",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "click",
+     "source": "log in",
+     "target": {
+      "name": "Log in"
+     },
+     "viaMacro": "login"
+    },
+    {
+     "kind": "open",
+     "source": "add 1 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 1 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "cart",
+     "path": "demo/shop/?lang=en#/cart"
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/cart",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Log out",
+     "Remove: Arabic coffee",
+     "Apply",
+     "Checkout"
+    ],
+    "links": [
+     "Products",
+     "Cart (1)"
+    ],
+    "fields": [
+     {
+      "name": "Coupon code",
+      "secret": false,
+      "required": false,
+      "submit": "Apply"
+     }
+    ],
+    "headings": [
+     "Your cart"
+    ],
+    "messages": [],
+    "values": [
+     {
+      "label": "Subtotal",
+      "value": "45 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "0 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "45 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "4.50 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "40.50 SAR"
+     }
+    ],
+    "texts": [
+     "Dukkan",
+     "Item",
+     "Qty",
+     "Price",
+     "Arabic coffee",
+     "45 SAR",
+     "Subtotal",
+     "Discount",
+     "0 SAR",
+     "Total",
+     "Demo app for testing. Nothing here is real.",
+     "4.50 SAR",
+     "40.50 SAR"
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st14",
+   "pageId": "cart",
+   "path": [
+    {
+     "kind": "open",
+     "source": "log in",
+     "pageId": "login",
+     "path": "demo/shop/?lang=en#/login",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Email"
+     },
+     "value": "demo@shop.test",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Password"
+     },
+     "value": "demo1234",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "click",
+     "source": "log in",
+     "target": {
+      "name": "Log in"
+     },
+     "viaMacro": "login"
+    },
+    {
+     "kind": "open",
+     "source": "add 2 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Dates box"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "cart",
+     "path": "demo/shop/?lang=en#/cart"
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/cart",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Log out",
+     "Remove: Arabic coffee",
+     "Remove: Dates box",
+     "Apply",
+     "Checkout"
+    ],
+    "links": [
+     "Products",
+     "Cart (2)"
+    ],
+    "fields": [
+     {
+      "name": "Coupon code",
+      "secret": false,
+      "required": false,
+      "submit": "Apply"
+     }
+    ],
+    "headings": [
+     "Your cart"
+    ],
+    "messages": [],
+    "values": [
+     {
+      "label": "Subtotal",
+      "value": "105 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "0 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "105 SAR"
+     }
+    ],
+    "texts": [
+     "Dukkan",
+     "Item",
+     "Qty",
+     "Price",
+     "Arabic coffee",
+     "45 SAR",
+     "Dates box",
+     "60 SAR",
+     "Subtotal",
+     "105 SAR",
+     "Discount",
+     "0 SAR",
+     "Total",
+     "Demo app for testing. Nothing here is real."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st15",
+   "pageId": "products",
+   "path": [
+    {
+     "kind": "open",
+     "source": "add 1 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 1 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "log in",
+     "pageId": "login",
+     "path": "demo/shop/?lang=en#/login",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Email"
+     },
+     "value": "demo@shop.test",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Password"
+     },
+     "value": "demo1234",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "click",
+     "source": "log in",
+     "target": {
+      "name": "Log in"
+     },
+     "viaMacro": "login"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/"
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Log out",
+     "Add to cart: Arabic coffee",
+     "Add to cart: Dates box",
+     "Add to cart: Saffron",
+     "Add to cart: Cardamom"
+    ],
+    "links": [
+     "Products",
+     "Cart (1)"
+    ],
+    "fields": [],
+    "headings": [
+     "Products"
+    ],
+    "messages": [
+     "Welcome, Demo"
+    ],
+    "values": [],
+    "texts": [
+     "Dukkan",
+     "Arabic coffee",
+     "45 SAR",
+     "Dates box",
+     "60 SAR",
+     "Saffron",
+     "120 SAR",
+     "Cardamom",
+     "35 SAR",
+     "Demo app for testing. Nothing here is real."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st16",
+   "pageId": "products",
+   "path": [
+    {
+     "kind": "open",
+     "source": "add 1 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 1 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "apply an expired coupon",
+     "pageId": "cart",
+     "path": "demo/shop/?lang=en#/cart",
+     "viaMacro": "expired-coupon"
+    },
+    {
+     "kind": "fill",
+     "source": "apply an expired coupon",
+     "target": {
+      "name": "Coupon code"
+     },
+     "value": "OLD2020",
+     "viaMacro": "expired-coupon"
+    },
+    {
+     "kind": "click",
+     "source": "apply an expired coupon",
+     "target": {
+      "name": "Apply"
+     },
+     "viaMacro": "expired-coupon"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/"
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Add to cart: Arabic coffee",
+     "Add to cart: Dates box",
+     "Add to cart: Saffron",
+     "Add to cart: Cardamom"
+    ],
+    "links": [
+     "Products",
+     "Cart (1)",
+     "Account"
+    ],
+    "fields": [],
+    "headings": [
+     "Products"
+    ],
+    "messages": [],
+    "values": [],
+    "texts": [
+     "Dukkan",
+     "Arabic coffee",
+     "45 SAR",
+     "Dates box",
+     "60 SAR",
+     "Saffron",
+     "120 SAR",
+     "Cardamom",
+     "35 SAR",
+     "Demo app for testing. Nothing here is real."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st17",
+   "pageId": "cart",
+   "path": [
+    {
+     "kind": "open",
+     "source": "add 1 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 1 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "apply an expired coupon",
+     "pageId": "cart",
+     "path": "demo/shop/?lang=en#/cart",
+     "viaMacro": "expired-coupon"
+    },
+    {
+     "kind": "fill",
+     "source": "apply an expired coupon",
+     "target": {
+      "name": "Coupon code"
+     },
+     "value": "OLD2020",
+     "viaMacro": "expired-coupon"
+    },
+    {
+     "kind": "click",
+     "source": "apply an expired coupon",
+     "target": {
+      "name": "Apply"
+     },
+     "viaMacro": "expired-coupon"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "cart",
+     "path": "demo/shop/?lang=en#/cart"
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/cart",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Remove: Arabic coffee",
+     "Apply",
+     "Checkout"
+    ],
+    "links": [
+     "Products",
+     "Cart (1)",
+     "Account"
+    ],
+    "fields": [
+     {
+      "name": "Coupon code",
+      "secret": false,
+      "required": false,
+      "submit": "Apply"
+     }
+    ],
+    "headings": [
+     "Your cart"
+    ],
+    "messages": [
+     "Error 17"
+    ],
+    "values": [
+     {
+      "label": "Subtotal",
+      "value": "45 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "0 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "45 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "4.50 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "40.50 SAR"
+     }
+    ],
+    "texts": [
+     "Dukkan",
+     "Item",
+     "Qty",
+     "Price",
+     "Arabic coffee",
+     "45 SAR",
+     "Subtotal",
+     "Discount",
+     "0 SAR",
+     "Total",
+     "Demo app for testing. Nothing here is real.",
+     "4.50 SAR",
+     "40.50 SAR"
+    ],
+    "issues": [
+     {
+      "code": "raw-text",
+      "detail": "Error 17"
+     }
+    ]
+   }
+  },
+  {
+   "id": "st18",
+   "pageId": "cart",
+   "path": [
+    {
+     "kind": "open",
+     "source": "add 2 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Dates box"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "apply an expired coupon",
+     "pageId": "cart",
+     "path": "demo/shop/?lang=en#/cart",
+     "viaMacro": "expired-coupon"
+    },
+    {
+     "kind": "fill",
+     "source": "apply an expired coupon",
+     "target": {
+      "name": "Coupon code"
+     },
+     "value": "OLD2020",
+     "viaMacro": "expired-coupon"
+    },
+    {
+     "kind": "click",
+     "source": "apply an expired coupon",
+     "target": {
+      "name": "Apply"
+     },
+     "viaMacro": "expired-coupon"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "cart",
+     "path": "demo/shop/?lang=en#/cart"
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/cart",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Remove: Arabic coffee",
+     "Remove: Dates box",
+     "Apply",
+     "Checkout"
+    ],
+    "links": [
+     "Products",
+     "Cart (2)",
+     "Account"
+    ],
+    "fields": [
+     {
+      "name": "Coupon code",
+      "secret": false,
+      "required": false,
+      "submit": "Apply"
+     }
+    ],
+    "headings": [
+     "Your cart"
+    ],
+    "messages": [
+     "Error 17"
+    ],
+    "values": [
+     {
+      "label": "Subtotal",
+      "value": "105 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "0 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "105 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "10.50 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "94.50 SAR"
+     }
+    ],
+    "texts": [
+     "Dukkan",
+     "Item",
+     "Qty",
+     "Price",
+     "Arabic coffee",
+     "45 SAR",
+     "Dates box",
+     "60 SAR",
+     "Subtotal",
+     "105 SAR",
+     "Discount",
+     "0 SAR",
+     "Total",
+     "Demo app for testing. Nothing here is real.",
+     "10.50 SAR",
+     "94.50 SAR"
+    ],
+    "issues": [
+     {
+      "code": "raw-text",
+      "detail": "Error 17"
+     }
+    ]
+   }
+  },
+  {
+   "id": "st19",
+   "pageId": "login",
+   "path": [
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "login",
+     "path": "demo/shop/?lang=en#/login"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Log in"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/login",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Log in"
+    ],
+    "links": [
+     "Products",
+     "Cart",
+     "Account"
+    ],
+    "fields": [
+     {
+      "name": "Email",
+      "secret": false,
+      "required": false,
+      "submit": "Log in"
+     },
+     {
+      "name": "Password",
+      "secret": true,
+      "required": false,
+      "submit": "Log in"
+     }
+    ],
+    "headings": [
+     "Log in"
+    ],
+    "messages": [
+     "Wrong email or password"
+    ],
+    "values": [],
+    "texts": [
+     "Dukkan",
+     "Demo app for testing. Nothing here is real."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st20",
+   "pageId": "login",
+   "path": [
+    {
+     "kind": "open",
+     "source": "log in",
+     "pageId": "login",
+     "path": "demo/shop/?lang=en#/login",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Email"
+     },
+     "value": "demo@shop.test",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Password"
+     },
+     "value": "demo1234",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "click",
+     "source": "log in",
+     "target": {
+      "name": "Log in"
+     },
+     "viaMacro": "login"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "login",
+     "path": "demo/shop/?lang=en#/login"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Log in"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/login",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Log out",
+     "Log in"
+    ],
+    "links": [
+     "Products",
+     "Cart"
+    ],
+    "fields": [
+     {
+      "name": "Email",
+      "secret": false,
+      "required": false,
+      "submit": "Log in"
+     },
+     {
+      "name": "Password",
+      "secret": true,
+      "required": false,
+      "submit": "Log in"
+     }
+    ],
+    "headings": [
+     "Log in"
+    ],
+    "messages": [
+     "Wrong email or password"
+    ],
+    "values": [],
+    "texts": [
+     "Dukkan",
+     "Demo app for testing. Nothing here is real."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st21",
+   "pageId": "products",
+   "path": [
+    {
+     "kind": "open",
+     "source": "log in",
+     "pageId": "login",
+     "path": "demo/shop/?lang=en#/login",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Email"
+     },
+     "value": "demo@shop.test",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Password"
+     },
+     "value": "demo1234",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "click",
+     "source": "log in",
+     "target": {
+      "name": "Log in"
+     },
+     "viaMacro": "login"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "login",
+     "path": "demo/shop/?lang=en#/login"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Products"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Log out",
+     "Add to cart: Arabic coffee",
+     "Add to cart: Dates box",
+     "Add to cart: Saffron",
+     "Add to cart: Cardamom"
+    ],
+    "links": [
+     "Products",
+     "Cart"
+    ],
+    "fields": [],
+    "headings": [
+     "Products"
+    ],
+    "messages": [],
+    "values": [],
+    "texts": [
+     "Dukkan",
+     "Arabic coffee",
+     "45 SAR",
+     "Dates box",
+     "60 SAR",
+     "Saffron",
+     "120 SAR",
+     "Cardamom",
+     "35 SAR",
+     "Demo app for testing. Nothing here is real."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st22",
+   "pageId": "login",
+   "path": [
+    {
+     "kind": "open",
+     "source": "add 1 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 1 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "login",
+     "path": "demo/shop/?lang=en#/login"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Log in"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/login",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Log in"
+    ],
+    "links": [
+     "Products",
+     "Cart (1)",
+     "Account"
+    ],
+    "fields": [
+     {
+      "name": "Email",
+      "secret": false,
+      "required": false,
+      "submit": "Log in"
+     },
+     {
+      "name": "Password",
+      "secret": true,
+      "required": false,
+      "submit": "Log in"
+     }
+    ],
+    "headings": [
+     "Log in"
+    ],
+    "messages": [
+     "Wrong email or password"
+    ],
+    "values": [],
+    "texts": [
+     "Dukkan",
+     "Demo app for testing. Nothing here is real."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st23",
+   "pageId": "cart",
+   "path": [
+    {
+     "kind": "open",
+     "source": "add 1 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 1 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "cart",
+     "path": "demo/shop/?lang=en#/cart"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Apply"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/cart",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Remove: Arabic coffee",
+     "Apply",
+     "Checkout"
+    ],
+    "links": [
+     "Products",
+     "Cart (1)",
+     "Account"
+    ],
+    "fields": [
+     {
+      "name": "Coupon code",
+      "secret": false,
+      "required": false,
+      "submit": "Apply"
+     }
+    ],
+    "headings": [
+     "Your cart"
+    ],
+    "messages": [
+     "Coupon not found"
+    ],
+    "values": [
+     {
+      "label": "Subtotal",
+      "value": "45 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "0 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "45 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "4.50 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "40.50 SAR"
+     }
+    ],
+    "texts": [
+     "Dukkan",
+     "Item",
+     "Qty",
+     "Price",
+     "Arabic coffee",
+     "45 SAR",
+     "Subtotal",
+     "Discount",
+     "0 SAR",
+     "Total",
+     "Demo app for testing. Nothing here is real.",
+     "4.50 SAR",
+     "40.50 SAR"
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st24",
+   "pageId": "cart",
+   "path": [
+    {
+     "kind": "open",
+     "source": "add 1 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 1 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "cart",
+     "path": "demo/shop/?lang=en#/cart"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Checkout"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/cart",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Remove: Arabic coffee",
+     "Apply",
+     "Checkout"
+    ],
+    "links": [
+     "Products",
+     "Cart (1)",
+     "Account"
+    ],
+    "fields": [
+     {
+      "name": "Coupon code",
+      "secret": false,
+      "required": false,
+      "submit": "Apply"
+     }
+    ],
+    "headings": [
+     "Your cart"
+    ],
+    "messages": [
+     "Please log in to checkout"
+    ],
+    "values": [
+     {
+      "label": "Subtotal",
+      "value": "45 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "0 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "45 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "4.50 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "40.50 SAR"
+     }
+    ],
+    "texts": [
+     "Dukkan",
+     "Item",
+     "Qty",
+     "Price",
+     "Arabic coffee",
+     "45 SAR",
+     "Subtotal",
+     "Discount",
+     "0 SAR",
+     "Total",
+     "Demo app for testing. Nothing here is real.",
+     "4.50 SAR",
+     "40.50 SAR"
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st25",
+   "pageId": "cart",
+   "path": [
+    {
+     "kind": "open",
+     "source": "add 1 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 1 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "cart",
+     "path": "demo/shop/?lang=en#/cart"
+    },
+    {
+     "kind": "fill",
+     "source": "",
+     "target": {
+      "name": "Coupon code"
+     },
+     "value": "SAVE10"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Apply"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/cart",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Remove: Arabic coffee",
+     "Apply",
+     "Checkout"
+    ],
+    "links": [
+     "Products",
+     "Cart (1)",
+     "Account"
+    ],
+    "fields": [
+     {
+      "name": "Coupon code",
+      "secret": false,
+      "required": false,
+      "submit": "Apply"
+     }
+    ],
+    "headings": [
+     "Your cart"
+    ],
+    "messages": [
+     "Coupon applied: 10% off"
+    ],
+    "values": [
+     {
+      "label": "Subtotal",
+      "value": "45 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "4.50 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "40.50 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "9 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "36 SAR"
+     }
+    ],
+    "texts": [
+     "Dukkan",
+     "Item",
+     "Qty",
+     "Price",
+     "Arabic coffee",
+     "45 SAR",
+     "Subtotal",
+     "Discount",
+     "4.50 SAR",
+     "Total",
+     "40.50 SAR",
+     "Demo app for testing. Nothing here is real.",
+     "9 SAR",
+     "36 SAR"
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st26",
+   "pageId": "cart",
+   "path": [
+    {
+     "kind": "open",
+     "source": "add 2 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Dates box"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "cart",
+     "path": "demo/shop/?lang=en#/cart"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Remove: Arabic coffee"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/cart",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Remove: Dates box",
+     "Apply",
+     "Checkout"
+    ],
+    "links": [
+     "Products",
+     "Cart (1)",
+     "Account"
+    ],
+    "fields": [
+     {
+      "name": "Coupon code",
+      "secret": false,
+      "required": false,
+      "submit": "Apply"
+     }
+    ],
+    "headings": [
+     "Your cart"
+    ],
+    "messages": [],
+    "values": [
+     {
+      "label": "Subtotal",
+      "value": "60 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "0 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "60 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "6 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "54 SAR"
+     }
+    ],
+    "texts": [
+     "Dukkan",
+     "Item",
+     "Qty",
+     "Price",
+     "Dates box",
+     "60 SAR",
+     "Subtotal",
+     "Discount",
+     "0 SAR",
+     "Total",
+     "Demo app for testing. Nothing here is real.",
+     "6 SAR",
+     "54 SAR"
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st27",
+   "pageId": "cart",
+   "path": [
+    {
+     "kind": "open",
+     "source": "add 2 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Dates box"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "cart",
+     "path": "demo/shop/?lang=en#/cart"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Apply"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/cart",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Remove: Arabic coffee",
+     "Remove: Dates box",
+     "Apply",
+     "Checkout"
+    ],
+    "links": [
+     "Products",
+     "Cart (2)",
+     "Account"
+    ],
+    "fields": [
+     {
+      "name": "Coupon code",
+      "secret": false,
+      "required": false,
+      "submit": "Apply"
+     }
+    ],
+    "headings": [
+     "Your cart"
+    ],
+    "messages": [
+     "Coupon not found"
+    ],
+    "values": [
+     {
+      "label": "Subtotal",
+      "value": "105 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "0 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "105 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "10.50 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "94.50 SAR"
+     }
+    ],
+    "texts": [
+     "Dukkan",
+     "Item",
+     "Qty",
+     "Price",
+     "Arabic coffee",
+     "45 SAR",
+     "Dates box",
+     "60 SAR",
+     "Subtotal",
+     "105 SAR",
+     "Discount",
+     "0 SAR",
+     "Total",
+     "Demo app for testing. Nothing here is real.",
+     "10.50 SAR",
+     "94.50 SAR"
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st28",
+   "pageId": "cart",
+   "path": [
+    {
+     "kind": "open",
+     "source": "add 2 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Dates box"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "cart",
+     "path": "demo/shop/?lang=en#/cart"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Checkout"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/cart",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Remove: Arabic coffee",
+     "Remove: Dates box",
+     "Apply",
+     "Checkout"
+    ],
+    "links": [
+     "Products",
+     "Cart (2)",
+     "Account"
+    ],
+    "fields": [
+     {
+      "name": "Coupon code",
+      "secret": false,
+      "required": false,
+      "submit": "Apply"
+     }
+    ],
+    "headings": [
+     "Your cart"
+    ],
+    "messages": [
+     "Please log in to checkout"
+    ],
+    "values": [
+     {
+      "label": "Subtotal",
+      "value": "105 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "0 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "105 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "10.50 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "94.50 SAR"
+     }
+    ],
+    "texts": [
+     "Dukkan",
+     "Item",
+     "Qty",
+     "Price",
+     "Arabic coffee",
+     "45 SAR",
+     "Dates box",
+     "60 SAR",
+     "Subtotal",
+     "105 SAR",
+     "Discount",
+     "0 SAR",
+     "Total",
+     "Demo app for testing. Nothing here is real.",
+     "10.50 SAR",
+     "94.50 SAR"
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st29",
+   "pageId": "cart",
+   "path": [
+    {
+     "kind": "open",
+     "source": "add 2 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Dates box"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "cart",
+     "path": "demo/shop/?lang=en#/cart"
+    },
+    {
+     "kind": "fill",
+     "source": "",
+     "target": {
+      "name": "Coupon code"
+     },
+     "value": "SAVE10"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Apply"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/cart",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Remove: Arabic coffee",
+     "Remove: Dates box",
+     "Apply",
+     "Checkout"
+    ],
+    "links": [
+     "Products",
+     "Cart (2)",
+     "Account"
+    ],
+    "fields": [
+     {
+      "name": "Coupon code",
+      "secret": false,
+      "required": false,
+      "submit": "Apply"
+     }
+    ],
+    "headings": [
+     "Your cart"
+    ],
+    "messages": [
+     "Coupon applied: 10% off"
+    ],
+    "values": [
+     {
+      "label": "Subtotal",
+      "value": "105 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "10.50 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "94.50 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "21 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "84 SAR"
+     }
+    ],
+    "texts": [
+     "Dukkan",
+     "Item",
+     "Qty",
+     "Price",
+     "Arabic coffee",
+     "45 SAR",
+     "Dates box",
+     "60 SAR",
+     "Subtotal",
+     "105 SAR",
+     "Discount",
+     "10.50 SAR",
+     "Total",
+     "94.50 SAR",
+     "Demo app for testing. Nothing here is real.",
+     "21 SAR",
+     "84 SAR"
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st30",
+   "pageId": "login",
+   "path": [
+    {
+     "kind": "open",
+     "source": "log in",
+     "pageId": "login",
+     "path": "demo/shop/?lang=en#/login",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Email"
+     },
+     "value": "demo@shop.test",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Password"
+     },
+     "value": "demo1234",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "click",
+     "source": "log in",
+     "target": {
+      "name": "Log in"
+     },
+     "viaMacro": "login"
+    },
+    {
+     "kind": "open",
+     "source": "add 1 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 1 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "login",
+     "path": "demo/shop/?lang=en#/login"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Log in"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/login",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Log out",
+     "Log in"
+    ],
+    "links": [
+     "Products",
+     "Cart (1)"
+    ],
+    "fields": [
+     {
+      "name": "Email",
+      "secret": false,
+      "required": false,
+      "submit": "Log in"
+     },
+     {
+      "name": "Password",
+      "secret": true,
+      "required": false,
+      "submit": "Log in"
+     }
+    ],
+    "headings": [
+     "Log in"
+    ],
+    "messages": [
+     "Wrong email or password"
+    ],
+    "values": [],
+    "texts": [
+     "Dukkan",
+     "Demo app for testing. Nothing here is real."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st31",
+   "pageId": "products",
+   "path": [
+    {
+     "kind": "open",
+     "source": "log in",
+     "pageId": "login",
+     "path": "demo/shop/?lang=en#/login",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Email"
+     },
+     "value": "demo@shop.test",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Password"
+     },
+     "value": "demo1234",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "click",
+     "source": "log in",
+     "target": {
+      "name": "Log in"
+     },
+     "viaMacro": "login"
+    },
+    {
+     "kind": "open",
+     "source": "add 1 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 1 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "login",
+     "path": "demo/shop/?lang=en#/login"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Products"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Log out",
+     "Add to cart: Arabic coffee",
+     "Add to cart: Dates box",
+     "Add to cart: Saffron",
+     "Add to cart: Cardamom"
+    ],
+    "links": [
+     "Products",
+     "Cart (1)"
+    ],
+    "fields": [],
+    "headings": [
+     "Products"
+    ],
+    "messages": [],
+    "values": [],
+    "texts": [
+     "Dukkan",
+     "Arabic coffee",
+     "45 SAR",
+     "Dates box",
+     "60 SAR",
+     "Saffron",
+     "120 SAR",
+     "Cardamom",
+     "35 SAR",
+     "Demo app for testing. Nothing here is real."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st32",
+   "pageId": "cart",
+   "path": [
+    {
+     "kind": "open",
+     "source": "log in",
+     "pageId": "login",
+     "path": "demo/shop/?lang=en#/login",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Email"
+     },
+     "value": "demo@shop.test",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Password"
+     },
+     "value": "demo1234",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "click",
+     "source": "log in",
+     "target": {
+      "name": "Log in"
+     },
+     "viaMacro": "login"
+    },
+    {
+     "kind": "open",
+     "source": "add 1 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 1 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "cart",
+     "path": "demo/shop/?lang=en#/cart"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Apply"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/cart",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Log out",
+     "Remove: Arabic coffee",
+     "Apply",
+     "Checkout"
+    ],
+    "links": [
+     "Products",
+     "Cart (1)"
+    ],
+    "fields": [
+     {
+      "name": "Coupon code",
+      "secret": false,
+      "required": false,
+      "submit": "Apply"
+     }
+    ],
+    "headings": [
+     "Your cart"
+    ],
+    "messages": [
+     "Coupon not found"
+    ],
+    "values": [
+     {
+      "label": "Subtotal",
+      "value": "45 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "0 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "45 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "4.50 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "40.50 SAR"
+     }
+    ],
+    "texts": [
+     "Dukkan",
+     "Item",
+     "Qty",
+     "Price",
+     "Arabic coffee",
+     "45 SAR",
+     "Subtotal",
+     "Discount",
+     "0 SAR",
+     "Total",
+     "Demo app for testing. Nothing here is real.",
+     "4.50 SAR",
+     "40.50 SAR"
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st33",
+   "pageId": "cart",
+   "path": [
+    {
+     "kind": "open",
+     "source": "log in",
+     "pageId": "login",
+     "path": "demo/shop/?lang=en#/login",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Email"
+     },
+     "value": "demo@shop.test",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Password"
+     },
+     "value": "demo1234",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "click",
+     "source": "log in",
+     "target": {
+      "name": "Log in"
+     },
+     "viaMacro": "login"
+    },
+    {
+     "kind": "open",
+     "source": "add 1 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 1 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "cart",
+     "path": "demo/shop/?lang=en#/cart"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Checkout"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/cart",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Log out"
+    ],
+    "links": [
+     "Products",
+     "Cart"
+    ],
+    "fields": [],
+    "headings": [
+     "Your cart"
+    ],
+    "messages": [
+     "Order placed"
+    ],
+    "values": [],
+    "texts": [
+     "Dukkan",
+     "Your cart is empty",
+     "Demo app for testing. Nothing here is real."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st34",
+   "pageId": "cart",
+   "path": [
+    {
+     "kind": "open",
+     "source": "log in",
+     "pageId": "login",
+     "path": "demo/shop/?lang=en#/login",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Email"
+     },
+     "value": "demo@shop.test",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Password"
+     },
+     "value": "demo1234",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "click",
+     "source": "log in",
+     "target": {
+      "name": "Log in"
+     },
+     "viaMacro": "login"
+    },
+    {
+     "kind": "open",
+     "source": "add 1 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 1 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "cart",
+     "path": "demo/shop/?lang=en#/cart"
+    },
+    {
+     "kind": "fill",
+     "source": "",
+     "target": {
+      "name": "Coupon code"
+     },
+     "value": "SAVE10"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Apply"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/cart",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Log out",
+     "Remove: Arabic coffee",
+     "Apply",
+     "Checkout"
+    ],
+    "links": [
+     "Products",
+     "Cart (1)"
+    ],
+    "fields": [
+     {
+      "name": "Coupon code",
+      "secret": false,
+      "required": false,
+      "submit": "Apply"
+     }
+    ],
+    "headings": [
+     "Your cart"
+    ],
+    "messages": [
+     "Coupon applied: 10% off"
+    ],
+    "values": [
+     {
+      "label": "Subtotal",
+      "value": "45 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "4.50 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "40.50 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "9 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "36 SAR"
+     }
+    ],
+    "texts": [
+     "Dukkan",
+     "Item",
+     "Qty",
+     "Price",
+     "Arabic coffee",
+     "45 SAR",
+     "Subtotal",
+     "Discount",
+     "4.50 SAR",
+     "Total",
+     "40.50 SAR",
+     "Demo app for testing. Nothing here is real.",
+     "9 SAR",
+     "36 SAR"
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st35",
+   "pageId": "cart",
+   "path": [
+    {
+     "kind": "open",
+     "source": "log in",
+     "pageId": "login",
+     "path": "demo/shop/?lang=en#/login",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Email"
+     },
+     "value": "demo@shop.test",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Password"
+     },
+     "value": "demo1234",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "click",
+     "source": "log in",
+     "target": {
+      "name": "Log in"
+     },
+     "viaMacro": "login"
+    },
+    {
+     "kind": "open",
+     "source": "add 1 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 1 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "cart",
+     "path": "demo/shop/?lang=en#/cart"
+    },
+    {
+     "kind": "fill",
+     "source": "",
+     "target": {
+      "name": "Coupon code"
+     },
+     "value": "OLD2020"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Apply"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/cart",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Log out",
+     "Remove: Arabic coffee",
+     "Apply",
+     "Checkout"
+    ],
+    "links": [
+     "Products",
+     "Cart (1)"
+    ],
+    "fields": [
+     {
+      "name": "Coupon code",
+      "secret": false,
+      "required": false,
+      "submit": "Apply"
+     }
+    ],
+    "headings": [
+     "Your cart"
+    ],
+    "messages": [
+     "Error 17"
+    ],
+    "values": [
+     {
+      "label": "Subtotal",
+      "value": "45 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "0 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "45 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "4.50 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "40.50 SAR"
+     }
+    ],
+    "texts": [
+     "Dukkan",
+     "Item",
+     "Qty",
+     "Price",
+     "Arabic coffee",
+     "45 SAR",
+     "Subtotal",
+     "Discount",
+     "0 SAR",
+     "Total",
+     "Demo app for testing. Nothing here is real.",
+     "4.50 SAR",
+     "40.50 SAR"
+    ],
+    "issues": [
+     {
+      "code": "raw-text",
+      "detail": "Error 17"
+     }
+    ]
+   }
+  },
+  {
+   "id": "st36",
+   "pageId": "cart",
+   "path": [
+    {
+     "kind": "open",
+     "source": "log in",
+     "pageId": "login",
+     "path": "demo/shop/?lang=en#/login",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Email"
+     },
+     "value": "demo@shop.test",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Password"
+     },
+     "value": "demo1234",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "click",
+     "source": "log in",
+     "target": {
+      "name": "Log in"
+     },
+     "viaMacro": "login"
+    },
+    {
+     "kind": "open",
+     "source": "add 2 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Dates box"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "cart",
+     "path": "demo/shop/?lang=en#/cart"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Remove: Arabic coffee"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/cart",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Log out",
+     "Remove: Dates box",
+     "Apply",
+     "Checkout"
+    ],
+    "links": [
+     "Products",
+     "Cart (1)"
+    ],
+    "fields": [
+     {
+      "name": "Coupon code",
+      "secret": false,
+      "required": false,
+      "submit": "Apply"
+     }
+    ],
+    "headings": [
+     "Your cart"
+    ],
+    "messages": [],
+    "values": [
+     {
+      "label": "Subtotal",
+      "value": "60 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "0 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "60 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "6 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "54 SAR"
+     }
+    ],
+    "texts": [
+     "Dukkan",
+     "Item",
+     "Qty",
+     "Price",
+     "Dates box",
+     "60 SAR",
+     "Subtotal",
+     "Discount",
+     "0 SAR",
+     "Total",
+     "Demo app for testing. Nothing here is real.",
+     "6 SAR",
+     "54 SAR"
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st37",
+   "pageId": "cart",
+   "path": [
+    {
+     "kind": "open",
+     "source": "log in",
+     "pageId": "login",
+     "path": "demo/shop/?lang=en#/login",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Email"
+     },
+     "value": "demo@shop.test",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Password"
+     },
+     "value": "demo1234",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "click",
+     "source": "log in",
+     "target": {
+      "name": "Log in"
+     },
+     "viaMacro": "login"
+    },
+    {
+     "kind": "open",
+     "source": "add 2 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Dates box"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "cart",
+     "path": "demo/shop/?lang=en#/cart"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Apply"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/cart",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Log out",
+     "Remove: Arabic coffee",
+     "Remove: Dates box",
+     "Apply",
+     "Checkout"
+    ],
+    "links": [
+     "Products",
+     "Cart (2)"
+    ],
+    "fields": [
+     {
+      "name": "Coupon code",
+      "secret": false,
+      "required": false,
+      "submit": "Apply"
+     }
+    ],
+    "headings": [
+     "Your cart"
+    ],
+    "messages": [
+     "Coupon not found"
+    ],
+    "values": [
+     {
+      "label": "Subtotal",
+      "value": "105 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "0 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "105 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "10.50 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "94.50 SAR"
+     }
+    ],
+    "texts": [
+     "Dukkan",
+     "Item",
+     "Qty",
+     "Price",
+     "Arabic coffee",
+     "45 SAR",
+     "Dates box",
+     "60 SAR",
+     "Subtotal",
+     "105 SAR",
+     "Discount",
+     "0 SAR",
+     "Total",
+     "Demo app for testing. Nothing here is real.",
+     "10.50 SAR",
+     "94.50 SAR"
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st38",
+   "pageId": "cart",
+   "path": [
+    {
+     "kind": "open",
+     "source": "log in",
+     "pageId": "login",
+     "path": "demo/shop/?lang=en#/login",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Email"
+     },
+     "value": "demo@shop.test",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Password"
+     },
+     "value": "demo1234",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "click",
+     "source": "log in",
+     "target": {
+      "name": "Log in"
+     },
+     "viaMacro": "login"
+    },
+    {
+     "kind": "open",
+     "source": "add 2 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Dates box"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "cart",
+     "path": "demo/shop/?lang=en#/cart"
+    },
+    {
+     "kind": "fill",
+     "source": "",
+     "target": {
+      "name": "Coupon code"
+     },
+     "value": "SAVE10"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Apply"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/cart",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Log out",
+     "Remove: Arabic coffee",
+     "Remove: Dates box",
+     "Apply",
+     "Checkout"
+    ],
+    "links": [
+     "Products",
+     "Cart (2)"
+    ],
+    "fields": [
+     {
+      "name": "Coupon code",
+      "secret": false,
+      "required": false,
+      "submit": "Apply"
+     }
+    ],
+    "headings": [
+     "Your cart"
+    ],
+    "messages": [
+     "Coupon applied: 10% off"
+    ],
+    "values": [
+     {
+      "label": "Subtotal",
+      "value": "105 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "10.50 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "94.50 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "21 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "84 SAR"
+     }
+    ],
+    "texts": [
+     "Dukkan",
+     "Item",
+     "Qty",
+     "Price",
+     "Arabic coffee",
+     "45 SAR",
+     "Dates box",
+     "60 SAR",
+     "Subtotal",
+     "105 SAR",
+     "Discount",
+     "10.50 SAR",
+     "Total",
+     "94.50 SAR",
+     "Demo app for testing. Nothing here is real.",
+     "21 SAR",
+     "84 SAR"
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st39",
+   "pageId": "cart",
+   "path": [
+    {
+     "kind": "open",
+     "source": "log in",
+     "pageId": "login",
+     "path": "demo/shop/?lang=en#/login",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Email"
+     },
+     "value": "demo@shop.test",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Password"
+     },
+     "value": "demo1234",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "click",
+     "source": "log in",
+     "target": {
+      "name": "Log in"
+     },
+     "viaMacro": "login"
+    },
+    {
+     "kind": "open",
+     "source": "add 2 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Dates box"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "cart",
+     "path": "demo/shop/?lang=en#/cart"
+    },
+    {
+     "kind": "fill",
+     "source": "",
+     "target": {
+      "name": "Coupon code"
+     },
+     "value": "OLD2020"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Apply"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/cart",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Log out",
+     "Remove: Arabic coffee",
+     "Remove: Dates box",
+     "Apply",
+     "Checkout"
+    ],
+    "links": [
+     "Products",
+     "Cart (2)"
+    ],
+    "fields": [
+     {
+      "name": "Coupon code",
+      "secret": false,
+      "required": false,
+      "submit": "Apply"
+     }
+    ],
+    "headings": [
+     "Your cart"
+    ],
+    "messages": [
+     "Error 17"
+    ],
+    "values": [
+     {
+      "label": "Subtotal",
+      "value": "105 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "0 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "105 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "10.50 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "94.50 SAR"
+     }
+    ],
+    "texts": [
+     "Dukkan",
+     "Item",
+     "Qty",
+     "Price",
+     "Arabic coffee",
+     "45 SAR",
+     "Dates box",
+     "60 SAR",
+     "Subtotal",
+     "105 SAR",
+     "Discount",
+     "0 SAR",
+     "Total",
+     "Demo app for testing. Nothing here is real.",
+     "10.50 SAR",
+     "94.50 SAR"
+    ],
+    "issues": [
+     {
+      "code": "raw-text",
+      "detail": "Error 17"
+     }
+    ]
+   }
+  },
+  {
+   "id": "st40",
+   "pageId": "cart",
+   "path": [
+    {
+     "kind": "open",
+     "source": "add 2 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Dates box"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "cart",
+     "path": "demo/shop/?lang=en#/cart"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Remove: Arabic coffee"
+     }
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Apply"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/cart",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Remove: Dates box",
+     "Apply",
+     "Checkout"
+    ],
+    "links": [
+     "Products",
+     "Cart (1)",
+     "Account"
+    ],
+    "fields": [
+     {
+      "name": "Coupon code",
+      "secret": false,
+      "required": false,
+      "submit": "Apply"
+     }
+    ],
+    "headings": [
+     "Your cart"
+    ],
+    "messages": [
+     "Coupon not found"
+    ],
+    "values": [
+     {
+      "label": "Subtotal",
+      "value": "60 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "0 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "60 SAR"
+     }
+    ],
+    "texts": [
+     "Dukkan",
+     "Item",
+     "Qty",
+     "Price",
+     "Dates box",
+     "60 SAR",
+     "Subtotal",
+     "Discount",
+     "0 SAR",
+     "Total",
+     "Demo app for testing. Nothing here is real."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st41",
+   "pageId": "cart",
+   "path": [
+    {
+     "kind": "open",
+     "source": "add 2 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Dates box"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "cart",
+     "path": "demo/shop/?lang=en#/cart"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Remove: Arabic coffee"
+     }
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Checkout"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/cart",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Remove: Dates box",
+     "Apply",
+     "Checkout"
+    ],
+    "links": [
+     "Products",
+     "Cart (1)",
+     "Account"
+    ],
+    "fields": [
+     {
+      "name": "Coupon code",
+      "secret": false,
+      "required": false,
+      "submit": "Apply"
+     }
+    ],
+    "headings": [
+     "Your cart"
+    ],
+    "messages": [
+     "Please log in to checkout"
+    ],
+    "values": [
+     {
+      "label": "Subtotal",
+      "value": "60 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "0 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "60 SAR"
+     }
+    ],
+    "texts": [
+     "Dukkan",
+     "Item",
+     "Qty",
+     "Price",
+     "Dates box",
+     "60 SAR",
+     "Subtotal",
+     "Discount",
+     "0 SAR",
+     "Total",
+     "Demo app for testing. Nothing here is real."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st42",
+   "pageId": "cart",
+   "path": [
+    {
+     "kind": "open",
+     "source": "add 2 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Dates box"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "cart",
+     "path": "demo/shop/?lang=en#/cart"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Remove: Arabic coffee"
+     }
+    },
+    {
+     "kind": "fill",
+     "source": "",
+     "target": {
+      "name": "Coupon code"
+     },
+     "value": "SAVE10"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Apply"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/cart",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Remove: Dates box",
+     "Apply",
+     "Checkout"
+    ],
+    "links": [
+     "Products",
+     "Cart (1)",
+     "Account"
+    ],
+    "fields": [
+     {
+      "name": "Coupon code",
+      "secret": false,
+      "required": false,
+      "submit": "Apply"
+     }
+    ],
+    "headings": [
+     "Your cart"
+    ],
+    "messages": [
+     "Coupon applied: 10% off"
+    ],
+    "values": [
+     {
+      "label": "Subtotal",
+      "value": "60 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "6 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "54 SAR"
+     }
+    ],
+    "texts": [
+     "Dukkan",
+     "Item",
+     "Qty",
+     "Price",
+     "Dates box",
+     "60 SAR",
+     "Subtotal",
+     "Discount",
+     "6 SAR",
+     "Total",
+     "54 SAR",
+     "Demo app for testing. Nothing here is real."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st43",
+   "pageId": "cart",
+   "path": [
+    {
+     "kind": "open",
+     "source": "add 2 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Dates box"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "cart",
+     "path": "demo/shop/?lang=en#/cart"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Remove: Arabic coffee"
+     }
+    },
+    {
+     "kind": "fill",
+     "source": "",
+     "target": {
+      "name": "Coupon code"
+     },
+     "value": "OLD2020"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Apply"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/cart",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Remove: Dates box",
+     "Apply",
+     "Checkout"
+    ],
+    "links": [
+     "Products",
+     "Cart (1)",
+     "Account"
+    ],
+    "fields": [
+     {
+      "name": "Coupon code",
+      "secret": false,
+      "required": false,
+      "submit": "Apply"
+     }
+    ],
+    "headings": [
+     "Your cart"
+    ],
+    "messages": [
+     "Error 17"
+    ],
+    "values": [
+     {
+      "label": "Subtotal",
+      "value": "60 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "0 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "60 SAR"
+     }
+    ],
+    "texts": [
+     "Dukkan",
+     "Item",
+     "Qty",
+     "Price",
+     "Dates box",
+     "60 SAR",
+     "Subtotal",
+     "Discount",
+     "0 SAR",
+     "Total",
+     "Demo app for testing. Nothing here is real."
+    ],
+    "issues": [
+     {
+      "code": "raw-text",
+      "detail": "Error 17"
+     }
+    ]
+   }
+  },
+  {
+   "id": "st44",
+   "pageId": "cart",
+   "path": [
+    {
+     "kind": "open",
+     "source": "log in",
+     "pageId": "login",
+     "path": "demo/shop/?lang=en#/login",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Email"
+     },
+     "value": "demo@shop.test",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Password"
+     },
+     "value": "demo1234",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "click",
+     "source": "log in",
+     "target": {
+      "name": "Log in"
+     },
+     "viaMacro": "login"
+    },
+    {
+     "kind": "open",
+     "source": "add 2 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Dates box"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "cart",
+     "path": "demo/shop/?lang=en#/cart"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Remove: Arabic coffee"
+     }
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Apply"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/cart",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Log out",
+     "Remove: Dates box",
+     "Apply",
+     "Checkout"
+    ],
+    "links": [
+     "Products",
+     "Cart (1)"
+    ],
+    "fields": [
+     {
+      "name": "Coupon code",
+      "secret": false,
+      "required": false,
+      "submit": "Apply"
+     }
+    ],
+    "headings": [
+     "Your cart"
+    ],
+    "messages": [
+     "Coupon not found"
+    ],
+    "values": [
+     {
+      "label": "Subtotal",
+      "value": "60 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "0 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "60 SAR"
+     }
+    ],
+    "texts": [
+     "Dukkan",
+     "Item",
+     "Qty",
+     "Price",
+     "Dates box",
+     "60 SAR",
+     "Subtotal",
+     "Discount",
+     "0 SAR",
+     "Total",
+     "Demo app for testing. Nothing here is real."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st45",
+   "pageId": "cart",
+   "path": [
+    {
+     "kind": "open",
+     "source": "log in",
+     "pageId": "login",
+     "path": "demo/shop/?lang=en#/login",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Email"
+     },
+     "value": "demo@shop.test",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Password"
+     },
+     "value": "demo1234",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "click",
+     "source": "log in",
+     "target": {
+      "name": "Log in"
+     },
+     "viaMacro": "login"
+    },
+    {
+     "kind": "open",
+     "source": "add 2 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Dates box"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "cart",
+     "path": "demo/shop/?lang=en#/cart"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Remove: Arabic coffee"
+     }
+    },
+    {
+     "kind": "fill",
+     "source": "",
+     "target": {
+      "name": "Coupon code"
+     },
+     "value": "SAVE10"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Apply"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/cart",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Log out",
+     "Remove: Dates box",
+     "Apply",
+     "Checkout"
+    ],
+    "links": [
+     "Products",
+     "Cart (1)"
+    ],
+    "fields": [
+     {
+      "name": "Coupon code",
+      "secret": false,
+      "required": false,
+      "submit": "Apply"
+     }
+    ],
+    "headings": [
+     "Your cart"
+    ],
+    "messages": [
+     "Coupon applied: 10% off"
+    ],
+    "values": [
+     {
+      "label": "Subtotal",
+      "value": "60 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "6 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "54 SAR"
+     }
+    ],
+    "texts": [
+     "Dukkan",
+     "Item",
+     "Qty",
+     "Price",
+     "Dates box",
+     "60 SAR",
+     "Subtotal",
+     "Discount",
+     "6 SAR",
+     "Total",
+     "54 SAR",
+     "Demo app for testing. Nothing here is real."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st46",
+   "pageId": "cart",
+   "path": [
+    {
+     "kind": "open",
+     "source": "log in",
+     "pageId": "login",
+     "path": "demo/shop/?lang=en#/login",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Email"
+     },
+     "value": "demo@shop.test",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "fill",
+     "source": "log in",
+     "target": {
+      "name": "Password"
+     },
+     "value": "demo1234",
+     "viaMacro": "login"
+    },
+    {
+     "kind": "click",
+     "source": "log in",
+     "target": {
+      "name": "Log in"
+     },
+     "viaMacro": "login"
+    },
+    {
+     "kind": "open",
+     "source": "add 2 items",
+     "pageId": "products",
+     "path": "demo/shop/?lang=en#/",
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Arabic coffee"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "click",
+     "source": "add 2 items",
+     "target": {
+      "name": "Add to cart: Dates box"
+     },
+     "viaMacro": "add-items"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "cart",
+     "path": "demo/shop/?lang=en#/cart"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Remove: Arabic coffee"
+     }
+    },
+    {
+     "kind": "fill",
+     "source": "",
+     "target": {
+      "name": "Coupon code"
+     },
+     "value": "OLD2020"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Apply"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/shop/?lang=en&latency=5#/cart",
+    "title": "Dukkan demo shop",
+    "buttons": [
+     "Log out",
+     "Remove: Dates box",
+     "Apply",
+     "Checkout"
+    ],
+    "links": [
+     "Products",
+     "Cart (1)"
+    ],
+    "fields": [
+     {
+      "name": "Coupon code",
+      "secret": false,
+      "required": false,
+      "submit": "Apply"
+     }
+    ],
+    "headings": [
+     "Your cart"
+    ],
+    "messages": [
+     "Error 17"
+    ],
+    "values": [
+     {
+      "label": "Subtotal",
+      "value": "60 SAR"
+     },
+     {
+      "label": "Discount",
+      "value": "0 SAR"
+     },
+     {
+      "label": "Total",
+      "value": "60 SAR"
+     }
+    ],
+    "texts": [
+     "Dukkan",
+     "Item",
+     "Qty",
+     "Price",
+     "Dates box",
+     "60 SAR",
+     "Subtotal",
+     "Discount",
+     "0 SAR",
+     "Total",
+     "Demo app for testing. Nothing here is real."
+    ],
+    "issues": [
+     {
+      "code": "raw-text",
+      "detail": "Error 17"
+     }
+    ]
+   }
+  }
+ ],
+ "transitions": [
+  {
+   "from": "st1",
+   "to": "st7",
+   "action": {
+    "kind": "click",
+    "name": "Add to cart: Arabic coffee"
+   },
+   "newMessages": [
+    "Added to cart"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st1",
+   "to": "st7",
+   "action": {
+    "kind": "click",
+    "name": "Add to cart: Dates box"
+   },
+   "newMessages": [
+    "Added to cart"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st1",
+   "to": "st7",
+   "action": {
+    "kind": "click",
+    "name": "Add to cart: Saffron"
+   },
+   "newMessages": [
+    "Added to cart"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st1",
+   "to": "st7",
+   "action": {
+    "kind": "click",
+    "name": "Add to cart: Cardamom"
+   },
+   "newMessages": [
+    "Added to cart"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st1",
+   "to": "st1",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st1",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "Cart"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st1",
+   "to": "st2",
+   "action": {
+    "kind": "click",
+    "name": "Account"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st2",
+   "to": "st19",
+   "action": {
+    "kind": "click",
+    "name": "Log in"
+   },
+   "newMessages": [
+    "Wrong email or password"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st2",
+   "to": "st1",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st2",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "Cart"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st2",
+   "to": "st2",
+   "action": {
+    "kind": "click",
+    "name": "Account"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st3",
+   "to": "st1",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st3",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "Cart"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st3",
+   "to": "st2",
+   "action": {
+    "kind": "click",
+    "name": "Account"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st4",
+   "to": "st1",
+   "action": {
+    "kind": "click",
+    "name": "Log out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st4",
+   "to": "st11",
+   "action": {
+    "kind": "click",
+    "name": "Add to cart: Arabic coffee"
+   },
+   "newMessages": [
+    "Added to cart"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st4",
+   "to": "st11",
+   "action": {
+    "kind": "click",
+    "name": "Add to cart: Dates box"
+   },
+   "newMessages": [
+    "Added to cart"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st4",
+   "to": "st11",
+   "action": {
+    "kind": "click",
+    "name": "Add to cart: Saffron"
+   },
+   "newMessages": [
+    "Added to cart"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st4",
+   "to": "st11",
+   "action": {
+    "kind": "click",
+    "name": "Add to cart: Cardamom"
+   },
+   "newMessages": [
+    "Added to cart"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st4",
+   "to": "st4",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st4",
+   "to": "st6",
+   "action": {
+    "kind": "click",
+    "name": "Cart"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st5",
+   "to": "st2",
+   "action": {
+    "kind": "click",
+    "name": "Log out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st5",
+   "to": "st20",
+   "action": {
+    "kind": "click",
+    "name": "Log in"
+   },
+   "newMessages": [
+    "Wrong email or password"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st5",
+   "to": "st21",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st5",
+   "to": "st6",
+   "action": {
+    "kind": "click",
+    "name": "Cart"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st6",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "Log out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st6",
+   "to": "st21",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st6",
+   "to": "st6",
+   "action": {
+    "kind": "click",
+    "name": "Cart"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st7",
+   "to": "st7",
+   "action": {
+    "kind": "click",
+    "name": "Add to cart: Arabic coffee"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st7",
+   "to": "st7",
+   "action": {
+    "kind": "click",
+    "name": "Add to cart: Dates box"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st7",
+   "to": "st7",
+   "action": {
+    "kind": "click",
+    "name": "Add to cart: Saffron"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st7",
+   "to": "st7",
+   "action": {
+    "kind": "click",
+    "name": "Add to cart: Cardamom"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st7",
+   "to": "st7",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st7",
+   "to": "st9",
+   "action": {
+    "kind": "click",
+    "name": "Cart (1)"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st7",
+   "to": "st8",
+   "action": {
+    "kind": "click",
+    "name": "Account"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st8",
+   "to": "st22",
+   "action": {
+    "kind": "click",
+    "name": "Log in"
+   },
+   "newMessages": [
+    "Wrong email or password"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st8",
+   "to": "st16",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st8",
+   "to": "st9",
+   "action": {
+    "kind": "click",
+    "name": "Cart (1)"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st8",
+   "to": "st8",
+   "action": {
+    "kind": "click",
+    "name": "Account"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st9",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "Remove: Arabic coffee"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st9",
+   "to": "st23",
+   "action": {
+    "kind": "click",
+    "name": "Apply"
+   },
+   "newMessages": [
+    "Coupon not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st9",
+   "to": "st24",
+   "action": {
+    "kind": "click",
+    "name": "Checkout"
+   },
+   "newMessages": [
+    "Please log in to checkout"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st9",
+   "to": "st16",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st9",
+   "to": "st9",
+   "action": {
+    "kind": "click",
+    "name": "Cart (1)"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st9",
+   "to": "st8",
+   "action": {
+    "kind": "click",
+    "name": "Account"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st9",
+   "to": "st25",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "SAVE10",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Coupon applied: 10% off"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st9",
+   "to": "st17",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "OLD2020",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Error 17"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st9",
+   "to": "st23",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "NOPE",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Coupon not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st10",
+   "to": "st26",
+   "action": {
+    "kind": "click",
+    "name": "Remove: Arabic coffee"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st10",
+   "to": "st9",
+   "action": {
+    "kind": "click",
+    "name": "Remove: Dates box"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st10",
+   "to": "st27",
+   "action": {
+    "kind": "click",
+    "name": "Apply"
+   },
+   "newMessages": [
+    "Coupon not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st10",
+   "to": "st28",
+   "action": {
+    "kind": "click",
+    "name": "Checkout"
+   },
+   "newMessages": [
+    "Please log in to checkout"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st10",
+   "to": "st16",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st10",
+   "to": "st10",
+   "action": {
+    "kind": "click",
+    "name": "Cart (2)"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st10",
+   "to": "st8",
+   "action": {
+    "kind": "click",
+    "name": "Account"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st10",
+   "to": "st29",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "SAVE10",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Coupon applied: 10% off"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st10",
+   "to": "st18",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "OLD2020",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Error 17"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st10",
+   "to": "st27",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "NOPE",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Coupon not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st11",
+   "to": "st16",
+   "action": {
+    "kind": "click",
+    "name": "Log out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st11",
+   "to": "st11",
+   "action": {
+    "kind": "click",
+    "name": "Add to cart: Arabic coffee"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st11",
+   "to": "st11",
+   "action": {
+    "kind": "click",
+    "name": "Add to cart: Dates box"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st11",
+   "to": "st11",
+   "action": {
+    "kind": "click",
+    "name": "Add to cart: Saffron"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st11",
+   "to": "st11",
+   "action": {
+    "kind": "click",
+    "name": "Add to cart: Cardamom"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st11",
+   "to": "st11",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st11",
+   "to": "st13",
+   "action": {
+    "kind": "click",
+    "name": "Cart (1)"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st12",
+   "to": "st8",
+   "action": {
+    "kind": "click",
+    "name": "Log out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st12",
+   "to": "st30",
+   "action": {
+    "kind": "click",
+    "name": "Log in"
+   },
+   "newMessages": [
+    "Wrong email or password"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st12",
+   "to": "st31",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st12",
+   "to": "st13",
+   "action": {
+    "kind": "click",
+    "name": "Cart (1)"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st13",
+   "to": "st9",
+   "action": {
+    "kind": "click",
+    "name": "Log out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st13",
+   "to": "st6",
+   "action": {
+    "kind": "click",
+    "name": "Remove: Arabic coffee"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st13",
+   "to": "st32",
+   "action": {
+    "kind": "click",
+    "name": "Apply"
+   },
+   "newMessages": [
+    "Coupon not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st13",
+   "to": "st33",
+   "action": {
+    "kind": "click",
+    "name": "Checkout"
+   },
+   "newMessages": [
+    "Order placed"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st13",
+   "to": "st31",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st13",
+   "to": "st13",
+   "action": {
+    "kind": "click",
+    "name": "Cart (1)"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st13",
+   "to": "st34",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "SAVE10",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Coupon applied: 10% off"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st13",
+   "to": "st35",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "OLD2020",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Error 17"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st13",
+   "to": "st32",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "NOPE",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Coupon not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st14",
+   "to": "st10",
+   "action": {
+    "kind": "click",
+    "name": "Log out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st14",
+   "to": "st36",
+   "action": {
+    "kind": "click",
+    "name": "Remove: Arabic coffee"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st14",
+   "to": "st13",
+   "action": {
+    "kind": "click",
+    "name": "Remove: Dates box"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st14",
+   "to": "st37",
+   "action": {
+    "kind": "click",
+    "name": "Apply"
+   },
+   "newMessages": [
+    "Coupon not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st14",
+   "to": "st33",
+   "action": {
+    "kind": "click",
+    "name": "Checkout"
+   },
+   "newMessages": [
+    "Order placed"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st14",
+   "to": "st31",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st14",
+   "to": "st14",
+   "action": {
+    "kind": "click",
+    "name": "Cart (2)"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st14",
+   "to": "st38",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "SAVE10",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Coupon applied: 10% off"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st14",
+   "to": "st39",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "OLD2020",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Error 17"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st14",
+   "to": "st37",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "NOPE",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Coupon not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st15",
+   "to": "st16",
+   "action": {
+    "kind": "click",
+    "name": "Log out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st15",
+   "to": "st11",
+   "action": {
+    "kind": "click",
+    "name": "Add to cart: Arabic coffee"
+   },
+   "newMessages": [
+    "Added to cart"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st15",
+   "to": "st11",
+   "action": {
+    "kind": "click",
+    "name": "Add to cart: Dates box"
+   },
+   "newMessages": [
+    "Added to cart"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st15",
+   "to": "st11",
+   "action": {
+    "kind": "click",
+    "name": "Add to cart: Saffron"
+   },
+   "newMessages": [
+    "Added to cart"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st15",
+   "to": "st11",
+   "action": {
+    "kind": "click",
+    "name": "Add to cart: Cardamom"
+   },
+   "newMessages": [
+    "Added to cart"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st15",
+   "to": "st15",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st15",
+   "to": "st13",
+   "action": {
+    "kind": "click",
+    "name": "Cart (1)"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st16",
+   "to": "st7",
+   "action": {
+    "kind": "click",
+    "name": "Add to cart: Arabic coffee"
+   },
+   "newMessages": [
+    "Added to cart"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st16",
+   "to": "st7",
+   "action": {
+    "kind": "click",
+    "name": "Add to cart: Dates box"
+   },
+   "newMessages": [
+    "Added to cart"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st16",
+   "to": "st7",
+   "action": {
+    "kind": "click",
+    "name": "Add to cart: Saffron"
+   },
+   "newMessages": [
+    "Added to cart"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st16",
+   "to": "st7",
+   "action": {
+    "kind": "click",
+    "name": "Add to cart: Cardamom"
+   },
+   "newMessages": [
+    "Added to cart"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st16",
+   "to": "st16",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st16",
+   "to": "st9",
+   "action": {
+    "kind": "click",
+    "name": "Cart (1)"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st16",
+   "to": "st8",
+   "action": {
+    "kind": "click",
+    "name": "Account"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st17",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "Remove: Arabic coffee"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st17",
+   "to": "st23",
+   "action": {
+    "kind": "click",
+    "name": "Apply"
+   },
+   "newMessages": [
+    "Coupon not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st17",
+   "to": "st24",
+   "action": {
+    "kind": "click",
+    "name": "Checkout"
+   },
+   "newMessages": [
+    "Please log in to checkout"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st17",
+   "to": "st16",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st17",
+   "to": "st17",
+   "action": {
+    "kind": "click",
+    "name": "Cart (1)"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st17",
+   "to": "st8",
+   "action": {
+    "kind": "click",
+    "name": "Account"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st17",
+   "to": "st25",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "SAVE10",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Coupon applied: 10% off"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st17",
+   "to": "st17",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "OLD2020",
+    "submit": "Apply"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st17",
+   "to": "st23",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "NOPE",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Coupon not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st18",
+   "to": "st26",
+   "action": {
+    "kind": "click",
+    "name": "Remove: Arabic coffee"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st18",
+   "to": "st9",
+   "action": {
+    "kind": "click",
+    "name": "Remove: Dates box"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st18",
+   "to": "st27",
+   "action": {
+    "kind": "click",
+    "name": "Apply"
+   },
+   "newMessages": [
+    "Coupon not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st18",
+   "to": "st28",
+   "action": {
+    "kind": "click",
+    "name": "Checkout"
+   },
+   "newMessages": [
+    "Please log in to checkout"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st18",
+   "to": "st16",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st18",
+   "to": "st18",
+   "action": {
+    "kind": "click",
+    "name": "Cart (2)"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st18",
+   "to": "st8",
+   "action": {
+    "kind": "click",
+    "name": "Account"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st18",
+   "to": "st29",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "SAVE10",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Coupon applied: 10% off"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st18",
+   "to": "st18",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "OLD2020",
+    "submit": "Apply"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st18",
+   "to": "st27",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "NOPE",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Coupon not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st19",
+   "to": "st19",
+   "action": {
+    "kind": "click",
+    "name": "Log in"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st19",
+   "to": "st1",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st19",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "Cart"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st19",
+   "to": "st19",
+   "action": {
+    "kind": "click",
+    "name": "Account"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st20",
+   "to": "st2",
+   "action": {
+    "kind": "click",
+    "name": "Log out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st20",
+   "to": "st20",
+   "action": {
+    "kind": "click",
+    "name": "Log in"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st20",
+   "to": "st21",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st20",
+   "to": "st6",
+   "action": {
+    "kind": "click",
+    "name": "Cart"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st21",
+   "to": "st1",
+   "action": {
+    "kind": "click",
+    "name": "Log out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st21",
+   "to": "st11",
+   "action": {
+    "kind": "click",
+    "name": "Add to cart: Arabic coffee"
+   },
+   "newMessages": [
+    "Added to cart"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st21",
+   "to": "st11",
+   "action": {
+    "kind": "click",
+    "name": "Add to cart: Dates box"
+   },
+   "newMessages": [
+    "Added to cart"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st21",
+   "to": "st11",
+   "action": {
+    "kind": "click",
+    "name": "Add to cart: Saffron"
+   },
+   "newMessages": [
+    "Added to cart"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st21",
+   "to": "st11",
+   "action": {
+    "kind": "click",
+    "name": "Add to cart: Cardamom"
+   },
+   "newMessages": [
+    "Added to cart"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st21",
+   "to": "st21",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st21",
+   "to": "st6",
+   "action": {
+    "kind": "click",
+    "name": "Cart"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st22",
+   "to": "st22",
+   "action": {
+    "kind": "click",
+    "name": "Log in"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st22",
+   "to": "st16",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st22",
+   "to": "st9",
+   "action": {
+    "kind": "click",
+    "name": "Cart (1)"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st22",
+   "to": "st22",
+   "action": {
+    "kind": "click",
+    "name": "Account"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st23",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "Remove: Arabic coffee"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st23",
+   "to": "st23",
+   "action": {
+    "kind": "click",
+    "name": "Apply"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st23",
+   "to": "st24",
+   "action": {
+    "kind": "click",
+    "name": "Checkout"
+   },
+   "newMessages": [
+    "Please log in to checkout"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st23",
+   "to": "st16",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st23",
+   "to": "st23",
+   "action": {
+    "kind": "click",
+    "name": "Cart (1)"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st23",
+   "to": "st8",
+   "action": {
+    "kind": "click",
+    "name": "Account"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st23",
+   "to": "st25",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "SAVE10",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Coupon applied: 10% off"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st23",
+   "to": "st17",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "OLD2020",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Error 17"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st23",
+   "to": "st23",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "NOPE",
+    "submit": "Apply"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st24",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "Remove: Arabic coffee"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st24",
+   "to": "st23",
+   "action": {
+    "kind": "click",
+    "name": "Apply"
+   },
+   "newMessages": [
+    "Coupon not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st24",
+   "to": "st24",
+   "action": {
+    "kind": "click",
+    "name": "Checkout"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st24",
+   "to": "st16",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st24",
+   "to": "st24",
+   "action": {
+    "kind": "click",
+    "name": "Cart (1)"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st24",
+   "to": "st8",
+   "action": {
+    "kind": "click",
+    "name": "Account"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st24",
+   "to": "st25",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "SAVE10",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Coupon applied: 10% off"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st24",
+   "to": "st17",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "OLD2020",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Error 17"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st24",
+   "to": "st23",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "NOPE",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Coupon not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st25",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "Remove: Arabic coffee"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st25",
+   "to": "st23",
+   "action": {
+    "kind": "click",
+    "name": "Apply"
+   },
+   "newMessages": [
+    "Coupon not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st25",
+   "to": "st24",
+   "action": {
+    "kind": "click",
+    "name": "Checkout"
+   },
+   "newMessages": [
+    "Please log in to checkout"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st25",
+   "to": "st16",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st25",
+   "to": "st25",
+   "action": {
+    "kind": "click",
+    "name": "Cart (1)"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st25",
+   "to": "st8",
+   "action": {
+    "kind": "click",
+    "name": "Account"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st25",
+   "to": "st25",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "SAVE10",
+    "submit": "Apply"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st25",
+   "to": "st17",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "OLD2020",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Error 17"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st25",
+   "to": "st23",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "NOPE",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Coupon not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st26",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "Remove: Dates box"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st26",
+   "to": "st40",
+   "action": {
+    "kind": "click",
+    "name": "Apply"
+   },
+   "newMessages": [
+    "Coupon not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st26",
+   "to": "st41",
+   "action": {
+    "kind": "click",
+    "name": "Checkout"
+   },
+   "newMessages": [
+    "Please log in to checkout"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st26",
+   "to": "st16",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st26",
+   "to": "st26",
+   "action": {
+    "kind": "click",
+    "name": "Cart (1)"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st26",
+   "to": "st8",
+   "action": {
+    "kind": "click",
+    "name": "Account"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st26",
+   "to": "st42",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "SAVE10",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Coupon applied: 10% off"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st26",
+   "to": "st43",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "OLD2020",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Error 17"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st26",
+   "to": "st40",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "NOPE",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Coupon not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st27",
+   "to": "st26",
+   "action": {
+    "kind": "click",
+    "name": "Remove: Arabic coffee"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st27",
+   "to": "st9",
+   "action": {
+    "kind": "click",
+    "name": "Remove: Dates box"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st27",
+   "to": "st27",
+   "action": {
+    "kind": "click",
+    "name": "Apply"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st27",
+   "to": "st28",
+   "action": {
+    "kind": "click",
+    "name": "Checkout"
+   },
+   "newMessages": [
+    "Please log in to checkout"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st27",
+   "to": "st16",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st27",
+   "to": "st27",
+   "action": {
+    "kind": "click",
+    "name": "Cart (2)"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st27",
+   "to": "st8",
+   "action": {
+    "kind": "click",
+    "name": "Account"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st27",
+   "to": "st29",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "SAVE10",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Coupon applied: 10% off"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st27",
+   "to": "st18",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "OLD2020",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Error 17"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st27",
+   "to": "st27",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "NOPE",
+    "submit": "Apply"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st28",
+   "to": "st26",
+   "action": {
+    "kind": "click",
+    "name": "Remove: Arabic coffee"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st28",
+   "to": "st9",
+   "action": {
+    "kind": "click",
+    "name": "Remove: Dates box"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st28",
+   "to": "st27",
+   "action": {
+    "kind": "click",
+    "name": "Apply"
+   },
+   "newMessages": [
+    "Coupon not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st28",
+   "to": "st28",
+   "action": {
+    "kind": "click",
+    "name": "Checkout"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st28",
+   "to": "st16",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st28",
+   "to": "st28",
+   "action": {
+    "kind": "click",
+    "name": "Cart (2)"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st28",
+   "to": "st8",
+   "action": {
+    "kind": "click",
+    "name": "Account"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st28",
+   "to": "st29",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "SAVE10",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Coupon applied: 10% off"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st28",
+   "to": "st18",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "OLD2020",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Error 17"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st28",
+   "to": "st27",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "NOPE",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Coupon not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st29",
+   "to": "st26",
+   "action": {
+    "kind": "click",
+    "name": "Remove: Arabic coffee"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st29",
+   "to": "st9",
+   "action": {
+    "kind": "click",
+    "name": "Remove: Dates box"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st29",
+   "to": "st27",
+   "action": {
+    "kind": "click",
+    "name": "Apply"
+   },
+   "newMessages": [
+    "Coupon not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st29",
+   "to": "st28",
+   "action": {
+    "kind": "click",
+    "name": "Checkout"
+   },
+   "newMessages": [
+    "Please log in to checkout"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st29",
+   "to": "st16",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st29",
+   "to": "st29",
+   "action": {
+    "kind": "click",
+    "name": "Cart (2)"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st29",
+   "to": "st8",
+   "action": {
+    "kind": "click",
+    "name": "Account"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st29",
+   "to": "st29",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "SAVE10",
+    "submit": "Apply"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st29",
+   "to": "st18",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "OLD2020",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Error 17"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st29",
+   "to": "st27",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "NOPE",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Coupon not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st30",
+   "to": "st8",
+   "action": {
+    "kind": "click",
+    "name": "Log out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st30",
+   "to": "st30",
+   "action": {
+    "kind": "click",
+    "name": "Log in"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st30",
+   "to": "st31",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st30",
+   "to": "st13",
+   "action": {
+    "kind": "click",
+    "name": "Cart (1)"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st31",
+   "to": "st16",
+   "action": {
+    "kind": "click",
+    "name": "Log out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st31",
+   "to": "st11",
+   "action": {
+    "kind": "click",
+    "name": "Add to cart: Arabic coffee"
+   },
+   "newMessages": [
+    "Added to cart"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st31",
+   "to": "st11",
+   "action": {
+    "kind": "click",
+    "name": "Add to cart: Dates box"
+   },
+   "newMessages": [
+    "Added to cart"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st31",
+   "to": "st11",
+   "action": {
+    "kind": "click",
+    "name": "Add to cart: Saffron"
+   },
+   "newMessages": [
+    "Added to cart"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st31",
+   "to": "st11",
+   "action": {
+    "kind": "click",
+    "name": "Add to cart: Cardamom"
+   },
+   "newMessages": [
+    "Added to cart"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st31",
+   "to": "st31",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st31",
+   "to": "st13",
+   "action": {
+    "kind": "click",
+    "name": "Cart (1)"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st32",
+   "to": "st9",
+   "action": {
+    "kind": "click",
+    "name": "Log out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st32",
+   "to": "st6",
+   "action": {
+    "kind": "click",
+    "name": "Remove: Arabic coffee"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st32",
+   "to": "st32",
+   "action": {
+    "kind": "click",
+    "name": "Apply"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st32",
+   "to": "st33",
+   "action": {
+    "kind": "click",
+    "name": "Checkout"
+   },
+   "newMessages": [
+    "Order placed"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st32",
+   "to": "st31",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st32",
+   "to": "st32",
+   "action": {
+    "kind": "click",
+    "name": "Cart (1)"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st32",
+   "to": "st34",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "SAVE10",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Coupon applied: 10% off"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st32",
+   "to": "st35",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "OLD2020",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Error 17"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st32",
+   "to": "st32",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "NOPE",
+    "submit": "Apply"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st33",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "Log out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st33",
+   "to": "st21",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st33",
+   "to": "st33",
+   "action": {
+    "kind": "click",
+    "name": "Cart"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st34",
+   "to": "st9",
+   "action": {
+    "kind": "click",
+    "name": "Log out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st34",
+   "to": "st6",
+   "action": {
+    "kind": "click",
+    "name": "Remove: Arabic coffee"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st34",
+   "to": "st32",
+   "action": {
+    "kind": "click",
+    "name": "Apply"
+   },
+   "newMessages": [
+    "Coupon not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st34",
+   "to": "st33",
+   "action": {
+    "kind": "click",
+    "name": "Checkout"
+   },
+   "newMessages": [
+    "Order placed"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st34",
+   "to": "st31",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st34",
+   "to": "st34",
+   "action": {
+    "kind": "click",
+    "name": "Cart (1)"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st34",
+   "to": "st34",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "SAVE10",
+    "submit": "Apply"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st34",
+   "to": "st35",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "OLD2020",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Error 17"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st34",
+   "to": "st32",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "NOPE",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Coupon not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st35",
+   "to": "st9",
+   "action": {
+    "kind": "click",
+    "name": "Log out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st35",
+   "to": "st6",
+   "action": {
+    "kind": "click",
+    "name": "Remove: Arabic coffee"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st35",
+   "to": "st32",
+   "action": {
+    "kind": "click",
+    "name": "Apply"
+   },
+   "newMessages": [
+    "Coupon not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st35",
+   "to": "st33",
+   "action": {
+    "kind": "click",
+    "name": "Checkout"
+   },
+   "newMessages": [
+    "Order placed"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st35",
+   "to": "st31",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st35",
+   "to": "st35",
+   "action": {
+    "kind": "click",
+    "name": "Cart (1)"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st35",
+   "to": "st34",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "SAVE10",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Coupon applied: 10% off"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st35",
+   "to": "st35",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "OLD2020",
+    "submit": "Apply"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st35",
+   "to": "st32",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "NOPE",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Coupon not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st36",
+   "to": "st26",
+   "action": {
+    "kind": "click",
+    "name": "Log out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st36",
+   "to": "st6",
+   "action": {
+    "kind": "click",
+    "name": "Remove: Dates box"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st36",
+   "to": "st44",
+   "action": {
+    "kind": "click",
+    "name": "Apply"
+   },
+   "newMessages": [
+    "Coupon not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st36",
+   "to": "st33",
+   "action": {
+    "kind": "click",
+    "name": "Checkout"
+   },
+   "newMessages": [
+    "Order placed"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st36",
+   "to": "st31",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st36",
+   "to": "st36",
+   "action": {
+    "kind": "click",
+    "name": "Cart (1)"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st36",
+   "to": "st45",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "SAVE10",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Coupon applied: 10% off"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st36",
+   "to": "st46",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "OLD2020",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Error 17"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st36",
+   "to": "st44",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "NOPE",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Coupon not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st37",
+   "to": "st10",
+   "action": {
+    "kind": "click",
+    "name": "Log out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st37",
+   "to": "st36",
+   "action": {
+    "kind": "click",
+    "name": "Remove: Arabic coffee"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st37",
+   "to": "st13",
+   "action": {
+    "kind": "click",
+    "name": "Remove: Dates box"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st37",
+   "to": "st37",
+   "action": {
+    "kind": "click",
+    "name": "Apply"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st37",
+   "to": "st33",
+   "action": {
+    "kind": "click",
+    "name": "Checkout"
+   },
+   "newMessages": [
+    "Order placed"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st37",
+   "to": "st31",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st37",
+   "to": "st37",
+   "action": {
+    "kind": "click",
+    "name": "Cart (2)"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st37",
+   "to": "st38",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "SAVE10",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Coupon applied: 10% off"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st37",
+   "to": "st39",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "OLD2020",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Error 17"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st37",
+   "to": "st37",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "NOPE",
+    "submit": "Apply"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st38",
+   "to": "st10",
+   "action": {
+    "kind": "click",
+    "name": "Log out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st38",
+   "to": "st36",
+   "action": {
+    "kind": "click",
+    "name": "Remove: Arabic coffee"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st38",
+   "to": "st13",
+   "action": {
+    "kind": "click",
+    "name": "Remove: Dates box"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st38",
+   "to": "st37",
+   "action": {
+    "kind": "click",
+    "name": "Apply"
+   },
+   "newMessages": [
+    "Coupon not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st38",
+   "to": "st33",
+   "action": {
+    "kind": "click",
+    "name": "Checkout"
+   },
+   "newMessages": [
+    "Order placed"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st38",
+   "to": "st31",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st38",
+   "to": "st38",
+   "action": {
+    "kind": "click",
+    "name": "Cart (2)"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st38",
+   "to": "st38",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "SAVE10",
+    "submit": "Apply"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st38",
+   "to": "st39",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "OLD2020",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Error 17"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st38",
+   "to": "st37",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "NOPE",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Coupon not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st39",
+   "to": "st10",
+   "action": {
+    "kind": "click",
+    "name": "Log out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st39",
+   "to": "st36",
+   "action": {
+    "kind": "click",
+    "name": "Remove: Arabic coffee"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st39",
+   "to": "st13",
+   "action": {
+    "kind": "click",
+    "name": "Remove: Dates box"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st39",
+   "to": "st37",
+   "action": {
+    "kind": "click",
+    "name": "Apply"
+   },
+   "newMessages": [
+    "Coupon not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st39",
+   "to": "st33",
+   "action": {
+    "kind": "click",
+    "name": "Checkout"
+   },
+   "newMessages": [
+    "Order placed"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st39",
+   "to": "st31",
+   "action": {
+    "kind": "click",
+    "name": "Products"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st39",
+   "to": "st39",
+   "action": {
+    "kind": "click",
+    "name": "Cart (2)"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st39",
+   "to": "st38",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "SAVE10",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Coupon applied: 10% off"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st39",
+   "to": "st39",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "OLD2020",
+    "submit": "Apply"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st39",
+   "to": "st37",
+   "action": {
+    "kind": "fill",
+    "field": "Coupon code",
+    "value": "NOPE",
+    "submit": "Apply"
+   },
+   "newMessages": [
+    "Coupon not found"
+   ],
+   "changed": true
+  }
+ ],
+ "actions": 336,
+ "truncated": false
+}

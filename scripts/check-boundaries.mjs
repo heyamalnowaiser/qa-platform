@@ -9,10 +9,12 @@ const ALLOWED = {
   'packages/language': ['@qa/core'],
   'packages/codegen': ['@qa/core'],
   'packages/runner-web': ['@qa/core'],
-  'apps/web': ['@qa/core', '@qa/language', '@qa/codegen', '@qa/runner-web'],
+  'packages/explorer': ['@qa/core', '@qa/language'],
+  'packages/scenarios': ['@qa/core', '@qa/language'],
+  'apps/web': ['@qa/core', '@qa/language', '@qa/codegen', '@qa/runner-web', '@qa/explorer', '@qa/scenarios'],
 };
 // Engine packages must stay free of browser-only or Node-only runtime imports.
-const NO_PLATFORM = ['packages/core', 'packages/language', 'packages/codegen'];
+const NO_PLATFORM = ['packages/core', 'packages/language', 'packages/codegen', 'packages/explorer', 'packages/scenarios'];
 
 function files(dir) {
   const out = [];
@@ -44,7 +46,10 @@ for (const [pkg, allowed] of Object.entries(ALLOWED)) {
         problems.push(`${where}: engine package imports platform module "${spec}"`);
       }
     }
-    if (NO_PLATFORM.includes(pkg) && !file.endsWith('.test.ts') && /\b(?:document|window|localStorage)\./.test(text)) {
+    // Text inside quotes is not code that runs here: the code generator writes Playwright
+    // scripts that mention `document`, but it never touches a browser itself.
+    const code = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g, "''");
+    if (NO_PLATFORM.includes(pkg) && !file.endsWith('.test.ts') && /\b(?:document|window|localStorage)\./.test(code)) {
       problems.push(`${where}: engine package touches browser globals`);
     }
   }

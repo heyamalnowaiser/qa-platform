@@ -1,6 +1,7 @@
 import {
   isCheck,
   type Attempt,
+  type CheckStep,
   type AttemptOutcome,
   type Cause,
   type Driver,
@@ -46,7 +47,11 @@ export function judgeAttempt(test: TestCase, records: StepRecord[]): AttemptOutc
     return { result: 'blocked', reason: 'driver-error', failedStepId: bad.stepId };
   }
   // No evidence means "inconclusive", never "passed".
-  if (!test.steps.some(isCheck)) return { result: 'inconclusive', reason: 'no-checks' };
+  if (!test.steps.some(isCheck)) {
+    // An "observe" step shows a person what happened; only they can judge it.
+    if (test.steps.some((s) => s.kind === 'observe')) return { result: 'inconclusive', reason: 'needs-judgement' };
+    return { result: 'inconclusive', reason: 'no-checks' };
+  }
   return { result: 'passed', reason: 'all-checks-held' };
 }
 
@@ -57,10 +62,15 @@ const CAUSE_BY_REASON: Record<ReasonCode, Cause | null> = {
   'element-not-found': 'test-problem',
   'driver-error': 'environment-problem',
   'attempts-disagree': 'test-problem',
+  'needs-judgement': null,
 };
 
 function sameOutcome(a: AttemptOutcome, b: AttemptOutcome): boolean {
   return a.result === b.result && a.reason === b.reason && a.failedStepId === b.failedStepId;
+}
+
+function checkSubject(step: CheckStep): string {
+  return step.kind === 'expectValue' ? step.label : step.text;
 }
 
 function expectationsFor(test: TestCase, attempt: Attempt): ExpectationResult[] {
@@ -69,7 +79,7 @@ function expectationsFor(test: TestCase, attempt: Attempt): ExpectationResult[] 
     if (!isCheck(step)) continue;
     const record = attempt.steps.find((r) => r.stepId === step.id);
     if (!record || record.status === 'error' || record.status === 'not-found') {
-      out.push({ stepId: step.id, kind: step.kind, text: step.text, outcome: 'not-evaluated', evidenceStepIds: [], attempt: attempt.number });
+      out.push({ stepId: step.id, kind: step.kind, text: checkSubject(step), outcome: 'not-evaluated', evidenceStepIds: [], attempt: attempt.number });
       continue;
     }
     // The check's own record plus the last action before it: what was done, and what was seen.
@@ -85,7 +95,7 @@ function expectationsFor(test: TestCase, attempt: Attempt): ExpectationResult[] 
     out.push({
       stepId: step.id,
       kind: step.kind,
-      text: step.text,
+      text: checkSubject(step),
       outcome: record.status === 'ok' ? 'met' : 'not-met',
       evidenceStepIds: cited,
       attempt: attempt.number,
@@ -175,6 +185,7 @@ async function runAttempt(test: TestCase, driver: Driver, number: number, option
       evidence,
     };
     if (observation.locator) record.locator = observation.locator;
+    if (observation.observed) record.observed = observation.observed;
     records.push(record);
     options.onEvent?.({ type: 'step-end', attempt: number, record });
     if (observation.status !== 'ok') break;
@@ -196,7 +207,7 @@ export async function runTest(test: TestCase, driver: Driver, options: RunOption
   const startedAt = now();
   const attempts: Attempt[] = [await runAttempt(test, driver, 1, options)];
   const first = attempts[0];
-  if (first && first.outcome.result !== 'passed' && first.outcome.reason !== 'no-checks') {
+  if (first && first.outcome.result !== 'passed' && first.outcome.reason !== 'no-checks' && first.outcome.reason !== 'needs-judgement') {
     attempts.push(await runAttempt(test, driver, 2, options));
   }
   return {

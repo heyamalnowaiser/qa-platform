@@ -150,3 +150,55 @@ th { font-size: 0.78rem; color: var(--muted); }
 @media print {
   .top nav, .tools, .composer, .skip { display: none; }
 }
+
+/* ---------- Stage 2: understanding, scenarios, issues, library, home ---------- */
+.button { display: inline-flex; align-items: center; border-radius: 10px; border: 1px solid transparent; padding: 8px 16px; min-height: 40px; text-decoration: none; font-weight: 700; cursor: pointer; }
+.button.secondary { padding: 6px 12px; min-height: 34px; font-weight: 600; }
+.danger { background: var(--failed); color: #fff; font-weight: 700; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.visually-hidden:focus-visible + label { outline: 3px solid var(--focus); outline-offset: 2px; }
+select, input[type="text"] { font: inherit; border-radius: 10px; border: 1px solid var(--muted); background: var(--bg); color: var(--ink); padding: 7px 10px; min-height: 38px; max-width: 100%; }
+.part { border-inline-start: 3px solid var(--line); padding-inline-start: 10px; display: grid; gap: 2px; }
+.part-said { font-size: 0.86rem; color: var(--muted); }
+.match { font-size: 0.84rem; color: var(--muted); }
+.match.partial { color: var(--saffron); font-weight: 600; }
+.quick { padding-bottom: 2px; }
+.chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.goal-list { list-style: none; padding: 0; display: grid; gap: 8px; }
+.goal-item { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; font-size: 0.92rem; }
+.goal-item .tag { margin-inline: 0; }
+.judge { border: 1px dashed var(--inconclusive); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; }
+.seen { margin: 0; padding: 8px 12px; background: var(--surface); border-inline-start: 4px solid var(--saffron-mark); border-radius: 6px; font-weight: 700; }
+.inline-form { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.inline-form label { font-size: 0.88rem; font-weight: 600; flex-basis: 100%; }
+.inline-form input { flex: 1; min-width: 140px; }
+.diff { font: 0.84rem/1.6 var(--mono); background: var(--sunken); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; overflow-x: auto; }
+.diff p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.diff .add { color: var(--passed); font-weight: 700; }
+.diff .remove { color: var(--failed); text-decoration: line-through; }
+.diff .muted { font-family: var(--font); }
+.proposal, .editor { display: grid; gap: 8px; margin-top: 12px; }
+.editor[open] { border-top: 1px solid var(--line); padding-top: 10px; }
+.problems { padding-inline-start: 20px; font-size: 0.88rem; }
+textarea.code { width: 100%; max-height: none; white-space: pre; resize: vertical; }
+.replay { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.scenarios { list-style: none; padding: 0; display: grid; gap: 10px; margin-top: 10px; }
+.scenario { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; gap: 6px; }
+.scenario.closed { opacity: 0.7; }
+.scenario-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.scenario-tags .tag { margin-inline: 0; }
+.scenario-text { font-weight: 600; overflow-wrap: anywhere; }
+.tag.type-automation { color: var(--passed); }
+.tag.type-first-manual { color: var(--inconclusive); }
+.tag.type-manual { color: var(--blocked); }
+.page.wide { max-width: 1180px; }
+.answer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.answer-card { border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; display: grid; gap: 8px; align-content: start; background: var(--bg); }
+.answers { padding-inline-start: 20px; display: grid; gap: 6px; }
+.confirm { border: 2px solid var(--failed); border-radius: 12px; padding: 12px 14px; display: grid; gap: 8px; }
+.glossary-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
+.glossary-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 6px 10px; align-items: end; }
+.glossary-form label { font-size: 0.85rem; font-weight: 700; align-self: end; }
+.stage-head select { margin-inline-end: auto; }
+.tabs { overflow-x: auto; }
+.tabs [role="tab"] { white-space: nowrap; }

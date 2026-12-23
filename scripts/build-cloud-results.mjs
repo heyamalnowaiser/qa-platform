@@ -31,7 +31,7 @@ function collect(suite, tests) {
 }
 
 const suites = [];
-for (const id of ['lab', 'generated']) {
+for (const id of ['lab', 'generated', 'parity']) {
   const file = resolve(RESULTS, `${id}.json`);
   if (!existsSync(file)) throw new Error(`Missing Playwright report: ${file}`);
   const report = JSON.parse(readFileSync(file, 'utf8'));
@@ -57,3 +57,16 @@ const results = {
 };
 writeFileSync(resolve(OUT, 'results.json'), `${JSON.stringify(results, null, 2)}\n`);
 console.log(`Cloud results written: ${passed} passed, ${failed} failed, ${all.length} total, ${shots} screenshots.`);
+
+// The Quality page also shows whether the Lab and the generated code agreed in this very run.
+const parityFile = resolve(RESULTS, 'parity-summary.json');
+const qualityFile = resolve(ROOT, 'apps/web/dist/quality/results.json');
+if (existsSync(parityFile) && existsSync(qualityFile)) {
+  const parity = JSON.parse(readFileSync(parityFile, 'utf8'));
+  const quality = JSON.parse(readFileSync(qualityFile, 'utf8'));
+  const value = parity.compared === 0 ? 0 : Math.round((parity.same / parity.compared) * 1000) / 10;
+  quality.measures = quality.measures.filter((m) => m.id !== 'parity');
+  quality.measures.push({ id: 'parity', unit: 'percent', value, sample: parity.compared, target: { op: 'exactly', value: 100 }, met: value === 100, failures: parity.mismatches });
+  writeFileSync(qualityFile, `${JSON.stringify(quality, null, 2)}\n`);
+  console.log(`Quality page: parity ${value}% of ${parity.compared} runs.`);
+}

@@ -5,16 +5,19 @@
 A strict TypeScript monorepo (npm workspaces). A module is created only when its stage needs it.
 
 ```
-packages/core        test model, Driver interface, runner, verdict rules   (imports nothing)
-packages/language    Arabic/English rule-based parser                      (imports core)
-packages/runner-web  in-page Driver for a same-origin page                 (imports core)
-packages/codegen     Playwright TypeScript generator                       (imports core)
-apps/web             the site: Lab, demo apps, Cloud runs, Coming later    (imports all four)
-e2e                  Playwright suites: drive the Lab, then run its generated code
-scripts              boundary check, secret scan, cloud-results builder
+packages/core        test model, Driver interface, runner, verdict rules, value pattern,
+                     model-provider interface (off)                        (imports nothing)
+packages/language    Arabic/English rule-based understanding               (imports core)
+packages/runner-web  in-page Driver for a same-origin page, healing        (imports core)
+packages/codegen     Playwright TypeScript generator and reader            (imports core)
+packages/explorer    walks an app through a Driver and draws its map       (imports core, language)
+packages/scenarios   scenario suggestions from a profile and a map         (imports core, language)
+apps/web             the site: Lab, Home, Library, Quality, demo apps      (imports all six)
+e2e                  Playwright suites: drive the Lab, run its generated code, check parity
+scripts              boundary check, secret scan, cloud-results builder, parity check
 ```
 
-Planned modules, added in their stage: `explorer`, `scenarios`, `evidence`, `reports`, `runner-playwright` (local engine), `runner-mobile`, `cli`, `mcp`.
+Planned modules, added in their stage: `evidence`, `reports`, `runner-playwright` (local engine), `runner-mobile`, `cli`, `mcp`.
 
 `scripts/check-boundaries.mjs` enforces the import rules above and keeps `core`, `language` and `codegen` free of browser and Node APIs, so the same code runs in the site, the CLI and the MCP server.
 
@@ -40,9 +43,32 @@ text -> `language.parse` (per clause: understood, or not understood with closest
 
 In CI the Lab suite does exactly this through the real UI, saves the generated files, and a second suite runs them unchanged. Results and screenshots from that run are written to `cloud/results.json` and published with the site.
 
+## How a sentence becomes a test (`packages/language`)
+
+1. `text.ts` normalises Arabic and English (hamza, taa marbuta, digits, attached "و", light stems) and splits the sentence into clauses, with or without commas.
+2. `vocab.ts` holds the general words (verbs, check words, fillers, number words) as concepts. `lexicon.ts` holds the app's own words, read from its explored map: buttons, fields, texts and labelled values, plus the project glossary.
+3. `understand.ts` turns each clause into steps by matching its words to the real names. A match that is not exact is kept but marked; two equally good matches become a question with the options; an unknown word becomes a question about that word only.
+4. The result is an `Understanding`: the parts that are ready, at most one question at a time, an optional assumption for a missing expected result, and flags for "needs one click" and "needs your judgement". `buildTestCase` only returns a test when every part is ready.
+
+The same engine reads the macro sentences in an app profile, the scenario sentences, and the canonical sentence of every step (which is what makes plain-language edits round-trip).
+
+## Explore, scenarios, sync, healing
+
+- **Explore** (`packages/explorer`): breadth-first over pages, buttons, profile flows and sample inputs through the `Driver` interface. States are merged by their shape with numbers masked. It records transitions, labelled values, messages and findings (a broken flow, a raw error code, a console error). The same code runs in the Lab's frame and in jsdom.
+- **Scenarios** (`packages/scenarios`): rules over the profile and the map. Every scenario carries a sentence the engine understands, so it runs with one click.
+- **Sync** (`apps/web/src/sync.ts`, `packages/codegen/src/parse.ts`): steps to sentences, steps to code lines, and both back. Differences are computed with a longest-common-subsequence diff.
+- **Healing** (`packages/runner-web/src/heal.ts`): a `Driver` wrapper that, when a click or field target is missing, looks at the real screen for a clearly similar name or for the submit button of the field just filled.
+- **Workspace** (`apps/web/src/workspace.ts`): glossary, saved tests with their last run, issues and scenario decisions behind `KeyValueStore`.
+
+## Benchmark (`apps/web/src/benchmark`)
+
+The demo apps run in jsdom through the same in-page driver (`apps/web/src/testing`). `npm run benchmark` switches on each seeded bug and each harmless change through the app's address and writes `apps/web/public/quality/results.json`. The method is described in `docs/DEMO-APPS.md`.
+
 ## Offline intelligence and AI readiness
 
-The parser is a documented set of wordings per language plus configured macros. It never guesses: an unknown clause stops the run and offers the closest supported wording. It is labelled "rule-based, no AI" in the interface. A model-provider interface (understanding, exploration, scenarios, failure analysis), tested with a scripted fake model, is planned for Stage 2; real models stay off until a key is added.
+Understanding, exploring, scenario suggestions and healing are all rules over the app's real vocabulary. They never guess: anything unclear becomes a question, an assumption to confirm, or a request for the user's judgement. The interface labels this "rule-based engine, no AI".
+
+`packages/core/src/provider.ts` defines the model-provider interface (understanding, exploration, scenarios, failure analysis). It is switched off: `selectProvider` returns nothing unless a provider is enabled and has a key, and this release never asks for a key. It is exercised only by `ScriptedFakeModel`, which reports `isAI: false`. `redactRequest` removes secrets before a request could leave, and `validateModelSteps` rejects any step that names an element the page does not have, so text on a page cannot steer a run.
 
 ## Safety design
 

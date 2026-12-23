@@ -1,70 +1,74 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { SAMPLES } from '../../apps/web/src/samples';
+import { openLab, say, VERDICT_WAIT, watchErrors } from './helpers';
 
 const GENERATED_DIR = resolve(import.meta.dirname, '..', 'generated');
 
-/** Collects console errors and uncaught exceptions; every test asserts there are none. */
-// The evidence snapshot is shown in an iframe with sandbox="" so it can never run code.
-// Playwright itself tries to inject its helper into every frame, and Chrome logs that
-// one blocked attempt. A normal browser shows no such message (checked by hand in
-// Stage 1), so exactly this text, for exactly this frame, is not counted.
-const PLAYWRIGHT_SANDBOX_NOISE = "Blocked script execution in 'about:srcdoc' because the document's frame is sandboxed and the 'allow-scripts' permission is not set.";
-
-function watchErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error' && message.text() !== PLAYWRIGHT_SANDBOX_NOISE) errors.push(message.text());
-  });
-  page.on('pageerror', (error) => errors.push(String(error)));
-  return errors;
-}
-
-async function openLab(page: Page, locale: 'en' | 'ar'): Promise<void> {
-  // Init scripts run in every frame; the sandboxed evidence frame has no storage, so only the top page is touched.
-  await page.addInitScript((value) => {
-    if (window.top === window) window.localStorage.setItem('qa-platform:locale', value);
-  }, locale);
-  await page.goto('./');
-  await expect(page.locator('html')).toHaveAttribute('lang', locale);
-  await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
-}
-
 for (const sample of SAMPLES) {
-  test(`${sample.locale.toUpperCase()} sample "${sample.id}" gives ${sample.expected ?? 'a clear "not understood"'}`, async ({ page }, testInfo) => {
+  const wanted = sample.expect.kind === 'verdict' ? sample.expect.result : sample.expect.kind;
+  test(`${sample.locale.toUpperCase()} example "${sample.id}" gives ${wanted}`, async ({ page }, testInfo) => {
     const errors = watchErrors(page);
     await openLab(page, sample.locale);
     await page.locator(`[data-sample="${sample.id}"]`).click();
+    // What was understood is always shown before anything runs.
+    await expect(page.getByTestId('understanding').or(page.getByTestId('goal')).last()).toBeVisible();
 
-    if (sample.expected === null) {
-      await expect(page.getByTestId('not-understood')).toBeVisible();
+    if (sample.expect.kind === 'goal') {
+      // A broad goal is never turned into one guessed test: scenarios are offered, each one click away.
+      await expect(page.getByTestId('goal').locator('button[data-scenario]').first()).toBeVisible();
       await expect(page.getByTestId('verdict')).toHaveCount(0);
-      await expect(page.getByTestId('test-input')).toHaveValue('');
+      await page.getByTestId('goal').locator('button[data-scenario]').first().click();
+      await expect(page.getByTestId('verdict')).toBeVisible(VERDICT_WAIT);
       expect(errors).toEqual([]);
       return;
     }
 
     const verdict = page.getByTestId('verdict');
-    await expect(verdict).toBeVisible({ timeout: 45_000 });
-    await expect(verdict).toHaveAttribute('data-result', sample.expected);
+    if (sample.expect.kind === 'assumption') {
+      // The expected result was not stated: the Lab proposes one, labels it, and waits.
+      await expect(page.getByTestId('assumption')).toBeVisible();
+      await expect(verdict).toHaveCount(0);
+      await page.getByTestId('assume-confirm').click();
+      await expect(verdict).toBeVisible(VERDICT_WAIT);
+      await expect(verdict).toHaveAttribute('data-result', 'passed');
+      expect(errors).toEqual([]);
+      return;
+    }
 
+    await expect(verdict).toBeVisible(VERDICT_WAIT);
+    if (sample.expect.kind === 'judgement') {
+      // A vague check gets no invented verdict: the app's own words are shown and the user decides.
+      await expect(verdict).toHaveAttribute('data-result', 'inconclusive');
+      await expect(verdict).toHaveAttribute('data-reason', 'needs-judgement');
+      await expect(page.getByTestId('observed-text').first()).toHaveText(sample.locale === 'ar' ? 'خطأ 17' : 'Error 17');
+      await page.getByTestId('judge-reject').click();
+      await expect(page.getByTestId('issue-recorded').last()).toBeVisible();
+      expect(errors).toEqual([]);
+      return;
+    }
+
+    await expect(verdict).toHaveAttribute('data-result', sample.expect.result);
     // Every verdict must cite recorded steps, and the citation must open real evidence.
     await verdict.locator('.cite').first().click();
     await expect(page.getByTestId('evidence')).toBeVisible();
     await expect(page.getByTestId('snapshot')).toBeVisible();
 
-    if (sample.expected === 'failed') {
+    if (sample.expect.result === 'failed') {
       await expect(verdict).toHaveAttribute('data-cause', 'product-bug');
       await page.getByTestId('tab-code').click();
       await expect(page.getByTestId('code-unavailable')).toBeVisible();
+      // A product bug is recorded as an issue without being asked.
+      await page.getByTestId('tab-issues').click();
+      await expect(page.getByTestId('issues').locator('[data-issue]')).toHaveCount(1);
     } else {
       await page.getByTestId('see-code').click();
       const code = page.getByTestId('generated-code');
-      await expect(code).toContainText("from '@playwright/test'");
+      await expect(code).toHaveValue(/from '@playwright\/test'/);
       if (testInfo.project.name === 'desktop') {
         const file = await code.getAttribute('data-file');
-        const text = await code.innerText();
+        const text = await code.inputValue();
         expect(file).toMatch(/^[\w-]+\.spec\.ts$/);
         mkdirSync(GENERATED_DIR, { recursive: true });
         writeFileSync(resolve(GENERATED_DIR, file!), text.endsWith('\n') ? text : `${text}\n`, 'utf8');
@@ -78,34 +82,183 @@ test('a typed test runs live, shows each step and masks the password', async ({ 
   const errors = watchErrors(page);
   await openLab(page, 'en');
   await expect(page.getByTestId('honest-note')).toContainText('demo apps');
-  await page.getByTestId('test-input').fill('Log in then check that "Welcome, Demo" is visible and check that "Error" is not visible');
-  await page.getByTestId('run-button').click();
+  await say(page, 'Log in then check that "Welcome, Demo" is visible and check that "Error" is not visible');
   await expect(page.getByTestId('run-button')).toBeDisabled();
   await expect(page.getByTestId('lang-switch')).toBeDisabled();
-  await expect(page.getByTestId('verdict')).toHaveAttribute('data-result', 'passed', { timeout: 45_000 });
+  await expect(page.getByTestId('verdict')).toHaveAttribute('data-result', 'passed', VERDICT_WAIT);
   await page.getByTestId('tab-steps').click();
-  const steps = page.getByTestId('timeline').locator('li');
-  await expect(steps).toHaveCount(6);
   await expect(page.getByTestId('timeline').locator('li[data-status="ok"]')).toHaveCount(6);
   await expect(page.getByTestId('timeline')).not.toContainText('demo1234');
+  await expect(page.getByTestId('chat-log')).not.toContainText('demo1234');
   await expect(page.frameLocator('[data-testid="app-frame"]').getByText('Welcome, Demo')).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('one unclear word gets one short question and the rest is kept', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openLab(page, 'en');
+  await say(page, 'Log in, press the sparkly thing and check that "Welcome, Demo" is visible');
+  const question = page.getByTestId('question');
+  await expect(question).toBeVisible();
+  // Nothing runs on a guess, and the understood parts are still shown.
+  await expect(page.getByTestId('verdict')).toHaveCount(0);
+  await expect(page.getByTestId('understanding').last()).toContainText('Welcome, Demo');
+  // Answering in plain words fixes only that part.
+  await say(page, 'click Products');
+  await expect(page.getByTestId('verdict')).toHaveAttribute('data-result', 'passed', VERDICT_WAIT);
+  expect(errors).toEqual([]);
+});
+
+test('the total itself is checked, not a number that happens to be on the page', async ({ page }) => {
+  await openLab(page, 'en');
+  // 45 SAR is on the page as a price, but the total of two items is 105 SAR.
+  await say(page, 'add two items and make sure the total is 45 SAR');
+  const verdict = page.getByTestId('verdict');
+  await expect(verdict).toHaveAttribute('data-result', 'failed', VERDICT_WAIT);
+  await expect(verdict).toHaveAttribute('data-cause', 'product-bug');
+  await expect(verdict).toContainText('105');
 });
 
 test('a test without a check is inconclusive, never passed', async ({ page }) => {
   await openLab(page, 'en');
   await page.getByTestId('test-input').fill('Open the cart');
   await page.getByTestId('test-input').press('Control+Enter');
-  await expect(page.getByTestId('verdict')).toHaveAttribute('data-result', 'inconclusive', { timeout: 30_000 });
+  await expect(page.getByTestId('verdict')).toHaveAttribute('data-result', 'inconclusive', VERDICT_WAIT);
 });
 
-test('a missing element blocks the test as a test problem', async ({ page }) => {
-  await openLab(page, 'en');
-  await page.getByTestId('test-input').fill('Click "Pay with magic" and check that "Paid" is visible');
-  await page.getByTestId('run-button').click();
+test('a renamed button is repaired only as a proposal, and the checks stay the same', async ({ page }) => {
+  const errors = watchErrors(page);
+  // ?ui=H3 renames the login button to "Sign in" in the demo shop; nothing else changes.
+  await openLab(page, 'en', 'bugs=none&ui=H3');
+  await expect(page.getByTestId('variant-note')).toBeVisible();
+  await say(page, 'Log in and check that "Welcome, Demo" is visible');
   const verdict = page.getByTestId('verdict');
-  await expect(verdict).toHaveAttribute('data-result', 'blocked', { timeout: 45_000 });
+  await expect(verdict).toHaveAttribute('data-result', 'blocked', VERDICT_WAIT);
   await expect(verdict).toHaveAttribute('data-cause', 'test-problem');
+  const heal = page.getByTestId('heal');
+  await expect(heal).toBeVisible(VERDICT_WAIT);
+  await expect(heal).toContainText('Sign in');
+  await expect(page.getByTestId('heal-checks')).toBeVisible();
+  await page.getByTestId('heal-accept').click();
+  await expect(page.getByTestId('verdict').last()).toHaveAttribute('data-result', 'passed', VERDICT_WAIT);
+  expect(errors).toEqual([]);
+});
+
+test('plain language and code stay in sync in both directions', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openLab(page, 'en');
+  await say(page, 'Open the cart and check that "Your cart is empty" is visible');
+  await expect(page.getByTestId('verdict')).toHaveAttribute('data-result', 'passed', VERDICT_WAIT);
+
+  // Code to plain language: an edit is shown as a difference first, never applied silently.
+  await page.getByTestId('tab-code').click();
+  const code = page.getByTestId('generated-code');
+  const original = await code.inputValue();
+  await code.fill(original.replace("getByText('Your cart is empty')", "getByText('Your cart')"));
+  await page.getByTestId('code-check').click();
+  const proposal = page.getByTestId('proposal');
+  await expect(proposal.getByTestId('diff')).toContainText('Check that "Your cart" is visible');
+  await proposal.getByTestId('proposal-apply').click();
+  await expect(page.getByTestId('verdict').last()).toHaveAttribute('data-result', 'passed', VERDICT_WAIT);
+
+  // A line that cannot be converted is reported, and the user's code is not overwritten.
+  await page.getByTestId('tab-code').click();
+  const edited = `${(await code.inputValue()).replace(/\}\);\s*$/, '')}  await page.mouse.wheel(0, 200);\n});\n`;
+  await code.fill(edited);
+  await page.getByTestId('code-check').click();
+  await expect(page.getByTestId('cannot-convert')).toContainText('page.mouse.wheel');
+  await expect(code).toHaveValue(edited);
+
+  // Plain language to code.
+  await page.getByTestId('tab-steps').click();
+  await page.getByTestId('plan-open').click();
+  const plan = page.getByTestId('plan-edit');
+  await plan.fill(`${await plan.inputValue()}\nCheck that "Order placed" is not visible`);
+  await page.getByTestId('plan-check').click();
+  await expect(page.getByTestId('proposal').getByTestId('diff')).toContainText("expectStaysHidden(page, 'Order placed')");
+  expect(errors).toEqual([]);
+});
+
+test('explore, suggested scenarios, the library, the glossary and Home work together', async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors = watchErrors(page);
+  await openLab(page, 'en');
+
+  // Home is honest when nothing was run yet.
+  await page.getByTestId('nav-home').click();
+  await expect(page.getByTestId('home-release')).toHaveAttribute('data-release', 'no-evidence');
+
+  // Scenarios: suggested with a type and a reason; accept one, reject one, run one.
+  await page.getByTestId('nav-lab').click();
+  await page.getByTestId('qa-suggest').click();
+  const scenarios = page.getByTestId('scenarios').locator('[data-scenario]');
+  await expect(scenarios.first()).toBeVisible();
+  expect(await scenarios.count()).toBeGreaterThan(10);
+  for (const type of ['automation', 'manual', 'first-manual']) await expect(page.getByTestId('scenarios').locator(`[data-type="${type}"]`).first()).toBeVisible();
+  const automated = page.getByTestId('scenarios').locator('[data-scenario][data-type="automation"]');
+  await automated.nth(1).getByTestId('scenario-reject').click();
+  await automated.first().getByTestId('scenario-accept').click();
+  await automated.first().getByTestId('scenario-run').click();
+  await expect(page.getByTestId('verdict')).toBeVisible(VERDICT_WAIT);
+  // Accepting a scenario already saved it to the library; its run is recorded there.
+  await expect(page.getByTestId('saved')).toBeVisible();
+
+  // A failing example is saved too, so Home has something broken to show.
+  await page.locator('[data-sample="en-expired-coupon"]').click();
+  await expect(page.getByTestId('verdict').last()).toHaveAttribute('data-result', 'failed', VERDICT_WAIT);
+  await page.getByTestId('save-test').last().click();
+
+  await page.getByTestId('nav-home').click();
+  await expect(page.getByTestId('home-release')).toHaveAttribute('data-release', 'no');
+  await expect(page.getByTestId('home-broken')).toContainText('This coupon has expired');
+
+  // Library: the saved tests are listed, survive a reload, export, reset and import.
+  await page.getByTestId('nav-library').click();
+  const rows = page.getByTestId('library-table').locator('tbody tr');
+  await expect(rows).toHaveCount(2);
+  await page.reload();
+  await expect(rows).toHaveCount(2);
+  const download = page.waitForEvent('download');
+  await page.getByTestId('library-export').click();
+  const file = await (await download).path();
+  await page.getByTestId('library-reset').click();
+  await page.getByTestId('library-reset-yes').click();
+  await expect(page.getByTestId('library-empty')).toBeVisible();
+  await page.getByTestId('library-import').setInputFiles(file);
+  await expect(rows).toHaveCount(2);
+
+  // Glossary: the project's own word for a button is used from then on.
+  await page.getByTestId('glossary-term').fill('the green one');
+  await page.getByTestId('glossary-kind').selectOption('button');
+  await page.getByTestId('glossary-value').fill('Checkout');
+  await page.getByTestId('glossary-add').click();
+  await expect(page.getByTestId('glossary-list')).toContainText('the green one');
+  await page.getByTestId('nav-lab').click();
+  await say(page, 'Add one item, open the cart, press the green one and check that "Please log in to checkout" is visible');
+  await expect(page.getByTestId('verdict')).toHaveAttribute('data-result', 'passed', VERDICT_WAIT);
+
+  // Replay: step back and forward through the recorded evidence.
+  await page.getByTestId('tab-evidence').click();
+  await expect(page.getByTestId('replay-position')).toBeVisible();
+  const before = await page.getByTestId('replay-position').textContent();
+  await page.getByTestId('replay-prev').click();
+  await expect(page.getByTestId('replay-position')).not.toHaveText(before ?? '');
+
+  // Explore: walks the real app and reports what it found; it can be stopped.
+  await page.getByTestId('qa-explore').click();
+  await page.getByTestId('explore-quick').click();
+  await expect(page.getByTestId('explore-progress')).toBeVisible();
+  await expect(page.getByTestId('explore-done')).toBeVisible({ timeout: 200_000 });
+  expect(errors).toEqual([]);
+});
+
+test('the second demo app is tested by the same engine, in Arabic', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openLab(page, 'ar', 'app=mawid');
+  await say(page, 'سجل دخول واحجز موعدين وتأكد إن المبلغ المطلوب 350 ريال');
+  await expect(page.getByTestId('verdict')).toHaveAttribute('data-result', 'passed', VERDICT_WAIT);
+  await expect(page.frameLocator('[data-testid="app-frame"]').getByText('350 ريال').first()).toBeVisible();
+  expect(errors).toEqual([]);
 });
 
 test('language, theme and pages work with the keyboard and without errors', async ({ page }) => {
@@ -128,6 +281,9 @@ test('language, theme and pages work with the keyboard and without errors', asyn
   await page.getByTestId('nav-later').click();
   await expect(page.getByRole('heading', { level: 1, name: 'Coming later' })).toBeVisible();
   await expect(page.locator('#lab')).toBeHidden();
+  await page.getByTestId('nav-quality').click();
+  await expect(page.getByTestId('quality-table').locator('tbody tr').first()).toBeVisible();
+  await expect(page.getByTestId('quality-disclaimer')).toBeVisible();
   await page.getByTestId('nav-runs').click();
   await expect(page.getByRole('heading', { level: 1, name: 'Cloud runs' })).toBeVisible();
   const expectedCommit = process.env.QA_EXPECT_COMMIT;
@@ -142,8 +298,11 @@ test('language, theme and pages work with the keyboard and without errors', asyn
   expect(errors).toEqual([]);
 });
 
-test('the demo shop works on its own in Arabic', async ({ page }) => {
+test('the demo apps work on their own in Arabic', async ({ page }) => {
   await page.goto('demo/shop/?lang=ar#/cart');
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.getByText('سلتك فارغة')).toBeVisible();
+  await page.goto('demo/clinic/?lang=ar#/mine');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(page.getByText('ما عندك مواعيد')).toBeVisible();
 });

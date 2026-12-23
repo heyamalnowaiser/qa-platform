@@ -1,0 +1,4779 @@
+{
+ "appId": "mawid",
+ "locale": "en",
+ "states": [
+  {
+   "id": "st1",
+   "pageId": "doctors",
+   "path": [],
+   "survey": {
+    "url": "/demo/clinic/?lang=en&latency=5#/",
+    "title": "Mawid demo clinic",
+    "buttons": [
+     "Book: Dr. Salem",
+     "Book: Dr. Huda",
+     "Book: Dr. Omar",
+     "Book: Dr. Lina"
+    ],
+    "links": [
+     "Doctors",
+     "My appointments",
+     "My account"
+    ],
+    "fields": [],
+    "headings": [
+     "Doctors"
+    ],
+    "messages": [],
+    "values": [],
+    "texts": [
+     "Mawid",
+     "Dr. Salem",
+     "Dental",
+     "150 SAR",
+     "Dr. Huda",
+     "Eyes",
+     "200 SAR",
+     "Dr. Omar",
+     "Skin",
+     "250 SAR",
+     "Dr. Lina",
+     "Children",
+     "100 SAR",
+     "Demo app for testing. No real doctors, patients or payments."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st2",
+   "pageId": "signin",
+   "path": [
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "signin",
+     "path": "demo/clinic/?lang=en#/signin"
+    }
+   ],
+   "survey": {
+    "url": "/demo/clinic/?lang=en&latency=5#/signin",
+    "title": "Mawid demo clinic",
+    "buttons": [
+     "Sign in"
+    ],
+    "links": [
+     "Doctors",
+     "My appointments",
+     "My account"
+    ],
+    "fields": [
+     {
+      "name": "Mobile number",
+      "secret": false,
+      "required": false,
+      "submit": "Sign in"
+     },
+     {
+      "name": "PIN",
+      "secret": true,
+      "required": false,
+      "submit": "Sign in"
+     }
+    ],
+    "headings": [
+     "Patient sign-in"
+    ],
+    "messages": [],
+    "values": [],
+    "texts": [
+     "Mawid",
+     "Demo app for testing. No real doctors, patients or payments."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st3",
+   "pageId": "mine",
+   "path": [
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "mine",
+     "path": "demo/clinic/?lang=en#/mine"
+    }
+   ],
+   "survey": {
+    "url": "/demo/clinic/?lang=en&latency=5#/mine",
+    "title": "Mawid demo clinic",
+    "buttons": [],
+    "links": [
+     "Doctors",
+     "My appointments",
+     "My account"
+    ],
+    "fields": [],
+    "headings": [
+     "My appointments"
+    ],
+    "messages": [],
+    "values": [],
+    "texts": [
+     "Mawid",
+     "No appointments yet",
+     "Demo app for testing. No real doctors, patients or payments."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st4",
+   "pageId": "doctors",
+   "path": [
+    {
+     "kind": "open",
+     "source": "sign in",
+     "pageId": "signin",
+     "path": "demo/clinic/?lang=en#/signin",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "Mobile number"
+     },
+     "value": "0500000000",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "PIN"
+     },
+     "value": "4321",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "click",
+     "source": "sign in",
+     "target": {
+      "name": "Sign in"
+     },
+     "viaMacro": "sign-in"
+    }
+   ],
+   "survey": {
+    "url": "/demo/clinic/?lang=en&latency=5#/",
+    "title": "Mawid demo clinic",
+    "buttons": [
+     "Sign out",
+     "Book: Dr. Salem",
+     "Book: Dr. Huda",
+     "Book: Dr. Omar",
+     "Book: Dr. Lina"
+    ],
+    "links": [
+     "Doctors",
+     "My appointments"
+    ],
+    "fields": [],
+    "headings": [
+     "Doctors"
+    ],
+    "messages": [
+     "Welcome, Sara"
+    ],
+    "values": [],
+    "texts": [
+     "Mawid",
+     "Dr. Salem",
+     "Dental",
+     "150 SAR",
+     "Dr. Huda",
+     "Eyes",
+     "200 SAR",
+     "Dr. Omar",
+     "Skin",
+     "250 SAR",
+     "Dr. Lina",
+     "Children",
+     "100 SAR",
+     "Demo app for testing. No real doctors, patients or payments."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st5",
+   "pageId": "signin",
+   "path": [
+    {
+     "kind": "open",
+     "source": "sign in",
+     "pageId": "signin",
+     "path": "demo/clinic/?lang=en#/signin",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "Mobile number"
+     },
+     "value": "0500000000",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "PIN"
+     },
+     "value": "4321",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "click",
+     "source": "sign in",
+     "target": {
+      "name": "Sign in"
+     },
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "signin",
+     "path": "demo/clinic/?lang=en#/signin"
+    }
+   ],
+   "survey": {
+    "url": "/demo/clinic/?lang=en&latency=5#/signin",
+    "title": "Mawid demo clinic",
+    "buttons": [
+     "Sign out",
+     "Sign in"
+    ],
+    "links": [
+     "Doctors",
+     "My appointments"
+    ],
+    "fields": [
+     {
+      "name": "Mobile number",
+      "secret": false,
+      "required": false,
+      "submit": "Sign in"
+     },
+     {
+      "name": "PIN",
+      "secret": true,
+      "required": false,
+      "submit": "Sign in"
+     }
+    ],
+    "headings": [
+     "Patient sign-in"
+    ],
+    "messages": [],
+    "values": [],
+    "texts": [
+     "Mawid",
+     "Demo app for testing. No real doctors, patients or payments."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st6",
+   "pageId": "mine",
+   "path": [
+    {
+     "kind": "open",
+     "source": "sign in",
+     "pageId": "signin",
+     "path": "demo/clinic/?lang=en#/signin",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "Mobile number"
+     },
+     "value": "0500000000",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "PIN"
+     },
+     "value": "4321",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "click",
+     "source": "sign in",
+     "target": {
+      "name": "Sign in"
+     },
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "mine",
+     "path": "demo/clinic/?lang=en#/mine"
+    }
+   ],
+   "survey": {
+    "url": "/demo/clinic/?lang=en&latency=5#/mine",
+    "title": "Mawid demo clinic",
+    "buttons": [
+     "Sign out"
+    ],
+    "links": [
+     "Doctors",
+     "My appointments"
+    ],
+    "fields": [],
+    "headings": [
+     "My appointments"
+    ],
+    "messages": [],
+    "values": [],
+    "texts": [
+     "Mawid",
+     "No appointments yet",
+     "Demo app for testing. No real doctors, patients or payments."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st7",
+   "pageId": "doctors",
+   "path": [
+    {
+     "kind": "open",
+     "source": "book 1 appointments",
+     "pageId": "doctors",
+     "path": "demo/clinic/?lang=en#/",
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 1 appointments",
+     "target": {
+      "name": "Book: Dr. Salem"
+     },
+     "viaMacro": "book"
+    }
+   ],
+   "survey": {
+    "url": "/demo/clinic/?lang=en&latency=5#/",
+    "title": "Mawid demo clinic",
+    "buttons": [
+     "Book: Dr. Salem",
+     "Book: Dr. Huda",
+     "Book: Dr. Omar",
+     "Book: Dr. Lina"
+    ],
+    "links": [
+     "Doctors",
+     "My appointments",
+     "My account"
+    ],
+    "fields": [],
+    "headings": [
+     "Doctors"
+    ],
+    "messages": [
+     "Sign in to book an appointment"
+    ],
+    "values": [],
+    "texts": [
+     "Mawid",
+     "Dr. Salem",
+     "Dental",
+     "150 SAR",
+     "Dr. Huda",
+     "Eyes",
+     "200 SAR",
+     "Dr. Omar",
+     "Skin",
+     "250 SAR",
+     "Dr. Lina",
+     "Children",
+     "100 SAR",
+     "Demo app for testing. No real doctors, patients or payments."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st8",
+   "pageId": "doctors",
+   "path": [
+    {
+     "kind": "open",
+     "source": "sign in",
+     "pageId": "signin",
+     "path": "demo/clinic/?lang=en#/signin",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "Mobile number"
+     },
+     "value": "0500000000",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "PIN"
+     },
+     "value": "4321",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "click",
+     "source": "sign in",
+     "target": {
+      "name": "Sign in"
+     },
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "open",
+     "source": "book 1 appointments",
+     "pageId": "doctors",
+     "path": "demo/clinic/?lang=en#/",
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 1 appointments",
+     "target": {
+      "name": "Book: Dr. Salem"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "doctors",
+     "path": "demo/clinic/?lang=en#/"
+    }
+   ],
+   "survey": {
+    "url": "/demo/clinic/?lang=en&latency=5#/",
+    "title": "Mawid demo clinic",
+    "buttons": [
+     "Sign out",
+     "Book: Dr. Salem",
+     "Book: Dr. Huda",
+     "Book: Dr. Omar",
+     "Book: Dr. Lina"
+    ],
+    "links": [
+     "Doctors",
+     "My appointments"
+    ],
+    "fields": [],
+    "headings": [
+     "Doctors"
+    ],
+    "messages": [
+     "Appointment booked"
+    ],
+    "values": [],
+    "texts": [
+     "Mawid",
+     "Dr. Salem",
+     "Dental",
+     "150 SAR",
+     "Dr. Huda",
+     "Eyes",
+     "200 SAR",
+     "Dr. Omar",
+     "Skin",
+     "250 SAR",
+     "Dr. Lina",
+     "Children",
+     "100 SAR",
+     "Demo app for testing. No real doctors, patients or payments."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st9",
+   "pageId": "mine",
+   "path": [
+    {
+     "kind": "open",
+     "source": "sign in",
+     "pageId": "signin",
+     "path": "demo/clinic/?lang=en#/signin",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "Mobile number"
+     },
+     "value": "0500000000",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "PIN"
+     },
+     "value": "4321",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "click",
+     "source": "sign in",
+     "target": {
+      "name": "Sign in"
+     },
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "open",
+     "source": "book 1 appointments",
+     "pageId": "doctors",
+     "path": "demo/clinic/?lang=en#/",
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 1 appointments",
+     "target": {
+      "name": "Book: Dr. Salem"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "mine",
+     "path": "demo/clinic/?lang=en#/mine"
+    }
+   ],
+   "survey": {
+    "url": "/demo/clinic/?lang=en&latency=5#/mine",
+    "title": "Mawid demo clinic",
+    "buttons": [
+     "Sign out",
+     "Cancel: Dr. Salem",
+     "Apply insurance",
+     "Confirm and pay"
+    ],
+    "links": [
+     "Doctors",
+     "My appointments"
+    ],
+    "fields": [
+     {
+      "name": "Insurance number",
+      "secret": false,
+      "required": false,
+      "submit": "Apply insurance"
+     }
+    ],
+    "headings": [
+     "My appointments"
+    ],
+    "messages": [],
+    "values": [
+     {
+      "label": "Appointments",
+      "value": "1"
+     },
+     {
+      "label": "Fees",
+      "value": "150 SAR"
+     },
+     {
+      "label": "Insurance cover",
+      "value": "0 SAR"
+     },
+     {
+      "label": "Amount due",
+      "value": "150 SAR"
+     }
+    ],
+    "texts": [
+     "Mawid",
+     "Doctor",
+     "Specialty",
+     "Fee",
+     "Dr. Salem",
+     "Dental",
+     "150 SAR",
+     "Appointments",
+     "Fees",
+     "Insurance cover",
+     "0 SAR",
+     "Amount due",
+     "Demo app for testing. No real doctors, patients or payments."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st10",
+   "pageId": "mine",
+   "path": [
+    {
+     "kind": "open",
+     "source": "sign in",
+     "pageId": "signin",
+     "path": "demo/clinic/?lang=en#/signin",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "Mobile number"
+     },
+     "value": "0500000000",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "PIN"
+     },
+     "value": "4321",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "click",
+     "source": "sign in",
+     "target": {
+      "name": "Sign in"
+     },
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "open",
+     "source": "book 2 appointments",
+     "pageId": "doctors",
+     "path": "demo/clinic/?lang=en#/",
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 2 appointments",
+     "target": {
+      "name": "Book: Dr. Salem"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 2 appointments",
+     "target": {
+      "name": "Book: Dr. Huda"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "mine",
+     "path": "demo/clinic/?lang=en#/mine"
+    }
+   ],
+   "survey": {
+    "url": "/demo/clinic/?lang=en&latency=5#/mine",
+    "title": "Mawid demo clinic",
+    "buttons": [
+     "Sign out",
+     "Cancel: Dr. Salem",
+     "Cancel: Dr. Huda",
+     "Apply insurance",
+     "Confirm and pay"
+    ],
+    "links": [
+     "Doctors",
+     "My appointments"
+    ],
+    "fields": [
+     {
+      "name": "Insurance number",
+      "secret": false,
+      "required": false,
+      "submit": "Apply insurance"
+     }
+    ],
+    "headings": [
+     "My appointments"
+    ],
+    "messages": [],
+    "values": [
+     {
+      "label": "Appointments",
+      "value": "2"
+     },
+     {
+      "label": "Fees",
+      "value": "350 SAR"
+     },
+     {
+      "label": "Insurance cover",
+      "value": "0 SAR"
+     },
+     {
+      "label": "Amount due",
+      "value": "350 SAR"
+     }
+    ],
+    "texts": [
+     "Mawid",
+     "Doctor",
+     "Specialty",
+     "Fee",
+     "Dr. Salem",
+     "Dental",
+     "150 SAR",
+     "Dr. Huda",
+     "Eyes",
+     "200 SAR",
+     "Appointments",
+     "Fees",
+     "350 SAR",
+     "Insurance cover",
+     "0 SAR",
+     "Amount due",
+     "Demo app for testing. No real doctors, patients or payments."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st11",
+   "pageId": "signin",
+   "path": [
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "signin",
+     "path": "demo/clinic/?lang=en#/signin"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Sign in"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/clinic/?lang=en&latency=5#/signin",
+    "title": "Mawid demo clinic",
+    "buttons": [
+     "Sign in"
+    ],
+    "links": [
+     "Doctors",
+     "My appointments",
+     "My account"
+    ],
+    "fields": [
+     {
+      "name": "Mobile number",
+      "secret": false,
+      "required": false,
+      "submit": "Sign in"
+     },
+     {
+      "name": "PIN",
+      "secret": true,
+      "required": false,
+      "submit": "Sign in"
+     }
+    ],
+    "headings": [
+     "Patient sign-in"
+    ],
+    "messages": [
+     "Wrong mobile number or PIN"
+    ],
+    "values": [],
+    "texts": [
+     "Mawid",
+     "Demo app for testing. No real doctors, patients or payments."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st12",
+   "pageId": "signin",
+   "path": [
+    {
+     "kind": "open",
+     "source": "sign in",
+     "pageId": "signin",
+     "path": "demo/clinic/?lang=en#/signin",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "Mobile number"
+     },
+     "value": "0500000000",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "PIN"
+     },
+     "value": "4321",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "click",
+     "source": "sign in",
+     "target": {
+      "name": "Sign in"
+     },
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "signin",
+     "path": "demo/clinic/?lang=en#/signin"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Sign in"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/clinic/?lang=en&latency=5#/signin",
+    "title": "Mawid demo clinic",
+    "buttons": [
+     "Sign out",
+     "Sign in"
+    ],
+    "links": [
+     "Doctors",
+     "My appointments"
+    ],
+    "fields": [
+     {
+      "name": "Mobile number",
+      "secret": false,
+      "required": false,
+      "submit": "Sign in"
+     },
+     {
+      "name": "PIN",
+      "secret": true,
+      "required": false,
+      "submit": "Sign in"
+     }
+    ],
+    "headings": [
+     "Patient sign-in"
+    ],
+    "messages": [
+     "Wrong mobile number or PIN"
+    ],
+    "values": [],
+    "texts": [
+     "Mawid",
+     "Demo app for testing. No real doctors, patients or payments."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st13",
+   "pageId": "doctors",
+   "path": [
+    {
+     "kind": "open",
+     "source": "sign in",
+     "pageId": "signin",
+     "path": "demo/clinic/?lang=en#/signin",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "Mobile number"
+     },
+     "value": "0500000000",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "PIN"
+     },
+     "value": "4321",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "click",
+     "source": "sign in",
+     "target": {
+      "name": "Sign in"
+     },
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "signin",
+     "path": "demo/clinic/?lang=en#/signin"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Doctors"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/clinic/?lang=en&latency=5#/",
+    "title": "Mawid demo clinic",
+    "buttons": [
+     "Sign out",
+     "Book: Dr. Salem",
+     "Book: Dr. Huda",
+     "Book: Dr. Omar",
+     "Book: Dr. Lina"
+    ],
+    "links": [
+     "Doctors",
+     "My appointments"
+    ],
+    "fields": [],
+    "headings": [
+     "Doctors"
+    ],
+    "messages": [],
+    "values": [],
+    "texts": [
+     "Mawid",
+     "Dr. Salem",
+     "Dental",
+     "150 SAR",
+     "Dr. Huda",
+     "Eyes",
+     "200 SAR",
+     "Dr. Omar",
+     "Skin",
+     "250 SAR",
+     "Dr. Lina",
+     "Children",
+     "100 SAR",
+     "Demo app for testing. No real doctors, patients or payments."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st14",
+   "pageId": "doctors",
+   "path": [
+    {
+     "kind": "open",
+     "source": "sign in",
+     "pageId": "signin",
+     "path": "demo/clinic/?lang=en#/signin",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "Mobile number"
+     },
+     "value": "0500000000",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "PIN"
+     },
+     "value": "4321",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "click",
+     "source": "sign in",
+     "target": {
+      "name": "Sign in"
+     },
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "open",
+     "source": "book 1 appointments",
+     "pageId": "doctors",
+     "path": "demo/clinic/?lang=en#/",
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 1 appointments",
+     "target": {
+      "name": "Book: Dr. Salem"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "doctors",
+     "path": "demo/clinic/?lang=en#/"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Book: Dr. Salem"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/clinic/?lang=en&latency=5#/",
+    "title": "Mawid demo clinic",
+    "buttons": [
+     "Sign out",
+     "Book: Dr. Salem",
+     "Book: Dr. Huda",
+     "Book: Dr. Omar",
+     "Book: Dr. Lina"
+    ],
+    "links": [
+     "Doctors",
+     "My appointments"
+    ],
+    "fields": [],
+    "headings": [
+     "Doctors"
+    ],
+    "messages": [
+     "You already booked this doctor"
+    ],
+    "values": [],
+    "texts": [
+     "Mawid",
+     "Dr. Salem",
+     "Dental",
+     "150 SAR",
+     "Dr. Huda",
+     "Eyes",
+     "200 SAR",
+     "Dr. Omar",
+     "Skin",
+     "250 SAR",
+     "Dr. Lina",
+     "Children",
+     "100 SAR",
+     "Demo app for testing. No real doctors, patients or payments."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st15",
+   "pageId": "mine",
+   "path": [
+    {
+     "kind": "open",
+     "source": "sign in",
+     "pageId": "signin",
+     "path": "demo/clinic/?lang=en#/signin",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "Mobile number"
+     },
+     "value": "0500000000",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "PIN"
+     },
+     "value": "4321",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "click",
+     "source": "sign in",
+     "target": {
+      "name": "Sign in"
+     },
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "open",
+     "source": "book 1 appointments",
+     "pageId": "doctors",
+     "path": "demo/clinic/?lang=en#/",
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 1 appointments",
+     "target": {
+      "name": "Book: Dr. Salem"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "mine",
+     "path": "demo/clinic/?lang=en#/mine"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Cancel: Dr. Salem"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/clinic/?lang=en&latency=5#/mine",
+    "title": "Mawid demo clinic",
+    "buttons": [
+     "Sign out"
+    ],
+    "links": [
+     "Doctors",
+     "My appointments"
+    ],
+    "fields": [],
+    "headings": [
+     "My appointments"
+    ],
+    "messages": [
+     "Appointment cancelled"
+    ],
+    "values": [],
+    "texts": [
+     "Mawid",
+     "No appointments yet",
+     "Demo app for testing. No real doctors, patients or payments."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st16",
+   "pageId": "mine",
+   "path": [
+    {
+     "kind": "open",
+     "source": "sign in",
+     "pageId": "signin",
+     "path": "demo/clinic/?lang=en#/signin",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "Mobile number"
+     },
+     "value": "0500000000",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "PIN"
+     },
+     "value": "4321",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "click",
+     "source": "sign in",
+     "target": {
+      "name": "Sign in"
+     },
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "open",
+     "source": "book 1 appointments",
+     "pageId": "doctors",
+     "path": "demo/clinic/?lang=en#/",
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 1 appointments",
+     "target": {
+      "name": "Book: Dr. Salem"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "mine",
+     "path": "demo/clinic/?lang=en#/mine"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Apply insurance"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/clinic/?lang=en&latency=5#/mine",
+    "title": "Mawid demo clinic",
+    "buttons": [
+     "Sign out",
+     "Cancel: Dr. Salem",
+     "Apply insurance",
+     "Confirm and pay"
+    ],
+    "links": [
+     "Doctors",
+     "My appointments"
+    ],
+    "fields": [
+     {
+      "name": "Insurance number",
+      "secret": false,
+      "required": false,
+      "submit": "Apply insurance"
+     }
+    ],
+    "headings": [
+     "My appointments"
+    ],
+    "messages": [
+     "Insurance not found"
+    ],
+    "values": [
+     {
+      "label": "Appointments",
+      "value": "1"
+     },
+     {
+      "label": "Fees",
+      "value": "150 SAR"
+     },
+     {
+      "label": "Insurance cover",
+      "value": "0 SAR"
+     },
+     {
+      "label": "Amount due",
+      "value": "150 SAR"
+     },
+     {
+      "label": "Insurance cover",
+      "value": "30 SAR"
+     },
+     {
+      "label": "Amount due",
+      "value": "120 SAR"
+     }
+    ],
+    "texts": [
+     "Mawid",
+     "Doctor",
+     "Specialty",
+     "Fee",
+     "Dr. Salem",
+     "Dental",
+     "150 SAR",
+     "Appointments",
+     "Fees",
+     "Insurance cover",
+     "0 SAR",
+     "Amount due",
+     "Demo app for testing. No real doctors, patients or payments.",
+     "30 SAR",
+     "120 SAR"
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st17",
+   "pageId": "mine",
+   "path": [
+    {
+     "kind": "open",
+     "source": "sign in",
+     "pageId": "signin",
+     "path": "demo/clinic/?lang=en#/signin",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "Mobile number"
+     },
+     "value": "0500000000",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "PIN"
+     },
+     "value": "4321",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "click",
+     "source": "sign in",
+     "target": {
+      "name": "Sign in"
+     },
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "open",
+     "source": "book 1 appointments",
+     "pageId": "doctors",
+     "path": "demo/clinic/?lang=en#/",
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 1 appointments",
+     "target": {
+      "name": "Book: Dr. Salem"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "mine",
+     "path": "demo/clinic/?lang=en#/mine"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Confirm and pay"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/clinic/?lang=en&latency=5#/mine",
+    "title": "Mawid demo clinic",
+    "buttons": [
+     "Sign out"
+    ],
+    "links": [
+     "Doctors",
+     "My appointments"
+    ],
+    "fields": [],
+    "headings": [
+     "My appointments"
+    ],
+    "messages": [
+     "Payment received"
+    ],
+    "values": [],
+    "texts": [
+     "Mawid",
+     "No appointments yet",
+     "Demo app for testing. No real doctors, patients or payments."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st18",
+   "pageId": "mine",
+   "path": [
+    {
+     "kind": "open",
+     "source": "sign in",
+     "pageId": "signin",
+     "path": "demo/clinic/?lang=en#/signin",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "Mobile number"
+     },
+     "value": "0500000000",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "PIN"
+     },
+     "value": "4321",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "click",
+     "source": "sign in",
+     "target": {
+      "name": "Sign in"
+     },
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "open",
+     "source": "book 1 appointments",
+     "pageId": "doctors",
+     "path": "demo/clinic/?lang=en#/",
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 1 appointments",
+     "target": {
+      "name": "Book: Dr. Salem"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "mine",
+     "path": "demo/clinic/?lang=en#/mine"
+    },
+    {
+     "kind": "fill",
+     "source": "",
+     "target": {
+      "name": "Insurance number"
+     },
+     "value": "INS2024"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Apply insurance"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/clinic/?lang=en&latency=5#/mine",
+    "title": "Mawid demo clinic",
+    "buttons": [
+     "Sign out",
+     "Cancel: Dr. Salem",
+     "Apply insurance",
+     "Confirm and pay"
+    ],
+    "links": [
+     "Doctors",
+     "My appointments"
+    ],
+    "fields": [
+     {
+      "name": "Insurance number",
+      "secret": false,
+      "required": false,
+      "submit": "Apply insurance"
+     }
+    ],
+    "headings": [
+     "My appointments"
+    ],
+    "messages": [
+     "Insurance applied: 20% covered"
+    ],
+    "values": [
+     {
+      "label": "Appointments",
+      "value": "1"
+     },
+     {
+      "label": "Fees",
+      "value": "150 SAR"
+     },
+     {
+      "label": "Insurance cover",
+      "value": "30 SAR"
+     },
+     {
+      "label": "Amount due",
+      "value": "120 SAR"
+     }
+    ],
+    "texts": [
+     "Mawid",
+     "Doctor",
+     "Specialty",
+     "Fee",
+     "Dr. Salem",
+     "Dental",
+     "150 SAR",
+     "Appointments",
+     "Fees",
+     "Insurance cover",
+     "30 SAR",
+     "Amount due",
+     "120 SAR",
+     "Demo app for testing. No real doctors, patients or payments."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st19",
+   "pageId": "mine",
+   "path": [
+    {
+     "kind": "open",
+     "source": "sign in",
+     "pageId": "signin",
+     "path": "demo/clinic/?lang=en#/signin",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "Mobile number"
+     },
+     "value": "0500000000",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "PIN"
+     },
+     "value": "4321",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "click",
+     "source": "sign in",
+     "target": {
+      "name": "Sign in"
+     },
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "open",
+     "source": "book 1 appointments",
+     "pageId": "doctors",
+     "path": "demo/clinic/?lang=en#/",
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 1 appointments",
+     "target": {
+      "name": "Book: Dr. Salem"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "mine",
+     "path": "demo/clinic/?lang=en#/mine"
+    },
+    {
+     "kind": "fill",
+     "source": "",
+     "target": {
+      "name": "Insurance number"
+     },
+     "value": "INS2019"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Apply insurance"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/clinic/?lang=en&latency=5#/mine",
+    "title": "Mawid demo clinic",
+    "buttons": [
+     "Sign out",
+     "Cancel: Dr. Salem",
+     "Apply insurance",
+     "Confirm and pay"
+    ],
+    "links": [
+     "Doctors",
+     "My appointments"
+    ],
+    "fields": [
+     {
+      "name": "Insurance number",
+      "secret": false,
+      "required": false,
+      "submit": "Apply insurance"
+     }
+    ],
+    "headings": [
+     "My appointments"
+    ],
+    "messages": [
+     "This insurance has expired"
+    ],
+    "values": [
+     {
+      "label": "Appointments",
+      "value": "1"
+     },
+     {
+      "label": "Fees",
+      "value": "150 SAR"
+     },
+     {
+      "label": "Insurance cover",
+      "value": "0 SAR"
+     },
+     {
+      "label": "Amount due",
+      "value": "150 SAR"
+     },
+     {
+      "label": "Insurance cover",
+      "value": "30 SAR"
+     },
+     {
+      "label": "Amount due",
+      "value": "120 SAR"
+     }
+    ],
+    "texts": [
+     "Mawid",
+     "Doctor",
+     "Specialty",
+     "Fee",
+     "Dr. Salem",
+     "Dental",
+     "150 SAR",
+     "Appointments",
+     "Fees",
+     "Insurance cover",
+     "0 SAR",
+     "Amount due",
+     "Demo app for testing. No real doctors, patients or payments.",
+     "30 SAR",
+     "120 SAR"
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st20",
+   "pageId": "mine",
+   "path": [
+    {
+     "kind": "open",
+     "source": "sign in",
+     "pageId": "signin",
+     "path": "demo/clinic/?lang=en#/signin",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "Mobile number"
+     },
+     "value": "0500000000",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "PIN"
+     },
+     "value": "4321",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "click",
+     "source": "sign in",
+     "target": {
+      "name": "Sign in"
+     },
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "open",
+     "source": "book 2 appointments",
+     "pageId": "doctors",
+     "path": "demo/clinic/?lang=en#/",
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 2 appointments",
+     "target": {
+      "name": "Book: Dr. Salem"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 2 appointments",
+     "target": {
+      "name": "Book: Dr. Huda"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "mine",
+     "path": "demo/clinic/?lang=en#/mine"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Cancel: Dr. Salem"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/clinic/?lang=en&latency=5#/mine",
+    "title": "Mawid demo clinic",
+    "buttons": [
+     "Sign out",
+     "Cancel: Dr. Huda",
+     "Apply insurance",
+     "Confirm and pay"
+    ],
+    "links": [
+     "Doctors",
+     "My appointments"
+    ],
+    "fields": [
+     {
+      "name": "Insurance number",
+      "secret": false,
+      "required": false,
+      "submit": "Apply insurance"
+     }
+    ],
+    "headings": [
+     "My appointments"
+    ],
+    "messages": [
+     "Appointment cancelled"
+    ],
+    "values": [
+     {
+      "label": "Appointments",
+      "value": "1"
+     },
+     {
+      "label": "Fees",
+      "value": "200 SAR"
+     },
+     {
+      "label": "Insurance cover",
+      "value": "0 SAR"
+     },
+     {
+      "label": "Amount due",
+      "value": "200 SAR"
+     },
+     {
+      "label": "Insurance cover",
+      "value": "40 SAR"
+     },
+     {
+      "label": "Amount due",
+      "value": "160 SAR"
+     }
+    ],
+    "texts": [
+     "Mawid",
+     "Doctor",
+     "Specialty",
+     "Fee",
+     "Dr. Huda",
+     "Eyes",
+     "200 SAR",
+     "Appointments",
+     "Fees",
+     "Insurance cover",
+     "0 SAR",
+     "Amount due",
+     "Demo app for testing. No real doctors, patients or payments.",
+     "40 SAR",
+     "160 SAR"
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st21",
+   "pageId": "mine",
+   "path": [
+    {
+     "kind": "open",
+     "source": "sign in",
+     "pageId": "signin",
+     "path": "demo/clinic/?lang=en#/signin",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "Mobile number"
+     },
+     "value": "0500000000",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "PIN"
+     },
+     "value": "4321",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "click",
+     "source": "sign in",
+     "target": {
+      "name": "Sign in"
+     },
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "open",
+     "source": "book 2 appointments",
+     "pageId": "doctors",
+     "path": "demo/clinic/?lang=en#/",
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 2 appointments",
+     "target": {
+      "name": "Book: Dr. Salem"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 2 appointments",
+     "target": {
+      "name": "Book: Dr. Huda"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "mine",
+     "path": "demo/clinic/?lang=en#/mine"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Cancel: Dr. Huda"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/clinic/?lang=en&latency=5#/mine",
+    "title": "Mawid demo clinic",
+    "buttons": [
+     "Sign out",
+     "Cancel: Dr. Salem",
+     "Apply insurance",
+     "Confirm and pay"
+    ],
+    "links": [
+     "Doctors",
+     "My appointments"
+    ],
+    "fields": [
+     {
+      "name": "Insurance number",
+      "secret": false,
+      "required": false,
+      "submit": "Apply insurance"
+     }
+    ],
+    "headings": [
+     "My appointments"
+    ],
+    "messages": [
+     "Appointment cancelled"
+    ],
+    "values": [
+     {
+      "label": "Appointments",
+      "value": "1"
+     },
+     {
+      "label": "Fees",
+      "value": "150 SAR"
+     },
+     {
+      "label": "Insurance cover",
+      "value": "0 SAR"
+     },
+     {
+      "label": "Amount due",
+      "value": "150 SAR"
+     },
+     {
+      "label": "Insurance cover",
+      "value": "30 SAR"
+     },
+     {
+      "label": "Amount due",
+      "value": "120 SAR"
+     }
+    ],
+    "texts": [
+     "Mawid",
+     "Doctor",
+     "Specialty",
+     "Fee",
+     "Dr. Salem",
+     "Dental",
+     "150 SAR",
+     "Appointments",
+     "Fees",
+     "Insurance cover",
+     "0 SAR",
+     "Amount due",
+     "Demo app for testing. No real doctors, patients or payments.",
+     "30 SAR",
+     "120 SAR"
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st22",
+   "pageId": "mine",
+   "path": [
+    {
+     "kind": "open",
+     "source": "sign in",
+     "pageId": "signin",
+     "path": "demo/clinic/?lang=en#/signin",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "Mobile number"
+     },
+     "value": "0500000000",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "PIN"
+     },
+     "value": "4321",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "click",
+     "source": "sign in",
+     "target": {
+      "name": "Sign in"
+     },
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "open",
+     "source": "book 2 appointments",
+     "pageId": "doctors",
+     "path": "demo/clinic/?lang=en#/",
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 2 appointments",
+     "target": {
+      "name": "Book: Dr. Salem"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 2 appointments",
+     "target": {
+      "name": "Book: Dr. Huda"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "mine",
+     "path": "demo/clinic/?lang=en#/mine"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Apply insurance"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/clinic/?lang=en&latency=5#/mine",
+    "title": "Mawid demo clinic",
+    "buttons": [
+     "Sign out",
+     "Cancel: Dr. Salem",
+     "Cancel: Dr. Huda",
+     "Apply insurance",
+     "Confirm and pay"
+    ],
+    "links": [
+     "Doctors",
+     "My appointments"
+    ],
+    "fields": [
+     {
+      "name": "Insurance number",
+      "secret": false,
+      "required": false,
+      "submit": "Apply insurance"
+     }
+    ],
+    "headings": [
+     "My appointments"
+    ],
+    "messages": [
+     "Insurance not found"
+    ],
+    "values": [
+     {
+      "label": "Appointments",
+      "value": "2"
+     },
+     {
+      "label": "Fees",
+      "value": "350 SAR"
+     },
+     {
+      "label": "Insurance cover",
+      "value": "0 SAR"
+     },
+     {
+      "label": "Amount due",
+      "value": "350 SAR"
+     },
+     {
+      "label": "Insurance cover",
+      "value": "70 SAR"
+     },
+     {
+      "label": "Amount due",
+      "value": "280 SAR"
+     }
+    ],
+    "texts": [
+     "Mawid",
+     "Doctor",
+     "Specialty",
+     "Fee",
+     "Dr. Salem",
+     "Dental",
+     "150 SAR",
+     "Dr. Huda",
+     "Eyes",
+     "200 SAR",
+     "Appointments",
+     "Fees",
+     "350 SAR",
+     "Insurance cover",
+     "0 SAR",
+     "Amount due",
+     "Demo app for testing. No real doctors, patients or payments.",
+     "70 SAR",
+     "280 SAR"
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st23",
+   "pageId": "mine",
+   "path": [
+    {
+     "kind": "open",
+     "source": "sign in",
+     "pageId": "signin",
+     "path": "demo/clinic/?lang=en#/signin",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "Mobile number"
+     },
+     "value": "0500000000",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "PIN"
+     },
+     "value": "4321",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "click",
+     "source": "sign in",
+     "target": {
+      "name": "Sign in"
+     },
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "open",
+     "source": "book 2 appointments",
+     "pageId": "doctors",
+     "path": "demo/clinic/?lang=en#/",
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 2 appointments",
+     "target": {
+      "name": "Book: Dr. Salem"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 2 appointments",
+     "target": {
+      "name": "Book: Dr. Huda"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "mine",
+     "path": "demo/clinic/?lang=en#/mine"
+    },
+    {
+     "kind": "fill",
+     "source": "",
+     "target": {
+      "name": "Insurance number"
+     },
+     "value": "INS2024"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Apply insurance"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/clinic/?lang=en&latency=5#/mine",
+    "title": "Mawid demo clinic",
+    "buttons": [
+     "Sign out",
+     "Cancel: Dr. Salem",
+     "Cancel: Dr. Huda",
+     "Apply insurance",
+     "Confirm and pay"
+    ],
+    "links": [
+     "Doctors",
+     "My appointments"
+    ],
+    "fields": [
+     {
+      "name": "Insurance number",
+      "secret": false,
+      "required": false,
+      "submit": "Apply insurance"
+     }
+    ],
+    "headings": [
+     "My appointments"
+    ],
+    "messages": [
+     "Insurance applied: 20% covered"
+    ],
+    "values": [
+     {
+      "label": "Appointments",
+      "value": "2"
+     },
+     {
+      "label": "Fees",
+      "value": "350 SAR"
+     },
+     {
+      "label": "Insurance cover",
+      "value": "70 SAR"
+     },
+     {
+      "label": "Amount due",
+      "value": "280 SAR"
+     }
+    ],
+    "texts": [
+     "Mawid",
+     "Doctor",
+     "Specialty",
+     "Fee",
+     "Dr. Salem",
+     "Dental",
+     "150 SAR",
+     "Dr. Huda",
+     "Eyes",
+     "200 SAR",
+     "Appointments",
+     "Fees",
+     "350 SAR",
+     "Insurance cover",
+     "70 SAR",
+     "Amount due",
+     "280 SAR",
+     "Demo app for testing. No real doctors, patients or payments."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st24",
+   "pageId": "mine",
+   "path": [
+    {
+     "kind": "open",
+     "source": "sign in",
+     "pageId": "signin",
+     "path": "demo/clinic/?lang=en#/signin",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "Mobile number"
+     },
+     "value": "0500000000",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "PIN"
+     },
+     "value": "4321",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "click",
+     "source": "sign in",
+     "target": {
+      "name": "Sign in"
+     },
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "open",
+     "source": "book 2 appointments",
+     "pageId": "doctors",
+     "path": "demo/clinic/?lang=en#/",
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 2 appointments",
+     "target": {
+      "name": "Book: Dr. Salem"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 2 appointments",
+     "target": {
+      "name": "Book: Dr. Huda"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "mine",
+     "path": "demo/clinic/?lang=en#/mine"
+    },
+    {
+     "kind": "fill",
+     "source": "",
+     "target": {
+      "name": "Insurance number"
+     },
+     "value": "INS2019"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Apply insurance"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/clinic/?lang=en&latency=5#/mine",
+    "title": "Mawid demo clinic",
+    "buttons": [
+     "Sign out",
+     "Cancel: Dr. Salem",
+     "Cancel: Dr. Huda",
+     "Apply insurance",
+     "Confirm and pay"
+    ],
+    "links": [
+     "Doctors",
+     "My appointments"
+    ],
+    "fields": [
+     {
+      "name": "Insurance number",
+      "secret": false,
+      "required": false,
+      "submit": "Apply insurance"
+     }
+    ],
+    "headings": [
+     "My appointments"
+    ],
+    "messages": [
+     "This insurance has expired"
+    ],
+    "values": [
+     {
+      "label": "Appointments",
+      "value": "2"
+     },
+     {
+      "label": "Fees",
+      "value": "350 SAR"
+     },
+     {
+      "label": "Insurance cover",
+      "value": "0 SAR"
+     },
+     {
+      "label": "Amount due",
+      "value": "350 SAR"
+     },
+     {
+      "label": "Insurance cover",
+      "value": "70 SAR"
+     },
+     {
+      "label": "Amount due",
+      "value": "280 SAR"
+     }
+    ],
+    "texts": [
+     "Mawid",
+     "Doctor",
+     "Specialty",
+     "Fee",
+     "Dr. Salem",
+     "Dental",
+     "150 SAR",
+     "Dr. Huda",
+     "Eyes",
+     "200 SAR",
+     "Appointments",
+     "Fees",
+     "350 SAR",
+     "Insurance cover",
+     "0 SAR",
+     "Amount due",
+     "Demo app for testing. No real doctors, patients or payments.",
+     "70 SAR",
+     "280 SAR"
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st25",
+   "pageId": "mine",
+   "path": [
+    {
+     "kind": "open",
+     "source": "sign in",
+     "pageId": "signin",
+     "path": "demo/clinic/?lang=en#/signin",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "Mobile number"
+     },
+     "value": "0500000000",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "PIN"
+     },
+     "value": "4321",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "click",
+     "source": "sign in",
+     "target": {
+      "name": "Sign in"
+     },
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "open",
+     "source": "book 2 appointments",
+     "pageId": "doctors",
+     "path": "demo/clinic/?lang=en#/",
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 2 appointments",
+     "target": {
+      "name": "Book: Dr. Salem"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 2 appointments",
+     "target": {
+      "name": "Book: Dr. Huda"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "mine",
+     "path": "demo/clinic/?lang=en#/mine"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Cancel: Dr. Salem"
+     }
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Apply insurance"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/clinic/?lang=en&latency=5#/mine",
+    "title": "Mawid demo clinic",
+    "buttons": [
+     "Sign out",
+     "Cancel: Dr. Huda",
+     "Apply insurance",
+     "Confirm and pay"
+    ],
+    "links": [
+     "Doctors",
+     "My appointments"
+    ],
+    "fields": [
+     {
+      "name": "Insurance number",
+      "secret": false,
+      "required": false,
+      "submit": "Apply insurance"
+     }
+    ],
+    "headings": [
+     "My appointments"
+    ],
+    "messages": [
+     "Insurance not found"
+    ],
+    "values": [
+     {
+      "label": "Appointments",
+      "value": "1"
+     },
+     {
+      "label": "Fees",
+      "value": "200 SAR"
+     },
+     {
+      "label": "Insurance cover",
+      "value": "0 SAR"
+     },
+     {
+      "label": "Amount due",
+      "value": "200 SAR"
+     }
+    ],
+    "texts": [
+     "Mawid",
+     "Doctor",
+     "Specialty",
+     "Fee",
+     "Dr. Huda",
+     "Eyes",
+     "200 SAR",
+     "Appointments",
+     "Fees",
+     "Insurance cover",
+     "0 SAR",
+     "Amount due",
+     "Demo app for testing. No real doctors, patients or payments."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st26",
+   "pageId": "mine",
+   "path": [
+    {
+     "kind": "open",
+     "source": "sign in",
+     "pageId": "signin",
+     "path": "demo/clinic/?lang=en#/signin",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "Mobile number"
+     },
+     "value": "0500000000",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "PIN"
+     },
+     "value": "4321",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "click",
+     "source": "sign in",
+     "target": {
+      "name": "Sign in"
+     },
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "open",
+     "source": "book 2 appointments",
+     "pageId": "doctors",
+     "path": "demo/clinic/?lang=en#/",
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 2 appointments",
+     "target": {
+      "name": "Book: Dr. Salem"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 2 appointments",
+     "target": {
+      "name": "Book: Dr. Huda"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "mine",
+     "path": "demo/clinic/?lang=en#/mine"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Cancel: Dr. Salem"
+     }
+    },
+    {
+     "kind": "fill",
+     "source": "",
+     "target": {
+      "name": "Insurance number"
+     },
+     "value": "INS2024"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Apply insurance"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/clinic/?lang=en&latency=5#/mine",
+    "title": "Mawid demo clinic",
+    "buttons": [
+     "Sign out",
+     "Cancel: Dr. Huda",
+     "Apply insurance",
+     "Confirm and pay"
+    ],
+    "links": [
+     "Doctors",
+     "My appointments"
+    ],
+    "fields": [
+     {
+      "name": "Insurance number",
+      "secret": false,
+      "required": false,
+      "submit": "Apply insurance"
+     }
+    ],
+    "headings": [
+     "My appointments"
+    ],
+    "messages": [
+     "Insurance applied: 20% covered"
+    ],
+    "values": [
+     {
+      "label": "Appointments",
+      "value": "1"
+     },
+     {
+      "label": "Fees",
+      "value": "200 SAR"
+     },
+     {
+      "label": "Insurance cover",
+      "value": "40 SAR"
+     },
+     {
+      "label": "Amount due",
+      "value": "160 SAR"
+     }
+    ],
+    "texts": [
+     "Mawid",
+     "Doctor",
+     "Specialty",
+     "Fee",
+     "Dr. Huda",
+     "Eyes",
+     "200 SAR",
+     "Appointments",
+     "Fees",
+     "Insurance cover",
+     "40 SAR",
+     "Amount due",
+     "160 SAR",
+     "Demo app for testing. No real doctors, patients or payments."
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st27",
+   "pageId": "mine",
+   "path": [
+    {
+     "kind": "open",
+     "source": "sign in",
+     "pageId": "signin",
+     "path": "demo/clinic/?lang=en#/signin",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "Mobile number"
+     },
+     "value": "0500000000",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "PIN"
+     },
+     "value": "4321",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "click",
+     "source": "sign in",
+     "target": {
+      "name": "Sign in"
+     },
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "open",
+     "source": "book 2 appointments",
+     "pageId": "doctors",
+     "path": "demo/clinic/?lang=en#/",
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 2 appointments",
+     "target": {
+      "name": "Book: Dr. Salem"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 2 appointments",
+     "target": {
+      "name": "Book: Dr. Huda"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "mine",
+     "path": "demo/clinic/?lang=en#/mine"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Cancel: Dr. Salem"
+     }
+    },
+    {
+     "kind": "fill",
+     "source": "",
+     "target": {
+      "name": "Insurance number"
+     },
+     "value": "INS2019"
+    },
+    {
+     "kind": "click",
+     "source": "",
+     "target": {
+      "name": "Apply insurance"
+     }
+    }
+   ],
+   "survey": {
+    "url": "/demo/clinic/?lang=en&latency=5#/mine",
+    "title": "Mawid demo clinic",
+    "buttons": [
+     "Sign out",
+     "Cancel: Dr. Huda",
+     "Apply insurance",
+     "Confirm and pay"
+    ],
+    "links": [
+     "Doctors",
+     "My appointments"
+    ],
+    "fields": [
+     {
+      "name": "Insurance number",
+      "secret": false,
+      "required": false,
+      "submit": "Apply insurance"
+     }
+    ],
+    "headings": [
+     "My appointments"
+    ],
+    "messages": [
+     "This insurance has expired"
+    ],
+    "values": [
+     {
+      "label": "Appointments",
+      "value": "1"
+     },
+     {
+      "label": "Fees",
+      "value": "200 SAR"
+     },
+     {
+      "label": "Insurance cover",
+      "value": "0 SAR"
+     },
+     {
+      "label": "Amount due",
+      "value": "200 SAR"
+     }
+    ],
+    "texts": [
+     "Mawid",
+     "Doctor",
+     "Specialty",
+     "Fee",
+     "Dr. Huda",
+     "Eyes",
+     "200 SAR",
+     "Appointments",
+     "Fees",
+     "Insurance cover",
+     "0 SAR",
+     "Amount due",
+     "Demo app for testing. No real doctors, patients or payments."
+    ],
+    "issues": []
+   }
+  }
+ ],
+ "transitions": [
+  {
+   "from": "st1",
+   "to": "st7",
+   "action": {
+    "kind": "click",
+    "name": "Book: Dr. Salem"
+   },
+   "newMessages": [
+    "Sign in to book an appointment"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st1",
+   "to": "st7",
+   "action": {
+    "kind": "click",
+    "name": "Book: Dr. Huda"
+   },
+   "newMessages": [
+    "Sign in to book an appointment"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st1",
+   "to": "st7",
+   "action": {
+    "kind": "click",
+    "name": "Book: Dr. Omar"
+   },
+   "newMessages": [
+    "Sign in to book an appointment"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st1",
+   "to": "st7",
+   "action": {
+    "kind": "click",
+    "name": "Book: Dr. Lina"
+   },
+   "newMessages": [
+    "Sign in to book an appointment"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st1",
+   "to": "st1",
+   "action": {
+    "kind": "click",
+    "name": "Doctors"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st1",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "My appointments"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st1",
+   "to": "st2",
+   "action": {
+    "kind": "click",
+    "name": "My account"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st2",
+   "to": "st11",
+   "action": {
+    "kind": "click",
+    "name": "Sign in"
+   },
+   "newMessages": [
+    "Wrong mobile number or PIN"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st2",
+   "to": "st1",
+   "action": {
+    "kind": "click",
+    "name": "Doctors"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st2",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "My appointments"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st2",
+   "to": "st2",
+   "action": {
+    "kind": "click",
+    "name": "My account"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st3",
+   "to": "st1",
+   "action": {
+    "kind": "click",
+    "name": "Doctors"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st3",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "My appointments"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st3",
+   "to": "st2",
+   "action": {
+    "kind": "click",
+    "name": "My account"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st4",
+   "to": "st1",
+   "action": {
+    "kind": "click",
+    "name": "Sign out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st4",
+   "to": "st8",
+   "action": {
+    "kind": "click",
+    "name": "Book: Dr. Salem"
+   },
+   "newMessages": [
+    "Appointment booked"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st4",
+   "to": "st8",
+   "action": {
+    "kind": "click",
+    "name": "Book: Dr. Huda"
+   },
+   "newMessages": [
+    "Appointment booked"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st4",
+   "to": "st8",
+   "action": {
+    "kind": "click",
+    "name": "Book: Dr. Omar"
+   },
+   "newMessages": [
+    "Appointment booked"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st4",
+   "to": "st8",
+   "action": {
+    "kind": "click",
+    "name": "Book: Dr. Lina"
+   },
+   "newMessages": [
+    "Appointment booked"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st4",
+   "to": "st4",
+   "action": {
+    "kind": "click",
+    "name": "Doctors"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st4",
+   "to": "st6",
+   "action": {
+    "kind": "click",
+    "name": "My appointments"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st5",
+   "to": "st2",
+   "action": {
+    "kind": "click",
+    "name": "Sign out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st5",
+   "to": "st12",
+   "action": {
+    "kind": "click",
+    "name": "Sign in"
+   },
+   "newMessages": [
+    "Wrong mobile number or PIN"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st5",
+   "to": "st13",
+   "action": {
+    "kind": "click",
+    "name": "Doctors"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st5",
+   "to": "st6",
+   "action": {
+    "kind": "click",
+    "name": "My appointments"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st6",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "Sign out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st6",
+   "to": "st13",
+   "action": {
+    "kind": "click",
+    "name": "Doctors"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st6",
+   "to": "st6",
+   "action": {
+    "kind": "click",
+    "name": "My appointments"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st7",
+   "to": "st7",
+   "action": {
+    "kind": "click",
+    "name": "Book: Dr. Salem"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st7",
+   "to": "st7",
+   "action": {
+    "kind": "click",
+    "name": "Book: Dr. Huda"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st7",
+   "to": "st7",
+   "action": {
+    "kind": "click",
+    "name": "Book: Dr. Omar"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st7",
+   "to": "st7",
+   "action": {
+    "kind": "click",
+    "name": "Book: Dr. Lina"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st7",
+   "to": "st7",
+   "action": {
+    "kind": "click",
+    "name": "Doctors"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st7",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "My appointments"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st7",
+   "to": "st2",
+   "action": {
+    "kind": "click",
+    "name": "My account"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st8",
+   "to": "st1",
+   "action": {
+    "kind": "click",
+    "name": "Sign out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st8",
+   "to": "st14",
+   "action": {
+    "kind": "click",
+    "name": "Book: Dr. Salem"
+   },
+   "newMessages": [
+    "You already booked this doctor"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st8",
+   "to": "st8",
+   "action": {
+    "kind": "click",
+    "name": "Book: Dr. Huda"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st8",
+   "to": "st8",
+   "action": {
+    "kind": "click",
+    "name": "Book: Dr. Omar"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st8",
+   "to": "st8",
+   "action": {
+    "kind": "click",
+    "name": "Book: Dr. Lina"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st8",
+   "to": "st8",
+   "action": {
+    "kind": "click",
+    "name": "Doctors"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st8",
+   "to": "st9",
+   "action": {
+    "kind": "click",
+    "name": "My appointments"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st9",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "Sign out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st9",
+   "to": "st15",
+   "action": {
+    "kind": "click",
+    "name": "Cancel: Dr. Salem"
+   },
+   "newMessages": [
+    "Appointment cancelled"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st9",
+   "to": "st16",
+   "action": {
+    "kind": "click",
+    "name": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st9",
+   "to": "st17",
+   "action": {
+    "kind": "click",
+    "name": "Confirm and pay"
+   },
+   "newMessages": [
+    "Payment received"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st9",
+   "to": "st13",
+   "action": {
+    "kind": "click",
+    "name": "Doctors"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st9",
+   "to": "st9",
+   "action": {
+    "kind": "click",
+    "name": "My appointments"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st9",
+   "to": "st18",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "INS2024",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance applied: 20% covered"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st9",
+   "to": "st19",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "INS2019",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "This insurance has expired"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st9",
+   "to": "st16",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "NOPE",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st10",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "Sign out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st10",
+   "to": "st20",
+   "action": {
+    "kind": "click",
+    "name": "Cancel: Dr. Salem"
+   },
+   "newMessages": [
+    "Appointment cancelled"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st10",
+   "to": "st21",
+   "action": {
+    "kind": "click",
+    "name": "Cancel: Dr. Huda"
+   },
+   "newMessages": [
+    "Appointment cancelled"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st10",
+   "to": "st22",
+   "action": {
+    "kind": "click",
+    "name": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st10",
+   "to": "st17",
+   "action": {
+    "kind": "click",
+    "name": "Confirm and pay"
+   },
+   "newMessages": [
+    "Payment received"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st10",
+   "to": "st13",
+   "action": {
+    "kind": "click",
+    "name": "Doctors"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st10",
+   "to": "st10",
+   "action": {
+    "kind": "click",
+    "name": "My appointments"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st10",
+   "to": "st23",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "INS2024",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance applied: 20% covered"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st10",
+   "to": "st24",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "INS2019",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "This insurance has expired"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st10",
+   "to": "st22",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "NOPE",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st11",
+   "to": "st11",
+   "action": {
+    "kind": "click",
+    "name": "Sign in"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st11",
+   "to": "st1",
+   "action": {
+    "kind": "click",
+    "name": "Doctors"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st11",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "My appointments"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st11",
+   "to": "st11",
+   "action": {
+    "kind": "click",
+    "name": "My account"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st12",
+   "to": "st2",
+   "action": {
+    "kind": "click",
+    "name": "Sign out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st12",
+   "to": "st12",
+   "action": {
+    "kind": "click",
+    "name": "Sign in"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st12",
+   "to": "st13",
+   "action": {
+    "kind": "click",
+    "name": "Doctors"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st12",
+   "to": "st6",
+   "action": {
+    "kind": "click",
+    "name": "My appointments"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st13",
+   "to": "st1",
+   "action": {
+    "kind": "click",
+    "name": "Sign out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st13",
+   "to": "st8",
+   "action": {
+    "kind": "click",
+    "name": "Book: Dr. Salem"
+   },
+   "newMessages": [
+    "Appointment booked"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st13",
+   "to": "st8",
+   "action": {
+    "kind": "click",
+    "name": "Book: Dr. Huda"
+   },
+   "newMessages": [
+    "Appointment booked"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st13",
+   "to": "st8",
+   "action": {
+    "kind": "click",
+    "name": "Book: Dr. Omar"
+   },
+   "newMessages": [
+    "Appointment booked"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st13",
+   "to": "st8",
+   "action": {
+    "kind": "click",
+    "name": "Book: Dr. Lina"
+   },
+   "newMessages": [
+    "Appointment booked"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st13",
+   "to": "st13",
+   "action": {
+    "kind": "click",
+    "name": "Doctors"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st13",
+   "to": "st6",
+   "action": {
+    "kind": "click",
+    "name": "My appointments"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st14",
+   "to": "st1",
+   "action": {
+    "kind": "click",
+    "name": "Sign out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st14",
+   "to": "st14",
+   "action": {
+    "kind": "click",
+    "name": "Book: Dr. Salem"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st14",
+   "to": "st8",
+   "action": {
+    "kind": "click",
+    "name": "Book: Dr. Huda"
+   },
+   "newMessages": [
+    "Appointment booked"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st14",
+   "to": "st8",
+   "action": {
+    "kind": "click",
+    "name": "Book: Dr. Omar"
+   },
+   "newMessages": [
+    "Appointment booked"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st14",
+   "to": "st8",
+   "action": {
+    "kind": "click",
+    "name": "Book: Dr. Lina"
+   },
+   "newMessages": [
+    "Appointment booked"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st14",
+   "to": "st14",
+   "action": {
+    "kind": "click",
+    "name": "Doctors"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st14",
+   "to": "st9",
+   "action": {
+    "kind": "click",
+    "name": "My appointments"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st15",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "Sign out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st15",
+   "to": "st13",
+   "action": {
+    "kind": "click",
+    "name": "Doctors"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st15",
+   "to": "st15",
+   "action": {
+    "kind": "click",
+    "name": "My appointments"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st16",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "Sign out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st16",
+   "to": "st15",
+   "action": {
+    "kind": "click",
+    "name": "Cancel: Dr. Salem"
+   },
+   "newMessages": [
+    "Appointment cancelled"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st16",
+   "to": "st16",
+   "action": {
+    "kind": "click",
+    "name": "Apply insurance"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st16",
+   "to": "st17",
+   "action": {
+    "kind": "click",
+    "name": "Confirm and pay"
+   },
+   "newMessages": [
+    "Payment received"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st16",
+   "to": "st13",
+   "action": {
+    "kind": "click",
+    "name": "Doctors"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st16",
+   "to": "st16",
+   "action": {
+    "kind": "click",
+    "name": "My appointments"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st16",
+   "to": "st18",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "INS2024",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance applied: 20% covered"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st16",
+   "to": "st19",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "INS2019",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "This insurance has expired"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st16",
+   "to": "st16",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "NOPE",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st17",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "Sign out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st17",
+   "to": "st13",
+   "action": {
+    "kind": "click",
+    "name": "Doctors"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st17",
+   "to": "st17",
+   "action": {
+    "kind": "click",
+    "name": "My appointments"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st18",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "Sign out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st18",
+   "to": "st15",
+   "action": {
+    "kind": "click",
+    "name": "Cancel: Dr. Salem"
+   },
+   "newMessages": [
+    "Appointment cancelled"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st18",
+   "to": "st16",
+   "action": {
+    "kind": "click",
+    "name": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st18",
+   "to": "st17",
+   "action": {
+    "kind": "click",
+    "name": "Confirm and pay"
+   },
+   "newMessages": [
+    "Payment received"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st18",
+   "to": "st13",
+   "action": {
+    "kind": "click",
+    "name": "Doctors"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st18",
+   "to": "st18",
+   "action": {
+    "kind": "click",
+    "name": "My appointments"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st18",
+   "to": "st18",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "INS2024",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st18",
+   "to": "st19",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "INS2019",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "This insurance has expired"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st18",
+   "to": "st16",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "NOPE",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st19",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "Sign out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st19",
+   "to": "st15",
+   "action": {
+    "kind": "click",
+    "name": "Cancel: Dr. Salem"
+   },
+   "newMessages": [
+    "Appointment cancelled"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st19",
+   "to": "st16",
+   "action": {
+    "kind": "click",
+    "name": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st19",
+   "to": "st17",
+   "action": {
+    "kind": "click",
+    "name": "Confirm and pay"
+   },
+   "newMessages": [
+    "Payment received"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st19",
+   "to": "st13",
+   "action": {
+    "kind": "click",
+    "name": "Doctors"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st19",
+   "to": "st19",
+   "action": {
+    "kind": "click",
+    "name": "My appointments"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st19",
+   "to": "st18",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "INS2024",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance applied: 20% covered"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st19",
+   "to": "st19",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "INS2019",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st19",
+   "to": "st16",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "NOPE",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st20",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "Sign out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st20",
+   "to": "st15",
+   "action": {
+    "kind": "click",
+    "name": "Cancel: Dr. Huda"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st20",
+   "to": "st25",
+   "action": {
+    "kind": "click",
+    "name": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st20",
+   "to": "st17",
+   "action": {
+    "kind": "click",
+    "name": "Confirm and pay"
+   },
+   "newMessages": [
+    "Payment received"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st20",
+   "to": "st13",
+   "action": {
+    "kind": "click",
+    "name": "Doctors"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st20",
+   "to": "st20",
+   "action": {
+    "kind": "click",
+    "name": "My appointments"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st20",
+   "to": "st26",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "INS2024",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance applied: 20% covered"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st20",
+   "to": "st27",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "INS2019",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "This insurance has expired"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st20",
+   "to": "st25",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "NOPE",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st21",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "Sign out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st21",
+   "to": "st15",
+   "action": {
+    "kind": "click",
+    "name": "Cancel: Dr. Salem"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st21",
+   "to": "st16",
+   "action": {
+    "kind": "click",
+    "name": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st21",
+   "to": "st17",
+   "action": {
+    "kind": "click",
+    "name": "Confirm and pay"
+   },
+   "newMessages": [
+    "Payment received"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st21",
+   "to": "st13",
+   "action": {
+    "kind": "click",
+    "name": "Doctors"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st21",
+   "to": "st21",
+   "action": {
+    "kind": "click",
+    "name": "My appointments"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st21",
+   "to": "st18",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "INS2024",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance applied: 20% covered"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st21",
+   "to": "st19",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "INS2019",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "This insurance has expired"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st21",
+   "to": "st16",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "NOPE",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st22",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "Sign out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st22",
+   "to": "st20",
+   "action": {
+    "kind": "click",
+    "name": "Cancel: Dr. Salem"
+   },
+   "newMessages": [
+    "Appointment cancelled"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st22",
+   "to": "st21",
+   "action": {
+    "kind": "click",
+    "name": "Cancel: Dr. Huda"
+   },
+   "newMessages": [
+    "Appointment cancelled"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st22",
+   "to": "st22",
+   "action": {
+    "kind": "click",
+    "name": "Apply insurance"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st22",
+   "to": "st17",
+   "action": {
+    "kind": "click",
+    "name": "Confirm and pay"
+   },
+   "newMessages": [
+    "Payment received"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st22",
+   "to": "st13",
+   "action": {
+    "kind": "click",
+    "name": "Doctors"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st22",
+   "to": "st22",
+   "action": {
+    "kind": "click",
+    "name": "My appointments"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st22",
+   "to": "st23",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "INS2024",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance applied: 20% covered"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st22",
+   "to": "st24",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "INS2019",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "This insurance has expired"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st22",
+   "to": "st22",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "NOPE",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st23",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "Sign out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st23",
+   "to": "st20",
+   "action": {
+    "kind": "click",
+    "name": "Cancel: Dr. Salem"
+   },
+   "newMessages": [
+    "Appointment cancelled"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st23",
+   "to": "st21",
+   "action": {
+    "kind": "click",
+    "name": "Cancel: Dr. Huda"
+   },
+   "newMessages": [
+    "Appointment cancelled"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st23",
+   "to": "st22",
+   "action": {
+    "kind": "click",
+    "name": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st23",
+   "to": "st17",
+   "action": {
+    "kind": "click",
+    "name": "Confirm and pay"
+   },
+   "newMessages": [
+    "Payment received"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st23",
+   "to": "st13",
+   "action": {
+    "kind": "click",
+    "name": "Doctors"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st23",
+   "to": "st23",
+   "action": {
+    "kind": "click",
+    "name": "My appointments"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st23",
+   "to": "st23",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "INS2024",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st23",
+   "to": "st24",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "INS2019",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "This insurance has expired"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st23",
+   "to": "st22",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "NOPE",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st24",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "Sign out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st24",
+   "to": "st20",
+   "action": {
+    "kind": "click",
+    "name": "Cancel: Dr. Salem"
+   },
+   "newMessages": [
+    "Appointment cancelled"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st24",
+   "to": "st21",
+   "action": {
+    "kind": "click",
+    "name": "Cancel: Dr. Huda"
+   },
+   "newMessages": [
+    "Appointment cancelled"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st24",
+   "to": "st22",
+   "action": {
+    "kind": "click",
+    "name": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st24",
+   "to": "st17",
+   "action": {
+    "kind": "click",
+    "name": "Confirm and pay"
+   },
+   "newMessages": [
+    "Payment received"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st24",
+   "to": "st13",
+   "action": {
+    "kind": "click",
+    "name": "Doctors"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st24",
+   "to": "st24",
+   "action": {
+    "kind": "click",
+    "name": "My appointments"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st24",
+   "to": "st23",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "INS2024",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance applied: 20% covered"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st24",
+   "to": "st24",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "INS2019",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st24",
+   "to": "st22",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "NOPE",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance not found"
+   ],
+   "changed": true
+  }
+ ],
+ "actions": 214,
+ "truncated": false
+}

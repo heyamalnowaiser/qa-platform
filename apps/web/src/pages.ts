@@ -1,6 +1,11 @@
-import type { Locale } from '@qa/core';
-import { LATER, t } from './i18n';
+import type { Locale, TestCase } from '@qa/core';
+import { buildTestCase, understand, type GlossaryEntry } from '@qa/language';
+import { LATER, measureLabel, noteText, resultLabel, t, type StringKey } from './i18n';
+import { labApi } from './lab';
+import { SAMPLES, STARTER_IDS } from './samples';
+import { currentProfile, lexiconFor, workspace } from './session';
 import { h } from './ui';
+import { homeSummary } from './workspace';
 
 interface CloudTest {
   title: string;
@@ -93,4 +98,305 @@ export function laterPage(locale: Locale): HTMLElement {
     list.append(h('li', {}, h('span', { class: 'tag' }, t(locale, 'laterStage', { n: item.stage })), locale === 'ar' ? item.ar : item.en));
   }
   return h('section', { class: 'page', 'aria-labelledby': 'later-title' }, h('h1', { id: 'later-title' }, t(locale, 'laterTitle')), h('p', { class: 'lead' }, t(locale, 'laterIntro')), list);
+}
+
+/* ---------- Home: what is broken, what needs me, can we release ---------- */
+
+function dateText(locale: Locale, at: number | string): string {
+  const date = new Date(at);
+  if (Number.isNaN(date.getTime())) return String(at);
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+}
+
+const RELEASE_KEY = {
+  'no-evidence': ['relNoEvidence', 'relNoEvidenceWhy', 'inconclusive'],
+  no: ['relNo', 'relNoWhy', 'failed'],
+  'needs-review': ['relReview', 'relReviewWhy', 'inconclusive'],
+  yes: ['relYes', 'relYesWhy', 'passed'],
+} as const;
+
+export function homePage(locale: Locale): HTMLElement {
+  const tr = (key: StringKey, params?: Record<string, string | number>): string => t(locale, key, params);
+  const profile = currentProfile();
+  const summary = homeSummary(workspace.value, profile.id);
+  const line = (text: string, items: string[]): HTMLElement => {
+    const box = h('li', {}, h('strong', {}, text));
+    if (items.length > 0) {
+      const list = h('ul', { class: 'mini-steps' });
+      for (const item of items.slice(0, 5)) list.append(h('li', { dir: 'auto' }, item));
+      box.append(list);
+    }
+    return box;
+  };
+
+  const broken = h('ul', { class: 'answers' });
+  if (summary.broken.tests.length > 0) broken.append(line(tr('homeBrokenTests', { n: summary.broken.tests.length }), summary.broken.tests.map((s) => (s.lastRun?.note ? `${s.title}: ${noteText(locale, s.lastRun.note)}` : s.title))));
+  if (summary.broken.issues.length > 0) broken.append(line(tr('homeBrokenIssues', { n: summary.broken.issues.length }), summary.broken.issues.map((i) => noteText(locale, i.what))));
+  const brokenEmpty = summary.broken.tests.length + summary.broken.issues.length === 0;
+
+  const needs = h('ul', { class: 'answers' });
+  const { neverRun, unclear, firstManual, manual } = summary.needsYou;
+  if (neverRun.length > 0) needs.append(line(tr('homeNeverRun', { n: neverRun.length }), neverRun.map((s) => s.title)));
+  if (unclear.length > 0) needs.append(line(tr('homeUnclear', { n: unclear.length }), unclear.map((s) => s.title)));
+  if (firstManual.length > 0) needs.append(line(tr('homeFirstManual', { n: firstManual.length }), firstManual.map((s) => s.title)));
+  if (manual.length > 0) needs.append(line(tr('homeManual', { n: manual.length }), manual.map((s) => s.title)));
+  const needsEmpty = neverRun.length + unclear.length + firstManual.length + manual.length === 0;
+
+  const [answerKey, whyKey, tone] = RELEASE_KEY[summary.release];
+  const release = h('div', { class: 'answer-card', 'data-testid': 'home-release', 'data-release': summary.release }, h('h2', {}, tr('homeRelease')), h('p', {}, h('strong', { class: `stamp ${tone}` }, tr(answerKey))), h('p', {}, tr(whyKey)), h('p', { class: 'muted' }, tr('homeCounts', summary.counts)));
+  if (summary.oldestRun !== null) release.append(h('p', { class: 'muted' }, tr('homeOldest', { date: dateText(locale, summary.oldestRun) })));
+
+  const actions = h('div', { class: 'chips' });
+  const runnable = workspace.value.tests.filter((s) => s.appId === profile.id && s.type === 'automation' && s.test.steps.length > 0);
+  if (runnable.length > 0) {
+    const run = h('button', { type: 'button', class: 'primary', 'data-testid': 'home-run-all' }, tr('homeRunAll'));
+    run.addEventListener('click', () => {
+      window.location.hash = '#/';
+      void labApi.runTests(runnable.map((s) => s.test));
+    });
+    actions.append(run);
+  } else {
+    actions.append(h('a', { class: 'button primary', href: '#/', 'data-testid': 'home-first' }, tr('homeFirst')));
+  }
+  actions.append(h('a', { class: 'button secondary', href: '#/library' }, tr('homeOpenLibrary')));
+
+  return h(
+    'section',
+    { class: 'page wide', 'aria-labelledby': 'home-title' },
+    h('h1', { id: 'home-title' }, tr('homeTitle')),
+    h('p', { class: 'lead' }, tr('homeIntro', { app: profile.names[locale] })),
+    h(
+      'div',
+      { class: 'answer-grid' },
+      h('div', { class: 'answer-card', 'data-testid': 'home-broken' }, h('h2', {}, tr('homeBroken')), brokenEmpty ? h('p', {}, tr('homeBrokenNone')) : broken),
+      h('div', { class: 'answer-card', 'data-testid': 'home-needs' }, h('h2', {}, tr('homeNeeds')), needsEmpty ? h('p', {}, tr('homeNeedsNone')) : needs),
+      release,
+    ),
+    actions,
+    h('p', { class: 'muted' }, tr('offline')),
+  );
+}
+
+/* ---------- Library and glossary ---------- */
+
+const TYPE_LABEL = { manual: 'typeManual', automation: 'typeAutomation', 'first-manual': 'typeFirstManual' } as const;
+const GLOSSARY_KINDS: Array<[GlossaryEntry['kind'], StringKey]> = [
+  ['button', 'glKindButton'],
+  ['field', 'glKindField'],
+  ['text', 'glKindText'],
+  ['label', 'glKindLabel'],
+  ['page', 'glKindPage'],
+  ['ignore', 'glKindIgnore'],
+];
+
+export function libraryPage(locale: Locale, rerender: () => void): HTMLElement {
+  const tr = (key: StringKey, params?: Record<string, string | number>): string => t(locale, key, params);
+  const profile = currentProfile();
+  const status = h('p', { class: 'muted', role: 'status', 'aria-live': 'polite', 'data-testid': 'library-status' }, flash);
+  flash = '';
+  const say = (key: StringKey): void => {
+    flash = tr(key);
+    rerender();
+  };
+  const page = h('section', { class: 'page wide', 'aria-labelledby': 'lib-title' }, h('h1', { id: 'lib-title' }, tr('libTitle')), h('p', { class: 'lead' }, tr('libIntro')), status);
+  const tests = workspace.value.tests.filter((s) => s.appId === profile.id);
+  const go = (list: TestCase[]): void => {
+    window.location.hash = '#/';
+    void labApi.runTests(list);
+  };
+
+  const tools = h('div', { class: 'chips' });
+  const runnable = tests.filter((s) => s.type === 'automation' && s.test.steps.length > 0);
+  if (runnable.length > 0) {
+    const runAll = h('button', { type: 'button', class: 'primary', 'data-testid': 'library-run-all' }, tr('libRunAll'));
+    runAll.addEventListener('click', () => go(runnable.map((s) => s.test)));
+    tools.append(runAll);
+  }
+  const starter = h('button', { type: 'button', class: 'secondary', 'data-testid': 'library-starter' }, tr('libStarter'));
+  starter.addEventListener('click', () => {
+    const context = { profile, locale, glossary: workspace.value.glossary, lexicon: lexiconFor(profile, locale) };
+    for (const id of STARTER_IDS[locale]) {
+      const sample = SAMPLES.find((s) => s.id === id);
+      if (!sample) continue;
+      const { lexicon, ...rest } = context;
+      const test = buildTestCase(understand(sample.text, lexicon ? { ...rest, lexicon } : rest), profile, { title: sample.label });
+      if (test) workspace.saveTest(test);
+    }
+    rerender();
+  });
+  if (profile.id === 'dukkan') tools.append(starter);
+  const exportButton = h('button', { type: 'button', class: 'secondary', 'data-testid': 'library-export' }, tr('libExport'));
+  exportButton.addEventListener('click', () => {
+    const url = URL.createObjectURL(new Blob([workspace.exportJson()], { type: 'application/json' }));
+    const link = h('a', { href: url, download: 'qa-platform-workspace.json' });
+    link.click();
+    URL.revokeObjectURL(url);
+  });
+  const file = h('input', { type: 'file', accept: 'application/json,.json', id: 'import-file', class: 'visually-hidden', 'data-testid': 'library-import' });
+  file.addEventListener('change', () => {
+    const chosen = file.files?.[0];
+    if (!chosen) return;
+    void chosen.text().then((text) => say(workspace.importJson(text) ? 'libImported' : 'libImportBad'));
+  });
+  const importLabel = h('label', { for: 'import-file', class: 'button secondary', title: tr('libImportLabel') }, tr('libImport'));
+  const reset = h('button', { type: 'button', class: 'ghost', 'data-testid': 'library-reset' }, tr('libReset'));
+  const confirm = h('div', { class: 'confirm', hidden: true, role: 'alertdialog', 'aria-label': tr('libReset') }, h('p', {}, tr('libResetAsk')));
+  const yes = h('button', { type: 'button', class: 'danger', 'data-testid': 'library-reset-yes' }, tr('libResetYes'));
+  yes.addEventListener('click', () => {
+    workspace.reset();
+    say('libResetDone');
+  });
+  const no = h('button', { type: 'button', class: 'ghost' }, tr('cancel'));
+  no.addEventListener('click', () => (confirm.hidden = true));
+  confirm.append(h('div', { class: 'chips' }, yes, no));
+  reset.addEventListener('click', () => {
+    confirm.hidden = false;
+    no.focus();
+  });
+  tools.append(exportButton, file, importLabel, reset);
+  page.append(tools, confirm);
+
+  if (tests.length === 0) page.append(h('p', { class: 'state', 'data-testid': 'library-empty' }, tr('libEmpty')));
+  else {
+    const body = h('tbody');
+    for (const saved of tests) {
+      const run = saved.lastRun;
+      const result = run ? h('span', { class: `pill ${run.result}`, 'data-result': run.result }, resultLabel(locale, run.result)) : h('span', { class: 'pill' }, tr('libNever'));
+      const actions = h('div', { class: 'chips' });
+      if (saved.test.steps.length > 0) {
+        const runOne = h('button', { type: 'button', class: 'secondary', 'data-testid': 'library-run' }, tr('libRun'));
+        runOne.addEventListener('click', () => go([saved.test]));
+        actions.append(runOne);
+      }
+      if (saved.type === 'first-manual') {
+        const promote = h('button', { type: 'button', class: 'ghost' }, tr('toAutomation'));
+        promote.addEventListener('click', () => (workspace.updateTest(saved.id, (s) => (s.type = 'automation')), rerender()));
+        actions.append(promote);
+      }
+      const remove = h('button', { type: 'button', class: 'ghost', 'data-testid': 'library-delete' }, tr('libDelete'));
+      remove.addEventListener('click', () => (workspace.removeTest(saved.id), rerender()));
+      actions.append(remove);
+      body.append(
+        h(
+          'tr',
+          { 'data-test': saved.id },
+          h('td', { dir: 'auto' }, saved.title, h('br'), h('span', { class: 'muted' }, saved.locale === 'ar' ? 'العربية' : 'English')),
+          h('td', {}, h('span', { class: 'tag' }, tr(TYPE_LABEL[saved.type]))),
+          h('td', {}, result, run ? h('div', { class: 'muted' }, dateText(locale, run.at)) : null, run?.note && run.result !== 'passed' ? h('div', { class: 'muted', dir: 'auto' }, noteText(locale, run.note)) : null),
+          h('td', {}, actions),
+        ),
+      );
+    }
+    page.append(h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': tr('libTitle') }, h('table', { 'data-testid': 'library-table' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, tr('libTest')), h('th', { scope: 'col' }, tr('libType')), h('th', { scope: 'col' }, tr('libLast')), h('th', { scope: 'col' }, tr('libActions')))), body)));
+  }
+
+  /* Glossary */
+  const glossary = workspace.value.glossary.filter((g) => g.locale === locale);
+  page.append(h('h2', { id: 'glossary' }, tr('glTitle')), h('p', { class: 'lead' }, tr('glIntro')));
+  if (glossary.length === 0) page.append(h('p', { class: 'state', 'data-testid': 'glossary-empty' }, tr('glEmpty')));
+  else {
+    const list = h('ul', { class: 'later', 'data-testid': 'glossary-list' });
+    for (const entry of glossary) {
+      const remove = h('button', { type: 'button', class: 'ghost' }, tr('glRemove'));
+      remove.addEventListener('click', () => (workspace.removeGlossary(entry.term, entry.locale), rerender()));
+      const kind = GLOSSARY_KINDS.find(([k]) => k === entry.kind)?.[1] ?? 'glKindText';
+      const meaning = entry.kind === 'ignore' ? tr('glIgnore') : `${tr(kind)}: "${entry.kind === 'page' ? (profile.pages.find((p) => p.id === entry.value)?.names[locale][0] ?? entry.value) : entry.value}"`;
+      list.append(h('li', { class: 'glossary-row' }, h('span', { dir: 'auto' }, `${tr('glTerm')} "${entry.term}" → ${tr('glMeans')} ${meaning}`), remove));
+    }
+    page.append(list);
+  }
+  const term = h('input', { type: 'text', id: 'gl-term', dir: 'auto', required: true, 'data-testid': 'glossary-term' });
+  const kindSelect = h('select', { id: 'gl-kind', 'data-testid': 'glossary-kind' });
+  for (const [value, key] of GLOSSARY_KINDS) kindSelect.append(h('option', { value }, tr(key)));
+  const value = h('input', { type: 'text', id: 'gl-value', dir: 'auto', list: 'gl-names', 'data-testid': 'glossary-value' });
+  const names = h('datalist', { id: 'gl-names' });
+  const lexicon = lexiconFor(profile, locale);
+  for (const name of [...(lexicon?.buttons ?? []), ...(lexicon?.fields.map((f) => f.name) ?? []), ...(lexicon?.valueLabels ?? [])]) names.append(h('option', { value: name }));
+  const add = h('form', { class: 'glossary-form' }, h('label', { for: 'gl-term' }, tr('glTerm')), term, h('label', { for: 'gl-kind' }, tr('glKind')), kindSelect, h('label', { for: 'gl-value' }, tr('glValue')), value, names, h('button', { type: 'submit', class: 'secondary', 'data-testid': 'glossary-add' }, tr('glAdd')));
+  add.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const kind = kindSelect.value as GlossaryEntry['kind'];
+    const real = kind === 'page' ? (profile.pages.find((p) => p.id === value.value.trim() || p.names[locale].includes(value.value.trim()))?.id ?? '') : value.value.trim();
+    if (!term.value.trim() || (kind !== 'ignore' && !real)) return;
+    workspace.addGlossary({ term: term.value.trim(), locale, kind, value: kind === 'ignore' ? '' : real });
+    rerender();
+  });
+  page.append(add);
+  return page;
+}
+
+let flash = '';
+
+/* ---------- Quality: the published benchmark numbers ---------- */
+
+export interface QualityMeasure {
+  id: string;
+  /** A percentage or a plain count. */
+  unit: 'percent' | 'count';
+  value: number;
+  sample: number;
+  target?: { op: 'at-least' | 'at-most' | 'below' | 'exactly'; value: number };
+  met?: boolean;
+  failures: string[];
+}
+
+export interface QualityResults {
+  generatedAt: string;
+  apps: string[];
+  totals: { bugs: number; correct: number; harmless: number; sentences: { ar: number; en: number } };
+  measures: QualityMeasure[];
+}
+
+function isQuality(value: unknown): value is QualityResults {
+  if (typeof value !== 'object' || value === null) return false;
+  const v = value as Partial<QualityResults>;
+  return typeof v.generatedAt === 'string' && Array.isArray(v.measures) && v.measures.every((m) => typeof m.id === 'string' && typeof m.value === 'number' && typeof m.sample === 'number' && Array.isArray(m.failures));
+}
+
+const OP = { 'at-least': ['at least', 'على الأقل'], 'at-most': ['at most', 'على الأكثر'], below: ['below', 'أقل من'], exactly: ['exactly', 'بالضبط'] } as const;
+
+function renderQuality(locale: Locale, data: QualityResults): HTMLElement {
+  const tr = (key: StringKey, params?: Record<string, string | number>): string => t(locale, key, params);
+  const show = (m: Pick<QualityMeasure, 'unit'>, value: number): string => (m.unit === 'percent' ? `${value}%` : String(value));
+  const body = h('tbody');
+  for (const measure of data.measures) {
+    const status = measure.met === undefined ? h('span', { class: 'pill' }, tr('qNoTarget')) : h('span', { class: `pill ${measure.met ? 'passed' : 'failed'}`, 'data-met': String(measure.met) }, tr(measure.met ? 'qMet' : 'qMissed'));
+    const cell = h('td', { dir: 'auto' }, measureLabel(locale, measure.id));
+    if (measure.failures.length > 0) {
+      const list = h('ul', { class: 'mini-steps' });
+      for (const failure of measure.failures) list.append(h('li', { dir: 'auto' }, failure));
+      cell.append(h('details', {}, h('summary', {}, tr('qFailures', { n: measure.failures.length })), list));
+    }
+    body.append(h('tr', { 'data-measure': measure.id }, cell, h('td', {}, measure.target ? `${OP[measure.target.op][locale === 'ar' ? 1 : 0]} ${show(measure, measure.target.value)}` : ''), h('td', {}, h('strong', {}, show(measure, measure.value))), h('td', {}, String(measure.sample)), h('td', {}, status)));
+  }
+  return h(
+    'div',
+    { class: 'runs' },
+    h('dl', { class: 'meta' }, h('div', {}, h('dt', {}, tr('qMeasured')), h('dd', { 'data-testid': 'quality-date' }, dateText(locale, data.generatedAt)))),
+    h('p', { class: 'totals', 'data-testid': 'quality-totals' }, tr('qTotals', { bugs: data.totals.bugs, correct: data.totals.correct, harmless: data.totals.harmless, apps: data.apps.length })),
+    h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': tr('qTitle') }, h('table', { 'data-testid': 'quality-table' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, tr('qMeasure')), h('th', { scope: 'col' }, tr('qTarget')), h('th', { scope: 'col' }, tr('qResult')), h('th', { scope: 'col' }, tr('qSample')), h('th', { scope: 'col' }, tr('qStatus')))), body)),
+    h('p', { class: 'muted' }, tr('qLanguageNote')),
+    h('p', { class: 'muted' }, tr('qHeldOut')),
+  );
+}
+
+export function qualityPage(locale: Locale, base: string): HTMLElement {
+  const slot = h('div', { 'aria-live': 'polite' }, h('p', { class: 'state' }, t(locale, 'qLoading')));
+  const page = h('section', { class: 'page wide', 'aria-labelledby': 'quality-title' }, h('h1', { id: 'quality-title' }, t(locale, 'qTitle')), h('p', { class: 'lead', 'data-testid': 'quality-disclaimer' }, t(locale, 'qIntro')), slot);
+  fetch(`${base}quality/results.json`, { cache: 'no-store' })
+    .then(async (response) => {
+      if (response.status === 404) return null;
+      if (!response.ok) throw new Error(String(response.status));
+      if (!(response.headers.get('content-type') ?? '').includes('json')) return null;
+      return (await response.json()) as unknown;
+    })
+    .then((data) => {
+      if (data === null) slot.replaceChildren(h('p', { class: 'state', 'data-testid': 'quality-empty' }, t(locale, 'qEmpty')));
+      else if (isQuality(data)) slot.replaceChildren(renderQuality(locale, data));
+      else throw new Error('unexpected shape');
+    })
+    .catch(() => {
+      slot.replaceChildren(h('p', { class: 'state error', role: 'alert' }, t(locale, 'qError')));
+    });
+  return page;
 }
