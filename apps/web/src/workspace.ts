@@ -51,6 +51,10 @@ export interface Issue {
   what: Note;
   /** Plain-language steps that reproduce it from a fresh start. */
   steps: string[];
+  /** What the screen showed when it was seen (its messages and labelled values), for a finding from exploring. */
+  evidence?: string[];
+  /** Where a finding from exploring comes from: a general rule, the app profile, or a comparison with a known-good map. */
+  basis?: 'general' | 'profile' | 'known-good';
   testIds: string[];
   count: number;
   firstSeen: number;

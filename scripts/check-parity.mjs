@@ -13,6 +13,7 @@ const cases = existsSync(DIR) ? readdirSync(DIR).filter((f) => f.endsWith('.json
 if (cases.length === 0) throw new Error('No parity cases were recorded. Run the Lab suite first.');
 
 // Failing tests are expected here, so the exit code of this run is not the answer.
+// Generated code reports "inconclusive" by stopping as skipped (a check held after a click the app never reacted to).
 spawnSync('npx', ['playwright', 'test', '-c', 'e2e/playwright.parity.config.ts'], { cwd: ROOT, stdio: 'inherit', shell: true });
 if (!existsSync(REPORT)) throw new Error('Playwright wrote no parity report.');
 
@@ -22,7 +23,7 @@ function collect(suite) {
     const id = String(spec.file ?? suite.file ?? '').replace(/\\/g, '/').split('/').pop().replace(/\.spec\.ts$/, '');
     for (const test of spec.tests ?? []) {
       const list = outcomes.get(id) ?? [];
-      list.push({ project: test.projectName, code: test.status === 'expected' ? 'passed' : test.status === 'unexpected' ? 'failed' : test.status });
+      list.push({ project: test.projectName, code: test.status === 'expected' ? 'passed' : test.status === 'unexpected' ? 'failed' : test.status === 'skipped' ? 'inconclusive' : test.status });
       outcomes.set(id, list);
     }
   }

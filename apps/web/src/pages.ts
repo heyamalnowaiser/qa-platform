@@ -340,11 +340,26 @@ export interface QualityMeasure {
   failures: string[];
 }
 
+/** One set of 60 new everyday sentences, scored once, before anything was fixed against it. */
+export interface FreshScore {
+  set: string;
+  total: number;
+  understood: number;
+  askedRight: number;
+  askedNeedlessly: number;
+  wrongNotRun: number;
+  misreadRan: number;
+  /** understood + askedRight, as a percentage of the set. */
+  rate: number;
+}
+
 export interface QualityResults {
   generatedAt: string;
   apps: string[];
   totals: { bugs: number; correct: number; harmless: number; sentences: { ar: number; en: number } };
   measures: QualityMeasure[];
+  /** First-try scores of the sets of new sentences, oldest first. Only the newest one is a score; the engine was fixed against the older ones afterwards. */
+  fresh?: FreshScore[];
 }
 
 function isQuality(value: unknown): value is QualityResults {
@@ -376,6 +391,22 @@ function renderQuality(locale: Locale, data: QualityResults): HTMLElement {
     h('p', { class: 'totals', 'data-testid': 'quality-totals' }, tr('qTotals', { bugs: data.totals.bugs, correct: data.totals.correct, harmless: data.totals.harmless, apps: data.apps.length })),
     h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': tr('qTitle') }, h('table', { 'data-testid': 'quality-table' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, tr('qMeasure')), h('th', { scope: 'col' }, tr('qTarget')), h('th', { scope: 'col' }, tr('qResult')), h('th', { scope: 'col' }, tr('qSample')), h('th', { scope: 'col' }, tr('qStatus')))), body)),
     h('p', { class: 'muted' }, tr('qLanguageNote')),
+    ...(data.fresh && data.fresh.length > 0
+      ? [
+          h('h2', {}, tr('qFreshTitle')),
+          h('p', { class: 'muted' }, tr('qFreshNote')),
+          h(
+            'div',
+            { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': tr('qFreshTitle') },
+            h(
+              'table',
+              { 'data-testid': 'quality-fresh' },
+              h('thead', {}, h('tr', {}, ...(['qFreshSet', 'qFreshUnderstood', 'qFreshAsked', 'qFreshFailed', 'qFreshMisread', 'qFreshHandled'] as const).map((key) => h('th', { scope: 'col' }, tr(key))))),
+              h('tbody', {}, ...data.fresh.map((row) => h('tr', { 'data-set': row.set }, h('td', {}, row.set), h('td', {}, String(row.understood)), h('td', {}, String(row.askedRight)), h('td', {}, String(row.askedNeedlessly + row.wrongNotRun)), h('td', {}, String(row.misreadRan)), h('td', {}, h('strong', {}, `${row.rate}%`))))),
+            ),
+          ),
+        ]
+      : []),
     h('p', { class: 'muted' }, tr('qHeldOut')),
   );
 }

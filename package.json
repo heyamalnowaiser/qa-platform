@@ -19,7 +19,7 @@
     "secrets": "node scripts/scan-secrets.mjs",
     "test": "vitest run",
     "build": "npm run build -w @qa/web",
-    "maps": "node scripts/run-with-env.mjs UPDATE_MAPS=1 vitest run apps/web/src/testing/maps.test.ts",
+    "maps": "node scripts/run-with-env.mjs UPDATE_MAPS=1 vitest run apps/web/src/testing/maps",
     "benchmark": "node scripts/run-with-env.mjs RUN_BENCHMARK=parts vitest run apps/web/src/benchmark/parts && node scripts/run-with-env.mjs RUN_BENCHMARK=merge vitest run apps/web/src/benchmark/benchmark.test.ts",
     "check": "npm run typecheck && npm run lint && npm run boundaries && npm run secrets && npm run test && npm run build",
     "dev": "npm run dev -w @qa/web",

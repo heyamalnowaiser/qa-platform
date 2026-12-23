@@ -99,7 +99,9 @@ export const labApi: { runTests: (tests: TestCase[]) => Promise<void>; submit: (
 };
 
 const TABS: Tab[] = ['scenarios', 'steps', 'code', 'evidence', 'issues'];
-const STATUS_KEY = { ok: 'statusOk', 'check-failed': 'statusCheckFailed', 'not-found': 'statusNotFound', error: 'statusError' } as const satisfies Record<StepStatus, string>;
+/** How long exploring waits for a press to show a reaction. A test waits much longer (see CONFIRM_MS); exploring presses many things that rightly do nothing. */
+const EXPLORE_CONFIRM_MS = 800;
+const STATUS_KEY = { ok: 'statusOk', 'check-failed': 'statusCheckFailed', 'not-found': 'statusNotFound', error: 'statusError', unconfirmed: 'statusUnconfirmed' } as const satisfies Record<StepStatus, string>;
 const CATEGORY_KEY = { happy: 'catHappy', negative: 'catNegative', edge: 'catEdge', validation: 'catValidation', permission: 'catPermission', interruption: 'catInterruption' } as const satisfies Record<ScenarioCategory, StringKey>;
 const TYPE_KEY = { manual: 'typeManual', automation: 'typeAutomation', 'first-manual': 'typeFirstManual' } as const;
 const PRIORITY_KEY = { high: 'prioHigh', medium: 'prioMedium', low: 'prioLow' } as const;
@@ -194,13 +196,27 @@ export function createLab(options: LabOptions): HTMLElement {
     return chips;
   };
 
+  const flowName = (id: string): string => profile.macros.find((m) => m.id === id)?.phrases[locale][0]?.text.replace(/\s*\{n\}\s*/, ' ') ?? id;
+
   const partBlock = (part: Extract<Part, { status: 'ok' }>): HTMLElement => {
     const list = h('ol', { class: 'mini-steps' });
     for (const step of part.steps) list.append(h('li', { dir: 'auto' }, say(step)));
     const box = h('div', { class: 'part' }, h('p', { class: 'part-said', dir: 'auto' }, h('q', {}, part.source)), list);
     for (const match of part.matches.filter((m) => m.how !== 'exact')) {
-      box.append(h('p', { class: `match ${match.how}`, dir: 'auto' }, match.how === 'inferred' ? tr('inferredOpen', { said: match.said, matched: match.matched }) : tr('understoodMatch', { said: match.said, kind: tr(KIND_KEY[match.kind]), matched: match.matched })));
+      const inferredPage = match.how === 'inferred' && match.kind === 'page';
+      box.append(h('p', { class: `match ${match.how}`, dir: 'auto' }, inferredPage ? tr('inferredOpen', { said: match.said, matched: match.matched }) : tr('understoodMatch', { said: match.said, kind: tr(KIND_KEY[match.kind]), matched: match.matched })));
     }
+    const note = (text: string): void => {
+      box.append(h('p', { class: 'match inferred', dir: 'auto', 'data-testid': 'part-note' }, text));
+    };
+    if (part.reach) note(tr('noteReach', { name: part.reach }));
+    else if (part.guess && !part.skips) note(tr('noteGuess'));
+    if (part.absorbed) note(tr('noteSame'));
+    if (part.skips) note(tr('noteSkips', { flow: flowName(part.skips) }));
+    if (part.times) note(tr('noteTimes', { n: String(part.times) }));
+    if (part.intent === 'works' || part.expects === 'works') note(tr('noteExpectWorks'));
+    else if (part.intent === 'refused' || part.expects === 'refused') note(tr('noteExpectRefused'));
+    else if (part.intent === 'look') note(tr('noteLook'));
     return box;
   };
 
@@ -215,6 +231,7 @@ export function createLab(options: LabOptions): HTMLElement {
     const ok = u.parts.filter((p): p is Extract<Part, { status: 'ok' }> => p.status === 'ok');
     const asked = u.parts.find((p): p is Extract<Part, { status: 'question' }> => p.status === 'question');
     if (ok.length > 0) box.append(h('p', {}, h('strong', {}, asked ? tr('keptParts') : tr('understoodTitle'))), ...ok.map(partBlock));
+    if (u.skipped?.length) box.append(h('p', { class: 'match inferred', dir: 'auto', 'data-testid': 'skipped-note' }, tr('noteSkipped', { flows: u.skipped.map(flowName).join(locale === 'ar' ? '، ' : ', ') })));
     if (asked) {
       const q = asked.question;
       box.append(h('p', { 'data-testid': 'question' }, h('strong', {}, tr('askPart')), ' ', h('q', { dir: 'auto' }, asked.source)), h('p', { dir: 'auto' }, questionText(locale, q.code, q.term || asked.source, q.detail)));
@@ -250,7 +267,7 @@ export function createLab(options: LabOptions): HTMLElement {
     if (u.assumption && (!u.needsConfirm || card.confirmed)) {
       const list = h('ul', { class: 'mini-steps' });
       for (const step of u.assumption.steps) list.append(h('li', { dir: 'auto' }, say(step)));
-      box.append(h('p', { 'data-testid': 'assumption' }, h('span', { class: 'tag' }, tr('assumeTag')), ' ', tr('assumeTitle'), ' ', h('strong', {}, tr(u.assumption.kind === 'refused' ? 'assumeRefused' : 'assumeWorked'))), list);
+      box.append(h('p', { 'data-testid': 'assumption' }, h('span', { class: 'tag' }, tr('assumeTag')), ' ', tr(u.assumption.stated ? 'assumeStated' : 'assumeTitle'), ' ', h('strong', {}, tr(u.assumption.kind === 'refused' ? 'assumeRefused' : 'assumeWorked'))), list);
       if (!card.done && card.assume === undefined) {
         const choose = (value: boolean) => (): void => {
           card.assume = value;
@@ -630,7 +647,8 @@ export function createLab(options: LabOptions): HTMLElement {
     if (current.run.verdict.result !== 'passed') {
       const note = h('p', { class: 'state', 'data-testid': 'code-unavailable' }, tr('codeNotPassed'));
       // A failed check is still worth keeping as code: it fails the same way until the bug is fixed.
-      if (current.run.verdict.result !== 'failed') return note;
+      // So is a check that could not be confirmed: the code stops the same way, as inconclusive.
+      if (current.run.verdict.result !== 'failed' && current.run.verdict.reason !== 'check-unconfirmed') return note;
       const failing = generatePlaywright(current.test);
       const area = h('textarea', { class: 'code-edit', readonly: '', rows: '14', dir: 'ltr', spellcheck: 'false', 'aria-label': tr('codeFailingShow'), 'data-testid': 'failing-code', 'data-file': failing.fileName });
       area.value = failing.code;
@@ -871,6 +889,8 @@ export function createLab(options: LabOptions): HTMLElement {
           h('div', { class: 'scenario-tags' }, h('span', { class: 'tag' }, tr(ISSUE_KIND_KEY[issue.kind])), h('span', { class: `pill ${issue.status === 'open' ? 'failed' : 'passed'}` }, tr(issue.status === 'open' ? 'isOpen' : 'isClosed')), h('span', { class: 'muted' }, tr('isSeen', { n: issue.count }))),
           h('p', { class: 'scenario-text', dir: 'auto' }, noteText(locale, issue.what)),
           h('details', {}, h('summary', {}, tr('isSteps')), steps),
+          ...(issue.evidence && issue.evidence.length > 0 ? [h('details', { 'data-testid': 'issue-evidence' }, h('summary', {}, tr('isEvidence')), h('ul', { class: 'mini-steps' }, ...issue.evidence.map((line) => h('li', { dir: 'auto' }, line))))] : []),
+          ...(issue.basis ? [h('p', { class: 'muted', 'data-basis': issue.basis }, tr(issue.basis === 'general' ? 'isBasisGeneral' : issue.basis === 'profile' ? 'isBasisProfile' : 'isBasisGood'))] : []),
           actions,
         ),
       );
@@ -1078,7 +1098,8 @@ export function createLab(options: LabOptions): HTMLElement {
     setBusy(true);
     renderChat();
     try {
-      const result = await explore(new DomDriver(host, { onTarget: point }), profile, locale, {
+      // Exploring presses many things that rightly do nothing; it waits a short while for a reaction, not the five seconds a test waits.
+      const result = await explore(new DomDriver(host, { onTarget: point, confirmMs: EXPLORE_CONFIRM_MS }), profile, locale, {
         ...limits,
         quietMs: 220,
         pollMs: 60,
@@ -1097,7 +1118,7 @@ export function createLab(options: LabOptions): HTMLElement {
         scenarioSteps.clear();
       }
       for (const finding of result.findings) {
-        workspace.reportIssue({ fingerprint: `${profile.id}|${locale}|finding|${finding.code}|${finding.detail}`, kind: 'finding', appId: profile.id, locale, what: { code: `finding-${finding.code}`, params: { detail: finding.detail } }, steps: finding.path.map((step) => say(step)), testIds: [] });
+        workspace.reportIssue({ fingerprint: `${profile.id}|${locale}|finding|${finding.code}|${finding.detail}`, kind: 'finding', appId: profile.id, locale, what: { code: `finding-${finding.code}`, params: { detail: finding.detail } }, steps: finding.path.map((step) => say(step)), evidence: finding.evidence, basis: finding.basis, testIds: [] });
       }
       state.messages.push({ role: 'explore-done', actions: result.map.actions, states: result.map.states.length, truncated: result.map.truncated, findings: result.findings.length, kept });
     } finally {

@@ -55,6 +55,7 @@ The same engine reads the macro sentences in an app profile, the scenario senten
 ## Explore, scenarios, sync, healing
 
 - **Explore** (`packages/explorer`): breadth-first over pages, buttons, profile flows and sample inputs through the `Driver` interface. States are merged by their shape with numbers masked. It records transitions, labelled values, messages and findings (a broken flow, a raw error code, a console error). The same code runs in the Lab's frame and in jsdom.
+- **Findings while exploring** come from general checks only (sums, percentages, counts, the chosen item, empty or made-up values, a repeated send, a press that tells nothing, state after a reload), from what the profile says about a flow, or from a comparison with a known-good map when the caller passes one. Each finding has a basis (`general`, `profile`, `known-good`), the steps to see it again and what the screen showed. The shared reading of figures lives in `packages/core/src/figures.ts`.
 - **Scenarios** (`packages/scenarios`): rules over the profile and the map. Every scenario carries a sentence the engine understands, so it runs with one click.
 - **Sync** (`apps/web/src/sync.ts`, `packages/codegen/src/parse.ts`): steps to sentences, steps to code lines, and both back. Differences are computed with a longest-common-subsequence diff.
 - **Healing** (`packages/runner-web/src/heal.ts`): a `Driver` wrapper that, when a click or field target is missing, looks at the real screen for a clearly similar name or for the submit button of the field just filled.

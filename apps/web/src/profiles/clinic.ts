@@ -33,10 +33,11 @@ export const clinicProfile: AppProfile = {
     {
       id: 'book',
       phrases: {
-        en: [{ text: 'book {n} appointments' }, { text: 'book {n} doctors' }, { text: 'book {n} visits' }],
-        ar: [{ text: 'احجز {n} مواعيد' }, { text: 'احجز {n} موعد' }, { text: 'احجز عند {n} أطباء' }],
+        en: [{ text: 'book {n} appointments' }, { text: 'book {n} doctors' }, { text: 'book {n} visits' }, { text: 'book one appointment', count: 1 }],
+        ar: [{ text: 'احجز {n} مواعيد' }, { text: 'احجز {n} موعد' }, { text: 'احجز عند {n} أطباء' }, { text: 'احجز موعد واحد', count: 1 }, { text: 'احجز موعدين', count: 2 }],
       },
       steps: { en: ['Open the doctors page'], ar: ['افتح صفحة الأطباء'] },
+      guest: { en: 'Sign in to book an appointment', ar: 'سجّل الدخول لحجز موعد' },
       each: {
         en: ['Click "Book: Dr. Salem"', 'Click "Book: Dr. Huda"', 'Click "Book: Dr. Omar"', 'Click "Book: Dr. Lina"'],
         ar: ['اضغط "احجز: د. سالم"', 'اضغط "احجز: د. هدى"', 'اضغط "احجز: د. عمر"', 'اضغط "احجز: د. لينا"'],
@@ -55,6 +56,8 @@ export const clinicProfile: AppProfile = {
       failure: { en: 'This insurance has expired', ar: 'انتهت صلاحية هذا التأمين' },
     },
   ],
+  // The demo keeps everything in memory on purpose (see docs/DEMO-APPS.md), so a reload is a fresh start by design.
+  keepsStateOnReload: false,
   // Demo values the explorer may type. They exist only inside the demo clinic.
   inputs: [{ field: { en: 'Insurance number', ar: 'رقم التأمين' }, values: ['INS2024', 'INS2019', 'NOPE'] }],
 };

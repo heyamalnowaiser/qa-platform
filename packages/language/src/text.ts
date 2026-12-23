@@ -114,10 +114,19 @@ export function key(norm: string): string {
   return s;
 }
 
-/** Other ways an Arabic word may be read once attached letters (و ف ب ل ك) are removed. Most likely first. */
+/** Other ways a word may be read: an Arabic word without attached letters (و ف ب ل ك), an English verb without its ending. Most likely first. */
 export function alternatives(norm: string): string[] {
   const out = [key(norm)];
-  if (!hasArabic(norm)) return out;
+  if (!hasArabic(norm)) {
+    // "logging" is "log", "removing" is "remove", "added" is "add".
+    const base = out[0] ?? '';
+    for (const suffix of ['ing', 'ed']) {
+      if (!base.endsWith(suffix) || base.length - suffix.length < 3) continue;
+      const stem = base.slice(0, -suffix.length);
+      for (const form of [stem, `${stem}e`, /([b-df-hj-np-tv-z])\1$/.test(stem) ? stem.slice(0, -1) : '']) if (form && !out.includes(form)) out.push(form);
+    }
+    return out;
+  }
   const add = (rest: string): void => {
     if (rest.length >= 3) {
       const k = key(rest);

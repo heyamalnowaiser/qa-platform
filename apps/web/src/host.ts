@@ -49,6 +49,13 @@ export class IframeHost implements PageHost {
     await loaded;
   }
 
+  /** The browser's reload button: memory is gone, storage and cookies stay. */
+  async reload(): Promise<void> {
+    const loaded = this.nextLoad();
+    this.frame.contentWindow?.location.reload();
+    await loaded;
+  }
+
   async navigate(path: string): Promise<void> {
     const target = this.url(path);
     const current = this.current();

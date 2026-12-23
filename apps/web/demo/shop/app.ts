@@ -75,7 +75,7 @@ export function demoOptions(search: string, defaultBugs: readonly string[]): Dem
       .filter((part) => /^[A-Z]\d{1,2}$/.test(part));
   const bugs = params.has('bugs') ? list('bugs') : [...defaultBugs];
   const latency = Number(params.get('latency'));
-  return { bugs: new Set(bugs), ui: new Set(list('ui')), latencyMs: params.has('latency') && latency >= 0 && latency <= 2000 ? latency : 120 };
+  return { bugs: new Set(bugs), ui: new Set(list('ui')), latencyMs: params.has('latency') && latency >= 0 && latency <= 5000 ? latency : 120 };
 }
 
 export function mountShop(win: Window, options: DemoOptions = demoOptions(win.location.search, SHOP_DEFAULT_BUGS)): void {

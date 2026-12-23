@@ -42,6 +42,7 @@
      "100 ريال",
      "تطبيق تجريبي للاختبار. لا يوجد أطباء أو مراجعون أو مدفوعات حقيقية."
     ],
+    "rows": [],
     "issues": []
    }
   },
@@ -90,6 +91,7 @@
      "موعد",
      "تطبيق تجريبي للاختبار. لا يوجد أطباء أو مراجعون أو مدفوعات حقيقية."
     ],
+    "rows": [],
     "issues": []
    }
   },
@@ -124,6 +126,7 @@
      "ما عندك مواعيد",
      "تطبيق تجريبي للاختبار. لا يوجد أطباء أو مراجعون أو مدفوعات حقيقية."
     ],
+    "rows": [],
     "issues": []
    }
   },
@@ -203,6 +206,7 @@
      "100 ريال",
      "تطبيق تجريبي للاختبار. لا يوجد أطباء أو مراجعون أو مدفوعات حقيقية."
     ],
+    "rows": [],
     "issues": []
    }
   },
@@ -284,6 +288,7 @@
      "موعد",
      "تطبيق تجريبي للاختبار. لا يوجد أطباء أو مراجعون أو مدفوعات حقيقية."
     ],
+    "rows": [],
     "issues": []
    }
   },
@@ -352,6 +357,7 @@
      "ما عندك مواعيد",
      "تطبيق تجريبي للاختبار. لا يوجد أطباء أو مراجعون أو مدفوعات حقيقية."
     ],
+    "rows": [],
     "issues": []
    }
   },
@@ -413,6 +419,7 @@
      "100 ريال",
      "تطبيق تجريبي للاختبار. لا يوجد أطباء أو مراجعون أو مدفوعات حقيقية."
     ],
+    "rows": [],
     "issues": []
    }
   },
@@ -467,12 +474,6 @@
       "name": "احجز: د. سالم"
      },
      "viaMacro": "book"
-    },
-    {
-     "kind": "open",
-     "source": "",
-     "pageId": "doctors",
-     "path": "demo/clinic/?lang=ar#/"
     }
    ],
    "survey": {
@@ -513,6 +514,7 @@
      "100 ريال",
      "تطبيق تجريبي للاختبار. لا يوجد أطباء أو مراجعون أو مدفوعات حقيقية."
     ],
+    "rows": [],
     "issues": []
    }
   },
@@ -632,6 +634,14 @@
      "0 ريال",
      "المبلغ المطلوب",
      "تطبيق تجريبي للاختبار. لا يوجد أطباء أو مراجعون أو مدفوعات حقيقية."
+    ],
+    "rows": [
+     [
+      "د. سالم",
+      "أسنان",
+      "150 ريال",
+      "إلغاء: د. سالم"
+     ]
     ],
     "issues": []
    }
@@ -766,11 +776,482 @@
      "المبلغ المطلوب",
      "تطبيق تجريبي للاختبار. لا يوجد أطباء أو مراجعون أو مدفوعات حقيقية."
     ],
+    "rows": [
+     [
+      "د. سالم",
+      "أسنان",
+      "150 ريال",
+      "إلغاء: د. سالم"
+     ],
+     [
+      "د. هدى",
+      "عيون",
+      "200 ريال",
+      "إلغاء: د. هدى"
+     ]
+    ],
     "issues": []
    }
   },
   {
    "id": "st11",
+   "pageId": "mine",
+   "path": [
+    {
+     "kind": "open",
+     "source": "سجل الدخول",
+     "pageId": "signin",
+     "path": "demo/clinic/?lang=ar#/signin",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "سجل الدخول",
+     "target": {
+      "name": "رقم الجوال"
+     },
+     "value": "0500000000",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "سجل الدخول",
+     "target": {
+      "name": "الرمز السري"
+     },
+     "value": "4321",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "click",
+     "source": "سجل الدخول",
+     "target": {
+      "name": "دخول"
+     },
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "open",
+     "source": "احجز 3 مواعيد",
+     "pageId": "doctors",
+     "path": "demo/clinic/?lang=ar#/",
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "احجز 3 مواعيد",
+     "target": {
+      "name": "احجز: د. سالم"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "احجز 3 مواعيد",
+     "target": {
+      "name": "احجز: د. هدى"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "احجز 3 مواعيد",
+     "target": {
+      "name": "احجز: د. عمر"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "mine",
+     "path": "demo/clinic/?lang=ar#/mine"
+    }
+   ],
+   "survey": {
+    "url": "/demo/clinic/?lang=ar&latency=5#/mine",
+    "title": "موعد - عيادة تجريبية",
+    "buttons": [
+     "تسجيل الخروج",
+     "إلغاء: د. سالم",
+     "إلغاء: د. هدى",
+     "إلغاء: د. عمر",
+     "تطبيق التأمين",
+     "تأكيد ودفع"
+    ],
+    "links": [
+     "الأطباء",
+     "مواعيدي"
+    ],
+    "fields": [
+     {
+      "name": "رقم التأمين",
+      "secret": false,
+      "required": false,
+      "submit": "تطبيق التأمين"
+     }
+    ],
+    "headings": [
+     "مواعيدي"
+    ],
+    "messages": [],
+    "values": [
+     {
+      "label": "عدد المواعيد",
+      "value": "3"
+     },
+     {
+      "label": "مجموع الرسوم",
+      "value": "600 ريال"
+     },
+     {
+      "label": "تغطية التأمين",
+      "value": "0 ريال"
+     },
+     {
+      "label": "المبلغ المطلوب",
+      "value": "600 ريال"
+     }
+    ],
+    "texts": [
+     "موعد",
+     "الطبيب",
+     "التخصص",
+     "الرسوم",
+     "د. سالم",
+     "أسنان",
+     "150 ريال",
+     "د. هدى",
+     "عيون",
+     "200 ريال",
+     "د. عمر",
+     "جلدية",
+     "250 ريال",
+     "عدد المواعيد",
+     "مجموع الرسوم",
+     "600 ريال",
+     "تغطية التأمين",
+     "0 ريال",
+     "المبلغ المطلوب",
+     "تطبيق تجريبي للاختبار. لا يوجد أطباء أو مراجعون أو مدفوعات حقيقية."
+    ],
+    "rows": [
+     [
+      "د. سالم",
+      "أسنان",
+      "150 ريال",
+      "إلغاء: د. سالم"
+     ],
+     [
+      "د. هدى",
+      "عيون",
+      "200 ريال",
+      "إلغاء: د. هدى"
+     ],
+     [
+      "د. عمر",
+      "جلدية",
+      "250 ريال",
+      "إلغاء: د. عمر"
+     ]
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st12",
+   "pageId": "mine",
+   "path": [
+    {
+     "kind": "open",
+     "source": "سجل الدخول",
+     "pageId": "signin",
+     "path": "demo/clinic/?lang=ar#/signin",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "سجل الدخول",
+     "target": {
+      "name": "رقم الجوال"
+     },
+     "value": "0500000000",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "سجل الدخول",
+     "target": {
+      "name": "الرمز السري"
+     },
+     "value": "4321",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "click",
+     "source": "سجل الدخول",
+     "target": {
+      "name": "دخول"
+     },
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "open",
+     "source": "احجز 4 مواعيد",
+     "pageId": "doctors",
+     "path": "demo/clinic/?lang=ar#/",
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "احجز 4 مواعيد",
+     "target": {
+      "name": "احجز: د. سالم"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "احجز 4 مواعيد",
+     "target": {
+      "name": "احجز: د. هدى"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "احجز 4 مواعيد",
+     "target": {
+      "name": "احجز: د. عمر"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "احجز 4 مواعيد",
+     "target": {
+      "name": "احجز: د. لينا"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "mine",
+     "path": "demo/clinic/?lang=ar#/mine"
+    }
+   ],
+   "survey": {
+    "url": "/demo/clinic/?lang=ar&latency=5#/mine",
+    "title": "موعد - عيادة تجريبية",
+    "buttons": [
+     "تسجيل الخروج",
+     "إلغاء: د. سالم",
+     "إلغاء: د. هدى",
+     "إلغاء: د. عمر",
+     "إلغاء: د. لينا",
+     "تطبيق التأمين",
+     "تأكيد ودفع"
+    ],
+    "links": [
+     "الأطباء",
+     "مواعيدي"
+    ],
+    "fields": [
+     {
+      "name": "رقم التأمين",
+      "secret": false,
+      "required": false,
+      "submit": "تطبيق التأمين"
+     }
+    ],
+    "headings": [
+     "مواعيدي"
+    ],
+    "messages": [],
+    "values": [
+     {
+      "label": "عدد المواعيد",
+      "value": "4"
+     },
+     {
+      "label": "مجموع الرسوم",
+      "value": "700 ريال"
+     },
+     {
+      "label": "تغطية التأمين",
+      "value": "0 ريال"
+     },
+     {
+      "label": "المبلغ المطلوب",
+      "value": "700 ريال"
+     }
+    ],
+    "texts": [
+     "موعد",
+     "الطبيب",
+     "التخصص",
+     "الرسوم",
+     "د. سالم",
+     "أسنان",
+     "150 ريال",
+     "د. هدى",
+     "عيون",
+     "200 ريال",
+     "د. عمر",
+     "جلدية",
+     "250 ريال",
+     "د. لينا",
+     "أطفال",
+     "100 ريال",
+     "عدد المواعيد",
+     "مجموع الرسوم",
+     "700 ريال",
+     "تغطية التأمين",
+     "0 ريال",
+     "المبلغ المطلوب",
+     "تطبيق تجريبي للاختبار. لا يوجد أطباء أو مراجعون أو مدفوعات حقيقية."
+    ],
+    "rows": [
+     [
+      "د. سالم",
+      "أسنان",
+      "150 ريال",
+      "إلغاء: د. سالم"
+     ],
+     [
+      "د. هدى",
+      "عيون",
+      "200 ريال",
+      "إلغاء: د. هدى"
+     ],
+     [
+      "د. عمر",
+      "جلدية",
+      "250 ريال",
+      "إلغاء: د. عمر"
+     ],
+     [
+      "د. لينا",
+      "أطفال",
+      "100 ريال",
+      "إلغاء: د. لينا"
+     ]
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st13",
+   "pageId": "doctors",
+   "path": [
+    {
+     "kind": "open",
+     "source": "سجل الدخول",
+     "pageId": "signin",
+     "path": "demo/clinic/?lang=ar#/signin",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "سجل الدخول",
+     "target": {
+      "name": "رقم الجوال"
+     },
+     "value": "0500000000",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "سجل الدخول",
+     "target": {
+      "name": "الرمز السري"
+     },
+     "value": "4321",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "click",
+     "source": "سجل الدخول",
+     "target": {
+      "name": "دخول"
+     },
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "open",
+     "source": "احجز 1 مواعيد",
+     "pageId": "doctors",
+     "path": "demo/clinic/?lang=ar#/",
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "احجز 1 مواعيد",
+     "target": {
+      "name": "احجز: د. سالم"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "احجز 1 مواعيد",
+     "target": {
+      "name": "احجز: د. سالم"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "doctors",
+     "path": "demo/clinic/?lang=ar#/"
+    }
+   ],
+   "survey": {
+    "url": "/demo/clinic/?lang=ar&latency=5#/",
+    "title": "موعد - عيادة تجريبية",
+    "buttons": [
+     "تسجيل الخروج",
+     "احجز: د. سالم",
+     "احجز: د. هدى",
+     "احجز: د. عمر",
+     "احجز: د. لينا"
+    ],
+    "links": [
+     "الأطباء",
+     "مواعيدي"
+    ],
+    "fields": [],
+    "headings": [
+     "الأطباء"
+    ],
+    "messages": [
+     "عندك موعد مع هذا الطبيب"
+    ],
+    "values": [],
+    "texts": [
+     "موعد",
+     "د. سالم",
+     "أسنان",
+     "150 ريال",
+     "د. هدى",
+     "عيون",
+     "200 ريال",
+     "د. عمر",
+     "جلدية",
+     "250 ريال",
+     "د. لينا",
+     "أطفال",
+     "100 ريال",
+     "تطبيق تجريبي للاختبار. لا يوجد أطباء أو مراجعون أو مدفوعات حقيقية."
+    ],
+    "rows": [],
+    "issues": []
+   }
+  },
+  {
+   "id": "st14",
    "pageId": "signin",
    "path": [
     {
@@ -823,11 +1304,12 @@
      "موعد",
      "تطبيق تجريبي للاختبار. لا يوجد أطباء أو مراجعون أو مدفوعات حقيقية."
     ],
+    "rows": [],
     "issues": []
    }
   },
   {
-   "id": "st12",
+   "id": "st15",
    "pageId": "signin",
    "path": [
     {
@@ -913,11 +1395,12 @@
      "موعد",
      "تطبيق تجريبي للاختبار. لا يوجد أطباء أو مراجعون أو مدفوعات حقيقية."
     ],
+    "rows": [],
     "issues": []
    }
   },
   {
-   "id": "st13",
+   "id": "st16",
    "pageId": "doctors",
    "path": [
     {
@@ -1003,118 +1486,12 @@
      "100 ريال",
      "تطبيق تجريبي للاختبار. لا يوجد أطباء أو مراجعون أو مدفوعات حقيقية."
     ],
+    "rows": [],
     "issues": []
    }
   },
   {
-   "id": "st14",
-   "pageId": "doctors",
-   "path": [
-    {
-     "kind": "open",
-     "source": "سجل الدخول",
-     "pageId": "signin",
-     "path": "demo/clinic/?lang=ar#/signin",
-     "viaMacro": "sign-in"
-    },
-    {
-     "kind": "fill",
-     "source": "سجل الدخول",
-     "target": {
-      "name": "رقم الجوال"
-     },
-     "value": "0500000000",
-     "viaMacro": "sign-in"
-    },
-    {
-     "kind": "fill",
-     "source": "سجل الدخول",
-     "target": {
-      "name": "الرمز السري"
-     },
-     "value": "4321",
-     "viaMacro": "sign-in"
-    },
-    {
-     "kind": "click",
-     "source": "سجل الدخول",
-     "target": {
-      "name": "دخول"
-     },
-     "viaMacro": "sign-in"
-    },
-    {
-     "kind": "open",
-     "source": "احجز 1 مواعيد",
-     "pageId": "doctors",
-     "path": "demo/clinic/?lang=ar#/",
-     "viaMacro": "book"
-    },
-    {
-     "kind": "click",
-     "source": "احجز 1 مواعيد",
-     "target": {
-      "name": "احجز: د. سالم"
-     },
-     "viaMacro": "book"
-    },
-    {
-     "kind": "open",
-     "source": "",
-     "pageId": "doctors",
-     "path": "demo/clinic/?lang=ar#/"
-    },
-    {
-     "kind": "click",
-     "source": "",
-     "target": {
-      "name": "احجز: د. سالم"
-     }
-    }
-   ],
-   "survey": {
-    "url": "/demo/clinic/?lang=ar&latency=5#/",
-    "title": "موعد - عيادة تجريبية",
-    "buttons": [
-     "تسجيل الخروج",
-     "احجز: د. سالم",
-     "احجز: د. هدى",
-     "احجز: د. عمر",
-     "احجز: د. لينا"
-    ],
-    "links": [
-     "الأطباء",
-     "مواعيدي"
-    ],
-    "fields": [],
-    "headings": [
-     "الأطباء"
-    ],
-    "messages": [
-     "عندك موعد مع هذا الطبيب"
-    ],
-    "values": [],
-    "texts": [
-     "موعد",
-     "د. سالم",
-     "أسنان",
-     "150 ريال",
-     "د. هدى",
-     "عيون",
-     "200 ريال",
-     "د. عمر",
-     "جلدية",
-     "250 ريال",
-     "د. لينا",
-     "أطفال",
-     "100 ريال",
-     "تطبيق تجريبي للاختبار. لا يوجد أطباء أو مراجعون أو مدفوعات حقيقية."
-    ],
-    "issues": []
-   }
-  },
-  {
-   "id": "st15",
+   "id": "st17",
    "pageId": "mine",
    "path": [
     {
@@ -1202,11 +1579,12 @@
      "ما عندك مواعيد",
      "تطبيق تجريبي للاختبار. لا يوجد أطباء أو مراجعون أو مدفوعات حقيقية."
     ],
+    "rows": [],
     "issues": []
    }
   },
   {
-   "id": "st16",
+   "id": "st18",
    "pageId": "mine",
    "path": [
     {
@@ -1341,11 +1719,19 @@
      "30 ريال",
      "120 ريال"
     ],
+    "rows": [
+     [
+      "د. سالم",
+      "أسنان",
+      "150 ريال",
+      "إلغاء: د. سالم"
+     ]
+    ],
     "issues": []
    }
   },
   {
-   "id": "st17",
+   "id": "st19",
    "pageId": "mine",
    "path": [
     {
@@ -1433,11 +1819,12 @@
      "ما عندك مواعيد",
      "تطبيق تجريبي للاختبار. لا يوجد أطباء أو مراجعون أو مدفوعات حقيقية."
     ],
+    "rows": [],
     "issues": []
    }
   },
   {
-   "id": "st18",
+   "id": "st20",
    "pageId": "mine",
    "path": [
     {
@@ -1571,11 +1958,19 @@
      "120 ريال",
      "تطبيق تجريبي للاختبار. لا يوجد أطباء أو مراجعون أو مدفوعات حقيقية."
     ],
+    "rows": [
+     [
+      "د. سالم",
+      "أسنان",
+      "150 ريال",
+      "إلغاء: د. سالم"
+     ]
+    ],
     "issues": []
    }
   },
   {
-   "id": "st19",
+   "id": "st21",
    "pageId": "mine",
    "path": [
     {
@@ -1718,11 +2113,19 @@
      "30 ريال",
      "120 ريال"
     ],
+    "rows": [
+     [
+      "د. سالم",
+      "أسنان",
+      "150 ريال",
+      "إلغاء: د. سالم"
+     ]
+    ],
     "issues": []
    }
   },
   {
-   "id": "st20",
+   "id": "st22",
    "pageId": "mine",
    "path": [
     {
@@ -1865,11 +2268,19 @@
      "40 ريال",
      "160 ريال"
     ],
+    "rows": [
+     [
+      "د. هدى",
+      "عيون",
+      "200 ريال",
+      "إلغاء: د. هدى"
+     ]
+    ],
     "issues": []
    }
   },
   {
-   "id": "st21",
+   "id": "st23",
    "pageId": "mine",
    "path": [
     {
@@ -2012,11 +2423,19 @@
      "30 ريال",
      "120 ريال"
     ],
+    "rows": [
+     [
+      "د. سالم",
+      "أسنان",
+      "150 ريال",
+      "إلغاء: د. سالم"
+     ]
+    ],
     "issues": []
    }
   },
   {
-   "id": "st22",
+   "id": "st24",
    "pageId": "mine",
    "path": [
     {
@@ -2164,11 +2583,25 @@
      "70 ريال",
      "280 ريال"
     ],
+    "rows": [
+     [
+      "د. سالم",
+      "أسنان",
+      "150 ريال",
+      "إلغاء: د. سالم"
+     ],
+     [
+      "د. هدى",
+      "عيون",
+      "200 ريال",
+      "إلغاء: د. هدى"
+     ]
+    ],
     "issues": []
    }
   },
   {
-   "id": "st23",
+   "id": "st25",
    "pageId": "mine",
    "path": [
     {
@@ -2315,11 +2748,25 @@
      "280 ريال",
      "تطبيق تجريبي للاختبار. لا يوجد أطباء أو مراجعون أو مدفوعات حقيقية."
     ],
+    "rows": [
+     [
+      "د. سالم",
+      "أسنان",
+      "150 ريال",
+      "إلغاء: د. سالم"
+     ],
+     [
+      "د. هدى",
+      "عيون",
+      "200 ريال",
+      "إلغاء: د. هدى"
+     ]
+    ],
     "issues": []
    }
   },
   {
-   "id": "st24",
+   "id": "st26",
    "pageId": "mine",
    "path": [
     {
@@ -2475,11 +2922,25 @@
      "70 ريال",
      "280 ريال"
     ],
+    "rows": [
+     [
+      "د. سالم",
+      "أسنان",
+      "150 ريال",
+      "إلغاء: د. سالم"
+     ],
+     [
+      "د. هدى",
+      "عيون",
+      "200 ريال",
+      "إلغاء: د. هدى"
+     ]
+    ],
     "issues": []
    }
   },
   {
-   "id": "st25",
+   "id": "st27",
    "pageId": "mine",
    "path": [
     {
@@ -2619,11 +3080,19 @@
      "المبلغ المطلوب",
      "تطبيق تجريبي للاختبار. لا يوجد أطباء أو مراجعون أو مدفوعات حقيقية."
     ],
+    "rows": [
+     [
+      "د. هدى",
+      "عيون",
+      "200 ريال",
+      "إلغاء: د. هدى"
+     ]
+    ],
     "issues": []
    }
   },
   {
-   "id": "st26",
+   "id": "st28",
    "pageId": "mine",
    "path": [
     {
@@ -2772,11 +3241,19 @@
      "160 ريال",
      "تطبيق تجريبي للاختبار. لا يوجد أطباء أو مراجعون أو مدفوعات حقيقية."
     ],
+    "rows": [
+     [
+      "د. هدى",
+      "عيون",
+      "200 ريال",
+      "إلغاء: د. هدى"
+     ]
+    ],
     "issues": []
    }
   },
   {
-   "id": "st27",
+   "id": "st29",
    "pageId": "mine",
    "path": [
     {
@@ -2924,6 +3401,14 @@
      "المبلغ المطلوب",
      "تطبيق تجريبي للاختبار. لا يوجد أطباء أو مراجعون أو مدفوعات حقيقية."
     ],
+    "rows": [
+     [
+      "د. هدى",
+      "عيون",
+      "200 ريال",
+      "إلغاء: د. هدى"
+     ]
+    ],
     "issues": []
    }
   }
@@ -3009,7 +3494,7 @@
   },
   {
    "from": "st2",
-   "to": "st11",
+   "to": "st14",
    "action": {
     "kind": "click",
     "name": "دخول"
@@ -3169,7 +3654,7 @@
   },
   {
    "from": "st5",
-   "to": "st12",
+   "to": "st15",
    "action": {
     "kind": "click",
     "name": "دخول"
@@ -3181,7 +3666,7 @@
   },
   {
    "from": "st5",
-   "to": "st13",
+   "to": "st16",
    "action": {
     "kind": "click",
     "name": "الأطباء"
@@ -3211,7 +3696,7 @@
   },
   {
    "from": "st6",
-   "to": "st13",
+   "to": "st16",
    "action": {
     "kind": "click",
     "name": "الأطباء"
@@ -3311,7 +3796,7 @@
   },
   {
    "from": "st8",
-   "to": "st14",
+   "to": "st13",
    "action": {
     "kind": "click",
     "name": "احجز: د. سالم"
@@ -3383,7 +3868,7 @@
   },
   {
    "from": "st9",
-   "to": "st15",
+   "to": "st17",
    "action": {
     "kind": "click",
     "name": "إلغاء: د. سالم"
@@ -3395,7 +3880,7 @@
   },
   {
    "from": "st9",
-   "to": "st16",
+   "to": "st18",
    "action": {
     "kind": "click",
     "name": "تطبيق التأمين"
@@ -3407,7 +3892,7 @@
   },
   {
    "from": "st9",
-   "to": "st17",
+   "to": "st19",
    "action": {
     "kind": "click",
     "name": "تأكيد ودفع"
@@ -3419,7 +3904,7 @@
   },
   {
    "from": "st9",
-   "to": "st13",
+   "to": "st16",
    "action": {
     "kind": "click",
     "name": "الأطباء"
@@ -3439,7 +3924,7 @@
   },
   {
    "from": "st9",
-   "to": "st18",
+   "to": "st20",
    "action": {
     "kind": "fill",
     "field": "رقم التأمين",
@@ -3453,7 +3938,7 @@
   },
   {
    "from": "st9",
-   "to": "st19",
+   "to": "st21",
    "action": {
     "kind": "fill",
     "field": "رقم التأمين",
@@ -3467,7 +3952,7 @@
   },
   {
    "from": "st9",
-   "to": "st16",
+   "to": "st18",
    "action": {
     "kind": "fill",
     "field": "رقم التأمين",
@@ -3491,7 +3976,7 @@
   },
   {
    "from": "st10",
-   "to": "st20",
+   "to": "st22",
    "action": {
     "kind": "click",
     "name": "إلغاء: د. سالم"
@@ -3503,7 +3988,7 @@
   },
   {
    "from": "st10",
-   "to": "st21",
+   "to": "st23",
    "action": {
     "kind": "click",
     "name": "إلغاء: د. هدى"
@@ -3515,7 +4000,7 @@
   },
   {
    "from": "st10",
-   "to": "st22",
+   "to": "st24",
    "action": {
     "kind": "click",
     "name": "تطبيق التأمين"
@@ -3527,7 +4012,7 @@
   },
   {
    "from": "st10",
-   "to": "st17",
+   "to": "st19",
    "action": {
     "kind": "click",
     "name": "تأكيد ودفع"
@@ -3539,7 +4024,7 @@
   },
   {
    "from": "st10",
-   "to": "st13",
+   "to": "st16",
    "action": {
     "kind": "click",
     "name": "الأطباء"
@@ -3559,7 +4044,7 @@
   },
   {
    "from": "st10",
-   "to": "st23",
+   "to": "st25",
    "action": {
     "kind": "fill",
     "field": "رقم التأمين",
@@ -3573,7 +4058,7 @@
   },
   {
    "from": "st10",
-   "to": "st24",
+   "to": "st26",
    "action": {
     "kind": "fill",
     "field": "رقم التأمين",
@@ -3587,7 +4072,7 @@
   },
   {
    "from": "st10",
-   "to": "st22",
+   "to": "st24",
    "action": {
     "kind": "fill",
     "field": "رقم التأمين",
@@ -3600,8 +4085,8 @@
    "changed": true
   },
   {
-   "from": "st11",
-   "to": "st11",
+   "from": "st14",
+   "to": "st14",
    "action": {
     "kind": "click",
     "name": "دخول"
@@ -3610,7 +4095,7 @@
    "changed": false
   },
   {
-   "from": "st11",
+   "from": "st14",
    "to": "st1",
    "action": {
     "kind": "click",
@@ -3620,7 +4105,7 @@
    "changed": true
   },
   {
-   "from": "st11",
+   "from": "st14",
    "to": "st3",
    "action": {
     "kind": "click",
@@ -3630,8 +4115,8 @@
    "changed": true
   },
   {
-   "from": "st11",
-   "to": "st11",
+   "from": "st14",
+   "to": "st14",
    "action": {
     "kind": "click",
     "name": "حسابي"
@@ -3640,7 +4125,7 @@
    "changed": false
   },
   {
-   "from": "st12",
+   "from": "st15",
    "to": "st2",
    "action": {
     "kind": "click",
@@ -3650,8 +4135,8 @@
    "changed": true
   },
   {
-   "from": "st12",
-   "to": "st12",
+   "from": "st15",
+   "to": "st15",
    "action": {
     "kind": "click",
     "name": "دخول"
@@ -3660,8 +4145,8 @@
    "changed": false
   },
   {
-   "from": "st12",
-   "to": "st13",
+   "from": "st15",
+   "to": "st16",
    "action": {
     "kind": "click",
     "name": "الأطباء"
@@ -3670,7 +4155,7 @@
    "changed": true
   },
   {
-   "from": "st12",
+   "from": "st15",
    "to": "st6",
    "action": {
     "kind": "click",
@@ -3680,7 +4165,7 @@
    "changed": true
   },
   {
-   "from": "st13",
+   "from": "st16",
    "to": "st1",
    "action": {
     "kind": "click",
@@ -3690,7 +4175,7 @@
    "changed": true
   },
   {
-   "from": "st13",
+   "from": "st16",
    "to": "st8",
    "action": {
     "kind": "click",
@@ -3702,7 +4187,7 @@
    "changed": true
   },
   {
-   "from": "st13",
+   "from": "st16",
    "to": "st8",
    "action": {
     "kind": "click",
@@ -3714,7 +4199,7 @@
    "changed": true
   },
   {
-   "from": "st13",
+   "from": "st16",
    "to": "st8",
    "action": {
     "kind": "click",
@@ -3726,7 +4211,7 @@
    "changed": true
   },
   {
-   "from": "st13",
+   "from": "st16",
    "to": "st8",
    "action": {
     "kind": "click",
@@ -3738,8 +4223,8 @@
    "changed": true
   },
   {
-   "from": "st13",
-   "to": "st13",
+   "from": "st16",
+   "to": "st16",
    "action": {
     "kind": "click",
     "name": "الأطباء"
@@ -3748,7 +4233,7 @@
    "changed": false
   },
   {
-   "from": "st13",
+   "from": "st16",
    "to": "st6",
    "action": {
     "kind": "click",
@@ -3758,83 +4243,7 @@
    "changed": true
   },
   {
-   "from": "st14",
-   "to": "st1",
-   "action": {
-    "kind": "click",
-    "name": "تسجيل الخروج"
-   },
-   "newMessages": [],
-   "changed": true
-  },
-  {
-   "from": "st14",
-   "to": "st14",
-   "action": {
-    "kind": "click",
-    "name": "احجز: د. سالم"
-   },
-   "newMessages": [],
-   "changed": false
-  },
-  {
-   "from": "st14",
-   "to": "st8",
-   "action": {
-    "kind": "click",
-    "name": "احجز: د. هدى"
-   },
-   "newMessages": [
-    "تم حجز الموعد"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st14",
-   "to": "st8",
-   "action": {
-    "kind": "click",
-    "name": "احجز: د. عمر"
-   },
-   "newMessages": [
-    "تم حجز الموعد"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st14",
-   "to": "st8",
-   "action": {
-    "kind": "click",
-    "name": "احجز: د. لينا"
-   },
-   "newMessages": [
-    "تم حجز الموعد"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st14",
-   "to": "st14",
-   "action": {
-    "kind": "click",
-    "name": "الأطباء"
-   },
-   "newMessages": [],
-   "changed": false
-  },
-  {
-   "from": "st14",
-   "to": "st9",
-   "action": {
-    "kind": "click",
-    "name": "مواعيدي"
-   },
-   "newMessages": [],
-   "changed": true
-  },
-  {
-   "from": "st15",
+   "from": "st17",
    "to": "st3",
    "action": {
     "kind": "click",
@@ -3844,8 +4253,8 @@
    "changed": true
   },
   {
-   "from": "st15",
-   "to": "st13",
+   "from": "st17",
+   "to": "st16",
    "action": {
     "kind": "click",
     "name": "الأطباء"
@@ -3854,8 +4263,8 @@
    "changed": true
   },
   {
-   "from": "st15",
-   "to": "st15",
+   "from": "st17",
+   "to": "st17",
    "action": {
     "kind": "click",
     "name": "مواعيدي"
@@ -3864,7 +4273,7 @@
    "changed": false
   },
   {
-   "from": "st16",
+   "from": "st18",
    "to": "st3",
    "action": {
     "kind": "click",
@@ -3874,8 +4283,8 @@
    "changed": true
   },
   {
-   "from": "st16",
-   "to": "st15",
+   "from": "st18",
+   "to": "st17",
    "action": {
     "kind": "click",
     "name": "إلغاء: د. سالم"
@@ -3886,8 +4295,8 @@
    "changed": true
   },
   {
-   "from": "st16",
-   "to": "st16",
+   "from": "st18",
+   "to": "st18",
    "action": {
     "kind": "click",
     "name": "تطبيق التأمين"
@@ -3896,8 +4305,8 @@
    "changed": false
   },
   {
-   "from": "st16",
-   "to": "st17",
+   "from": "st18",
+   "to": "st19",
    "action": {
     "kind": "click",
     "name": "تأكيد ودفع"
@@ -3908,8 +4317,8 @@
    "changed": true
   },
   {
-   "from": "st16",
-   "to": "st13",
+   "from": "st18",
+   "to": "st16",
    "action": {
     "kind": "click",
     "name": "الأطباء"
@@ -3918,8 +4327,8 @@
    "changed": true
   },
   {
-   "from": "st16",
-   "to": "st16",
+   "from": "st18",
+   "to": "st18",
    "action": {
     "kind": "click",
     "name": "مواعيدي"
@@ -3928,8 +4337,8 @@
    "changed": false
   },
   {
-   "from": "st16",
-   "to": "st18",
+   "from": "st18",
+   "to": "st20",
    "action": {
     "kind": "fill",
     "field": "رقم التأمين",
@@ -3942,142 +4351,8 @@
    "changed": true
   },
   {
-   "from": "st16",
-   "to": "st19",
-   "action": {
-    "kind": "fill",
-    "field": "رقم التأمين",
-    "value": "INS2019",
-    "submit": "تطبيق التأمين"
-   },
-   "newMessages": [
-    "انتهت صلاحية هذا التأمين"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st16",
-   "to": "st16",
-   "action": {
-    "kind": "fill",
-    "field": "رقم التأمين",
-    "value": "NOPE",
-    "submit": "تطبيق التأمين"
-   },
-   "newMessages": [],
-   "changed": false
-  },
-  {
-   "from": "st17",
-   "to": "st3",
-   "action": {
-    "kind": "click",
-    "name": "تسجيل الخروج"
-   },
-   "newMessages": [],
-   "changed": true
-  },
-  {
-   "from": "st17",
-   "to": "st13",
-   "action": {
-    "kind": "click",
-    "name": "الأطباء"
-   },
-   "newMessages": [],
-   "changed": true
-  },
-  {
-   "from": "st17",
-   "to": "st17",
-   "action": {
-    "kind": "click",
-    "name": "مواعيدي"
-   },
-   "newMessages": [],
-   "changed": false
-  },
-  {
    "from": "st18",
-   "to": "st3",
-   "action": {
-    "kind": "click",
-    "name": "تسجيل الخروج"
-   },
-   "newMessages": [],
-   "changed": true
-  },
-  {
-   "from": "st18",
-   "to": "st15",
-   "action": {
-    "kind": "click",
-    "name": "إلغاء: د. سالم"
-   },
-   "newMessages": [
-    "تم إلغاء الموعد"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st18",
-   "to": "st16",
-   "action": {
-    "kind": "click",
-    "name": "تطبيق التأمين"
-   },
-   "newMessages": [
-    "التأمين غير موجود"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st18",
-   "to": "st17",
-   "action": {
-    "kind": "click",
-    "name": "تأكيد ودفع"
-   },
-   "newMessages": [
-    "تم استلام الدفع"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st18",
-   "to": "st13",
-   "action": {
-    "kind": "click",
-    "name": "الأطباء"
-   },
-   "newMessages": [],
-   "changed": true
-  },
-  {
-   "from": "st18",
-   "to": "st18",
-   "action": {
-    "kind": "click",
-    "name": "مواعيدي"
-   },
-   "newMessages": [],
-   "changed": false
-  },
-  {
-   "from": "st18",
-   "to": "st18",
-   "action": {
-    "kind": "fill",
-    "field": "رقم التأمين",
-    "value": "INS2024",
-    "submit": "تطبيق التأمين"
-   },
-   "newMessages": [],
-   "changed": false
-  },
-  {
-   "from": "st18",
-   "to": "st19",
+   "to": "st21",
    "action": {
     "kind": "fill",
     "field": "رقم التأمين",
@@ -4091,17 +4366,15 @@
   },
   {
    "from": "st18",
-   "to": "st16",
+   "to": "st18",
    "action": {
     "kind": "fill",
     "field": "رقم التأمين",
     "value": "NOPE",
     "submit": "تطبيق التأمين"
    },
-   "newMessages": [
-    "التأمين غير موجود"
-   ],
-   "changed": true
+   "newMessages": [],
+   "changed": false
   },
   {
    "from": "st19",
@@ -4115,43 +4388,7 @@
   },
   {
    "from": "st19",
-   "to": "st15",
-   "action": {
-    "kind": "click",
-    "name": "إلغاء: د. سالم"
-   },
-   "newMessages": [
-    "تم إلغاء الموعد"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st19",
    "to": "st16",
-   "action": {
-    "kind": "click",
-    "name": "تطبيق التأمين"
-   },
-   "newMessages": [
-    "التأمين غير موجود"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st19",
-   "to": "st17",
-   "action": {
-    "kind": "click",
-    "name": "تأكيد ودفع"
-   },
-   "newMessages": [
-    "تم استلام الدفع"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st19",
-   "to": "st13",
    "action": {
     "kind": "click",
     "name": "الأطباء"
@@ -4167,47 +4404,7 @@
     "name": "مواعيدي"
    },
    "newMessages": [],
-   "changed": true
-  },
-  {
-   "from": "st19",
-   "to": "st18",
-   "action": {
-    "kind": "fill",
-    "field": "رقم التأمين",
-    "value": "INS2024",
-    "submit": "تطبيق التأمين"
-   },
-   "newMessages": [
-    "تم تطبيق التأمين: تغطية 20%"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st19",
-   "to": "st19",
-   "action": {
-    "kind": "fill",
-    "field": "رقم التأمين",
-    "value": "INS2019",
-    "submit": "تطبيق التأمين"
-   },
-   "newMessages": [],
-   "changed": true
-  },
-  {
-   "from": "st19",
-   "to": "st16",
-   "action": {
-    "kind": "fill",
-    "field": "رقم التأمين",
-    "value": "NOPE",
-    "submit": "تطبيق التأمين"
-   },
-   "newMessages": [
-    "التأمين غير موجود"
-   ],
-   "changed": true
+   "changed": false
   },
   {
    "from": "st20",
@@ -4221,17 +4418,19 @@
   },
   {
    "from": "st20",
-   "to": "st15",
+   "to": "st17",
    "action": {
     "kind": "click",
-    "name": "إلغاء: د. هدى"
+    "name": "إلغاء: د. سالم"
    },
-   "newMessages": [],
+   "newMessages": [
+    "تم إلغاء الموعد"
+   ],
    "changed": true
   },
   {
    "from": "st20",
-   "to": "st25",
+   "to": "st18",
    "action": {
     "kind": "click",
     "name": "تطبيق التأمين"
@@ -4243,7 +4442,7 @@
   },
   {
    "from": "st20",
-   "to": "st17",
+   "to": "st19",
    "action": {
     "kind": "click",
     "name": "تأكيد ودفع"
@@ -4255,7 +4454,7 @@
   },
   {
    "from": "st20",
-   "to": "st13",
+   "to": "st16",
    "action": {
     "kind": "click",
     "name": "الأطباء"
@@ -4275,7 +4474,113 @@
   },
   {
    "from": "st20",
-   "to": "st26",
+   "to": "st20",
+   "action": {
+    "kind": "fill",
+    "field": "رقم التأمين",
+    "value": "INS2024",
+    "submit": "تطبيق التأمين"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st20",
+   "to": "st21",
+   "action": {
+    "kind": "fill",
+    "field": "رقم التأمين",
+    "value": "INS2019",
+    "submit": "تطبيق التأمين"
+   },
+   "newMessages": [
+    "انتهت صلاحية هذا التأمين"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st20",
+   "to": "st18",
+   "action": {
+    "kind": "fill",
+    "field": "رقم التأمين",
+    "value": "NOPE",
+    "submit": "تطبيق التأمين"
+   },
+   "newMessages": [
+    "التأمين غير موجود"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st21",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "تسجيل الخروج"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st21",
+   "to": "st17",
+   "action": {
+    "kind": "click",
+    "name": "إلغاء: د. سالم"
+   },
+   "newMessages": [
+    "تم إلغاء الموعد"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st21",
+   "to": "st18",
+   "action": {
+    "kind": "click",
+    "name": "تطبيق التأمين"
+   },
+   "newMessages": [
+    "التأمين غير موجود"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st21",
+   "to": "st19",
+   "action": {
+    "kind": "click",
+    "name": "تأكيد ودفع"
+   },
+   "newMessages": [
+    "تم استلام الدفع"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st21",
+   "to": "st16",
+   "action": {
+    "kind": "click",
+    "name": "الأطباء"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st21",
+   "to": "st21",
+   "action": {
+    "kind": "click",
+    "name": "مواعيدي"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st21",
+   "to": "st20",
    "action": {
     "kind": "fill",
     "field": "رقم التأمين",
@@ -4288,25 +4593,129 @@
    "changed": true
   },
   {
-   "from": "st20",
+   "from": "st21",
+   "to": "st21",
+   "action": {
+    "kind": "fill",
+    "field": "رقم التأمين",
+    "value": "INS2019",
+    "submit": "تطبيق التأمين"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st21",
+   "to": "st18",
+   "action": {
+    "kind": "fill",
+    "field": "رقم التأمين",
+    "value": "NOPE",
+    "submit": "تطبيق التأمين"
+   },
+   "newMessages": [
+    "التأمين غير موجود"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st22",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "تسجيل الخروج"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st22",
+   "to": "st17",
+   "action": {
+    "kind": "click",
+    "name": "إلغاء: د. هدى"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st22",
+   "to": "st27",
+   "action": {
+    "kind": "click",
+    "name": "تطبيق التأمين"
+   },
+   "newMessages": [
+    "التأمين غير موجود"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st22",
+   "to": "st19",
+   "action": {
+    "kind": "click",
+    "name": "تأكيد ودفع"
+   },
+   "newMessages": [
+    "تم استلام الدفع"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st22",
+   "to": "st16",
+   "action": {
+    "kind": "click",
+    "name": "الأطباء"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st22",
+   "to": "st22",
+   "action": {
+    "kind": "click",
+    "name": "مواعيدي"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st22",
+   "to": "st28",
+   "action": {
+    "kind": "fill",
+    "field": "رقم التأمين",
+    "value": "INS2024",
+    "submit": "تطبيق التأمين"
+   },
+   "newMessages": [
+    "تم تطبيق التأمين: تغطية 20%"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st22",
+   "to": "st29",
+   "action": {
+    "kind": "fill",
+    "field": "رقم التأمين",
+    "value": "INS2019",
+    "submit": "تطبيق التأمين"
+   },
+   "newMessages": [
+    "انتهت صلاحية هذا التأمين"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st22",
    "to": "st27",
    "action": {
     "kind": "fill",
     "field": "رقم التأمين",
-    "value": "INS2019",
-    "submit": "تطبيق التأمين"
-   },
-   "newMessages": [
-    "انتهت صلاحية هذا التأمين"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st20",
-   "to": "st25",
-   "action": {
-    "kind": "fill",
-    "field": "رقم التأمين",
     "value": "NOPE",
     "submit": "تطبيق التأمين"
    },
@@ -4316,7 +4725,7 @@
    "changed": true
   },
   {
-   "from": "st21",
+   "from": "st23",
    "to": "st3",
    "action": {
     "kind": "click",
@@ -4326,8 +4735,8 @@
    "changed": true
   },
   {
-   "from": "st21",
-   "to": "st15",
+   "from": "st23",
+   "to": "st17",
    "action": {
     "kind": "click",
     "name": "إلغاء: د. سالم"
@@ -4336,8 +4745,8 @@
    "changed": true
   },
   {
-   "from": "st21",
-   "to": "st16",
+   "from": "st23",
+   "to": "st18",
    "action": {
     "kind": "click",
     "name": "تطبيق التأمين"
@@ -4348,8 +4757,8 @@
    "changed": true
   },
   {
-   "from": "st21",
-   "to": "st17",
+   "from": "st23",
+   "to": "st19",
    "action": {
     "kind": "click",
     "name": "تأكيد ودفع"
@@ -4360,8 +4769,8 @@
    "changed": true
   },
   {
-   "from": "st21",
-   "to": "st13",
+   "from": "st23",
+   "to": "st16",
    "action": {
     "kind": "click",
     "name": "الأطباء"
@@ -4370,8 +4779,8 @@
    "changed": true
   },
   {
-   "from": "st21",
-   "to": "st21",
+   "from": "st23",
+   "to": "st23",
    "action": {
     "kind": "click",
     "name": "مواعيدي"
@@ -4380,343 +4789,107 @@
    "changed": false
   },
   {
-   "from": "st21",
+   "from": "st23",
+   "to": "st20",
+   "action": {
+    "kind": "fill",
+    "field": "رقم التأمين",
+    "value": "INS2024",
+    "submit": "تطبيق التأمين"
+   },
+   "newMessages": [
+    "تم تطبيق التأمين: تغطية 20%"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st23",
+   "to": "st21",
+   "action": {
+    "kind": "fill",
+    "field": "رقم التأمين",
+    "value": "INS2019",
+    "submit": "تطبيق التأمين"
+   },
+   "newMessages": [
+    "انتهت صلاحية هذا التأمين"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st23",
    "to": "st18",
    "action": {
     "kind": "fill",
     "field": "رقم التأمين",
-    "value": "INS2024",
+    "value": "NOPE",
     "submit": "تطبيق التأمين"
    },
    "newMessages": [
-    "تم تطبيق التأمين: تغطية 20%"
+    "التأمين غير موجود"
    ],
    "changed": true
   },
   {
-   "from": "st21",
+   "from": "st24",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "تسجيل الخروج"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st24",
+   "to": "st22",
+   "action": {
+    "kind": "click",
+    "name": "إلغاء: د. سالم"
+   },
+   "newMessages": [
+    "تم إلغاء الموعد"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st24",
+   "to": "st23",
+   "action": {
+    "kind": "click",
+    "name": "إلغاء: د. هدى"
+   },
+   "newMessages": [
+    "تم إلغاء الموعد"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st24",
+   "to": "st24",
+   "action": {
+    "kind": "click",
+    "name": "تطبيق التأمين"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st24",
    "to": "st19",
    "action": {
-    "kind": "fill",
-    "field": "رقم التأمين",
-    "value": "INS2019",
-    "submit": "تطبيق التأمين"
+    "kind": "click",
+    "name": "تأكيد ودفع"
    },
    "newMessages": [
-    "انتهت صلاحية هذا التأمين"
+    "تم استلام الدفع"
    ],
    "changed": true
   },
   {
-   "from": "st21",
+   "from": "st24",
    "to": "st16",
    "action": {
-    "kind": "fill",
-    "field": "رقم التأمين",
-    "value": "NOPE",
-    "submit": "تطبيق التأمين"
-   },
-   "newMessages": [
-    "التأمين غير موجود"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st22",
-   "to": "st3",
-   "action": {
-    "kind": "click",
-    "name": "تسجيل الخروج"
-   },
-   "newMessages": [],
-   "changed": true
-  },
-  {
-   "from": "st22",
-   "to": "st20",
-   "action": {
-    "kind": "click",
-    "name": "إلغاء: د. سالم"
-   },
-   "newMessages": [
-    "تم إلغاء الموعد"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st22",
-   "to": "st21",
-   "action": {
-    "kind": "click",
-    "name": "إلغاء: د. هدى"
-   },
-   "newMessages": [
-    "تم إلغاء الموعد"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st22",
-   "to": "st22",
-   "action": {
-    "kind": "click",
-    "name": "تطبيق التأمين"
-   },
-   "newMessages": [],
-   "changed": false
-  },
-  {
-   "from": "st22",
-   "to": "st17",
-   "action": {
-    "kind": "click",
-    "name": "تأكيد ودفع"
-   },
-   "newMessages": [
-    "تم استلام الدفع"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st22",
-   "to": "st13",
-   "action": {
-    "kind": "click",
-    "name": "الأطباء"
-   },
-   "newMessages": [],
-   "changed": true
-  },
-  {
-   "from": "st22",
-   "to": "st22",
-   "action": {
-    "kind": "click",
-    "name": "مواعيدي"
-   },
-   "newMessages": [],
-   "changed": false
-  },
-  {
-   "from": "st22",
-   "to": "st23",
-   "action": {
-    "kind": "fill",
-    "field": "رقم التأمين",
-    "value": "INS2024",
-    "submit": "تطبيق التأمين"
-   },
-   "newMessages": [
-    "تم تطبيق التأمين: تغطية 20%"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st22",
-   "to": "st24",
-   "action": {
-    "kind": "fill",
-    "field": "رقم التأمين",
-    "value": "INS2019",
-    "submit": "تطبيق التأمين"
-   },
-   "newMessages": [
-    "انتهت صلاحية هذا التأمين"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st22",
-   "to": "st22",
-   "action": {
-    "kind": "fill",
-    "field": "رقم التأمين",
-    "value": "NOPE",
-    "submit": "تطبيق التأمين"
-   },
-   "newMessages": [],
-   "changed": false
-  },
-  {
-   "from": "st23",
-   "to": "st3",
-   "action": {
-    "kind": "click",
-    "name": "تسجيل الخروج"
-   },
-   "newMessages": [],
-   "changed": true
-  },
-  {
-   "from": "st23",
-   "to": "st20",
-   "action": {
-    "kind": "click",
-    "name": "إلغاء: د. سالم"
-   },
-   "newMessages": [
-    "تم إلغاء الموعد"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st23",
-   "to": "st21",
-   "action": {
-    "kind": "click",
-    "name": "إلغاء: د. هدى"
-   },
-   "newMessages": [
-    "تم إلغاء الموعد"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st23",
-   "to": "st22",
-   "action": {
-    "kind": "click",
-    "name": "تطبيق التأمين"
-   },
-   "newMessages": [
-    "التأمين غير موجود"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st23",
-   "to": "st17",
-   "action": {
-    "kind": "click",
-    "name": "تأكيد ودفع"
-   },
-   "newMessages": [
-    "تم استلام الدفع"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st23",
-   "to": "st13",
-   "action": {
-    "kind": "click",
-    "name": "الأطباء"
-   },
-   "newMessages": [],
-   "changed": true
-  },
-  {
-   "from": "st23",
-   "to": "st23",
-   "action": {
-    "kind": "click",
-    "name": "مواعيدي"
-   },
-   "newMessages": [],
-   "changed": false
-  },
-  {
-   "from": "st23",
-   "to": "st23",
-   "action": {
-    "kind": "fill",
-    "field": "رقم التأمين",
-    "value": "INS2024",
-    "submit": "تطبيق التأمين"
-   },
-   "newMessages": [],
-   "changed": false
-  },
-  {
-   "from": "st23",
-   "to": "st24",
-   "action": {
-    "kind": "fill",
-    "field": "رقم التأمين",
-    "value": "INS2019",
-    "submit": "تطبيق التأمين"
-   },
-   "newMessages": [
-    "انتهت صلاحية هذا التأمين"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st23",
-   "to": "st22",
-   "action": {
-    "kind": "fill",
-    "field": "رقم التأمين",
-    "value": "NOPE",
-    "submit": "تطبيق التأمين"
-   },
-   "newMessages": [
-    "التأمين غير موجود"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st24",
-   "to": "st3",
-   "action": {
-    "kind": "click",
-    "name": "تسجيل الخروج"
-   },
-   "newMessages": [],
-   "changed": true
-  },
-  {
-   "from": "st24",
-   "to": "st20",
-   "action": {
-    "kind": "click",
-    "name": "إلغاء: د. سالم"
-   },
-   "newMessages": [
-    "تم إلغاء الموعد"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st24",
-   "to": "st21",
-   "action": {
-    "kind": "click",
-    "name": "إلغاء: د. هدى"
-   },
-   "newMessages": [
-    "تم إلغاء الموعد"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st24",
-   "to": "st22",
-   "action": {
-    "kind": "click",
-    "name": "تطبيق التأمين"
-   },
-   "newMessages": [
-    "التأمين غير موجود"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st24",
-   "to": "st17",
-   "action": {
-    "kind": "click",
-    "name": "تأكيد ودفع"
-   },
-   "newMessages": [
-    "تم استلام الدفع"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st24",
-   "to": "st13",
-   "action": {
     "kind": "click",
     "name": "الأطباء"
    },
@@ -4731,11 +4904,11 @@
     "name": "مواعيدي"
    },
    "newMessages": [],
-   "changed": true
+   "changed": false
   },
   {
    "from": "st24",
-   "to": "st23",
+   "to": "st25",
    "action": {
     "kind": "fill",
     "field": "رقم التأمين",
@@ -4749,7 +4922,243 @@
   },
   {
    "from": "st24",
+   "to": "st26",
+   "action": {
+    "kind": "fill",
+    "field": "رقم التأمين",
+    "value": "INS2019",
+    "submit": "تطبيق التأمين"
+   },
+   "newMessages": [
+    "انتهت صلاحية هذا التأمين"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st24",
    "to": "st24",
+   "action": {
+    "kind": "fill",
+    "field": "رقم التأمين",
+    "value": "NOPE",
+    "submit": "تطبيق التأمين"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st25",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "تسجيل الخروج"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st25",
+   "to": "st22",
+   "action": {
+    "kind": "click",
+    "name": "إلغاء: د. سالم"
+   },
+   "newMessages": [
+    "تم إلغاء الموعد"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st25",
+   "to": "st23",
+   "action": {
+    "kind": "click",
+    "name": "إلغاء: د. هدى"
+   },
+   "newMessages": [
+    "تم إلغاء الموعد"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st25",
+   "to": "st24",
+   "action": {
+    "kind": "click",
+    "name": "تطبيق التأمين"
+   },
+   "newMessages": [
+    "التأمين غير موجود"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st25",
+   "to": "st19",
+   "action": {
+    "kind": "click",
+    "name": "تأكيد ودفع"
+   },
+   "newMessages": [
+    "تم استلام الدفع"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st25",
+   "to": "st16",
+   "action": {
+    "kind": "click",
+    "name": "الأطباء"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st25",
+   "to": "st25",
+   "action": {
+    "kind": "click",
+    "name": "مواعيدي"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st25",
+   "to": "st25",
+   "action": {
+    "kind": "fill",
+    "field": "رقم التأمين",
+    "value": "INS2024",
+    "submit": "تطبيق التأمين"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st25",
+   "to": "st26",
+   "action": {
+    "kind": "fill",
+    "field": "رقم التأمين",
+    "value": "INS2019",
+    "submit": "تطبيق التأمين"
+   },
+   "newMessages": [
+    "انتهت صلاحية هذا التأمين"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st25",
+   "to": "st24",
+   "action": {
+    "kind": "fill",
+    "field": "رقم التأمين",
+    "value": "NOPE",
+    "submit": "تطبيق التأمين"
+   },
+   "newMessages": [
+    "التأمين غير موجود"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st26",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "تسجيل الخروج"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st26",
+   "to": "st22",
+   "action": {
+    "kind": "click",
+    "name": "إلغاء: د. سالم"
+   },
+   "newMessages": [
+    "تم إلغاء الموعد"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st26",
+   "to": "st23",
+   "action": {
+    "kind": "click",
+    "name": "إلغاء: د. هدى"
+   },
+   "newMessages": [
+    "تم إلغاء الموعد"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st26",
+   "to": "st24",
+   "action": {
+    "kind": "click",
+    "name": "تطبيق التأمين"
+   },
+   "newMessages": [
+    "التأمين غير موجود"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st26",
+   "to": "st19",
+   "action": {
+    "kind": "click",
+    "name": "تأكيد ودفع"
+   },
+   "newMessages": [
+    "تم استلام الدفع"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st26",
+   "to": "st16",
+   "action": {
+    "kind": "click",
+    "name": "الأطباء"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st26",
+   "to": "st26",
+   "action": {
+    "kind": "click",
+    "name": "مواعيدي"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st26",
+   "to": "st25",
+   "action": {
+    "kind": "fill",
+    "field": "رقم التأمين",
+    "value": "INS2024",
+    "submit": "تطبيق التأمين"
+   },
+   "newMessages": [
+    "تم تطبيق التأمين: تغطية 20%"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st26",
+   "to": "st26",
    "action": {
     "kind": "fill",
     "field": "رقم التأمين",
@@ -4757,11 +5166,11 @@
     "submit": "تطبيق التأمين"
    },
    "newMessages": [],
-   "changed": true
+   "changed": false
   },
   {
-   "from": "st24",
-   "to": "st22",
+   "from": "st26",
+   "to": "st24",
    "action": {
     "kind": "fill",
     "field": "رقم التأمين",
@@ -4774,6 +5183,6 @@
    "changed": true
   }
  ],
- "actions": 214,
+ "actions": 254,
  "truncated": false
 }

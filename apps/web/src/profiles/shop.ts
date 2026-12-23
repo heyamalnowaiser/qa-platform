@@ -33,8 +33,8 @@ export const shopProfile: AppProfile = {
     {
       id: 'add-items',
       phrases: {
-        en: [{ text: 'add {n} items' }, { text: 'add {n} items to the cart' }],
-        ar: [{ text: 'أضف {n} منتجات' }, { text: 'أضف {n} منتجات للسلة' }],
+        en: [{ text: 'add {n} items' }, { text: 'add {n} items to the cart' }, { text: 'add one item', count: 1 }],
+        ar: [{ text: 'أضف {n} منتجات' }, { text: 'أضف {n} منتجات للسلة' }, { text: 'أضف منتج واحد', count: 1 }, { text: 'أضف منتجين', count: 2 }],
       },
       steps: { en: ['Open the products page'], ar: ['افتح صفحة المنتجات'] },
       each: {
@@ -55,6 +55,8 @@ export const shopProfile: AppProfile = {
       failure: { en: 'This coupon has expired', ar: 'انتهت صلاحية هذا الكوبون' },
     },
   ],
+  // The demo keeps everything in memory on purpose (see docs/DEMO-APPS.md), so a reload is a fresh start by design.
+  keepsStateOnReload: false,
   // Demo values the explorer may type. They exist only inside the demo shop.
   inputs: [{ field: { en: 'Coupon code', ar: 'كود الخصم' }, values: ['SAVE10', 'OLD2020', 'NOPE'] }],
 };

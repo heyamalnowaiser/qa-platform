@@ -1,4 +1,4 @@
-import { describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, QUIET_MS, REACT_MS, SETTLE_CAP_MS, valueMatches, type Driver, type Evidence, type PageSurvey, type Step, type StepObservation } from '@qa/core';
+import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, QUIET_MS, SETTLE_CAP_MS, valueMatches, type Driver, type Evidence, type PageSurvey, type Step, type StepObservation } from '@qa/core';
 import { clean, findClickable, findField, findVisibleText, isSecretField, labelledText, leafTexts, setFieldValue, snapshotHtml, surveyDocument, visibleText, type DomOptions, type Found } from './dom';
 
 /** Where the page under test lives. The web app backs this with an iframe. */
@@ -10,6 +10,8 @@ export interface PageHost {
   document(): Document;
   /** Console errors and uncaught exceptions since the last call, when the host can see them. */
   takeErrors?(): string[];
+  /** Load the current address again, keeping what a browser keeps over a reload (storage, cookies). */
+  reload?(): Promise<void>;
 }
 
 export interface DomDriverOptions {
@@ -18,8 +20,9 @@ export interface DomDriverOptions {
   /** How long a "not visible" check keeps watching. Defaults to the shared HIDDEN_SETTLE_MS. */
   settleMs?: number;
   useLayout?: boolean;
-  /** How a click waits for the app to react. Defaults to the shared REACT_MS and QUIET_MS. */
-  reactMs?: number;
+  /** How long a click waits for the app to show any reaction. Defaults to the shared CONFIRM_MS. */
+  confirmMs?: number;
+  /** How long the page must be still after it reacted. Defaults to the shared QUIET_MS. */
   quietMs?: number;
   /** Called with the element about to be used, so a UI can point at it. */
   onTarget?: (element: HTMLElement | null) => void;
@@ -33,9 +36,11 @@ export class DomDriver implements Driver {
   private readonly timeoutMs: number;
   private readonly pollMs: number;
   private readonly settleMs: number;
-  private readonly reactMs: number;
+  private readonly confirmMs: number;
   private readonly quietMs: number;
   private readonly dom: DomOptions;
+  /** The last click showed no reaction at all: a check that holds now only describes the screen from before it. */
+  private silent = false;
   /** Visible texts just before the last action, so "observe" can tell what the action changed. */
   private before = new Set<string>();
 
@@ -43,18 +48,28 @@ export class DomDriver implements Driver {
     private readonly host: PageHost,
     private readonly options: DomDriverOptions = {},
   ) {
+    if (host.reload) {
+      this.reload = async (): Promise<void> => {
+        this.silent = false;
+        await host.reload?.();
+      };
+    }
     this.timeoutMs = options.timeoutMs ?? 3000;
     this.pollMs = options.pollMs ?? 50;
     this.settleMs = options.settleMs ?? HIDDEN_SETTLE_MS;
-    this.reactMs = options.reactMs ?? REACT_MS;
+    this.confirmMs = options.confirmMs ?? CONFIRM_MS;
     this.quietMs = options.quietMs ?? QUIET_MS;
     this.dom = { useLayout: options.useLayout ?? true };
   }
 
   async reset(startPath: string): Promise<void> {
     this.options.onTarget?.(null);
+    this.silent = false;
     await this.host.hardLoad(startPath);
   }
+
+  /** Present only when the host can reload: exploring uses it to see whether state survives. */
+  readonly reload?: () => Promise<void>;
 
   private async waitFor<T>(probe: () => T | null): Promise<T | null> {
     const deadline = Date.now() + this.timeoutMs;
@@ -67,38 +82,74 @@ export class DomDriver implements Driver {
   }
 
   /**
-   * Waits for the app to finish reacting to a click: up to reactMs for the page to start
-   * changing, then until it has been still for quietMs. Generated Playwright code runs the
-   * same wait with the same numbers (see @qa/codegen), so the two cannot race differently.
+   * Watches the page from just before a click. `settled()` resolves once the page has started
+   * changing and has then been still for quietMs: true. If it shows no change at all within
+   * confirmMs: false (a silent click). Generated Playwright code follows the same rule with the
+   * same numbers (see @qa/codegen), so the two cannot race differently.
    */
-  private settle(): Promise<void> {
-    return new Promise((resolve) => {
-      let doc: Document;
-      try {
-        doc = this.host.document();
-      } catch {
-        resolve();
-        return;
-      }
-      const Observer = doc.defaultView?.MutationObserver;
-      if (!Observer || !doc.documentElement) {
-        setTimeout(resolve, this.reactMs);
-        return;
-      }
-      const done = (): void => {
-        clearTimeout(timer);
-        clearTimeout(cap);
-        observer.disconnect();
-        resolve();
-      };
-      let timer = setTimeout(done, this.reactMs);
-      const cap = setTimeout(done, SETTLE_CAP_MS);
-      const observer = new Observer(() => {
-        clearTimeout(timer);
-        timer = setTimeout(done, this.quietMs);
-      });
-      observer.observe(doc.documentElement, { childList: true, subtree: true, attributes: true, characterData: true });
+  private watch(): { settled(): Promise<boolean> } {
+    let doc: Document;
+    try {
+      doc = this.host.document();
+    } catch {
+      return { settled: () => Promise.resolve(true) };
+    }
+    const Observer = doc.defaultView?.MutationObserver;
+    if (!Observer || !doc.documentElement) return { settled: () => sleep(this.quietMs).then(() => true) };
+    let changes = 0;
+    let wake: (() => void) | null = null;
+    const observer = new Observer(() => {
+      changes++;
+      wake?.();
     });
+    observer.observe(doc.documentElement, { childList: true, subtree: true, attributes: true, characterData: true });
+    const busy = (): boolean => {
+      try {
+        return doc.querySelector('[aria-busy="true"]') !== null;
+      } catch {
+        return false;
+      }
+    };
+    const settled = (): Promise<boolean> =>
+      new Promise((resolve) => {
+        let cap: ReturnType<typeof setTimeout> | undefined;
+        let timer: ReturnType<typeof setTimeout>;
+        const done = (reacted: boolean): void => {
+          clearTimeout(timer);
+          clearTimeout(cap);
+          wake = null;
+          observer.disconnect();
+          resolve(reacted);
+        };
+        const quiet = (): void => {
+          // Still marked busy: keep waiting, up to the cap.
+          if (busy()) timer = setTimeout(quiet, this.quietMs);
+          else done(true);
+        };
+        const changed = (): void => {
+          cap ??= setTimeout(() => done(true), SETTLE_CAP_MS);
+          clearTimeout(timer);
+          timer = setTimeout(quiet, this.quietMs);
+        };
+        // The click replaced the whole document: that is a reaction.
+        const replaced = (): boolean => {
+          try {
+            return this.host.document() !== doc;
+          } catch {
+            return true;
+          }
+        };
+        timer = setTimeout(() => done(replaced()), this.confirmMs);
+        wake = changed;
+        if (changes > 0) changed();
+      });
+    return { settled };
+  }
+
+  /** A check held. After a silent click that is not evidence, so it is not a pass. */
+  private held(observation: StepObservation): StepObservation {
+    if (!this.silent) return observation;
+    return { ...observation, status: 'unconfirmed', note: { code: 'check-unconfirmed', params: observation.note.params } };
   }
 
   private remember(): void {
@@ -131,8 +182,9 @@ export class DomDriver implements Driver {
         this.options.onTarget?.(found.element);
         found.element.scrollIntoView?.({ block: 'nearest' });
         this.remember();
+        const watch = this.watch();
         found.element.click();
-        await this.settle();
+        this.silent = !(await watch.settled());
         return { status: 'ok', locator: found.locator, note: { code: 'clicked', params: { name: step.target.name } } };
       }
       case 'fill': {
@@ -152,7 +204,7 @@ export class DomDriver implements Driver {
         const element = await this.waitFor<HTMLElement>(() => findVisibleText(this.host.document(), step.text, this.dom));
         this.options.onTarget?.(element);
         if (!element) return { status: 'check-failed', note: { code: 'text-not-seen', params: { text: step.text } } };
-        return { status: 'ok', locator: { strategy: 'text', text: step.text }, note: { code: 'text-seen', params: { text: step.text } } };
+        return this.held({ status: 'ok', locator: { strategy: 'text', text: step.text }, note: { code: 'text-seen', params: { text: step.text } } });
       }
       case 'expectHidden': {
         // The text must stay absent for the whole settle time, so a late message is caught.
@@ -168,7 +220,7 @@ export class DomDriver implements Driver {
           await sleep(Math.min(HIDDEN_POLL_MS, this.pollMs));
         }
         this.options.onTarget?.(null);
-        return { status: 'ok', locator: { strategy: 'text', text: step.text }, note: { code: 'text-absent', params: { text: step.text } } };
+        return this.held({ status: 'ok', locator: { strategy: 'text', text: step.text }, note: { code: 'text-absent', params: { text: step.text } } });
       }
       case 'expectValue': {
         const expected = describeValue(step.expected);
@@ -177,7 +229,7 @@ export class DomDriver implements Driver {
           seen = labelledText(this.host.document(), step.label, this.dom);
           return seen !== null && valueMatches(seen, step.label, step.expected) ? true : null;
         });
-        if (ok) return { status: 'ok', locator: { strategy: 'labelled-value', label: step.label }, note: { code: 'value-matched', params: { label: step.label, expected } } };
+        if (ok) return this.held({ status: 'ok', locator: { strategy: 'labelled-value', label: step.label }, note: { code: 'value-matched', params: { label: step.label, expected } } });
         if (seen === null) return { status: 'not-found', note: { code: 'label-not-found', params: { label: step.label } } };
         const actual = clean(seen).replace(clean(step.label), '').replace(/^[\s:\uFF1A]+/, '').trim();
         return { status: 'check-failed', locator: { strategy: 'labelled-value', label: step.label }, note: { code: 'value-mismatch', params: { label: step.label, expected, actual } } };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, QUIET_MS, REACT_MS, SETTLE_CAP_MS, type RunResult, type StepRecord, type TestCase } from '@qa/core';
+import { CONFIRM_MS, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, QUIET_MS, SETTLE_CAP_MS, type RunResult, type StepRecord, type TestCase } from '@qa/core';
 import { generatePlaywright, locatorCode, quoteJs } from './playwright';
 
 const test: TestCase = {
@@ -50,8 +50,21 @@ describe('generatePlaywright', () => {
     expect(code).toContain("await page.goto('demo/shop/?lang=en#/login');");
     expect(code).toContain("await page.getByLabel('Email', { exact: true }).fill('o\\'k');");
     expect(code).toContain("await page.getByRole('button', { name: 'Log in', exact: true }).nth(1).click();\n  await settle(page);");
-    expect(code).toContain("await expect(page.getByText('Welcome').filter({ visible: true }).first()).toBeVisible();");
-    expect(code).toContain("await expectStaysHidden(page, 'Error');");
+    expect(code).toContain("await expect(page.getByText('Welcome').filter({ visible: true }).first()).toBeVisible();\n  await confirmed(page);");
+    expect(code).toContain("await expectStaysHidden(page, 'Error');\n  await confirmed(page);");
+  });
+
+  it('never passes a check on a screen the app did not change: same rule as the Lab', () => {
+    const { code } = generatePlaywright(test, passingRun);
+    // The page is watched from before the first address is opened, so no click is missed.
+    expect(code.indexOf('await watchClicks(page);')).toBeLessThan(code.indexOf("await page.goto('demo/shop/?lang=en#/');"));
+    expect(code).toContain('const silent = new WeakSet<Page>();');
+    expect(code).toContain("test.skip(silent.has(page), 'Inconclusive:");
+    // A test with no click has nothing to confirm and carries none of this.
+    const noClick: TestCase = { ...test, steps: [{ id: 's1', kind: 'expectVisible', source: 'see', text: 'Welcome' }] };
+    const plain = generatePlaywright(noClick).code;
+    expect(plain).not.toContain('confirmed(');
+    expect(plain).not.toContain('watchClicks');
   });
 
   it('waits the same way the Lab does: shared numbers, never a second copy', () => {
@@ -60,7 +73,7 @@ describe('generatePlaywright', () => {
     expect(code).toContain(`const deadline = Date.now() + ${HIDDEN_SETTLE_MS};`);
     expect(code).toContain(`await page.waitForTimeout(${HIDDEN_POLL_MS});`);
     // After a click the script waits for the app to react, with the Lab's numbers.
-    expect(code).toContain(`[${REACT_MS}, ${QUIET_MS}, ${SETTLE_CAP_MS}] as const`);
+    expect(code).toContain(`[${CONFIRM_MS}, ${QUIET_MS}, ${SETTLE_CAP_MS}] as const`);
     expect(code).not.toContain('toHaveCount(0)');
   });
 
