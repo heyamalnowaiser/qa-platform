@@ -2,7 +2,7 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-23 (Stage 2 finish session: three of the four fixes reach their targets; everyday language does not, see "Stage 2 finish: result")
+Last updated: 2026-12-23 (Stage 2 finish session, published as 8ca7955 and checked on the live link: three of the four fixes reach their targets; everyday language does not, see "Stage 2 finish: result")
 
 ## Owner's decision (2026-12-23): Stage 2 is NOT accepted yet
 
@@ -67,12 +67,21 @@ The "before" and "after" for language are not the same sentences, so they are no
 - Regression cases with reactions delayed by 500 ms, 1 s and 3 s run in the Lab and as generated code; 40 of 40 runs gave the same verdict.
 - Limit: an app that reacts later than 5 seconds gives "inconclusive", not a wrong pass.
 
+### Live check after publishing (2026-12-23)
+
+Published as commit 8ca7955. The cloud run for that commit is green in all three jobs, including "Test the live link" (Arabic and English, phone and desktop, no console errors).
+
+Checked again by hand on the live link:
+
+- **Desktop, real Chrome, Arabic and English.** The Quality page shows the new numbers and the table of the four blind sets, with the missed target marked "Missed". "شوف وش يصير" alone asked one short question and ran nothing. "ابي اتأكد ان تسجيل الدخول شغال" and "can you check the login works" now show the login steps with the expected welcome text and wait for a yes. "جرب تطلب بدون ما تسجل دخول" keeps the login out and waits for a yes. A clear sentence ("أضف منتجين وافتح السلة وتأكد إن الإجمالي 105 ريال") ran and passed. Suggestions read "أضف منتج واحد", "أضف منتجين", "Add one item", "Add two items". Exploring the clinic with one seeded bug switched on (fees count only the first appointment) reported it with eight replay steps, the figures the screen showed, and "found by a general rule".
+- **Phone width (375 px), Arabic and English**, in the test browser with phone emulation (the desktop Chrome window cannot be made that narrow): a clear sentence passed, "see what happens" ran nothing, the Quality page shows the same numbers, no sideways page scrolling, no console errors. Wide tables scroll inside their own box, so the last column of the blind-set table needs a sideways swipe on a phone.
+
 ## Stages
 
 | # | Stage | State |
 |---|-------|-------|
 | 1 | Foundation and first live link | DONE and ACCEPTED by the owner (2026-12-23) |
-| 2 | Web testing core | BUILT and published; waiting for the owner to accept. Two targets missed (exploring, scenario coverage) |
+| 2 | Web testing core | BUILT and published; NOT accepted yet. Finish session done: exploring and scenario targets met, early checks fixed; **everyday language target missed** (35% on new sentences, target 95%). Waiting for the owner's decision; Stage 3 must not start before it |
 | 3 | Held-out benchmark only | not started |
 | 4 | Android | not started |
 | 5 | iOS | not started |
