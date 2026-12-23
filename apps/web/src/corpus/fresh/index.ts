@@ -1,4 +1,5 @@
 import type { FreshSentence } from './judge';
+import { SET_01 } from './set-01';
 
 /**
  * Every fresh set, oldest first. A set's first-run result is stored next to it
@@ -12,4 +13,4 @@ export interface FreshSet {
   sentences: FreshSentence[];
 }
 
-export const FRESH_SETS: FreshSet[] = [];
+export const FRESH_SETS: FreshSet[] = [{ name: 'set-01', used: false, sentences: SET_01 }];
