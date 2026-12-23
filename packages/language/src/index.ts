@@ -1,1 +1,3 @@
-export * from './parser';
+export * from './text';
+export * from './lexicon';
+export * from './understand';

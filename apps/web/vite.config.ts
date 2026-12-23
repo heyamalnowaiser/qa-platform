@@ -10,6 +10,7 @@ export default defineConfig({
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
         shop: resolve(import.meta.dirname, 'demo/shop/index.html'),
+        clinic: resolve(import.meta.dirname, 'demo/clinic/index.html'),
       },
     },
   },

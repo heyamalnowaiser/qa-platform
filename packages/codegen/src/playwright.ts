@@ -1,4 +1,4 @@
-import type { ResolvedLocator, RunResult, Step, StepRecord, TestCase } from '@qa/core';
+import { HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, QUIET_MS, REACT_MS, SETTLE_CAP_MS, valuePattern, type ResolvedLocator, type RunResult, type Step, type StepRecord, type TestCase } from '@qa/core';
 
 /** Turns a test (ideally with a passing run) into a Playwright replay script that needs no AI. */
 
@@ -28,8 +28,73 @@ export function locatorCode(locator: ResolvedLocator): string {
       return `page.getByPlaceholder(${quoteJs(locator.text)}, { exact: ${locator.exact} })`;
     case 'text':
       return `page.getByText(${quoteJs(locator.text)})`;
+    case 'labelled-value':
+      return labelHolder(locator.label);
   }
 }
+
+/** The element that holds a label and its value: the label's parent. The Lab reads the same element. */
+function labelHolder(label: string): string {
+  return `page.getByText(${quoteJs(label)}, { exact: true }).filter({ visible: true }).first().locator('xpath=..')`;
+}
+
+export const HIDDEN_HELPER_NAME = 'expectStaysHidden';
+
+/**
+ * "Not visible" means the text stays absent for the whole settle time, so a
+ * message that arrives late is still caught. The Lab's in-page driver runs
+ * this exact loop with the same two numbers, so both give the same verdict.
+ */
+export const HIDDEN_HELPER = [
+  '// The same rule the QA Platform Lab uses: the text must stay absent for the whole settle time.',
+  `async function ${HIDDEN_HELPER_NAME}(page: Page, text: string): Promise<void> {`,
+  '  const found = page.getByText(text).filter({ visible: true });',
+  `  const deadline = Date.now() + ${HIDDEN_SETTLE_MS};`,
+  '  for (;;) {',
+  '    expect(await found.count(), `"${text}" should not be visible`).toBe(0);',
+  '    if (Date.now() >= deadline) break;',
+  `    await page.waitForTimeout(${HIDDEN_POLL_MS});`,
+  '  }',
+  '}',
+];
+
+export const SETTLE_HELPER_NAME = 'settle';
+export const SETTLE_LINE = `await ${SETTLE_HELPER_NAME}(page);`;
+
+/**
+ * After a click the app needs a moment to react. This is the same wait the Lab's
+ * in-page driver runs, with the same numbers, so a late redirect or message cannot
+ * make the two disagree.
+ */
+export const SETTLE_HELPER = [
+  '// The same rule the QA Platform Lab uses after every click: wait for the page to react, then to stop changing.',
+  `async function ${SETTLE_HELPER_NAME}(page: Page): Promise<void> {`,
+  '  try {',
+  '    await page.evaluate(',
+  '      ([react, quiet, cap]) =>',
+  '        new Promise<void>((resolve) => {',
+  '          const done = (): void => {',
+  '            clearTimeout(timer);',
+  '            clearTimeout(limit);',
+  '            observer.disconnect();',
+  '            resolve();',
+  '          };',
+  '          let timer = setTimeout(done, react);',
+  '          const limit = setTimeout(done, cap);',
+  '          const observer = new MutationObserver(() => {',
+  '            clearTimeout(timer);',
+  '            timer = setTimeout(done, quiet);',
+  '          });',
+  '          observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, characterData: true });',
+  '        }),',
+  `      [${REACT_MS}, ${QUIET_MS}, ${SETTLE_CAP_MS}] as const,`,
+  '    );',
+  '  } catch {',
+  '    // The click loaded a new page; wait for that page instead.',
+  "    await page.waitForLoadState('load');",
+  '  }',
+  '}',
+];
 
 /** Used only when no run recorded how the element was found. */
 function fallbackLocator(step: Step): string {
@@ -46,13 +111,17 @@ function stepCode(step: Step, record: StepRecord | undefined): string {
     case 'open':
       return `await page.goto(${quoteJs(step.path)});`;
     case 'click':
-      return `await ${record?.locator ? locatorCode(record.locator) : fallbackLocator(step)}.click();`;
+      return `await ${record?.locator ? locatorCode(record.locator) : fallbackLocator(step)}.click();\n${SETTLE_LINE}`;
     case 'fill':
       return `await ${record?.locator ? locatorCode(record.locator) : fallbackLocator(step)}.fill(${quoteJs(step.value)});`;
     case 'expectVisible':
       return `await expect(page.getByText(${quoteJs(step.text)}).filter({ visible: true }).first()).toBeVisible();`;
     case 'expectHidden':
-      return `await expect(page.getByText(${quoteJs(step.text)}).filter({ visible: true })).toHaveCount(0);`;
+      return `await ${HIDDEN_HELPER_NAME}(page, ${quoteJs(step.text)});`;
+    case 'expectValue':
+      return `await expect(${labelHolder(step.label)}).toHaveText(new RegExp(${quoteJs(valuePattern(step.label, step.expected))}, 'i'));`;
+    case 'observe':
+      return '// (This step only showed a person what the app said; it checks nothing.)';
   }
 }
 
@@ -61,31 +130,40 @@ export interface PlaywrightCode {
   code: string;
   /** False when some locators are best guesses because no passing run backed them. */
   fromPassingRun: boolean;
+  /** Each statement line (trimmed) and the step it was written for. */
+  stepLines: Array<{ stepId: string; line: string }>;
 }
 
 export function generatePlaywright(test: TestCase, run?: RunResult): PlaywrightCode {
   const passing = run && run.verdict.result === 'passed' ? run.attempts.find((a) => a.number === run.verdict.citedAttempt) : undefined;
+  const usesHidden = test.steps.some((step) => step.kind === 'expectHidden');
+  const usesClick = test.steps.some((step) => step.kind === 'click');
   const lines: string[] = [
     '// Generated by QA Platform. This script replays the test without AI.',
     passing ? '// Locators come from a passing run of the plain-language test below.' : '// No passing run yet: locators are best guesses and may need a review.',
     '// Plain-language source:',
     ...test.source.split(/\r?\n/).map((line) => `//   ${comment(line)}`),
     '// Set `baseURL` in your Playwright config to the site root; paths below are relative to it.',
-    "import { expect, test } from '@playwright/test';",
+    usesHidden || usesClick ? "import { expect, test, type Page } from '@playwright/test';" : "import { expect, test } from '@playwright/test';",
     '',
+    ...(usesClick ? [...SETTLE_HELPER, ''] : []),
+    ...(usesHidden ? [...HIDDEN_HELPER, ''] : []),
     `test(${quoteJs(comment(test.title))}, async ({ page }) => {`,
     `  await page.goto(${quoteJs(test.startPath)});`,
   ];
   let lastSource = '';
+  const stepLines: Array<{ stepId: string; line: string }> = [];
   for (const [index, step] of test.steps.entries()) {
     if (index === 0 && step.kind === 'open' && step.path === test.startPath) continue;
     if (step.source !== lastSource) {
       lines.push(`  // ${comment(step.source)}`);
       lastSource = step.source;
     }
-    lines.push(`  ${stepCode(step, passing?.steps.find((r) => r.stepId === step.id))}`);
+    const [line = '', ...more] = stepCode(step, passing?.steps.find((r) => r.stepId === step.id)).split('\n');
+    if (step.kind !== 'observe') stepLines.push({ stepId: step.id, line });
+    lines.push(...[line, ...more].map((text) => `  ${text}`));
   }
   lines.push('});', '');
   const slug = test.id.replace(/[^a-z0-9-]/gi, '-');
-  return { fileName: `${slug}.spec.ts`, code: lines.join('\n'), fromPassingRun: passing !== undefined };
+  return { fileName: `${slug}.spec.ts`, code: lines.join('\n'), fromPassingRun: passing !== undefined, stepLines };
 }

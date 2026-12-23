@@ -2,14 +2,13 @@ import type { Locale } from '@qa/core';
 import { applyTheme, brand, type Theme } from './brand';
 import { t } from './i18n';
 import { createLab, isRunning } from './lab';
-import { laterPage, runsPage } from './pages';
-import { BrowserStore } from './storage';
+import { homePage, laterPage, libraryPage, qualityPage, runsPage } from './pages';
+import { store, workspace } from './session';
 import { h, trustedSvg } from './ui';
 
-type Route = 'lab' | 'runs' | 'later';
+type Route = 'lab' | 'home' | 'library' | 'quality' | 'runs' | 'later';
 
 const BASE = import.meta.env.BASE_URL;
-const store = new BrowserStore();
 
 function initialLocale(): Locale {
   const saved = store.get('locale');
@@ -22,12 +21,13 @@ function initialTheme(): Theme {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 function routeFromHash(): Route {
-  const hash = window.location.hash;
-  return hash === '#/runs' ? 'runs' : hash === '#/later' ? 'later' : 'lab';
+  const hash = window.location.hash.replace(/^#\//, '');
+  return hash === 'home' || hash === 'library' || hash === 'quality' || hash === 'runs' || hash === 'later' ? hash : 'lab';
 }
 
 let locale = initialLocale();
 let theme = initialTheme();
+let unsubscribe: () => void = () => undefined;
 
 function mount(): void {
   const root = document.getElementById('root');
@@ -53,7 +53,10 @@ function mount(): void {
   });
 
   const links: Array<[Route, string, string]> = [
+    ['home', '#/home', t(locale, 'navHome')],
     ['lab', '#/', t(locale, 'navLab')],
+    ['library', '#/library', t(locale, 'navLibrary')],
+    ['quality', '#/quality', t(locale, 'navQuality')],
     ['runs', '#/runs', t(locale, 'navRuns')],
     ['later', '#/later', t(locale, 'navLater')],
   ];
@@ -84,8 +87,15 @@ function mount(): void {
     // The lab stays mounted so a run and the app under test survive navigation.
     lab.hidden = route !== 'lab';
     other.hidden = route === 'lab';
-    other.replaceChildren(route === 'runs' ? runsPage(locale, BASE) : route === 'later' ? laterPage(locale) : '');
+    const page = route === 'home' ? homePage(locale) : route === 'library' ? libraryPage(locale, showRoute) : route === 'quality' ? qualityPage(locale, BASE) : route === 'runs' ? runsPage(locale, BASE) : route === 'later' ? laterPage(locale) : '';
+    other.replaceChildren(page);
   };
+  // Home and Library show saved work, so they follow it as it changes (a run finishing, an import).
+  unsubscribe();
+  unsubscribe = workspace.subscribe(() => {
+    const route = routeFromHash();
+    if (route === 'home') showRoute();
+  });
   window.onhashchange = showRoute;
 
   root.replaceChildren(

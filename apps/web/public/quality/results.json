@@ -1,0 +1,243 @@
+{
+  "generatedAt": "2026-12-23T13:40:27.545Z",
+  "apps": [
+    "dukkan",
+    "mawid"
+  ],
+  "totals": {
+    "bugs": 40,
+    "correct": 40,
+    "harmless": 10,
+    "sentences": {
+      "ar": 95,
+      "en": 91
+    }
+  },
+  "measures": [
+    {
+      "id": "language-ar",
+      "unit": "percent",
+      "value": 100,
+      "sample": 95,
+      "failures": [],
+      "target": {
+        "op": "at-least",
+        "value": 95
+      },
+      "met": true
+    },
+    {
+      "id": "language-en",
+      "unit": "percent",
+      "value": 100,
+      "sample": 91,
+      "failures": [],
+      "target": {
+        "op": "at-least",
+        "value": 95
+      },
+      "met": true
+    },
+    {
+      "id": "language-misread",
+      "unit": "count",
+      "value": 0,
+      "sample": 186,
+      "failures": [],
+      "target": {
+        "op": "exactly",
+        "value": 0
+      },
+      "met": true
+    },
+    {
+      "id": "critical-missed",
+      "unit": "count",
+      "value": 0,
+      "sample": 17,
+      "failures": [],
+      "target": {
+        "op": "exactly",
+        "value": 0
+      },
+      "met": true
+    },
+    {
+      "id": "bugs-missed",
+      "unit": "percent",
+      "value": 0,
+      "sample": 40,
+      "failures": [],
+      "target": {
+        "op": "below",
+        "value": 3
+      },
+      "met": true
+    },
+    {
+      "id": "correct-failed",
+      "unit": "percent",
+      "value": 0,
+      "sample": 80,
+      "failures": [],
+      "target": {
+        "op": "below",
+        "value": 3
+      },
+      "met": true
+    },
+    {
+      "id": "harmless-healed",
+      "unit": "percent",
+      "value": 100,
+      "sample": 10,
+      "failures": [],
+      "target": {
+        "op": "at-least",
+        "value": 90
+      },
+      "met": true
+    },
+    {
+      "id": "harmless-repairs",
+      "unit": "count",
+      "value": 73,
+      "sample": 10,
+      "failures": []
+    },
+    {
+      "id": "harmless-checks-changed",
+      "unit": "count",
+      "value": 0,
+      "sample": 10,
+      "failures": [],
+      "target": {
+        "op": "exactly",
+        "value": 0
+      },
+      "met": true
+    },
+    {
+      "id": "explore-found",
+      "unit": "percent",
+      "value": 20,
+      "sample": 40,
+      "failures": [
+        "dukkan B3: The demo email logs in with an empty password",
+        "dukkan B2: Applying the same coupon again stacks the discount",
+        "dukkan B4: The subtotal ignores the quantity",
+        "dukkan B7: Remove deletes the first product, not the chosen one",
+        "dukkan B6: The cart count in the menu is one too small",
+        "dukkan B8: A visitor who is not logged in can place an order",
+        "dukkan B11: Any password is accepted for the demo email",
+        "dukkan B9: The cart is not emptied after an order",
+        "dukkan B12: A coupon that does not exist is accepted",
+        "dukkan B14: Nothing confirms that a product was added",
+        "dukkan B13: The coupon takes 1% off instead of 10%",
+        "dukkan B15: One click adds two of the product",
+        "dukkan B16: An email typed in capital letters is refused",
+        "dukkan B19: A coupon typed in small letters is refused",
+        "dukkan B18: An empty cart shows no message",
+        "mawid B2: The same doctor can be booked twice",
+        "mawid B3: Only the first appointment is counted in the fees",
+        "mawid B1: A visitor who is not signed in can book",
+        "mawid B4: The insurance cover is added to the amount due",
+        "mawid B5: An expired insurance is accepted",
+        "mawid B7: Cancel removes the first appointment, not the chosen one",
+        "mawid B6: An unknown insurance shows the internal code ERR_INS_404",
+        "mawid B8: Cancelled appointments are still counted",
+        "mawid B11: Any PIN is accepted",
+        "mawid B9: Appointments stay listed after paying",
+        "mawid B12: An empty PIN is accepted",
+        "mawid B13: The insurance covers 2% instead of 20%",
+        "mawid B15: The next doctor in the list is booked instead of the chosen one",
+        "mawid B16: A mobile number typed with spaces is refused",
+        "mawid B18: An insurance number typed in small letters is refused",
+        "mawid B17: An empty appointment list shows no message",
+        "mawid B19: The amount due ignores the insurance cover"
+      ],
+      "target": {
+        "op": "at-least",
+        "value": 70
+      },
+      "met": false
+    },
+    {
+      "id": "scenario-coverage",
+      "unit": "percent",
+      "value": 25,
+      "sample": 40,
+      "failures": [
+        "dukkan S2: Open the login page, type \"demo@shop.test\" in \"Email\", type \"wrong1\" in \"Password\", click \"Log in\", check that \"Wrong email or password\" is visible and check that \"Welcome, Demo\" is not visible",
+        "dukkan S3: Open the login page, type \"demo@shop.test\" in \"Email\", click \"Log in\" and check that \"Wrong email or password\" is visible",
+        "dukkan S5: Open the login page, type \"DEMO@SHOP.TEST\" in \"Email\", type \"demo1234\" in \"Password\", click \"Log in\" and check that \"Welcome, Demo\" is visible",
+        "dukkan S6: Click \"Add to cart: Arabic coffee\" and check that \"Added to cart\" is visible",
+        "dukkan S7: Click \"Add to cart: Arabic coffee\", click \"Add to cart: Arabic coffee\", open the cart and check the total is 90 SAR",
+        "dukkan S8: Add two items and check that \"Cart (2)\" is visible",
+        "dukkan S9: Add two items, open the cart, type \"SAVE10\" in \"Coupon code\", click \"Apply\", check the total is 94.5 SAR and check the discount is 10.5 SAR",
+        "dukkan S10: Add two items, open the cart, type \"SAVE10\" in \"Coupon code\", click \"Apply\" and check the subtotal is 105 SAR",
+        "dukkan S11: Add two items, open the cart, type \"SAVE10\" in \"Coupon code\", click \"Apply\", type \"SAVE10\" in \"Coupon code\", click \"Apply\" and check the total is 94.5 SAR",
+        "dukkan S12: Add two items, apply an expired coupon and check that \"This coupon has expired\" is visible",
+        "dukkan S13: Add two items, open the cart, type \"NOPE\" in \"Coupon code\", click \"Apply\", check that \"Coupon not found\" is visible and check the discount is 0 SAR",
+        "dukkan S14: Add two items, open the cart, type \"save10\" in \"Coupon code\", click \"Apply\" and check that \"Coupon applied: 10% off\" is visible",
+        "dukkan S15: Add two items, open the cart, click \"Remove: Dates box\" and check the total is 45 SAR",
+        "dukkan S18: Open the cart and check that \"Your cart is empty\" is visible",
+        "dukkan S19: Log in, click \"Log out\" and check that \"Account\" is visible",
+        "dukkan S20: Add three items, open the cart and check the total is 225 SAR",
+        "mawid C2: Open the sign in page, type \"0500000000\" in \"Mobile number\", type \"9999\" in \"PIN\", click \"Sign in\", check that \"Wrong mobile number or PIN\" is visible and check that \"Welcome, Sara\" is not visible",
+        "mawid C3: Open the sign in page, type \"0500000000\" in \"Mobile number\", click \"Sign in\" and check that \"Wrong mobile number or PIN\" is visible",
+        "mawid C5: Open the sign in page, type \"0500 000 000\" in \"Mobile number\", type \"4321\" in \"PIN\", click \"Sign in\" and check that \"Welcome, Sara\" is visible",
+        "mawid C8: Sign in, click \"Book: Dr. Salem\", click \"Book: Dr. Salem\" and check that \"You already booked this doctor\" is visible",
+        "mawid C9: Sign in, book two appointments, open my appointments, check the fees is 350 SAR and check the amount due is 350 SAR",
+        "mawid C10: Sign in, book two appointments, open my appointments, click \"Cancel: Dr. Huda\", check the appointments is 1 and check the fees is 150 SAR",
+        "mawid C11: Sign in, book two appointments, open my appointments, type \"INS2024\" in \"Insurance number\", click \"Apply insurance\", check the insurance cover is 70 SAR and check the amount due is 280 SAR",
+        "mawid C14: Sign in, book one appointment, open my appointments, type \"ins2024\" in \"Insurance number\", click \"Apply insurance\" and check that \"Insurance applied: 20% covered\" is visible",
+        "mawid C15: Sign in, book one appointment, open my appointments, click \"Confirm and pay\", check that \"Payment received\" is visible and check that \"No appointments yet\" is visible",
+        "mawid C16: Open my appointments and check that \"No appointments yet\" is visible",
+        "mawid C17: Sign in, click \"Sign out\" and check that \"My account\" is visible",
+        "mawid C18: Sign in, click \"Book: Dr. Lina\", open my appointments and check the fees is 100 SAR",
+        "mawid C19: Sign in, book three appointments, open my appointments and check the amount due is 600 SAR",
+        "mawid C20: Sign in, book one appointment, open my appointments and check the appointments is 1"
+      ],
+      "target": {
+        "op": "at-least",
+        "value": 90
+      },
+      "met": false
+    },
+    {
+      "id": "suggestions-found",
+      "unit": "percent",
+      "value": 35,
+      "sample": 40,
+      "failures": [
+        "dukkan B1: The expired coupon shows \"Error 17\" instead of a clear message",
+        "dukkan B2: Applying the same coupon again stacks the discount",
+        "dukkan B4: The subtotal ignores the quantity",
+        "dukkan B7: Remove deletes the first product, not the chosen one",
+        "dukkan B5: The discount is added to the total instead of taken off",
+        "dukkan B6: The cart count in the menu is one too small",
+        "dukkan B10: Log out leaves the visitor logged in",
+        "dukkan B9: The cart is not emptied after an order",
+        "dukkan B14: Nothing confirms that a product was added",
+        "dukkan B13: The coupon takes 1% off instead of 10%",
+        "dukkan B16: An email typed in capital letters is refused",
+        "dukkan B17: The subtotal shows the amount after the discount",
+        "dukkan B19: A coupon typed in small letters is refused",
+        "dukkan B18: An empty cart shows no message",
+        "mawid B3: Only the first appointment is counted in the fees",
+        "mawid B4: The insurance cover is added to the amount due",
+        "mawid B7: Cancel removes the first appointment, not the chosen one",
+        "mawid B8: Cancelled appointments are still counted",
+        "mawid B10: Sign out leaves the patient signed in",
+        "mawid B9: Appointments stay listed after paying",
+        "mawid B13: The insurance covers 2% instead of 20%",
+        "mawid B15: The next doctor in the list is booked instead of the chosen one",
+        "mawid B16: A mobile number typed with spaces is refused",
+        "mawid B18: An insurance number typed in small letters is refused",
+        "mawid B17: An empty appointment list shows no message",
+        "mawid B19: The amount due ignores the insurance cover"
+      ]
+    }
+  ]
+}

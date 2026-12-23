@@ -1,4 +1,4 @@
-import type { ResolvedLocator } from '@qa/core';
+import type { PageSurvey, ResolvedLocator, SurveyField, SurveyIssue } from '@qa/core';
 
 /** DOM queries by meaning (role, accessible name, label, visible text). No app-specific selectors. */
 
@@ -11,16 +11,26 @@ export function clean(text: string | null | undefined): string {
   return (text ?? '').replace(/\s+/g, ' ').trim();
 }
 
-export function isVisible(el: Element, options: DomOptions): boolean {
+export function isVisible(el: Element, options: DomOptions, cache?: Map<Element, boolean>): boolean {
   const view = el.ownerDocument.defaultView;
   if (!view || !el.isConnected) return false;
-  for (let node: Element | null = el; node; node = node.parentElement) {
-    if (node.hasAttribute('hidden')) return false;
-    const style = view.getComputedStyle(node);
-    if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') return false;
-  }
+  if (!shownInTree(el, view, cache)) return false;
   if (options.useLayout && el.getClientRects().length === 0) return false;
   return true;
+}
+
+/** True when neither the element nor any ancestor is hidden. A cache makes a whole-page pass linear. */
+function shownInTree(el: Element, view: Window, cache?: Map<Element, boolean>): boolean {
+  const known = cache?.get(el);
+  if (known !== undefined) return known;
+  let shown = !el.hasAttribute('hidden');
+  if (shown) {
+    const style = view.getComputedStyle(el);
+    shown = !(style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse');
+  }
+  if (shown && el.parentElement) shown = shownInTree(el.parentElement, view, cache);
+  cache?.set(el, shown);
+  return shown;
 }
 
 function textOfIds(el: Element, ids: string): string {
@@ -229,4 +239,164 @@ export function visibleText(doc: Document, limit = 4000): string {
   copy.querySelectorAll('script, style, noscript, template, [hidden]').forEach((n) => n.remove());
   const text = clean(copy.textContent);
   return text.length > limit ? `${text.slice(0, limit)}...` : text;
+}
+
+/* ---------- Values next to labels ---------- */
+
+/**
+ * The deepest visible element whose whole text is exactly the label.
+ * This is the element Playwright's getByText(label, { exact: true }) picks.
+ */
+export function findExactText(doc: Document, label: string, options: DomOptions): HTMLElement | null {
+  const wanted = clean(label);
+  if (!wanted || !doc.body) return null;
+  for (const el of doc.body.querySelectorAll<HTMLElement>('*')) {
+    if (SKIP_TEXT.has(el.tagName.toLowerCase())) continue;
+    if (clean(el.textContent) !== wanted) continue;
+    if ([...el.children].some((child) => clean(child.textContent) === wanted)) continue;
+    if (isVisible(el, options)) return el;
+  }
+  return null;
+}
+
+/** The raw text of the element that holds a label and its value (the label's parent). */
+export function labelledText(doc: Document, label: string, options: DomOptions): string | null {
+  const holder = findExactText(doc, label, options)?.parentElement;
+  return holder ? (holder.textContent ?? '') : null;
+}
+
+/* ---------- Survey: what is on the screen, by meaning ---------- */
+
+const MESSAGE = '[role=alert], [role=status], [aria-live]';
+const RAW_TEXT = /\b(?:undefined|NaN)\b|\[object Object\]|\{\{[^}]*\}\}|^(?:error|خطأ|خطا)\s*#?\d+$|\bnull\b|^[a-z]+(?:\.[a-z_]+)+$/i;
+const LATIN_WORD = /[A-Za-z]{4,}/;
+const ARABIC = /[\u0600-\u06FF]/;
+
+function submitFor(field: HTMLElement, options: DomOptions): string | undefined {
+  const form = field.closest('form');
+  const pick = (root: Element): string | undefined => {
+    const buttons = [...root.querySelectorAll<HTMLElement>('button, input[type=submit]')].filter((b) => isVisible(b, options));
+    const submit = buttons.find((b) => (b.getAttribute('type') ?? 'submit').toLowerCase() === 'submit') ?? buttons[0];
+    return submit ? accessibleName(submit) || undefined : undefined;
+  };
+  if (form) return pick(form);
+  let node: Element | null = field.parentElement;
+  for (let depth = 0; node && depth < 3; depth++, node = node.parentElement) {
+    if (node === field.ownerDocument.body) break;
+    const name = pick(node);
+    if (name) return name;
+  }
+  return undefined;
+}
+
+export function fieldName(el: Element): string {
+  return clean(el.getAttribute('aria-label')) || labelTextOf(el) || clean(el.getAttribute('placeholder'));
+}
+
+function labelTextOf(el: Element): string {
+  const id = el.getAttribute('id');
+  if (id) {
+    for (const label of el.ownerDocument.querySelectorAll('label')) {
+      if (label.getAttribute('for') === id) return clean(label.textContent);
+    }
+  }
+  const wrapping = el.closest('label');
+  return wrapping ? clean(wrapping.textContent) : '';
+}
+
+function unique(items: string[]): string[] {
+  return [...new Set(items.filter((item) => item.length > 0))];
+}
+
+export function surveyDocument(doc: Document, options: DomOptions): PageSurvey {
+  const location = doc.defaultView?.location;
+  const cache = new Map<Element, boolean>();
+  const visible = <T extends Element>(selector: string): T[] => [...doc.querySelectorAll<T>(selector)].filter((el) => isVisible(el, options, cache));
+  const issues: SurveyIssue[] = [];
+
+  const clickables = visible<HTMLElement>(CLICKABLE).filter((el) => !(el as HTMLButtonElement).disabled);
+  const buttons: string[] = [];
+  const links: string[] = [];
+  for (const el of clickables) {
+    const name = accessibleName(el);
+    if (!name) {
+      issues.push({ code: 'unnamed-control', detail: el.tagName.toLowerCase() });
+      continue;
+    }
+    (roleOf(el) === 'link' ? links : buttons).push(name);
+  }
+
+  const fields: SurveyField[] = [];
+  for (const el of visible<HTMLElement>(FIELDS)) {
+    const name = fieldName(el);
+    if (!name) {
+      issues.push({ code: 'unlabelled-field', detail: el.getAttribute('name') ?? el.tagName.toLowerCase() });
+      continue;
+    }
+    const field: SurveyField = { name, secret: isSecretField(el), required: el.hasAttribute('required') || el.getAttribute('aria-required') === 'true' };
+    const submit = submitFor(el, options);
+    if (submit) field.submit = submit;
+    fields.push(field);
+  }
+
+  const headings = unique(visible<HTMLElement>('h1, h2, h3, [role=heading]').map((el) => clean(el.textContent)));
+  const messages = unique(visible<HTMLElement>(MESSAGE).map((el) => clean(el.textContent)));
+
+  const values: Array<{ label: string; value: string }> = [];
+  const texts: string[] = [];
+  const taken = new Set([...buttons, ...links, ...headings, ...messages]);
+  for (const el of visible<HTMLElement>('body *')) {
+    if (SKIP_TEXT.has(el.tagName.toLowerCase()) || el.closest(CLICKABLE) || el.closest('label')) continue;
+    const kids = [...el.children];
+    if (kids.length === 2 && kids.every((kid) => kid.children.length === 0 && !kid.matches(CLICKABLE) && !kid.matches(FIELDS) && !/^h[1-6]$/i.test(kid.tagName))) {
+      const [label, value] = kids.map((kid) => clean(kid.textContent));
+      if (label && value && !/\d/.test(label)) values.push({ label, value });
+    }
+    if (kids.length === 0) {
+      const text = clean(el.textContent);
+      if (text.length >= 2 && text.length <= 90 && !taken.has(text)) texts.push(text);
+    }
+  }
+
+  const ids = new Map<string, number>();
+  for (const el of doc.querySelectorAll('[id]')) ids.set(el.id, (ids.get(el.id) ?? 0) + 1);
+  for (const [id, count] of ids) if (id && count > 1) issues.push({ code: 'duplicate-id', detail: id });
+  for (const img of visible<HTMLElement>('img')) if (!img.hasAttribute('alt')) issues.push({ code: 'image-without-alt', detail: img.getAttribute('src') ?? '' });
+
+  const lang = (doc.documentElement.getAttribute('lang') ?? '').toLowerCase();
+  const dir = (doc.documentElement.getAttribute('dir') ?? '').toLowerCase();
+  if (lang.startsWith('ar') && dir !== 'rtl') issues.push({ code: 'wrong-direction', detail: `dir="${dir}"` });
+  const shown = unique([...buttons, ...links, ...headings, ...messages, ...texts, ...values.map((v) => v.label), ...fields.map((f) => f.name)]);
+  for (const text of shown) {
+    if (RAW_TEXT.test(text)) issues.push({ code: 'raw-text', detail: text });
+    // Codes, addresses and numbers are the same in every language; whole Latin words in an Arabic screen are not.
+    else if (lang.startsWith('ar') && !ARABIC.test(text) && LATIN_WORD.test(text) && !/[@\d]/.test(text) && text !== text.toUpperCase()) issues.push({ code: 'foreign-text', detail: text });
+    else if (lang.startsWith('en') && ARABIC.test(text)) issues.push({ code: 'foreign-text', detail: text });
+  }
+
+  return {
+    url: location ? `${location.pathname}${location.search}${location.hash}` : '',
+    title: doc.title,
+    buttons: unique(buttons),
+    links: unique(links),
+    fields,
+    headings,
+    messages,
+    values,
+    texts: unique(texts).slice(0, 80),
+    issues,
+  };
+}
+
+/** Every short visible text, used to tell what an action changed. */
+export function leafTexts(doc: Document, options: DomOptions): string[] {
+  if (!doc.body) return [];
+  const out: string[] = [];
+  const cache = new Map<Element, boolean>();
+  for (const el of doc.body.querySelectorAll<HTMLElement>('*')) {
+    if (el.children.length > 0 || SKIP_TEXT.has(el.tagName.toLowerCase())) continue;
+    const text = clean(el.textContent);
+    if (text && isVisible(el, options, cache)) out.push(text);
+  }
+  return out;
 }

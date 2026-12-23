@@ -2,14 +2,14 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-23 (Stage 2 in progress)
+Last updated: 2026-12-23 (Stage 2 built; two benchmark targets missed, see below)
 
 ## Stages
 
 | # | Stage | State |
 |---|-------|-------|
 | 1 | Foundation and first live link | DONE and ACCEPTED by the owner (2026-12-23) |
-| 2 | Web testing core | IN PROGRESS (see "Stage 2 order" below) |
+| 2 | Web testing core | BUILT and published; waiting for the owner to accept. Two targets missed (exploring, scenario coverage) |
 | 3 | Held-out benchmark only | not started |
 | 4 | Android | not started |
 | 5 | iOS | not started |
@@ -28,25 +28,55 @@ Last updated: 2026-12-23 (Stage 2 in progress)
 
 Stage 1 "done when" check: a plain-language test runs live in the Lab in Arabic and English, gives an evidence-backed verdict, and the generated Playwright code passes in GitHub Actions. See the Cloud runs page on the live site for the run date and commit.
 
-## Left over from Stage 1 (pick up in Stage 2)
+## Stage 2: what exists
 
-- Home summary (what is broken, what needs me, can we release): not built; listed on Coming later.
-- Saving work in the browser with export, import and reset: only the storage interface and language/theme preferences exist.
-- Model-provider interface with a scripted fake model: not built yet. The offline parser is the only "understanding" path today.
-- Code view is read-only (view, copy, download). Editing and two-way sync are Stage 2.
-- Only 3 seeded bugs exist in the demo shop; the benchmark (40 bugs, 40 correct behaviours, 10 harmless changes) starts in Stage 2.
-- Accessibility has been built in (roles, focus, contrast by design) but not audited with a tool; the audit is Stage 10 and an automated check should be added in Stage 6 with the other check types.
+- **Language (R1).** `packages/language` was rewritten. It reads the app's real buttons, fields, texts and labelled values from an explored map, so quotes are optional and synonyms, spelling variants, missing hamza, attached "و", Arabic digits and word order are handled. It shows what it understood, asks one short question about one unclear part, proposes a labelled assumption when no expected result was stated, offers scenarios for a broad goal and asks for the user's judgement on a vague check. 186 development sentences in `apps/web/src/corpus/dev-sentences.ts`.
+- **Parity (R2).** One waiting rule for the Lab and for generated code (decision 16), with a regression suite: `e2e/lab/parity.spec.ts` plus `scripts/check-parity.mjs` run the Lab's own code for 12 cases (late messages included) and fail on any different verdict.
+- **2A.** Project glossary (idea A8), test library with save, run all, export, import, reset, and the Home summary.
+- **2B.** Explore in the Lab (with stop) and scenario suggestions with accept, edit, reject, run.
+- **2C.** Editable code with two-way sync shown as a difference first, issues, replay, healing as a proposal.
+- **2D.** A second demo app (Mawid clinic), 40 seeded bugs, 40 correct behaviours, 10 harmless changes, `npm run benchmark`, and the Quality page.
+- **Model-provider interface** with a scripted fake model, switched off (`packages/core/src/provider.ts`).
+
+## Left over from Stage 2 (exactly what is not done)
+
+- **Exploring finds few seeded bugs by itself** (target 70%, see the table). The explorer reports broken flows, raw error codes and console errors. It does not yet compare what it sees with a known-good map, and it has no rules for wrong sums, missing confirmations or permissions.
+- **Scenario suggestions cover few of the reference behaviours** (target 90%, see the table). The rules do not yet suggest: applying a valid coupon and checking the sums, removing an item, repeating an action, letter-case and spacing variants, logging out, or an empty form.
+- Scenario sentences use a number where Arabic wants a word form ("أضف 1 منتجات"). They are understood and run, but read awkwardly.
+- The Lab's sample chips and the development sentences are about the shop; the clinic has 8 examples and its 20 benchmark behaviours.
+- Accessibility has been built in (roles, focus, contrast by design) but not audited with a tool; the audit is Stage 10.
 
 ## Known problems
 
-- "Not visible" checks wait 0.4 s in the Lab before trusting absence; the generated Playwright line does not wait. A very late message could pass in generated code. Revisit in Stage 2.
-- The in-page accessible-name logic is simplified; it matches Playwright on the demo shop (proven by the generated suite) but is not a full implementation.
+- **A check can run before the app has reacted.** After a click the engine waits up to 250 ms for the page to start changing. In the first two full benchmark runs the jsdom harness used a 30 ms wait; on a busy machine the shop had not yet applied the coupon when "the subtotal is 105 SAR" was checked, so seeded bug B17 passed unseen in Arabic (2.5% of bugs wrongly passed). Run alone it was caught every time. The harness now uses the Lab's 250 ms and the whole benchmark was run a third time; the published numbers are from that one full run. The risk itself remains for any app that reacts later than 250 ms without changing the page first: a value check that is already true before the reaction can pass too early. Stage 3's held-out run will show whether it matters; a stronger rule (wait for the app's own busy signal) belongs to Stage 6's local engine.
+- `npm run check` now explores both demo apps to prove the committed maps are real, which takes a few minutes.
+- The in-page accessible-name logic is simplified; it matches Playwright on the demo apps (proven by the generated and parity suites) but is not a full implementation.
 - Playwright logs one "Blocked script execution in about:srcdoc" console message when it probes the sandboxed evidence frame. A normal browser does not (checked by hand). The Lab suite ignores exactly that message and nothing else.
 - Review sites (G2, Capterra, TrustRadius) blocked automated reading, so some competitor complaints in `docs/RESEARCH.md` are marked "not verified".
 
-## Benchmark targets (SPEC section 10)
+## Benchmark numbers (visible part, measured 2026-12-23)
 
-No benchmark numbers exist yet. Nothing is claimed.
+Run with `npm run benchmark`; published as it is on the Quality page (`apps/web/public/quality/results.json`). 40 seeded bugs, 40 correct behaviours (each in Arabic and English), 10 harmless UI changes, over 2 demo apps. This benchmark was written by this project and its sentences were used while building the engine: development evidence, not an independent audit.
+
+| Measure | Target | Result | Sample | State |
+|---------|--------|--------|--------|-------|
+| Arabic development sentences understood exactly | at least 95% | 100% | 95 | MET |
+| English development sentences understood exactly | at least 95% | 100% | 91 | MET |
+| Sentences silently misread (both languages) | exactly 0 | 0 | 186 | MET |
+| Critical seeded bugs wrongly passed | exactly 0 | 0 | 17 | MET |
+| Seeded bugs wrongly passed | below 3% | 0% | 40 | MET |
+| Correct behaviours wrongly failed (behaviour x language) | below 3% | 0% | 80 | MET |
+| Harmless UI changes survived (with or without a repair) | at least 90% | 100% | 10 | MET |
+| Repairs made (auto-accepted in the benchmark) | none set | 73 | 10 | no target |
+| Checks changed by healing | exactly 0 | 0 | 10 | MET |
+| Seeded bugs found by exploring alone (all 40 in the sample) | at least 70% | 20% | 40 | **MISSED** |
+| Reference behaviours covered by suggested scenarios | at least 90% | 25% | 40 | **MISSED** |
+| Seeded bugs caught by suggested scenarios alone | none set | 35% | 40 | no target |
+| Lab and generated code gave the same verdict | exactly 100% | measured in every cloud run (12 cases x phone and desktop) | 24 | see the Quality page |
+
+Seeded bugs wrongly passed in this run: none.
+
+Not measured yet (they need the held-out part or later stages): generated code runs first time on 40 held-out tests; 50 consecutive replays; language on 100 held-out sentences; prompt-injection fixtures.
 
 ## The owner's choices
 
@@ -107,12 +137,16 @@ Before reporting Stage 2 (or any finished part of it):
 
 | Part | State | What is left |
 |------|-------|--------------|
-| R1 language fix | in progress | everything |
-| R2 late-message parity | not started | everything |
-| 2A glossary, library, Home | not started | everything |
-| 2B explore, scenarios | not started | everything |
-| 2C code sync, issues, replay, healing | not started | everything |
-| 2D visible benchmark | not started | everything |
+| R1 language fix | done | nothing; the held-out sentences are Stage 3 |
+| R2 late-message parity | done, with a regression suite | nothing |
+| 2A glossary, library, Home | done | nothing |
+| 2B explore, scenarios | done, **two targets missed** | better exploring rules and more scenario rules (see "Left over from Stage 2") |
+| 2C code sync, issues, replay, healing | done | nothing |
+| 2D visible benchmark | done, real numbers published | nothing |
+
+### Live check before the Stage 2 report
+
+Not done yet when this was committed; the result is added here after the site is published.
 
 ## Where things are
 

@@ -19,14 +19,17 @@
     "secrets": "node scripts/scan-secrets.mjs",
     "test": "vitest run",
     "build": "npm run build -w @qa/web",
+    "maps": "node scripts/run-with-env.mjs UPDATE_MAPS=1 vitest run apps/web/src/testing/maps.test.ts",
+    "benchmark": "node scripts/run-with-env.mjs RUN_BENCHMARK=parts vitest run apps/web/src/benchmark/parts && node scripts/run-with-env.mjs RUN_BENCHMARK=merge vitest run apps/web/src/benchmark/benchmark.test.ts",
     "check": "npm run typecheck && npm run lint && npm run boundaries && npm run secrets && npm run test && npm run build",
     "dev": "npm run dev -w @qa/web",
     "preview": "npm run preview -w @qa/web",
-    "e2e": "playwright test -c e2e/playwright.lab.config.ts && playwright test -c e2e/playwright.generated.config.ts"
+    "e2e": "playwright test -c e2e/playwright.lab.config.ts && playwright test -c e2e/playwright.generated.config.ts && node scripts/check-parity.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.1",
+    "@types/jsdom": "^30.0.0",
     "@types/node": "^26.6.12",
     "eslint": "^10.17.0",
     "jsdom": "^29.1.1",

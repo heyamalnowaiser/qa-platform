@@ -4,10 +4,13 @@ A chat-first QA teammate for web and mobile. Describe a test in plain Arabic or 
 
 **Live:** https://heyamalnowaiser.github.io/qa-platform/
 
-## What works today (Stage 1 of 10)
+## What works today (Stage 2 of 10)
 
-- A live lab in the browser: a rule-based Arabic/English parser, a real in-page runner on a demo shop with seeded bugs, step-by-step evidence, and verdicts (passed, failed, inconclusive, blocked) with the likely cause shown separately.
-- Playwright TypeScript generated from a passing run, with role and label locators.
+- A live lab in the browser that understands everyday Arabic and English with rules (no AI): it matches your words to the app's real buttons, fields, pages and texts, shows what it understood, asks one short question about an unclear part, and never runs a guess.
+- A real in-page runner on two demo apps (a shop and a clinic) with seeded bugs, step-by-step evidence, replay, and verdicts (passed, failed, inconclusive, blocked) with the likely cause shown separately.
+- Explore, scenario suggestions (automation, manual, manual first), issues, healing as a proposal, a test library with export/import/reset, a project glossary and a Home summary.
+- Playwright TypeScript from a passing run, editable, with two-way sync between plain language and code. The Lab and the generated code are checked to give the same verdict.
+- A Quality page with the visible benchmark: 40 seeded bugs, 40 correct behaviours and 10 harmless UI changes over the two apps, with real numbers and every failure.
 - Cloud runs: GitHub Actions drives the Lab, runs the code the Lab generated, and publishes the real results, screenshots, run date and commit to the site.
 
 What does not exist yet is listed on the site's "Coming later" page and in `STATUS.md`. The live lab tests the demo apps only; real sites will be tested from a computer in a later stage.
@@ -18,7 +21,9 @@ What does not exist yet is listed on the site's "Coming later" page and in `STAT
 npm ci
 npm run check      # types, lint, boundaries, secret scan, unit tests, build
 npx playwright install chromium
-npm run e2e        # drives the Lab, then runs the code it generated
+npm run e2e        # drives the Lab, runs the code it generated, then checks Lab/code parity
+npm run maps       # explore the demo apps again and rewrite their maps
+npm run benchmark  # run the visible benchmark and rewrite the Quality numbers
 npm run dev        # http://localhost:5173/qa-platform/
 ```
 

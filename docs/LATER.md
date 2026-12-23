@@ -4,7 +4,7 @@ Nothing here is needed for the product to work today. Each item sits behind an i
 
 | Item | Why it is off | Where it plugs in |
 |------|---------------|-------------------|
-| Real AI models | Needs an API key; none is used in this release | A model-provider interface (to be defined in Stage 2 and tested with a scripted fake model) |
+| Real AI models | Needs an API key; none is used in this release | `ModelProvider` in `packages/core/src/provider.ts` (built in Stage 2, switched off, tested with a scripted fake model) |
 | Testing real sites from the hosted site | GitHub Pages serves static files only: no server and no remote browser | The local Playwright engine, CLI and MCP server (Stage 6), same test model and `Driver` interface |
 | Real mobile devices | Needs a device farm (paid) | `Driver` implementations for Android and iOS; emulators and simulators are used instead (Stages 4 and 5) |
 | Push notifications on mobile | Needs signing and store accounts | Mobile driver |
