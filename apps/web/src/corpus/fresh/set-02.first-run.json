@@ -1,0 +1,625 @@
+{
+  "set": "set-02",
+  "fingerprint": "de95e8a479b6294a",
+  "score": {
+    "total": 60,
+    "understood": 22,
+    "askedRight": 3,
+    "askedNeedlessly": 29,
+    "wrongNotRun": 5,
+    "misreadRan": 1,
+    "handled": 25,
+    "rate": 41.7
+  },
+  "outcomes": [
+    {
+      "id": "s02-01",
+      "app": "dukkan",
+      "locale": "en",
+      "text": "Add the saffron and the cardamom, the total should come to 155 SAR.",
+      "got": "ask:which-label",
+      "verdict": "asked-needlessly",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-02",
+      "app": "dukkan",
+      "locale": "en",
+      "text": "What happens if I hit checkout without logging in first?",
+      "got": "open:products + click:Add to cart: Arabic coffee + open:cart + click:Checkout > observe -login",
+      "verdict": "understood",
+      "confirm": true,
+      "judged": true
+    },
+    {
+      "id": "s02-03",
+      "app": "dukkan",
+      "locale": "en",
+      "text": "Can a customer use the coupon in small letters, like save10?",
+      "got": "ask:no-action",
+      "verdict": "asked-needlessly",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-04",
+      "app": "dukkan",
+      "locale": "en",
+      "text": "Log in, put two items in the basket and place the order. I expect to see Order placed.",
+      "got": "macro:login > macro:add-itemsx2 > open:cart + click:Checkout > see:Order placed",
+      "verdict": "understood",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-05",
+      "app": "dukkan",
+      "locale": "en",
+      "text": "The expired coupon OLD2020 must not show Error 17 to the customer.",
+      "got": "ask:unknown-words",
+      "verdict": "asked-needlessly",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-06",
+      "app": "dukkan",
+      "locale": "en",
+      "text": "Try logging in with the right email but leave the password blank, it has to be refused.",
+      "got": "ask:unknown-words",
+      "verdict": "asked-needlessly",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-07",
+      "app": "dukkan",
+      "locale": "en",
+      "text": "Add Arabic coffee twice, the subtotal should read 90 SAR.",
+      "got": "ask:which-label",
+      "verdict": "asked-needlessly",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-08",
+      "app": "dukkan",
+      "locale": "en",
+      "text": "Could you give the login page a proper going-over?",
+      "got": "ask:unknown-words",
+      "verdict": "asked-needlessly",
+      "confirm": false,
+      "judged": false,
+      "why": "a broad request; it should offer ideas"
+    },
+    {
+      "id": "s02-09",
+      "app": "dukkan",
+      "locale": "en",
+      "text": "Put coffee and dates in the cart, then take the dates out again. Total should drop back to 45 SAR.",
+      "got": "ask:which-field",
+      "verdict": "asked-needlessly",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-10",
+      "app": "dukkan",
+      "locale": "en",
+      "text": "Apply SAVE10 two times in a row and show me what the discount looks like.",
+      "got": "ask:which-button > ask:which-text",
+      "verdict": "asked-needlessly",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-11",
+      "app": "dukkan",
+      "locale": "en",
+      "text": "Apply the discount code and make sure the total actually goes down.",
+      "got": "open:products + click:Add to cart: Arabic coffee + open:cart + click:Apply > observe",
+      "verdict": "wrong-not-run",
+      "confirm": false,
+      "judged": false,
+      "why": "missing or out of order: fill:Coupon code=SAVE10"
+    },
+    {
+      "id": "s02-12",
+      "app": "dukkan",
+      "locale": "en",
+      "text": "Something is off with the prices, can you check?",
+      "got": "see:Price",
+      "verdict": "wrong-not-run",
+      "confirm": false,
+      "judged": false,
+      "why": "it should have asked"
+    },
+    {
+      "id": "s02-13",
+      "app": "dukkan",
+      "locale": "en",
+      "text": "Log in with the email in capital letters and the normal password. That should still work.",
+      "got": "ask:unknown-words > ask:what-action",
+      "verdict": "asked-needlessly",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-14",
+      "app": "dukkan",
+      "locale": "en",
+      "text": "Add cardamom, open the cart, type FREE50 as the coupon and apply it. I should see Coupon not found.",
+      "got": "click:Add to cart: Cardamom > open:cart > fill:Coupon code=FREE50 > click:Apply > see:Coupon not found",
+      "verdict": "understood",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-15",
+      "app": "dukkan",
+      "locale": "en",
+      "text": "Log in, then log out again, and see whether checkout still goes through.",
+      "got": "macro:login > click:Log out > ask:which-text",
+      "verdict": "asked-needlessly",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-16",
+      "app": "mawid",
+      "locale": "en",
+      "text": "Signed in as the demo patient, book all four doctors. The fees should add up to 700 SAR.",
+      "got": "macro:sign-in > macro:bookx4 > open:mine + value:Fees=700 SAR",
+      "verdict": "understood",
+      "confirm": true,
+      "judged": false
+    },
+    {
+      "id": "s02-17",
+      "app": "mawid",
+      "locale": "en",
+      "text": "Try to book Dr. Lina before signing in; it should say Sign in to book an appointment.",
+      "got": "click:Book: Dr. Lina > macro:sign-in > see:Sign in to book an appointment",
+      "verdict": "misread-ran",
+      "confirm": false,
+      "judged": false,
+      "why": "did what it was told to leave out: click:Sign in"
+    },
+    {
+      "id": "s02-18",
+      "app": "mawid",
+      "locale": "en",
+      "text": "What do I get if I sign in and book the same doctor twice, say Dr. Huda?",
+      "got": "macro:sign-in > open:doctors + click:Book: Dr. Huda + click:Book: Dr. Huda > ask:no-action",
+      "verdict": "asked-needlessly",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-19",
+      "app": "mawid",
+      "locale": "en",
+      "text": "Sign in, book two appointments and apply insurance INS2024. Insurance cover should be 70 SAR and the amount due 280 SAR.",
+      "got": "macro:sign-in > macro:bookx2 > open:mine + fill:Insurance number=INS2024 + click:Apply insurance > value:Insurance cover=70 SAR + value:Amount due=280 SAR",
+      "verdict": "understood",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-20",
+      "app": "mawid",
+      "locale": "en",
+      "text": "Is the insurance number ins2024 accepted when typed in lowercase?",
+      "got": "open:signin + fill:Mobile number=0500000000 + fill:PIN=4321 + click:Sign in + open:doctors + click:Book: Dr. Salem + open:mine + fill:Insurance number=ins2024 + click:Apply insurance > observe",
+      "verdict": "understood",
+      "confirm": true,
+      "judged": true
+    },
+    {
+      "id": "s02-21",
+      "app": "mawid",
+      "locale": "en",
+      "text": "Sign in with the mobile typed as 050 000 0000 and the correct PIN, it should let me in.",
+      "got": "ask:unknown-words > ask:what-action",
+      "verdict": "asked-needlessly",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-22",
+      "app": "mawid",
+      "locale": "en",
+      "text": "A wrong PIN should give the message Wrong mobile number or PIN.",
+      "got": "see:Wrong mobile number or PIN",
+      "verdict": "wrong-not-run",
+      "confirm": false,
+      "judged": false,
+      "why": "missing or out of order: fill:Mobile number=0500000000"
+    },
+    {
+      "id": "s02-23",
+      "app": "mawid",
+      "locale": "en",
+      "text": "Once signed in, book Dr. Salem and Dr. Huda, cancel the Dr. Salem one, and the appointments count should be 1.",
+      "got": "macro:sign-in > ask:unknown-words > ask:which-label",
+      "verdict": "asked-needlessly",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-24",
+      "app": "mawid",
+      "locale": "en",
+      "text": "Try the other doctor and check the number is right.",
+      "got": "ask:which-feature > observe",
+      "verdict": "asked-right",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-25",
+      "app": "mawid",
+      "locale": "en",
+      "text": "I need the appointments page tested end to end, whatever you think matters.",
+      "got": "ask:no-action",
+      "verdict": "asked-needlessly",
+      "confirm": false,
+      "judged": false,
+      "why": "a broad request; it should offer ideas"
+    },
+    {
+      "id": "s02-26",
+      "app": "mawid",
+      "locale": "en",
+      "text": "Please use the old insurance card INS2019 and confirm it says This insurance has expired.",
+      "got": "macro:expired-insurance!Insurance number=given > see:This insurance has expired",
+      "verdict": "understood",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-27",
+      "app": "mawid",
+      "locale": "en",
+      "text": "Sign in, book the skin doctor, pay, and make sure Payment received shows up.",
+      "got": "macro:sign-in > ask:unknown-words > open:mine + click:Confirm and pay > see:Payment received",
+      "verdict": "asked-needlessly",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-28",
+      "app": "mawid",
+      "locale": "en",
+      "text": "Press sign in with both fields left empty and tell me what comes up.",
+      "got": "ask:which-button > observe",
+      "verdict": "asked-needlessly",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-29",
+      "app": "mawid",
+      "locale": "en",
+      "text": "After I pay, the list should say No appointments yet.",
+      "got": "open:signin + fill:Mobile number=0500000000 + fill:PIN=4321 + click:Sign in + open:doctors + click:Book: Dr. Salem + open:mine + click:Confirm and pay > see:No appointments yet",
+      "verdict": "understood",
+      "confirm": true,
+      "judged": false
+    },
+    {
+      "id": "s02-30",
+      "app": "mawid",
+      "locale": "en",
+      "text": "Sign in then sign out, and check that Welcome, Sara is gone.",
+      "got": "macro:sign-in > click:Sign out > nosee:Welcome, Sara",
+      "verdict": "understood",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-31",
+      "app": "dukkan",
+      "locale": "ar",
+      "text": "ضيف قهوة عربية وزعفران للسلة وتأكد ان الاجمالي 165 ريال",
+      "got": "click:أضف للسلة: قهوة عربية + click:أضف للسلة: زعفران > open:cart + value:الإجمالي=165 ريال",
+      "verdict": "understood",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-32",
+      "app": "dukkan",
+      "locale": "ar",
+      "text": "وش يصير لو ضغطت اتمام الطلب وانا مو مسجل دخول؟",
+      "got": "open:products + click:أضف للسلة: قهوة عربية + open:cart + click:إتمام الطلب > observe -login",
+      "verdict": "understood",
+      "confirm": true,
+      "judged": true
+    },
+    {
+      "id": "s02-33",
+      "app": "dukkan",
+      "locale": "ar",
+      "text": "ابي اجرب كوبون SAVE10 على علبة تمر، المفروض الخصم يطلع 6 ريال",
+      "got": "ask:which-feature > open:cart + value:الخصم=6 ريال",
+      "verdict": "asked-needlessly",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-34",
+      "app": "dukkan",
+      "locale": "ar",
+      "text": "جرب تدخل بايميل غلط وكلمة المرور الصح وشوف وش الرسالة اللي تطلع",
+      "got": "ask:unknown-words > observe",
+      "verdict": "asked-needlessly",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-35",
+      "app": "dukkan",
+      "locale": "ar",
+      "text": "لو كتبت الكوبون بحروف صغيرة save10 يقبله؟",
+      "got": "open:products + click:أضف للسلة: قهوة عربية + open:cart + fill:كود الخصم=save10 + click:تطبيق > observe > expect:works",
+      "verdict": "understood",
+      "confirm": true,
+      "judged": true
+    },
+    {
+      "id": "s02-36",
+      "app": "dukkan",
+      "locale": "ar",
+      "text": "ابيك تفحص لي السلة من كل النواحي",
+      "got": "goal:cart",
+      "verdict": "understood",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-37",
+      "app": "dukkan",
+      "locale": "ar",
+      "text": "ضيف منتجين وبعدين احذف القهوة، لازم يبقى المجموع الفرعي 60 ريال",
+      "got": "macro:add-itemsx2 > open:cart + click:حذف: قهوة عربية > value:المجموع الفرعي=60 ريال",
+      "verdict": "understood",
+      "confirm": true,
+      "judged": false
+    },
+    {
+      "id": "s02-38",
+      "app": "dukkan",
+      "locale": "ar",
+      "text": "الكوبون القديم OLD2020 مفروض ما ينقبل",
+      "got": "macro:expired-coupon!كود الخصم=given > observe",
+      "verdict": "understood",
+      "confirm": true,
+      "judged": true
+    },
+    {
+      "id": "s02-39",
+      "app": "dukkan",
+      "locale": "ar",
+      "text": "بعد ما اسجل دخول واضيف هيل واتمم الطلب لازم تطلع لي رسالة تم استلام طلبك",
+      "got": "macro:login > ask:which-text",
+      "verdict": "asked-needlessly",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-40",
+      "app": "dukkan",
+      "locale": "ar",
+      "text": "اكتب الايميل الصح وخل كلمة المرور فاضية واضغط دخول، هل يدخلني؟",
+      "got": "open:login + fill:البريد الإلكتروني=الصح > macro:login!كلمة المرور=empty > same > expect:works +assume:refused",
+      "verdict": "wrong-not-run",
+      "confirm": false,
+      "judged": false,
+      "why": "an action nobody asked for: fill:البريد الإلكتروني=الصح"
+    },
+    {
+      "id": "s02-41",
+      "app": "dukkan",
+      "locale": "ar",
+      "text": "احذفه وتأكد ان السعر صح",
+      "got": "ask:which-button > observe",
+      "verdict": "asked-right",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-42",
+      "app": "dukkan",
+      "locale": "ar",
+      "text": "ضيف الزعفران مرتين وشوف كم يصير الاجمالي",
+      "got": "click:أضف للسلة: زعفران + click:أضف للسلة: زعفران > observe",
+      "verdict": "understood",
+      "confirm": false,
+      "judged": true
+    },
+    {
+      "id": "s02-43",
+      "app": "dukkan",
+      "locale": "ar",
+      "text": "طبق كود ABC123 والمفروض تطلع رسالة الكوبون غير موجود",
+      "got": "open:products + click:أضف للسلة: قهوة عربية + open:cart + fill:كود الخصم=ABC123 + click:تطبيق > see:الكوبون غير موجود",
+      "verdict": "understood",
+      "confirm": true,
+      "judged": false
+    },
+    {
+      "id": "s02-44",
+      "app": "dukkan",
+      "locale": "ar",
+      "text": "سجل دخول وبعدها سجل خروج وتأكد ان رسالة اهلا بك، ديمو اختفت",
+      "got": "macro:login > click:تسجيل الخروج > nosee:أهلاً بك، ديمو",
+      "verdict": "understood",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-45",
+      "app": "dukkan",
+      "locale": "ar",
+      "text": "افتح السلة وهي فاضية، لازم يكتب سلتك فارغة",
+      "got": "open:cart > ask:which-text",
+      "verdict": "asked-needlessly",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-46",
+      "app": "mawid",
+      "locale": "ar",
+      "text": "لو سمحت سجل دخول واحجز عند د. هدى ود. لينا وتأكد ان مجموع الرسوم 300 ريال",
+      "got": "macro:sign-in > ask:unknown-words > open:mine + value:مجموع الرسوم=300 ريال",
+      "verdict": "asked-needlessly",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-47",
+      "app": "mawid",
+      "locale": "ar",
+      "text": "هل اقدر احجز عند دكتور الاسنان بدون ما اسجل دخول؟",
+      "got": "ask:unknown-words -sign-in",
+      "verdict": "asked-needlessly",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-48",
+      "app": "mawid",
+      "locale": "ar",
+      "text": "سجل دخول واحجز عند د. عمر مرتين، المفروض يقول عندك موعد مع هذا الطبيب",
+      "got": "macro:sign-in > open:doctors + click:احجز: د. عمر + click:احجز: د. عمر > see:عندك موعد مع هذا الطبيب",
+      "verdict": "understood",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-49",
+      "app": "mawid",
+      "locale": "ar",
+      "text": "سجل دخول واحجز موعدين وطبق التأمين INS2024، المبلغ المطلوب لازم يكون 280 ريال",
+      "got": "macro:sign-in > macro:bookx2 > open:mine + fill:رقم التأمين=INS2024 + click:تطبيق التأمين > value:المبلغ المطلوب=280 ريال",
+      "verdict": "understood",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-50",
+      "app": "mawid",
+      "locale": "ar",
+      "text": "جرب رقم تأمين مو موجود زي XYZ999 وشوف وش يطلع",
+      "got": "ask:which-feature > observe",
+      "verdict": "asked-needlessly",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-51",
+      "app": "mawid",
+      "locale": "ar",
+      "text": "التأمين المنتهي INS2019 لازم يرفضه ويكتب انتهت صلاحية هذا التأمين",
+      "got": "macro:expired-insurance!رقم التأمين=given > fill:رقم التأمين=انتهت صلاحية",
+      "verdict": "wrong-not-run",
+      "confirm": false,
+      "judged": false,
+      "why": "missing or out of order: see:انتهت صلاحية هذا التأمين"
+    },
+    {
+      "id": "s02-52",
+      "app": "mawid",
+      "locale": "ar",
+      "text": "لو دخلت برمز سري غلط لازم ما يدخلني",
+      "got": "macro:sign-in!الرمز السري=wrong > expect:refused +assume:refused",
+      "verdict": "understood",
+      "confirm": true,
+      "judged": false
+    },
+    {
+      "id": "s02-53",
+      "app": "mawid",
+      "locale": "ar",
+      "text": "بعد ما اسجل دخول واحجز د. سالم ود. هدى، الغ موعد د. هدى وتأكد ان عدد المواعيد 1",
+      "got": "macro:sign-in > ask:unknown-words > open:mine + click:إلغاء: د. هدى > value:عدد المواعيد=1",
+      "verdict": "asked-needlessly",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-54",
+      "app": "mawid",
+      "locale": "ar",
+      "text": "ضبط لي الموعد اللي قلت لك عليه",
+      "got": "ask:no-action",
+      "verdict": "asked-right",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-55",
+      "app": "mawid",
+      "locale": "ar",
+      "text": "ابغى فحص شامل لتطبيق العيادة كله",
+      "got": "ask:no-action",
+      "verdict": "asked-needlessly",
+      "confirm": false,
+      "judged": false,
+      "why": "a broad request; it should offer ideas"
+    },
+    {
+      "id": "s02-56",
+      "app": "mawid",
+      "locale": "ar",
+      "text": "افتح مواعيدي بدون تسجيل دخول، المفروض مكتوب ما عندك مواعيد",
+      "got": "open:mine > see:ما عندك مواعيد -sign-in",
+      "verdict": "understood",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-57",
+      "app": "mawid",
+      "locale": "ar",
+      "text": "سجل دخول واحجز عند دكتورة الاطفال وادفع، ابي اشوف رسالة تم استلام الدفع",
+      "got": "macro:sign-in > ask:unknown-words > open:mine + click:تأكيد ودفع > see:تم استلام الدفع",
+      "verdict": "asked-needlessly",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-58",
+      "app": "mawid",
+      "locale": "ar",
+      "text": "لو حطيت مسافة بعد رقم الجوال بالغلط والرمز صح، يدخلني ولا لا؟",
+      "got": "ask:unknown-words",
+      "verdict": "asked-needlessly",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-59",
+      "app": "mawid",
+      "locale": "ar",
+      "text": "سجل دخول وبعدين سجل خروج وحاول تحجز د. سالم، لازم يطلب تسجيل الدخول من جديد",
+      "got": "macro:sign-in > click:تسجيل الخروج > open:doctors + click:احجز: د. سالم > ask:which-text",
+      "verdict": "asked-needlessly",
+      "confirm": false,
+      "judged": false
+    },
+    {
+      "id": "s02-60",
+      "app": "mawid",
+      "locale": "ar",
+      "text": "بعد تسجيل الدخول، كم يطلع المبلغ المطلوب لو حجزت عند د. عمر واستخدمت تأمين ins2024 بحروف صغيرة؟",
+      "got": "macro:sign-in > open:doctors + click:احجز: د. عمر > open:mine + fill:رقم التأمين=ins2024 + click:تطبيق التأمين > ask:no-action",
+      "verdict": "asked-needlessly",
+      "confirm": false,
+      "judged": false
+    }
+  ]
+}
