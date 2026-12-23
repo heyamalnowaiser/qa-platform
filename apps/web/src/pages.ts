@@ -3,6 +3,8 @@ import { buildTestCase, understand, type GlossaryEntry } from '@qa/language';
 import { LATER, measureLabel, noteText, resultLabel, t, type StringKey } from './i18n';
 import { labApi } from './lab';
 import { SAMPLES, STARTER_IDS } from './samples';
+import { isLocal } from './local';
+import { localQuality } from './quality-local';
 import { currentProfile, lexiconFor, workspace } from './session';
 import { h } from './ui';
 import { homeSummary } from './workspace';
@@ -198,7 +200,7 @@ export function libraryPage(locale: Locale, rerender: () => void): HTMLElement {
     flash = tr(key);
     rerender();
   };
-  const page = h('section', { class: 'page wide', 'aria-labelledby': 'lib-title' }, h('h1', { id: 'lib-title' }, tr('libTitle')), h('p', { class: 'lead' }, tr('libIntro')), status);
+  const page = h('section', { class: 'page wide', 'aria-labelledby': 'lib-title' }, h('h1', { id: 'lib-title' }, tr('libTitle')), h('p', { class: 'lead' }, tr(isLocal ? 'libIntroLocal' : 'libIntro')), status);
   const tests = workspace.value.tests.filter((s) => s.appId === profile.id);
   const go = (list: TestCase[]): void => {
     window.location.hash = '#/';
@@ -240,7 +242,7 @@ export function libraryPage(locale: Locale, rerender: () => void): HTMLElement {
   });
   const importLabel = h('label', { for: 'import-file', class: 'button secondary', title: tr('libImportLabel') }, tr('libImport'));
   const reset = h('button', { type: 'button', class: 'ghost', 'data-testid': 'library-reset' }, tr('libReset'));
-  const confirm = h('div', { class: 'confirm', hidden: true, role: 'alertdialog', 'aria-label': tr('libReset') }, h('p', {}, tr('libResetAsk')));
+  const confirm = h('div', { class: 'confirm', hidden: true, role: 'alertdialog', 'aria-label': tr('libReset') }, h('p', {}, tr(isLocal ? 'libResetAskLocal' : 'libResetAsk')));
   const yes = h('button', { type: 'button', class: 'danger', 'data-testid': 'library-reset-yes' }, tr('libResetYes'));
   yes.addEventListener('click', () => {
     workspace.reset();
@@ -429,5 +431,6 @@ export function qualityPage(locale: Locale, base: string): HTMLElement {
     .catch(() => {
       slot.replaceChildren(h('p', { class: 'state error', role: 'alert' }, t(locale, 'qError')));
     });
+  page.append(localQuality(locale, base, (at) => dateText(locale, at)));
   return page;
 }

@@ -1,0 +1,121 @@
+import type { RunEvent, RunResult, TestCase } from '@qa/core';
+import type { SiteData, SiteProjectInfo } from '@qa/explorer';
+import type { Heal } from '@qa/runner-web';
+import type { KeyValueStore } from './storage';
+
+/**
+ * The local app. When this interface is served from the user's own computer, the page it is
+ * served in carries a token; with it, the interface can ask the local engine to drive a real
+ * browser. On the public site there is no token and none of this is used: the Lab there
+ * tests the demo apps inside the page, as before.
+ */
+
+const TOKEN = typeof document === 'undefined' ? null : (document.querySelector<HTMLMetaElement>('meta[name="qa-local"]')?.content ?? null);
+
+export const isLocal = TOKEN !== null;
+
+export interface LocalState {
+  projects: SiteProjectInfo[];
+  busy: 'explore' | 'run' | 'login' | null;
+  demoWorkspace: string | null;
+  dataDir: string;
+  ai: { enabled: boolean; provider: string; models: Record<string, string> };
+}
+
+export class LocalError extends Error {
+  constructor(readonly code: string) {
+    super(code);
+  }
+}
+
+async function ask(method: string, path: string, body?: unknown): Promise<Response> {
+  const response = await fetch(path, { method, headers: { 'X-QA-Token': TOKEN ?? '', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+  if (!response.ok) {
+    const problem = (await response.json().catch(() => ({}))) as { error?: string };
+    // The local app was restarted since this page was opened, so the page's pass is old: one fresh load gets the new one.
+    if (problem.error === 'no-token' && Date.now() - Number(sessionStorage.getItem('qa-reloaded') ?? 0) > 10_000) {
+      sessionStorage.setItem('qa-reloaded', String(Date.now()));
+      window.location.reload();
+    }
+    throw new LocalError(problem.error ?? `http-${response.status}`);
+  }
+  return response;
+}
+
+async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  return (await (await ask(method, path, body)).json()) as T;
+}
+
+/** Follows a job: the engine answers with one JSON line per event. */
+async function follow<E>(path: string, body: unknown, onEvent: (event: E) => void): Promise<void> {
+  const response = await ask('POST', path, body);
+  const reader = response.body?.getReader();
+  if (!reader) return;
+  const decoder = new TextDecoder();
+  let rest = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    rest += decoder.decode(value ?? new Uint8Array(), { stream: !done });
+    const lines = rest.split('\n');
+    rest = lines.pop() ?? '';
+    for (const line of lines) if (line.trim()) onEvent(JSON.parse(line) as E);
+    if (done) break;
+  }
+  if (rest.trim()) onEvent(JSON.parse(rest) as E);
+}
+
+export type ExploreEvent = { type: 'progress'; pages: number; queued: number; last: string; shot?: string } | { type: 'done'; site: SiteData; kept: boolean } | { type: 'error'; message: string };
+export type RunStreamEvent = Exclude<RunEvent, { type: 'attempt-end' }> | { type: 'done'; run: RunResult; heals: Heal[] } | { type: 'stopped' } | { type: 'error'; message: string };
+export type LoginEvent = { type: 'opened' } | { type: 'done'; saved: boolean } | { type: 'error'; message: string };
+
+export const localApi = {
+  state: (): Promise<LocalState> => call('GET', '/api/state'),
+  createProject: async (url: string): Promise<SiteProjectInfo> => (await call<{ project: SiteProjectInfo }>('POST', '/api/projects', { url })).project,
+  project: (id: string): Promise<{ project: SiteProjectInfo; site: SiteData | null; workspace: string | null }> => call('GET', `/api/projects/${id}`),
+  changeProject: async (id: string, change: { writes?: 'ask' | 'allow'; name?: string }): Promise<SiteProjectInfo> => (await call<{ project: SiteProjectInfo }>('PATCH', `/api/projects/${id}`, change)).project,
+  removeProject: (id: string): Promise<unknown> => call('DELETE', `/api/projects/${id}`),
+  removeSession: (id: string): Promise<unknown> => call('DELETE', `/api/projects/${id}/session`),
+  explore: (id: string, maxPages: number, onEvent: (event: ExploreEvent) => void): Promise<void> => follow(`/api/projects/${id}/explore`, { maxPages }, onEvent),
+  run: (id: string, test: TestCase, approved: string[], healing: boolean, onEvent: (event: RunStreamEvent) => void): Promise<void> => follow(`/api/projects/${id}/run`, { test, approved, healing }, onEvent),
+  login: (id: string, onEvent: (event: LoginEvent) => void): Promise<void> => follow(`/api/projects/${id}/login`, {}, onEvent),
+  stop: (): Promise<unknown> => call('POST', '/api/stop', {}),
+  quit: (): Promise<unknown> => call('POST', '/api/quit', {}),
+};
+
+/**
+ * Saved work kept by the local app in a folder on this computer, instead of in the browser.
+ * Reads come from memory (filled when a project is opened); every change is sent to the
+ * local app in order. A failed save is reported, never swallowed.
+ */
+export class LocalWorkspaceStore implements KeyValueStore {
+  private readonly cache = new Map<string, string>();
+  private queue: Promise<unknown> = Promise.resolve();
+  /** Called when a save did not reach the disk, so the interface can say so. */
+  onError: (() => void) | null = null;
+
+  private static nameOf(key: string): string | null {
+    if (key === 'workspace') return 'demo';
+    return key.startsWith('workspace:') ? key.slice('workspace:'.length) : null;
+  }
+
+  /** Puts what the local app has on disk into memory, without writing it back. */
+  load(key: string, value: string | null): void {
+    if (value === null) this.cache.delete(key);
+    else this.cache.set(key, value);
+  }
+
+  get(key: string): string | null {
+    return this.cache.get(key) ?? null;
+  }
+
+  set(key: string, value: string): void {
+    this.cache.set(key, value);
+    const name = LocalWorkspaceStore.nameOf(key);
+    if (!name) return;
+    this.queue = this.queue.then(() => call('PUT', `/api/workspace/${name}`, { value })).catch(() => this.onError?.());
+  }
+
+  remove(key: string): void {
+    this.cache.delete(key);
+  }
+}

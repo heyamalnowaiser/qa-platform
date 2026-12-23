@@ -1,13 +1,15 @@
 import { generatePlaywright, parsePlaywright } from '@qa/codegen';
 import { pagePath, runTest, type AppProfile, type Locale, type RunResult, type Step, type StepRecord, type StepStatus, type TestCase } from '@qa/core';
 import { DEFAULT_LIMITS, explore, type ExploreOptions } from '@qa/explorer';
-import { buildTestCase, stepSignature, understand, type DraftStep, type Part, type QuestionOption, type Understanding } from '@qa/language';
+import { buildTestCase, closestChoices, stepSignature, testFromSteps, understand, type Choice, type ChoiceKind, type DraftStep, type Part, type QuestionOption, type Understanding } from '@qa/language';
 import { DomDriver, HealingDriver, type Heal } from '@qa/runner-web';
 import { scenariosFor as scenariosForTopic, type Scenario, type ScenarioCategory } from '@qa/scenarios';
+import { createBuilder, type BuilderKind } from './builder';
 import { IframeHost } from './host';
 import { causeLabel, noteText, questionText, reasonText, resultLabel, scenarioTypeReason, scenarioWhy, t, type StringKey } from './i18n';
+import { isLocal, localApi, LocalError } from './local';
 import { CLINIC_SAMPLES, SAMPLES } from './samples';
-import { allProfiles, currentProfile, demoVariant, lexiconFor, rememberExploration, scenariosFor, selectProfile, workspace } from './session';
+import { allProfiles, allProjects, closeProject, currentProfile, currentProject, demoVariant, lexiconFor, mapFor, openProject, rememberExploration, rememberSite, scenariosFor, selectProfile, workspace } from './session';
 import { diffLines, planLines, sayStep, stepsFromCode, stepsFromPlan, withSteps, type DiffLine, type Problem } from './sync';
 import { h } from './ui';
 import type { Issue } from './workspace';
@@ -53,7 +55,9 @@ type Message =
   | { role: 'info'; key: StringKey; params?: Params }
   | { role: 'explore-ask'; done: boolean }
   | { role: 'explore-done'; actions: number; states: number; truncated: boolean; findings: number; kept: boolean }
-  | { role: 'bug-form'; done: boolean };
+  | { role: 'bug-form'; done: boolean }
+  | { role: 'site-done'; pages: string[]; buttonNames: string[]; fieldNames: string[]; buttons: number; links: number; fields: number; scenarios: number; findings: number; stop: 'done' | 'limit' | 'stopped' | 'bot-check'; skipped: number; kept: boolean }
+  | { role: 'problem'; text: string };
 
 interface Proposal {
   kind: 'steps' | 'code';
@@ -88,7 +92,23 @@ const state = {
   category: 'all' as ScenarioCategory | 'all',
   showRejected: false,
   playing: false,
+  /** How the next test is made: written as a sentence, or picked from lists without typing. */
+  mode: 'write' as 'write' | 'pick',
+  /** Steps the user allowed on screen to send data to a real site, per test. Kept for this visit only: a new visit asks again. */
+  approved: new Map<string, Set<string>>(),
+  /** The last picture of a real site under test, and its address. */
+  shot: null as { src: string; address: string } | null,
 };
+
+/** Forgets the conversation and the run in hand: called when another app or website is chosen. */
+export function resetLab(): void {
+  state.messages = [];
+  state.current = null;
+  state.selected = null;
+  state.exploring = null;
+  state.shot = null;
+  state.tab = 'steps';
+}
 
 export const isRunning = (): boolean => state.running;
 
@@ -101,7 +121,7 @@ export const labApi: { runTests: (tests: TestCase[]) => Promise<void>; submit: (
 const TABS: Tab[] = ['scenarios', 'steps', 'code', 'evidence', 'issues'];
 /** How long exploring waits for a press to show a reaction. A test waits much longer (see CONFIRM_MS); exploring presses many things that rightly do nothing. */
 const EXPLORE_CONFIRM_MS = 800;
-const STATUS_KEY = { ok: 'statusOk', 'check-failed': 'statusCheckFailed', 'not-found': 'statusNotFound', error: 'statusError', unconfirmed: 'statusUnconfirmed' } as const satisfies Record<StepStatus, string>;
+const STATUS_KEY = { ok: 'statusOk', 'check-failed': 'statusCheckFailed', 'not-found': 'statusNotFound', error: 'statusError', unconfirmed: 'statusUnconfirmed', held: 'statusHeld' } as const satisfies Record<StepStatus, string>;
 const CATEGORY_KEY = { happy: 'catHappy', negative: 'catNegative', edge: 'catEdge', validation: 'catValidation', permission: 'catPermission', interruption: 'catInterruption' } as const satisfies Record<ScenarioCategory, StringKey>;
 const TYPE_KEY = { manual: 'typeManual', automation: 'typeAutomation', 'first-manual': 'typeFirstManual' } as const;
 const PRIORITY_KEY = { high: 'prioHigh', medium: 'prioMedium', low: 'prioLow' } as const;
@@ -119,6 +139,8 @@ function shortHash(text: string): string {
 
 const progressOf = (p: { actions: number; states: number; last: string }): Params => ({ actions: p.actions, states: p.states, last: p.last });
 const stepsKey = (steps: ReadonlyArray<DraftStep | Step>): string => steps.map((s) => stepSignature(s)).join('>');
+/** Set when a website was just added: the Lab that is built next explores it straight away, this many pages. */
+let pendingExplore = 0;
 
 export interface LabOptions {
   locale: Locale;
@@ -131,6 +153,8 @@ export function createLab(options: LabOptions): HTMLElement {
   const { locale, base } = options;
   const tr = (key: StringKey, params?: Params): string => t(locale, key, params);
   let profile: AppProfile = currentProfile();
+  /** Set when the app under test is a real website (local app only); the demo apps run inside this page instead. */
+  const site = currentProject();
   const context = (): Parameters<typeof understand>[1] => {
     const lexicon = lexiconFor(profile, locale);
     return { profile, locale, glossary: workspace.value.glossary, ...(lexicon ? { lexicon } : {}) };
@@ -139,13 +163,25 @@ export function createLab(options: LabOptions): HTMLElement {
   const say = (step: Step | DraftStep, forLocale: Locale = locale): string => sayStep(profile, forLocale, { id: '', ...step } as Step, step.kind === 'fill' && isSecret(step.target.name));
 
   /* ---------- App under test ---------- */
-  const frame = h('iframe', { title: tr('appFrameTitle'), src: base + pagePath(profile, profile.startPageId, locale), 'data-testid': 'app-frame' });
+  const frame = h('iframe', { title: tr('appFrameTitle'), src: site ? 'about:blank' : base + pagePath(profile, profile.startPageId, locale), 'data-testid': 'app-frame', hidden: !!site });
+  // A real website is driven in a separate browser by the local engine; what that browser shows arrives here as pictures.
+  const shot = h('img', { class: 'site-shot', alt: tr('siteShotAlt'), 'data-testid': 'site-shot', hidden: true });
+  const shotEmpty = h('p', { class: 'state', 'data-testid': 'site-shot-none', hidden: !site }, tr('siteShotNone'));
+  const showShot = (src: string | undefined, address: string): void => {
+    if (!site || !src) return;
+    state.shot = { src, address };
+    shot.src = src;
+    shot.hidden = false;
+    shotEmpty.hidden = true;
+    addressBar.textContent = address;
+  };
   const overlay = h('div', { class: 'target-ring', hidden: true, 'aria-hidden': 'true' });
   const addressBar = h('span', { class: 'address', dir: 'ltr' }, '');
   const liveStatus = h('span', { class: 'live-status', role: 'status', 'aria-live': 'polite', 'data-testid': 'live-status' }, tr('liveStatusIdle'));
   const host = new IframeHost(frame, base);
 
   const showAddress = (): void => {
+    if (site) return;
     try {
       const loc = frame.contentWindow?.location;
       addressBar.textContent = loc ? `${loc.pathname.replace(base, '/')}${loc.search}${loc.hash}` : '';
@@ -192,6 +228,7 @@ export function createLab(options: LabOptions): HTMLElement {
 
   const sampleChips = (): HTMLElement => {
     const chips = h('div', { class: 'chips' });
+    if (site) return chips;
     for (const sample of (profile.id === 'mawid' ? CLINIC_SAMPLES : SAMPLES).filter((s) => s.locale === locale)) chips.append(button(sample.label, 'chip', () => void submit(sample.text), { 'data-sample': sample.id }));
     return chips;
   };
@@ -222,6 +259,30 @@ export function createLab(options: LabOptions): HTMLElement {
 
   const optionLabel = (option: QuestionOption): string => (option.glossary?.kind === 'ignore' ? `${tr('glKindIgnore')}: ${option.label}` : option.label);
 
+  /** Never a dead end: the real things closest to the unclear words, each one a click away from a step. */
+  const CHOICE_KINDS: Partial<Record<string, ChoiceKind[]>> = { 'which-button': ['button'], 'which-field': ['field'], 'which-text': ['text'], 'which-label': ['text'], 'which-page': ['page'] };
+  const CHOICE_STEP: Record<ChoiceKind, BuilderKind> = { button: 'click', field: 'fill', page: 'open', text: 'see' };
+  const closestBox = (card: Card, asked: Extract<Part, { status: 'question' }>): HTMLElement | null => {
+    const lexicon = lexiconFor(profile, locale);
+    if (!lexicon) return null;
+    const kinds = CHOICE_KINDS[asked.question.code];
+    const found = closestChoices(asked.question.term || asked.source, { profile, lexicon, locale, ...(kinds ? { kinds } : {}) });
+    if (found.length === 0) return null;
+    const chips = h('div', { class: 'chips', 'data-testid': 'closest' });
+    const pick = (choice: Choice) => (): void => {
+      card.done = true;
+      // What was understood is kept as steps; the choice is offered as the next step, ready to add.
+      const kept = card.u.parts.flatMap((part) => (part.status === 'ok' ? part.steps : []));
+      state.mode = 'pick';
+      renderComposer();
+      builder.load(kept, { kind: CHOICE_STEP[choice.kind], name: choice.pageId ?? choice.name });
+      renderChat();
+      builder.element.scrollIntoView({ block: 'nearest' });
+    };
+    for (const choice of found) chips.append(button(`${tr(KIND_KEY[choice.kind])} "${choice.name.length > 50 ? `${choice.name.slice(0, 47)}...` : choice.name}"`, 'chip', pick(choice), { dir: 'auto', 'data-choice': choice.kind }));
+    return h('div', {}, h('p', { class: 'label' }, tr(found.some((choice) => choice.score > 0) ? 'closestTitle' : 'closestNone')), chips);
+  };
+
   const cardView = (card: Card): HTMLElement => {
     const { u } = card;
     if (u.kind === 'empty') return bubble('assistant', h('p', { 'data-testid': 'not-understood' }, tr('emptyInput')));
@@ -238,7 +299,7 @@ export function createLab(options: LabOptions): HTMLElement {
       if (!card.done) {
         const chips = h('div', { class: 'chips' });
         for (const option of q.options) chips.append(button(optionLabel(option), 'chip', () => answer(card, asked, option), { dir: 'auto', 'data-option': option.label }));
-        box.append(chips, h('p', { class: 'muted' }, `${tr('askOr')} ${tr('nothingRun')}`));
+        box.append(chips, closestBox(card, asked) ?? '', h('p', { class: 'muted' }, `${tr('askOr')} ${tr('nothingRun')}`));
       }
       box.append(h('p', { class: 'muted' }, tr('offline')));
       return box;
@@ -282,7 +343,7 @@ export function createLab(options: LabOptions): HTMLElement {
 
   const scenarioLine = (scenario: Scenario): HTMLElement => {
     const row = h('li', { class: 'goal-item' }, h('span', { class: 'tag' }, tr(CATEGORY_KEY[scenario.category])), h('span', { dir: 'auto' }, scenario.sentence));
-    if (scenario.runnable) row.append(button(tr('scRun'), 'secondary', () => void submit(scenario.sentence), { 'data-scenario': scenario.id }));
+    if (scenario.runnable) row.append(button(tr('scRun'), 'secondary', () => runScenario(scenario), { 'data-scenario': scenario.id }));
     return row;
   };
 
@@ -322,6 +383,20 @@ export function createLab(options: LabOptions): HTMLElement {
       card.append(h('h4', {}, tr('expectations')), list);
     }
     if (verdict.reason === 'needs-judgement') card.append(judgement(message));
+    if (verdict.reason === 'needs-approval' && verdict.failedStepId && state.current?.run === run) {
+      const stepId = verdict.failedStepId;
+      const held = test.steps.find((s) => s.id === stepId);
+      const allow = button(
+        tr('approveRun'),
+        'secondary',
+        () => {
+          state.approved.set(test.id, (state.approved.get(test.id) ?? new Set<string>()).add(stepId));
+          void runTestCase(test, message.vague);
+        },
+        { 'data-testid': 'approve-step' },
+      );
+      card.append(h('div', { class: 'approve', 'data-testid': 'approval' }, h('p', {}, h('strong', {}, tr('approveTitle')), ' ', h('span', { dir: 'auto' }, held ? say(held, test.locale) : '')), h('p', { class: 'muted' }, tr('approveHint')), h('div', { class: 'chips' }, allow)));
+    }
     card.append(h('p', { class: 'muted' }, verdict.attempts > 1 ? tr('attemptsTwo') : tr('attemptsOne')));
     if (message.issue) card.append(h('p', { class: 'muted', 'data-testid': 'issue-recorded' }, tr('issueRecorded', { n: message.issue.count })));
     const actions = h('div', { class: 'chips' });
@@ -423,6 +498,13 @@ export function createLab(options: LabOptions): HTMLElement {
       message.done = true;
       void runExplore(limits, full);
     };
+    if (site) {
+      const look = (pages: number) => (): void => {
+        message.done = true;
+        void exploreSite(pages);
+      };
+      return bubble('assistant', h('p', {}, tr('siteExploreAsk')), h('div', { class: 'chips' }, button(tr('siteExploreQuick'), 'secondary', look(8), { 'data-testid': 'explore-quick' }), button(tr('siteExploreWide'), 'chip', look(25), { 'data-testid': 'explore-wide' })));
+    }
     const chips = h('div', { class: 'chips' }, button(tr('exploreQuick'), 'secondary', start({ maxActions: 30, depth: 1 }, false), { 'data-testid': 'explore-quick' }));
     for (const page of profile.pages) chips.append(button(tr('explorePage', { page: page.names[locale][0] ?? page.id }), 'chip', start({ focusPageId: page.id, maxActions: 40, depth: 1 }, false)));
     chips.append(button(tr('exploreFull'), 'chip', start({ ...DEFAULT_LIMITS }, true)));
@@ -450,7 +532,7 @@ export function createLab(options: LabOptions): HTMLElement {
   };
 
   const renderChat = (): void => {
-    const nodes: HTMLElement[] = [bubble('assistant', h('p', {}, tr('intro')), h('p', { class: 'muted' }, tr('introHow')), h('p', { class: 'label' }, tr('examples')), sampleChips())];
+    const nodes: HTMLElement[] = [site ? bubble('assistant', h('p', {}, tr('introSite', { site: site.info.name })), h('p', { class: 'muted' }, tr(site.site ? 'introSiteHow' : 'introSiteExplore'))) : bubble('assistant', h('p', {}, tr('intro')), h('p', { class: 'muted' }, tr('introHow')), h('p', { class: 'label' }, tr('examples')), sampleChips())];
     for (const message of state.messages) {
       switch (message.role) {
         case 'user':
@@ -495,12 +577,57 @@ export function createLab(options: LabOptions): HTMLElement {
         case 'bug-form':
           nodes.push(bugForm(message));
           break;
+        case 'problem':
+          nodes.push(bubble('assistant', h('p', { 'data-testid': 'problem', dir: 'auto' }, message.text)));
+          break;
+        case 'site-done': {
+          const box = bubble('assistant');
+          box.setAttribute('data-testid', 'site-done');
+          if (message.stop === 'bot-check') box.append(h('p', { 'data-testid': 'site-bot-check' }, tr('siteBotCheck')));
+          else if (message.pages.length === 0) box.append(h('p', { 'data-testid': 'site-nothing' }, tr('siteNothing')));
+          if (message.pages.length > 0) {
+            const pages = h('ul', { class: 'mini-steps' });
+            for (const name of message.pages.slice(0, 10)) pages.append(h('li', { dir: 'auto' }, name));
+            box.append(h('p', {}, tr('siteDone', { pages: message.pages.length, buttons: message.buttons, links: message.links, fields: message.fields })), h('p', { class: 'label' }, tr('sitePages')), pages);
+            // The real buttons and fields, by name: the same ones the builder offers.
+            const named = (title: string, names: string[], id: string): void => {
+              if (names.length === 0) return;
+              const list = h('ul', { class: 'mini-steps' });
+              for (const name of names) list.append(h('li', { dir: 'auto' }, name));
+              box.append(h('details', { 'data-testid': id }, h('summary', {}, title), list));
+            };
+            named(tr('siteButtons', { n: message.buttons }), message.buttonNames, 'site-buttons');
+            named(tr('siteFields', { n: message.fields }), message.fieldNames, 'site-fields');
+            if (message.stop === 'limit') box.append(h('p', { class: 'muted' }, tr('siteLimit')));
+            if (message.skipped > 0) box.append(h('p', { class: 'muted' }, tr('siteSkipped', { n: message.skipped })));
+            box.append(h('p', {}, message.findings > 0 ? tr('exploreFindings', { n: message.findings }) : tr('exploreNoFindings')), h('p', { class: 'muted' }, tr('siteReadOnly')));
+            box.append(
+              h(
+                'div',
+                { class: 'chips' },
+                button(tr('siteSeeScenarios', { n: message.scenarios }), 'secondary', () => setTab('scenarios', true), { 'data-testid': 'site-scenarios' }),
+                button(
+                  tr('modePick'),
+                  'secondary',
+                  () => {
+                    state.mode = 'pick';
+                    renderComposer();
+                  },
+                  { 'data-testid': 'site-build' },
+                ),
+              ),
+            );
+          }
+          nodes.push(box);
+          break;
+        }
       }
     }
     if (state.exploring) {
       const stop = h('button', { type: 'button', class: 'ghost', 'data-testid': 'explore-stop' }, tr('exploreStop'));
       stop.addEventListener('click', () => {
         if (state.exploring) state.exploring.stop = true;
+        if (site) void localApi.stop().catch(() => undefined);
       });
       nodes.push(bubble('assistant', h('p', { 'data-testid': 'explore-progress' }, tr('exploreRunning', progressOf(state.exploring))), stop));
     }
@@ -709,6 +836,7 @@ export function createLab(options: LabOptions): HTMLElement {
       renderTabs();
     });
     const box = h('div', {}, h('div', { class: 'code-head' }, h('label', { for: 'code-edit' }, h('strong', {}, tr('codeLabel'))), h('span', { class: 'address', dir: 'ltr' }, generated.fileName), copy, download), h('p', { class: 'muted' }, tr(current.customCode ? 'codeCustom' : 'codeEditHint')), area, h('div', { class: 'chips' }, check, revert));
+    if (site) box.append(h('p', { class: 'muted', 'data-testid': 'code-root' }, tr('codeSiteRoot'), ' ', h('span', { class: 'address', dir: 'ltr' }, site.info.origin)));
     const proposal = proposalView(current, 'code');
     if (proposal) box.append(proposal);
     return box;
@@ -769,7 +897,9 @@ export function createLab(options: LabOptions): HTMLElement {
         record.locator ? h('div', {}, h('dt', {}, tr('evFound')), h('dd', { dir: 'ltr' }, JSON.stringify(record.locator))) : null,
       ),
     );
-    if (record.evidence.html) {
+    if (record.evidence.screenshot?.startsWith('data:image/')) {
+      box.append(h('h4', {}, tr('evPicture')), h('img', { class: 'evidence-shot', src: record.evidence.screenshot, alt: tr('evPictureAlt', { n: record.index + 1 }), 'data-testid': 'evidence-shot' }));
+    } else if (record.evidence.html) {
       // sandbox="" = no scripts, no same-origin access: the snapshot is inert data.
       const shot = h('iframe', { class: 'snapshot', sandbox: '', title: tr('evSnapshot'), 'data-testid': 'snapshot' });
       shot.srcdoc = record.evidence.html;
@@ -786,6 +916,10 @@ export function createLab(options: LabOptions): HTMLElement {
   const scenarioKey = (scenario: Scenario): string | null => {
     if (!scenario.runnable) return null;
     let key = scenarioSteps.get(scenario.id);
+    if (key === undefined && scenario.steps) {
+      key = stepsKey(scenario.steps);
+      scenarioSteps.set(scenario.id, key);
+    }
     if (key === undefined) {
       const u = understand(scenario.sentence, context());
       key = u.kind === 'test' && u.ready ? stepsKey(u.parts.flatMap((p) => (p.status === 'ok' ? p.steps : []))) : null;
@@ -794,9 +928,17 @@ export function createLab(options: LabOptions): HTMLElement {
     return key;
   };
 
+  /** A suggestion that carries its exact steps runs as it is; any other goes through the sentence engine like typed words. */
+  const runScenario = (scenario: Scenario): void => {
+    const ready = scenario.steps ? testFromSteps(profile, locale, scenario.steps, scenario.sentence) : null;
+    if (!ready) return void submit(scenario.sentence);
+    state.messages.push({ role: 'user', text: scenario.sentence });
+    void runTestCase(ready, false);
+  };
+
   const acceptScenario = (scenario: Scenario): void => {
-    const u = scenario.runnable ? understand(scenario.sentence, context()) : null;
-    const built = u ? buildTestCase(u, profile) : null;
+    const u = scenario.runnable && !scenario.steps ? understand(scenario.sentence, context()) : null;
+    const built = scenario.steps ? testFromSteps(profile, locale, scenario.steps, scenario.sentence) : u ? buildTestCase(u, profile) : null;
     // A manual scenario has nothing to run; it is saved as a reminder with its instructions.
     const test: TestCase = built ?? { id: scenario.id, title: scenario.sentence, locale, appId: profile.id, startPath: pagePath(profile, profile.startPageId, locale), source: scenario.sentence, steps: [] };
     workspace.saveTest(test, scenario.type, scenario.id);
@@ -806,7 +948,7 @@ export function createLab(options: LabOptions): HTMLElement {
 
   const scenariosPanel = (): HTMLElement => {
     const all = scenariosFor(profile, locale);
-    if (all.length === 0) return h('p', { class: 'state' }, tr('scEmpty'));
+    if (all.length === 0) return h('p', { class: 'state' }, tr(site ? 'scEmptySite' : 'scEmpty'));
     const decisions = workspace.value.scenarios;
     const saved = new Set(workspace.value.tests.filter((s) => s.appId === profile.id && s.locale === locale).map((s) => stepsKey(s.test.steps)));
     const rejected = all.filter((s) => decisions[s.id] === 'rejected');
@@ -839,7 +981,7 @@ export function createLab(options: LabOptions): HTMLElement {
       const actions = h('div', { class: 'chips' });
       if (decisions[scenario.id] === 'rejected') actions.append(button(tr('scRestore'), 'ghost', () => (workspace.decideScenario(scenario.id, null), renderTabs())));
       else {
-        if (scenario.runnable) actions.append(button(tr('scRun'), 'secondary', () => void submit(scenario.sentence), { 'data-testid': 'scenario-run' }));
+        if (scenario.runnable) actions.append(button(tr('scRun'), 'secondary', () => runScenario(scenario), { 'data-testid': 'scenario-run' }));
         if (decisions[scenario.id] === 'accepted') actions.append(h('span', { class: 'pill passed' }, tr('scAccepted')));
         else actions.append(button(tr('scAccept'), 'secondary', () => acceptScenario(scenario), { 'data-testid': 'scenario-accept' }));
         actions.append(
@@ -931,7 +1073,36 @@ export function createLab(options: LabOptions): HTMLElement {
     return workspace.reportIssue({ fingerprint: `${test.appId}|${test.locale}|check|${stepSignature(step)}|${record.note.code}|${record.note.params.actual ?? ''}`, kind: 'failed-check', appId: test.appId, locale: test.locale, what: record.note, steps: planLines({ ...test, steps: test.steps.slice(0, index + 1) }, profile), testIds: [test.id] });
   };
 
+  /** A real website: the local engine runs the same test model in a real browser and sends back every step as it happens. */
+  async function executeOnSite(projectId: string, test: TestCase, live: boolean, healing: boolean): Promise<{ run: RunResult; heals: Heal[] }> {
+    const current = state.current;
+    let result: { run: RunResult; heals: Heal[] } | null = null;
+    let problem = '';
+    await localApi.run(projectId, test, [...(state.approved.get(test.id) ?? [])], healing, (event) => {
+      if (event.type === 'done') result = { run: event.run, heals: event.heals };
+      else if (event.type === 'error') problem = event.message;
+      else if (event.type === 'stopped') problem = 'stopped';
+      else if (live && current) {
+        if (event.type === 'attempt-start') {
+          current.liveAttempt = event.attempt;
+          current.liveRecords = [];
+          current.activeIndex = null;
+        } else if (event.type === 'step-start') {
+          current.activeIndex = event.index;
+          liveStatus.textContent = `${tr('liveAttempt', { n: event.attempt })} · ${tr('stepN', { n: event.index + 1 })}: ${say(event.step, test.locale)}`;
+        } else {
+          current.liveRecords.push(event.record);
+          showShot(event.record.evidence.screenshot, event.record.evidence.url);
+        }
+        if (state.tab === 'steps') renderTabs();
+      }
+    });
+    if (!result) throw new LocalError(problem || 'no-result');
+    return result;
+  }
+
   async function execute(test: TestCase, live: boolean, healing: boolean): Promise<{ run: RunResult; heals: Heal[] }> {
+    if (site) return executeOnSite(site.info.id, test, live, healing);
     const dom = new DomDriver(host, live ? { onTarget: point } : {});
     const driver = healing ? new HealingDriver(dom) : dom;
     const current = state.current;
@@ -992,11 +1163,68 @@ export function createLab(options: LabOptions): HTMLElement {
         const repair = await execute(test, false, true);
         state.messages.push({ role: 'heal', test, heals: repair.heals, run: repair.heals.length > 0 ? repair.run : null, state: 'open' });
       }
+    } catch (error) {
+      // The run did not happen (the local engine was busy, the browser could not start, it was stopped): said plainly, never shown as a verdict.
+      state.current = null;
+      state.messages.push({ role: 'problem', text: problemText(error) });
     } finally {
       overlay.hidden = true;
       setBusy(false);
       renderChat();
       renderTabs();
+    }
+  }
+
+  const problemText = (error: unknown): string => {
+    const code = error instanceof LocalError ? error.code : '';
+    if (code === 'busy') return tr('localBusy');
+    if (code === 'stopped') return tr('localStopped');
+    if (code === 'bad-address' || code === 'own-address') return tr('siteBadAddress');
+    return tr('localProblem', { message: error instanceof Error ? error.message : String(error) });
+  };
+
+  /* ---------- A real website (local app): exploring by reading only ---------- */
+  async function exploreSite(maxPages: number): Promise<void> {
+    if (state.running || !site) return;
+    state.exploring = { actions: 0, states: 0, last: '', stop: false };
+    setBusy(true);
+    renderChat();
+    try {
+      let done: Extract<Parameters<Parameters<typeof localApi.explore>[2]>[0], { type: 'done' }> | null = null;
+      let problem = '';
+      await localApi.explore(site.info.id, maxPages, (event) => {
+        if (event.type === 'progress') {
+          if (state.exploring) Object.assign(state.exploring, { actions: event.pages, states: event.pages, last: event.last });
+          showShot(event.shot, site.info.origin + site.info.startPath);
+          const line = log.querySelector('[data-testid="explore-progress"]');
+          if (line && state.exploring) line.textContent = tr('siteExploring', { pages: event.pages, last: event.last });
+        } else if (event.type === 'done') done = event;
+        else problem = event.message;
+      });
+      if (!done) throw new LocalError(problem || 'no-result');
+      const result: Extract<Parameters<Parameters<typeof localApi.explore>[2]>[0], { type: 'done' }> = done;
+      const data = result.site;
+      if (result.kept) {
+        rememberSite(data);
+        profile = currentProfile();
+        scenarioSteps.clear();
+        for (const finding of data.findings) {
+          workspace.reportIssue({ fingerprint: `${profile.id}|finding|${finding.code}|${finding.detail}`, kind: 'finding', appId: profile.id, locale, what: { code: `finding-${finding.code}`, params: { detail: finding.detail } }, steps: finding.path.map((step) => say(step)), evidence: finding.evidence, basis: finding.basis, testIds: [] });
+        }
+      }
+      const surveys = data.map.states.map((entry) => entry.survey);
+      const count = (pick: (survey: (typeof surveys)[number]) => string[]): number => new Set(surveys.flatMap(pick)).size;
+      const skipped = Object.values(data.skipped).reduce((sum, n) => sum + n, 0);
+      const some = (pick: (survey: (typeof surveys)[number]) => string[]): string[] => [...new Set(surveys.flatMap(pick))].slice(0, 15);
+      state.messages.push({ role: 'site-done', pages: result.kept ? data.profile.pages.map((page) => page.names[locale][0] ?? page.id) : [], buttonNames: some((survey) => survey.buttons), fieldNames: some((survey) => survey.fields.map((field) => field.name)), buttons: count((survey) => survey.buttons), links: count((survey) => survey.links), fields: count((survey) => survey.fields.map((field) => field.name)), scenarios: result.kept ? scenariosFor(profile, locale).length : 0, findings: data.findings.length, stop: data.stop, skipped, kept: result.kept });
+      if (result.kept) state.tab = 'scenarios';
+    } catch (error) {
+      state.messages.push({ role: 'problem', text: problemText(error) });
+    } finally {
+      state.exploring = null;
+      setBusy(false);
+      // The lists the builder picks from come from the map, so it is rebuilt around the new one.
+      window.dispatchEvent(new Event('qa:remount'));
     }
   }
 
@@ -1143,7 +1371,43 @@ export function createLab(options: LabOptions): HTMLElement {
     quick.replaceChildren(...nodes);
   }
 
-  const form = h('form', { class: 'composer' }, quick, h('label', { for: 'test-input' }, tr('inputLabel')), input, h('div', { class: 'composer-row' }, h('span', { class: 'muted' }, tr('inputHint')), runButton));
+  /* ---------- Two ways to make a test: write a sentence, or pick without typing ---------- */
+  const builder = createBuilder({
+    locale,
+    profile,
+    map: mapFor(profile, locale),
+    lexicon: lexiconFor(profile, locale),
+    realSite: !!site,
+    say: (step) => say(step),
+    busy: () => state.running,
+    onRun: (drafts) => {
+      const sentence = drafts.map((step) => say(step)).join(locale === 'ar' ? '، ' : ', ');
+      const test = testFromSteps(profile, locale, drafts, sentence);
+      if (!test) return;
+      state.messages.push({ role: 'user', text: sentence });
+      void runTestCase(test, false);
+    },
+  });
+  const modeWrite = h('button', { type: 'button', class: 'chip', 'data-testid': 'mode-write' }, tr('modeWrite'));
+  const modePick = h('button', { type: 'button', class: 'chip', 'data-testid': 'mode-pick' }, tr('modePick'));
+  const modes = h('div', { class: 'chips modes', role: 'group', 'aria-label': tr('modeLabel') }, modeWrite, modePick);
+  const writeBox = h('div', { class: 'composer-write' }, h('label', { for: 'test-input' }, tr('inputLabel')), input, h('div', { class: 'composer-row' }, h('span', { class: 'muted' }, tr('inputHint')), runButton));
+  function renderComposer(): void {
+    modeWrite.setAttribute('aria-pressed', String(state.mode === 'write'));
+    modePick.setAttribute('aria-pressed', String(state.mode === 'pick'));
+    writeBox.hidden = state.mode !== 'write';
+    builder.element.hidden = state.mode !== 'pick';
+  }
+  modeWrite.addEventListener('click', () => {
+    state.mode = 'write';
+    renderComposer();
+  });
+  modePick.addEventListener('click', () => {
+    state.mode = 'pick';
+    renderComposer();
+  });
+  renderComposer();
+  const form = h('form', { class: 'composer' }, quick, modes, writeBox, builder.element);
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     void submit(input.value);
@@ -1157,31 +1421,88 @@ export function createLab(options: LabOptions): HTMLElement {
 
   /* ---------- App picker ---------- */
   const stageHead = h('div', { class: 'stage-head' }, h('h2', {}, tr('appTitle')));
-  if (allProfiles().length > 1) {
-    const picker = h('select', { id: 'app-pick', 'aria-label': tr('appPick'), 'data-testid': 'app-pick' });
-    for (const app of allProfiles()) {
-      const option = h('option', { value: app.id }, app.names[locale]);
-      option.selected = app.id === profile.id;
-      picker.append(option);
-    }
-    picker.addEventListener('change', () => {
-      if (state.running) {
-        picker.value = profile.id;
-        return;
-      }
-      selectProfile(picker.value);
-      profile = currentProfile();
+  const remount = (fresh: boolean): void => {
+    // Between the demo apps the conversation stays, as before; a website is its own project and starts clean.
+    if (fresh) resetLab();
+    else {
       state.current = null;
       state.selected = null;
-      scenarioSteps.clear();
-      frame.src = base + pagePath(profile, profile.startPageId, locale);
-      window.dispatchEvent(new Event('qa:app-changed'));
-      renderChat();
-      renderTabs();
+    }
+    window.dispatchEvent(new Event('qa:app-changed'));
+    window.dispatchEvent(new Event('qa:remount'));
+  };
+  if (allProfiles().length > 1 || isLocal) {
+    const picker = h('select', { id: 'app-pick', 'aria-label': tr('appPick'), 'data-testid': 'app-pick' });
+    const demos = isLocal ? h('optgroup', { label: tr('pickDemos') }) : picker;
+    for (const app of allProfiles()) {
+      const option = h('option', { value: app.id }, app.names[locale]);
+      option.selected = !site && app.id === profile.id;
+      demos.append(option);
+    }
+    if (isLocal) {
+      picker.append(demos);
+      if (allProjects().length > 0) {
+        const sites = h('optgroup', { label: tr('pickSites') });
+        for (const entry of allProjects()) {
+          const option = h('option', { value: `site:${entry.id}` }, entry.name);
+          option.selected = site?.info.id === entry.id;
+          sites.append(option);
+        }
+        picker.append(sites);
+      }
+    }
+    const before = picker.value;
+    picker.addEventListener('change', () => {
+      if (state.running) {
+        picker.value = before;
+        return;
+      }
+      // A demo app is chosen by its id, as before; a website carries the "site:" mark.
+      const id = picker.value;
+      if (id.startsWith('site:')) {
+        void openProject(id.slice('site:'.length)).then(() => remount(true), (error: unknown) => {
+          state.messages.push({ role: 'problem', text: problemText(error) });
+          renderChat();
+        });
+        return;
+      }
+      const wasSite = !!site;
+      if (wasSite) closeProject();
+      selectProfile(id);
+      remount(wasSite);
     });
     stageHead.append(picker);
   }
   stageHead.append(liveStatus);
+
+  /* ---------- A new website (local app only) ---------- */
+  let siteForm: HTMLElement | null = null;
+  if (isLocal) {
+    const address = h('input', { type: 'text', id: 'site-address', dir: 'ltr', inputmode: 'url', autocomplete: 'off', spellcheck: 'false', placeholder: 'example.com', 'data-testid': 'site-address' });
+    const go = h('button', { type: 'submit', class: 'primary', 'data-testid': 'site-explore' }, tr('siteGo'));
+    siteForm = h('form', { class: 'site-form', 'data-testid': 'site-form' }, h('label', { for: 'site-address' }, tr('siteLabel')), h('div', { class: 'site-row' }, address, go), h('p', { class: 'muted' }, tr('siteHint')));
+    siteForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const typed = address.value.trim();
+      if (!typed || state.running) return;
+      go.disabled = true;
+      void localApi
+        .createProject(typed)
+        .then(async (created) => {
+          await openProject(created.id);
+          resetLab();
+          // A website that was never explored is explored at once: nothing can be suggested or picked before it is read.
+          pendingExplore = created.explored ? 0 : 8;
+          window.dispatchEvent(new Event('qa:app-changed'));
+          window.dispatchEvent(new Event('qa:remount'));
+        })
+        .catch((error: unknown) => {
+          go.disabled = false;
+          state.messages.push({ role: 'problem', text: problemText(error) });
+          renderChat();
+        });
+    });
+  }
 
   const unsubscribe = workspace.subscribe(() => {
     if (!panel.isConnected) return unsubscribe();
@@ -1190,17 +1511,25 @@ export function createLab(options: LabOptions): HTMLElement {
 
   renderChat();
   renderTabs();
+  if (site && state.shot) showShot(state.shot.src, state.shot.address);
+  else if (site?.site?.shot) showShot(site.site.shot, site.info.origin + site.info.startPath);
+  if (site && pendingExplore > 0) {
+    const pages = pendingExplore;
+    pendingExplore = 0;
+    void exploreSite(pages);
+  }
 
   return h(
     'section',
     { class: 'lab', id: 'lab', 'aria-label': tr('navLab') },
-    h('p', { class: 'honest', 'data-testid': 'honest-note' }, tr('honest')),
+    h('p', { class: 'honest', 'data-testid': 'honest-note' }, tr(isLocal ? (site ? 'honestSite' : 'honestLocal') : 'honest')),
+    siteForm,
     ...(demoVariant ? [h('p', { class: 'honest', 'data-testid': 'variant-note', dir: 'auto' }, tr('variantNote', { variant: demoVariant }))] : []),
     h(
       'div',
       { class: 'lab-grid' },
       h('div', { class: 'pane chat' }, h('h2', {}, tr('chatTitle')), log, form),
-      h('div', { class: 'pane stage' }, stageHead, h('div', { class: 'browser' }, h('div', { class: 'browser-bar' }, h('span', { class: 'dots', 'aria-hidden': 'true' }), addressBar), h('div', { class: 'frame-wrap' }, frame, overlay)), tabList, panel),
+      h('div', { class: 'pane stage' }, stageHead, h('div', { class: 'browser' }, h('div', { class: 'browser-bar' }, h('span', { class: 'dots', 'aria-hidden': 'true' }), addressBar), h('div', { class: 'frame-wrap' }, frame, shot, shotEmpty, overlay)), tabList, panel),
     ),
   );
 }

@@ -1,0 +1,131 @@
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import type { RunResult } from '@qa/core';
+import type { SiteData, SiteProject, SiteProjectInfo } from '@qa/explorer';
+import { isSafeId } from './guard';
+
+/**
+ * Everything the local app keeps, as plain files in one folder in the user's home:
+ * outside the project, outside git, and outside any folder that syncs to a cloud drive.
+ * Each website is a project with its own folder; deleting the folder deletes the project.
+ */
+
+export type Project = SiteProject;
+export type ProjectInfo = SiteProjectInfo;
+export type { SiteData };
+
+/** Not ".qa-platform": that name is already taken on some computers by an unrelated tool, and its files are not ours to touch. */
+export const dataDir = (): string => process.env.QA_LOCAL_HOME ?? join(homedir(), '.qa-platform-local');
+
+function readJson<T>(file: string): T | null {
+  try {
+    return JSON.parse(readFileSync(file, 'utf8')) as T;
+  } catch {
+    return null;
+  }
+}
+
+/** Writes the whole file or nothing: a crash never leaves half a file behind. */
+function writeJson(file: string, value: unknown): void {
+  const temp = `${file}.${process.pid}.tmp`;
+  writeFileSync(temp, JSON.stringify(value), { encoding: 'utf8', mode: 0o600 });
+  renameSync(temp, file);
+}
+
+export class Store {
+  constructor(readonly root: string = dataDir()) {
+    mkdirSync(join(root, 'projects'), { recursive: true });
+  }
+
+  private dir(id: string): string {
+    if (!isSafeId(id)) throw new Error('Not a project id');
+    return join(this.root, 'projects', id);
+  }
+
+  projects(): ProjectInfo[] {
+    const out: ProjectInfo[] = [];
+    for (const id of readdirSync(join(this.root, 'projects'))) {
+      if (!isSafeId(id)) continue;
+      const info = this.info(id);
+      if (info) out.push(info);
+    }
+    return out.sort((a, b) => a.createdAt - b.createdAt);
+  }
+
+  project(id: string): Project | null {
+    return isSafeId(id) ? readJson<Project>(join(this.dir(id), 'project.json')) : null;
+  }
+
+  info(id: string): ProjectInfo | null {
+    const project = this.project(id);
+    if (!project) return null;
+    const site = this.site(id);
+    return { ...project, explored: !!site, pages: site?.profile.pages.length ?? 0, locale: site?.map.locale ?? null, hasSession: this.hasSession(id) };
+  }
+
+  saveProject(project: Project): void {
+    mkdirSync(join(this.dir(project.id), 'runs'), { recursive: true });
+    writeJson(join(this.dir(project.id), 'project.json'), project);
+  }
+
+  removeProject(id: string): void {
+    rmSync(this.dir(id), { recursive: true, force: true });
+  }
+
+  site(id: string): SiteData | null {
+    return readJson<SiteData>(join(this.dir(id), 'site.json'));
+  }
+
+  saveSite(id: string, site: SiteData): void {
+    writeJson(join(this.dir(id), 'site.json'), site);
+  }
+
+  /** The saved work of a project, or of the demo apps when the name is "demo". Stored as the text the interface wrote. */
+  workspace(name: string): string | null {
+    const file = name === 'demo' ? join(this.root, 'demo-workspace.json') : join(this.dir(name), 'workspace.json');
+    try {
+      return readFileSync(file, 'utf8');
+    } catch {
+      return null;
+    }
+  }
+
+  saveWorkspace(name: string, text: string): void {
+    const file = name === 'demo' ? join(this.root, 'demo-workspace.json') : join(this.dir(name), 'workspace.json');
+    const temp = `${file}.${process.pid}.tmp`;
+    writeFileSync(temp, text, { encoding: 'utf8', mode: 0o600 });
+    renameSync(temp, file);
+  }
+
+  /* ---------- A sign-in the user made themselves. It never leaves this folder. ---------- */
+
+  sessionFile(id: string): string {
+    return join(this.dir(id), 'session.json');
+  }
+
+  hasSession(id: string): boolean {
+    return existsSync(this.sessionFile(id));
+  }
+
+  saveSession(id: string, state: unknown): void {
+    writeJson(this.sessionFile(id), state);
+  }
+
+  removeSession(id: string): void {
+    rmSync(this.sessionFile(id), { force: true });
+  }
+
+  /* ---------- The last full run of each test, with its pictures ---------- */
+
+  saveRun(id: string, run: RunResult): void {
+    if (!/^[A-Za-z0-9_-]{1,80}$/.test(run.testId)) return;
+    mkdirSync(join(this.dir(id), 'runs'), { recursive: true });
+    writeJson(join(this.dir(id), 'runs', `${run.testId}.json`), run);
+  }
+
+  run(id: string, testId: string): RunResult | null {
+    if (!/^[A-Za-z0-9_-]{1,80}$/.test(testId)) return null;
+    return readJson<RunResult>(join(this.dir(id), 'runs', `${testId}.json`));
+  }
+}

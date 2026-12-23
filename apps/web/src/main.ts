@@ -2,11 +2,13 @@ import type { Locale } from '@qa/core';
 import { applyTheme, brand, type Theme } from './brand';
 import { t } from './i18n';
 import { createLab, isRunning } from './lab';
+import { isLocal } from './local';
 import { homePage, laterPage, libraryPage, qualityPage, runsPage } from './pages';
-import { store, workspace } from './session';
+import { bootLocal, localStore, store, workspace } from './session';
+import { settingsPage } from './settings';
 import { h, trustedSvg } from './ui';
 
-type Route = 'lab' | 'home' | 'library' | 'quality' | 'runs' | 'later';
+type Route = 'lab' | 'home' | 'library' | 'quality' | 'runs' | 'later' | 'settings';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -22,6 +24,7 @@ function initialTheme(): Theme {
 }
 function routeFromHash(): Route {
   const hash = window.location.hash.replace(/^#\//, '');
+  if (hash === 'settings') return isLocal ? 'settings' : 'lab';
   return hash === 'home' || hash === 'library' || hash === 'quality' || hash === 'runs' || hash === 'later' ? hash : 'lab';
 }
 
@@ -60,6 +63,8 @@ function mount(): void {
     ['runs', '#/runs', t(locale, 'navRuns')],
     ['later', '#/later', t(locale, 'navLater')],
   ];
+  // Settings exist only in the local app: the public site has nothing to set.
+  if (isLocal) links.push(['settings', '#/settings', t(locale, 'navSettings')]);
   const navLinks = new Map<Route, HTMLAnchorElement>();
   const nav = h('nav', { 'aria-label': t(locale, 'navLabel') });
   for (const [route, href, label] of links) {
@@ -75,6 +80,12 @@ function mount(): void {
       langButton.disabled = busy;
     },
   });
+  const saveProblem = h('p', { class: 'honest', role: 'alert', 'data-testid': 'save-problem', hidden: true }, t(locale, 'localSaveFailed'));
+  if (localStore) {
+    localStore.onError = () => {
+      saveProblem.hidden = false;
+    };
+  }
   const other = h('div', { id: 'page' });
   const main = h('main', { id: 'main', tabindex: '-1' }, lab, other);
 
@@ -87,7 +98,7 @@ function mount(): void {
     // The lab stays mounted so a run and the app under test survive navigation.
     lab.hidden = route !== 'lab';
     other.hidden = route === 'lab';
-    const page = route === 'home' ? homePage(locale) : route === 'library' ? libraryPage(locale, showRoute) : route === 'quality' ? qualityPage(locale, BASE) : route === 'runs' ? runsPage(locale, BASE) : route === 'later' ? laterPage(locale) : '';
+    const page = route === 'home' ? homePage(locale) : route === 'library' ? libraryPage(locale, showRoute) : route === 'quality' ? qualityPage(locale, BASE) : route === 'runs' ? runsPage(locale, BASE) : route === 'later' ? laterPage(locale) : route === 'settings' ? settingsPage(locale, mount) : '';
     other.replaceChildren(page);
   };
   // Home and Library show saved work, so they follow it as it changes (a run finishing, an import).
@@ -107,10 +118,15 @@ function mount(): void {
       nav,
       h('div', { class: 'tools' }, langButton, themeButton),
     ),
+    saveProblem,
     main,
     h('footer', { class: 'foot' }, h('span', {}, t(locale, 'footer')), ' ', h('a', { href: brand.repoUrl, rel: 'noopener' }, t(locale, 'footerRepo'))),
   );
   showRoute();
 }
 
-mount();
+// The Lab asks for a fresh page when the app under test changes or a website's map was redrawn.
+window.addEventListener('qa:remount', () => mount());
+// The local app first reads what it keeps on this computer; the public site has nothing to wait for.
+if (isLocal) void bootLocal().then(mount, mount);
+else mount();

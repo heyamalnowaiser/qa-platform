@@ -1,0 +1,224 @@
+import { chromium, type Browser, type BrowserContext } from '@playwright/test';
+import { robotsRules, runTest, type RunEvent, type RunResult, type Step, type TestCase } from '@qa/core';
+import { exploreSite } from '@qa/explorer';
+import { detectLocale } from '@qa/language';
+import { PlaywrightDriver, sameSite } from '@qa/runner-playwright';
+import { HealingDriver, type Heal } from '@qa/runner-web';
+import { isRelativePath } from './guard';
+import type { Project, SiteData, Store } from './store';
+
+/**
+ * The part of the local app that owns the real browser. One job at a time: exploring, running a
+ * test, or a sign-in window. Every job works on one project, which is one website the user named.
+ */
+
+export type JobKind = 'explore' | 'run' | 'login';
+export type Send = (event: Record<string, unknown>) => void;
+
+interface Job {
+  kind: JobKind;
+  projectId: string;
+  stopped: boolean;
+  cancel: () => Promise<void>;
+}
+
+const VIEWPORT = { width: 1280, height: 800 };
+const STEP_KINDS = new Set(['open', 'click', 'fill', 'expectVisible', 'expectHidden', 'expectValue', 'observe']);
+const short = (value: unknown, max: number): value is string => typeof value === 'string' && value.length <= max;
+
+/** A test that came over the wire is data until proven a test: every field is checked before a browser sees it. */
+export function checkTest(value: unknown, project: Project): TestCase | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const test = value as Record<string, unknown>;
+  if (!short(test.id, 80) || !/^[A-Za-z0-9_-]+$/.test(test.id) || !short(test.title, 2000) || (test.locale !== 'en' && test.locale !== 'ar') || test.appId !== project.id || !isRelativePath(test.startPath) || !short(test.source, 5000)) return null;
+  if (!Array.isArray(test.steps) || test.steps.length === 0 || test.steps.length > 200) return null;
+  for (const raw of test.steps as unknown[]) {
+    if (typeof raw !== 'object' || raw === null) return null;
+    const step = raw as Record<string, unknown>;
+    if (!short(step.id, 20) || !short(step.source, 2000) || typeof step.kind !== 'string' || !STEP_KINDS.has(step.kind)) return null;
+    const target = step.target as Record<string, unknown> | undefined;
+    if (step.kind === 'open' && (!isRelativePath(step.path) || !short(step.pageId, 80))) return null;
+    if ((step.kind === 'click' || step.kind === 'fill') && (typeof target !== 'object' || target === null || !short(target.name, 300))) return null;
+    if (step.kind === 'fill' && !short(step.value, 2000)) return null;
+    if ((step.kind === 'expectVisible' || step.kind === 'expectHidden') && !short(step.text, 500)) return null;
+    if (step.kind === 'expectValue' && (!short(step.label, 300) || typeof step.expected !== 'object' || step.expected === null)) return null;
+  }
+  return value as TestCase;
+}
+
+export class Busy extends Error {
+  constructor(readonly kind: JobKind) {
+    super(`Busy: ${kind}`);
+  }
+}
+
+export class Engine {
+  private browser: Browser | null = null;
+  private job: Job | null = null;
+
+  constructor(
+    private readonly store: Store,
+    private readonly agentSource: string,
+  ) {}
+
+  get busy(): JobKind | null {
+    return this.job?.kind ?? null;
+  }
+
+  private async headless(): Promise<Browser> {
+    if (!this.browser?.isConnected()) this.browser = await chromium.launch({ headless: true });
+    return this.browser;
+  }
+
+  private begin(kind: JobKind, projectId: string): Job {
+    if (this.job) throw new Busy(this.job.kind);
+    const job: Job = { kind, projectId, stopped: false, cancel: async () => undefined };
+    this.job = job;
+    return job;
+  }
+
+  /** A clean browser profile for one attempt, with the sign-in the user saved for this site, if any. */
+  private contextFor(project: Project): () => Promise<BrowserContext> {
+    return async () => {
+      const browser = await this.headless();
+      // Service workers are off: a request they made would not pass the engine's guard.
+      return browser.newContext({ viewport: VIEWPORT, acceptDownloads: false, serviceWorkers: 'block', ...(this.store.hasSession(project.id) ? { storageState: this.store.sessionFile(project.id) } : {}) });
+    };
+  }
+
+  private driver(project: Project, approved: readonly string[] = []): PlaywrightDriver {
+    return new PlaywrightDriver({ baseUrl: project.origin, agentSource: this.agentSource, newContext: this.contextFor(project), writes: project.writes, approved: new Set(approved) });
+  }
+
+  async explore(project: Project, maxPages: number, send: Send): Promise<void> {
+    const job = this.begin('explore', project.id);
+    const driver = this.driver(project);
+    job.cancel = () => driver.close();
+    try {
+      // The site's own wishes about automatic visitors are read first; a site without the file allows everything.
+      let allowed: ((path: string) => boolean) | undefined;
+      try {
+        const answer = await fetch(new URL('/robots.txt', project.origin), { signal: AbortSignal.timeout(5000), redirect: 'follow' });
+        if (answer.ok && /text\/plain/i.test(answer.headers.get('content-type') ?? '')) allowed = robotsRules((await answer.text()).slice(0, 200_000));
+      } catch {
+        allowed = undefined;
+      }
+      let shot: string | undefined;
+      const result = await exploreSite(
+        driver,
+        { id: project.id, name: project.name, origin: project.origin, startPath: project.startPath, locale: 'en' },
+        {
+          maxPages: Math.max(1, Math.min(40, Math.floor(maxPages))),
+          pauseMs: 400,
+          ...(allowed ? { allowed } : {}),
+          shouldStop: () => job.stopped,
+          onProgress: async (progress) => {
+            if (progress.pages === 1) shot = (await driver.capture()).screenshot;
+            send({ type: 'progress', ...progress, ...(progress.pages === 1 && shot ? { shot } : {}) });
+          },
+        },
+      );
+      const words = result.map.states.flatMap((state) => [...state.survey.headings, ...state.survey.texts.slice(0, 30), ...state.survey.links.slice(0, 30)]).join(' ');
+      result.map.locale = detectLocale(words);
+      const site: SiteData = { profile: result.profile, map: result.map, findings: result.findings, stop: result.stop, skipped: result.skipped, exploredAt: Date.now(), ...(shot ? { shot } : {}) };
+      // A look that found no page (the site asked for a human check on the first one) replaces nothing.
+      if (result.map.states.length > 0) this.store.saveSite(project.id, site);
+      send({ type: 'done', site, kept: result.map.states.length > 0 });
+    } finally {
+      await driver.close();
+      this.job = null;
+    }
+  }
+
+  async run(project: Project, test: TestCase, approved: readonly string[], healing: boolean, send: Send): Promise<void> {
+    const job = this.begin('run', project.id);
+    const inner = this.driver(project, approved);
+    const driver = healing ? new HealingDriver(inner) : inner;
+    job.cancel = () => inner.close();
+    try {
+      const run: RunResult = await runTest(test, driver, {
+        onEvent: (event: RunEvent) => {
+          // The whole attempt is sent again at the end inside the run; the step events are enough to follow along.
+          if (event.type !== 'attempt-end') send(event as unknown as Record<string, unknown>);
+        },
+      });
+      if (job.stopped) {
+        send({ type: 'stopped' });
+        return;
+      }
+      const heals: Heal[] = driver instanceof HealingDriver ? [...driver.heals] : [];
+      if (!healing) this.store.saveRun(project.id, run);
+      send({ type: 'done', run, heals });
+    } finally {
+      await inner.close();
+      this.job = null;
+    }
+  }
+
+  /**
+   * Opens a browser window the user can see, on the project's site, so they sign in themselves.
+   * The engine types nothing and reads no password. When the window is closed, the cookies of
+   * this site (and only this site) are kept in the project's folder for later runs.
+   */
+  async login(project: Project, send: Send): Promise<void> {
+    const job = this.begin('login', project.id);
+    let window: Browser | null = null;
+    try {
+      window = await chromium.launch({ headless: false });
+      const context = await window.newContext({ viewport: null, ...(this.store.hasSession(project.id) ? { storageState: this.store.sessionFile(project.id) } : {}) });
+      const host = new URL(project.origin).hostname;
+      let saved = false;
+      const save = async (): Promise<void> => {
+        const state = await context.storageState();
+        const cookies = state.cookies.filter((cookie) => sameSite(cookie.domain.replace(/^\./, ''), host));
+        const origins = state.origins.filter((entry) => URL.canParse(entry.origin) && sameSite(new URL(entry.origin).hostname, host));
+        if (cookies.length + origins.length === 0) return;
+        this.store.saveSession(project.id, { cookies, origins });
+        saved = true;
+      };
+      const closed = new Promise<void>((resolve) => {
+        window?.on('disconnected', () => resolve());
+        context.on('close', () => resolve());
+      });
+      job.cancel = async () => {
+        await window?.close().catch(() => undefined);
+      };
+      const page = await context.newPage();
+      page.on('close', () => {
+        if (context.pages().length === 0) void window?.close().catch(() => undefined);
+      });
+      await page.goto(new URL(project.startPath, project.origin).href, { waitUntil: 'domcontentloaded' }).catch(() => undefined);
+      send({ type: 'opened' });
+      const timer = setInterval(() => void save().catch(() => undefined), 2000);
+      const limit = setTimeout(() => void window?.close().catch(() => undefined), 15 * 60_000);
+      await closed;
+      clearInterval(timer);
+      clearTimeout(limit);
+      send({ type: 'done', saved });
+    } finally {
+      await window?.close().catch(() => undefined);
+      this.job = null;
+    }
+  }
+
+  async stop(): Promise<boolean> {
+    const job = this.job;
+    if (!job) return false;
+    job.stopped = true;
+    await job.cancel().catch(() => undefined);
+    return true;
+  }
+
+  async close(): Promise<void> {
+    await this.stop();
+    await this.browser?.close().catch(() => undefined);
+    this.browser = null;
+  }
+}
+
+/** Steps a run may be asked to approve are named by id; anything else is ignored. */
+export function approvedIds(value: unknown, steps: readonly Step[]): string[] {
+  if (!Array.isArray(value)) return [];
+  const known = new Set(steps.map((step) => step.id));
+  return value.filter((id): id is string => typeof id === 'string' && known.has(id));
+}
