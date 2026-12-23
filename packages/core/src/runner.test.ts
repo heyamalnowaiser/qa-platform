@@ -1,0 +1,112 @@
+import { describe, expect, it } from 'vitest';
+import { judgeRun, runTest, type Driver, type Evidence, type Step, type StepObservation, type TestCase } from './index';
+
+const ok = (code = 'done'): StepObservation => ({ status: 'ok', note: { code, params: {} } });
+const evidence = (): Evidence => ({ takenAt: 1, url: '/x', title: 't', visibleText: 'hello' });
+
+/** A scripted fake driver: each attempt plays the next script. */
+function fakeDriver(scripts: Array<(step: Step) => StepObservation>): Driver & { resets: number } {
+  let attempt = -1;
+  return {
+    kind: 'in-page',
+    resets: 0,
+    async reset() {
+      attempt++;
+      this.resets++;
+    },
+    async perform(step) {
+      const script = scripts[Math.min(attempt, scripts.length - 1)];
+      if (!script) throw new Error('no script');
+      return script(step);
+    },
+    async capture() {
+      return evidence();
+    },
+  };
+}
+
+const steps: Step[] = [
+  { id: 's1', kind: 'open', source: 'open', pageId: 'home', path: 'demo/' },
+  { id: 's2', kind: 'click', source: 'click', target: { name: 'Go' } },
+  { id: 's3', kind: 'expectVisible', source: 'check', text: 'Done' },
+];
+const test: TestCase = { id: 't1', title: 'sample', locale: 'en', appId: 'app', startPath: 'demo/', source: '...', steps };
+const noSleep = { sleep: async () => {} };
+
+describe('runTest', () => {
+  it('passes when every step is ok and cites evidence for each expectation', async () => {
+    const driver = fakeDriver([() => ok()]);
+    const run = await runTest(test, driver, noSleep);
+    expect(run.verdict.result).toBe('passed');
+    expect(run.verdict.cause).toBeNull();
+    expect(run.attempts).toHaveLength(1);
+    expect(run.verdict.expectations).toEqual([
+      { stepId: 's3', kind: 'expectVisible', text: 'Done', outcome: 'met', evidenceStepIds: ['s2', 's3'], attempt: 1 },
+    ]);
+  });
+
+  it('is inconclusive, never passed, when the test has no checks', async () => {
+    const driver = fakeDriver([() => ok()]);
+    const run = await runTest({ ...test, steps: steps.slice(0, 2) }, driver, noSleep);
+    expect(run.verdict.result).toBe('inconclusive');
+    expect(run.verdict.reason).toBe('no-checks');
+    expect(run.verdict.cause).toBe('test-problem');
+    expect(run.attempts).toHaveLength(1);
+  });
+
+  it('re-runs a failure once and reports a product bug when both attempts agree', async () => {
+    const failing = (step: Step): StepObservation =>
+      step.id === 's3' ? { status: 'check-failed', note: { code: 'text-not-seen', params: {} } } : ok();
+    const driver = fakeDriver([failing, failing]);
+    const run = await runTest(test, driver, noSleep);
+    expect(run.attempts).toHaveLength(2);
+    expect(driver.resets).toBe(2);
+    expect(run.verdict.result).toBe('failed');
+    expect(run.verdict.cause).toBe('product-bug');
+    expect(run.verdict.failedStepId).toBe('s3');
+    expect(run.verdict.expectations[0]?.outcome).toBe('not-met');
+  });
+
+  it('is inconclusive when the two attempts disagree', async () => {
+    const failing = (step: Step): StepObservation =>
+      step.id === 's3' ? { status: 'check-failed', note: { code: 'text-not-seen', params: {} } } : ok();
+    const run = await runTest(test, fakeDriver([failing, () => ok()]), noSleep);
+    expect(run.verdict.result).toBe('inconclusive');
+    expect(run.verdict.reason).toBe('attempts-disagree');
+    expect(run.verdict.citedAttempt).toBe(1);
+  });
+
+  it('is blocked with a test problem when an element cannot be found, and stops the attempt', async () => {
+    const missing = (step: Step): StepObservation =>
+      step.id === 's2' ? { status: 'not-found', note: { code: 'element-not-found', params: {} } } : ok();
+    const run = await runTest(test, fakeDriver([missing]), noSleep);
+    expect(run.verdict.result).toBe('blocked');
+    expect(run.verdict.cause).toBe('test-problem');
+    expect(run.attempts[0]?.steps).toHaveLength(2);
+    expect(run.verdict.expectations[0]).toMatchObject({ outcome: 'not-evaluated', evidenceStepIds: [] });
+  });
+
+  it('reports an environment problem when the driver throws, even if attempts disagree', async () => {
+    const boom = (step: Step): StepObservation => {
+      if (step.id === 's1') throw new Error('page gone');
+      return ok();
+    };
+    const run = await runTest(test, fakeDriver([boom, () => ok()]), noSleep);
+    expect(run.verdict.result).toBe('blocked');
+    expect(run.verdict.cause).toBe('environment-problem');
+    expect(run.attempts[0]?.steps[0]?.note.params.message).toBe('page gone');
+  });
+
+  it('emits live events in order', async () => {
+    const seen: string[] = [];
+    await runTest(test, fakeDriver([() => ok()]), { ...noSleep, onEvent: (e) => seen.push(e.type) });
+    expect(seen).toEqual(['attempt-start', 'step-start', 'step-end', 'step-start', 'step-end', 'step-start', 'step-end', 'attempt-end']);
+  });
+});
+
+describe('judgeRun', () => {
+  it('refuses to pass when an expectation has no recorded evidence', () => {
+    const verdict = judgeRun(test, [{ number: 1, steps: [], outcome: { result: 'passed', reason: 'all-checks-held' } }]);
+    expect(verdict.result).toBe('inconclusive');
+  });
+});

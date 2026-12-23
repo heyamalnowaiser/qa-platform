@@ -1,0 +1,210 @@
+import {
+  isCheck,
+  type Attempt,
+  type AttemptOutcome,
+  type Cause,
+  type Driver,
+  type Evidence,
+  type ExpectationResult,
+  type ReasonCode,
+  type RunResult,
+  type Step,
+  type StepObservation,
+  type StepRecord,
+  type TestCase,
+  type Verdict,
+} from './model';
+
+export type RunEvent =
+  | { type: 'attempt-start'; attempt: number }
+  | { type: 'step-start'; attempt: number; step: Step; index: number }
+  | { type: 'step-end'; attempt: number; record: StepRecord }
+  | { type: 'attempt-end'; attempt: Attempt };
+
+export interface RunOptions {
+  onEvent?: (event: RunEvent) => void;
+  /** Pause after each step so a person can follow a live run. */
+  stepDelayMs?: number;
+  now?: () => number;
+  sleep?: (ms: number) => Promise<void>;
+}
+
+const EMPTY_EVIDENCE = (at: number): Evidence => ({ takenAt: at, url: '', title: '', visibleText: '' });
+
+const defaultSleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/** Decide what one attempt means. Pure: depends only on the test and its records. */
+export function judgeAttempt(test: TestCase, records: StepRecord[]): AttemptOutcome {
+  const bad = records.find((r) => r.status !== 'ok');
+  if (bad) {
+    if (bad.status === 'check-failed') return { result: 'failed', reason: 'check-failed', failedStepId: bad.stepId };
+    if (bad.status === 'not-found') return { result: 'blocked', reason: 'element-not-found', failedStepId: bad.stepId };
+    return { result: 'blocked', reason: 'driver-error', failedStepId: bad.stepId };
+  }
+  // No evidence means "inconclusive", never "passed".
+  if (!test.steps.some(isCheck)) return { result: 'inconclusive', reason: 'no-checks' };
+  return { result: 'passed', reason: 'all-checks-held' };
+}
+
+const CAUSE_BY_REASON: Record<ReasonCode, Cause | null> = {
+  'all-checks-held': null,
+  'check-failed': 'product-bug',
+  'no-checks': 'test-problem',
+  'element-not-found': 'test-problem',
+  'driver-error': 'environment-problem',
+  'attempts-disagree': 'test-problem',
+};
+
+function sameOutcome(a: AttemptOutcome, b: AttemptOutcome): boolean {
+  return a.result === b.result && a.reason === b.reason && a.failedStepId === b.failedStepId;
+}
+
+function expectationsFor(test: TestCase, attempt: Attempt): ExpectationResult[] {
+  const out: ExpectationResult[] = [];
+  for (const step of test.steps) {
+    if (!isCheck(step)) continue;
+    const record = attempt.steps.find((r) => r.stepId === step.id);
+    if (!record || record.status === 'error' || record.status === 'not-found') {
+      out.push({ stepId: step.id, kind: step.kind, text: step.text, outcome: 'not-evaluated', evidenceStepIds: [], attempt: attempt.number });
+      continue;
+    }
+    // The check's own record plus the last action before it: what was done, and what was seen.
+    const cited = [step.id];
+    for (let i = record.index - 1; i >= 0; i--) {
+      const prev = attempt.steps[i];
+      const prevStep = test.steps[i];
+      if (prev && prevStep && !isCheck(prevStep)) {
+        cited.unshift(prev.stepId);
+        break;
+      }
+    }
+    out.push({
+      stepId: step.id,
+      kind: step.kind,
+      text: step.text,
+      outcome: record.status === 'ok' ? 'met' : 'not-met',
+      evidenceStepIds: cited,
+      attempt: attempt.number,
+    });
+  }
+  return out;
+}
+
+/** Combine attempts into the final verdict (principles 1, 2 and 3 of the spec). */
+export function judgeRun(test: TestCase, attempts: Attempt[]): Verdict {
+  const first = attempts[0];
+  if (!first) throw new Error('judgeRun needs at least one attempt');
+  const last = attempts[attempts.length - 1] ?? first;
+
+  let cited = last;
+  let outcome = last.outcome;
+  if (attempts.length > 1 && !sameOutcome(first.outcome, last.outcome)) {
+    const errored = attempts.find((a) => a.outcome.reason === 'driver-error');
+    if (errored) {
+      // Evidence of an environment failure outranks a disagreement.
+      cited = errored;
+      outcome = errored.outcome;
+    } else {
+      cited = attempts.find((a) => a.outcome.result !== 'passed') ?? last;
+      outcome = { result: 'inconclusive', reason: 'attempts-disagree', failedStepId: cited.outcome.failedStepId };
+    }
+  }
+
+  const expectations = expectationsFor(test, cited);
+  // Guard for principle 1: a pass must cite evidence for every expectation.
+  if (outcome.result === 'passed' && expectations.some((e) => e.outcome !== 'met' || e.evidenceStepIds.length === 0)) {
+    outcome = { result: 'inconclusive', reason: 'no-checks' };
+  }
+
+  const verdict: Verdict = {
+    result: outcome.result,
+    reason: outcome.reason,
+    cause: CAUSE_BY_REASON[outcome.reason],
+    expectations,
+    citedAttempt: cited.number,
+    attempts: attempts.length,
+  };
+  if (outcome.failedStepId) verdict.failedStepId = outcome.failedStepId;
+  return verdict;
+}
+
+async function runAttempt(test: TestCase, driver: Driver, number: number, options: RunOptions): Promise<Attempt> {
+  const now = options.now ?? Date.now;
+  const sleep = options.sleep ?? defaultSleep;
+  const records: StepRecord[] = [];
+  options.onEvent?.({ type: 'attempt-start', attempt: number });
+
+  let resetError: string | null = null;
+  try {
+    await driver.reset(test.startPath);
+  } catch (error) {
+    resetError = errorText(error);
+  }
+
+  for (const [index, step] of test.steps.entries()) {
+    options.onEvent?.({ type: 'step-start', attempt: number, step, index });
+    const startedAt = now();
+    let observation: StepObservation;
+    if (resetError !== null) {
+      observation = { status: 'error', note: { code: 'reset-failed', params: { message: resetError } } };
+    } else {
+      try {
+        observation = await driver.perform(step);
+      } catch (error) {
+        observation = { status: 'error', note: { code: 'driver-threw', params: { message: errorText(error) } } };
+      }
+    }
+    let evidence: Evidence;
+    try {
+      evidence = await driver.capture();
+    } catch {
+      evidence = EMPTY_EVIDENCE(now());
+    }
+    const record: StepRecord = {
+      stepId: step.id,
+      index,
+      kind: step.kind,
+      status: observation.status,
+      note: observation.note,
+      startedAt,
+      durationMs: Math.max(0, now() - startedAt),
+      evidence,
+    };
+    if (observation.locator) record.locator = observation.locator;
+    records.push(record);
+    options.onEvent?.({ type: 'step-end', attempt: number, record });
+    if (observation.status !== 'ok') break;
+    if (options.stepDelayMs) await sleep(options.stepDelayMs);
+  }
+
+  const attempt: Attempt = { number, steps: records, outcome: judgeAttempt(test, records) };
+  options.onEvent?.({ type: 'attempt-end', attempt });
+  return attempt;
+}
+
+/**
+ * Run a test on any driver. A non-passing first attempt is re-run once before
+ * anything is called a bug; a test with no checks is not re-run because the
+ * result cannot change.
+ */
+export async function runTest(test: TestCase, driver: Driver, options: RunOptions = {}): Promise<RunResult> {
+  const now = options.now ?? Date.now;
+  const startedAt = now();
+  const attempts: Attempt[] = [await runAttempt(test, driver, 1, options)];
+  const first = attempts[0];
+  if (first && first.outcome.result !== 'passed' && first.outcome.reason !== 'no-checks') {
+    attempts.push(await runAttempt(test, driver, 2, options));
+  }
+  return {
+    testId: test.id,
+    driver: driver.kind,
+    startedAt,
+    finishedAt: now(),
+    attempts,
+    verdict: judgeRun(test, attempts),
+  };
+}

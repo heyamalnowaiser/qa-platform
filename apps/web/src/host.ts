@@ -1,0 +1,71 @@
+import type { PageHost } from '@qa/runner-web';
+
+/** Backs the in-page driver with a same-origin iframe. */
+export class IframeHost implements PageHost {
+  constructor(
+    private readonly frame: HTMLIFrameElement,
+    private readonly siteBase: string,
+    private readonly loadTimeoutMs = 10_000,
+  ) {}
+
+  private url(path: string): URL {
+    return new URL(this.siteBase + path, window.location.origin);
+  }
+
+  private nextLoad(): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const timer = window.setTimeout(() => {
+        this.frame.removeEventListener('load', onLoad);
+        reject(new Error('The page did not finish loading in time'));
+      }, this.loadTimeoutMs);
+      const onLoad = (): void => {
+        window.clearTimeout(timer);
+        resolve();
+      };
+      this.frame.addEventListener('load', onLoad, { once: true });
+    });
+  }
+
+  private current(): URL | null {
+    try {
+      const href = this.frame.contentWindow?.location.href;
+      return href && href !== 'about:blank' ? new URL(href) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async hardLoad(path: string): Promise<void> {
+    const target = this.url(path);
+    const current = this.current();
+    const loaded = this.nextLoad();
+    if (current && current.pathname === target.pathname && current.search === target.search) {
+      // Same document: set the route, then reload to throw away all in-memory state.
+      this.frame.contentWindow?.location.replace(target.href);
+      this.frame.contentWindow?.location.reload();
+    } else {
+      this.frame.src = target.href;
+    }
+    await loaded;
+  }
+
+  async navigate(path: string): Promise<void> {
+    const target = this.url(path);
+    const current = this.current();
+    if (current && current.pathname === target.pathname && current.search === target.search) {
+      const win = this.frame.contentWindow;
+      if (win && win.location.hash !== target.hash) win.location.hash = target.hash;
+      await new Promise((resolve) => window.setTimeout(resolve, 0));
+      return;
+    }
+    const loaded = this.nextLoad();
+    this.frame.src = target.href;
+    await loaded;
+  }
+
+  document(): Document {
+    const doc = this.frame.contentDocument;
+    if (!doc) throw new Error('The page under test is not reachable');
+    return doc;
+  }
+}

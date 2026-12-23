@@ -1,0 +1,38 @@
+{
+  "name": "qa-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "QA Platform: a chat-first QA teammate for web and mobile that works without an AI key.",
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "boundaries": "node scripts/check-boundaries.mjs",
+    "secrets": "node scripts/scan-secrets.mjs",
+    "test": "vitest run",
+    "build": "npm run build -w @qa/web",
+    "check": "npm run typecheck && npm run lint && npm run boundaries && npm run secrets && npm run test && npm run build",
+    "dev": "npm run dev -w @qa/web",
+    "preview": "npm run preview -w @qa/web",
+    "e2e": "playwright test -c e2e/playwright.lab.config.ts && playwright test -c e2e/playwright.generated.config.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "jsdom": "^29.1.1",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}

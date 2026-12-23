@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+import type { RunResult, StepRecord, TestCase } from '@qa/core';
+import { generatePlaywright, locatorCode, quoteJs } from './playwright';
+
+const test: TestCase = {
+  id: 't-abc',
+  title: "Login isn't broken",
+  locale: 'en',
+  appId: 'app',
+  startPath: 'demo/shop/?lang=en#/',
+  source: 'Open the login page, type "x" in "Email", click "Log in", check that "Welcome" is visible',
+  steps: [
+    { id: 's1', kind: 'open', source: 'Open the login page', pageId: 'login', path: 'demo/shop/?lang=en#/login' },
+    { id: 's2', kind: 'fill', source: 'type "x" in "Email"', target: { name: 'Email' }, value: "o'k" },
+    { id: 's3', kind: 'click', source: 'click "Log in"', target: { name: 'Log in' } },
+    { id: 's4', kind: 'expectVisible', source: 'check that "Welcome" is visible', text: 'Welcome' },
+    { id: 's5', kind: 'expectHidden', source: 'check that "Error" is not visible', text: 'Error' },
+  ],
+};
+
+const record = (stepId: string, index: number, extra: Partial<StepRecord> = {}): StepRecord => ({
+  stepId, index, kind: 'click', status: 'ok', note: { code: 'x', params: {} }, startedAt: 0, durationMs: 1,
+  evidence: { takenAt: 0, url: '', title: '', visibleText: '' }, ...extra,
+});
+
+const passingRun: RunResult = {
+  testId: 't-abc', driver: 'in-page', startedAt: 0, finishedAt: 1,
+  attempts: [{
+    number: 1,
+    outcome: { result: 'passed', reason: 'all-checks-held' },
+    steps: [
+      record('s1', 0),
+      record('s2', 1, { locator: { strategy: 'label', label: 'Email', exact: true } }),
+      record('s3', 2, { locator: { strategy: 'role', role: 'button', name: 'Log in', exact: true, nth: 1 } }),
+      record('s4', 3),
+      record('s5', 4),
+    ],
+  }],
+  verdict: { result: 'passed', reason: 'all-checks-held', cause: null, expectations: [], citedAttempt: 1, attempts: 1 },
+};
+
+describe('generatePlaywright', () => {
+  it('uses the locators recorded by a passing run', () => {
+    const { code, fromPassingRun, fileName } = generatePlaywright(test, passingRun);
+    expect(fromPassingRun).toBe(true);
+    expect(fileName).toBe('t-abc.spec.ts');
+    expect(code).toContain("import { expect, test } from '@playwright/test';");
+    expect(code).toContain("test('Login isn\\'t broken', async ({ page }) => {");
+    expect(code).toContain("await page.goto('demo/shop/?lang=en#/');");
+    expect(code).toContain("await page.goto('demo/shop/?lang=en#/login');");
+    expect(code).toContain("await page.getByLabel('Email', { exact: true }).fill('o\\'k');");
+    expect(code).toContain("await page.getByRole('button', { name: 'Log in', exact: true }).nth(1).click();");
+    expect(code).toContain("await expect(page.getByText('Welcome').filter({ visible: true }).first()).toBeVisible();");
+    expect(code).toContain("await expect(page.getByText('Error').filter({ visible: true })).toHaveCount(0);");
+  });
+
+  it('marks code as a best guess when there is no passing run', () => {
+    const { code, fromPassingRun } = generatePlaywright(test);
+    expect(fromPassingRun).toBe(false);
+    expect(code).toContain('No passing run yet');
+  });
+
+  it('cannot be broken out of by text from a page or a user', () => {
+    expect(quoteJs("a'b\\c\nd")).toBe("'a\\'b\\\\c\\nd'");
+    const evil = generatePlaywright({ ...test, title: "x'); process.exit(1); ('", source: 'line one\nrequire("fs")' });
+    expect(evil.code).toContain("test('x\\'); process.exit(1); (\\'', async");
+    expect(evil.code).toContain('//   require("fs")');
+    expect(locatorCode({ strategy: 'placeholder', text: 'Search', exact: true })).toBe("page.getByPlaceholder('Search', { exact: true })");
+  });
+});

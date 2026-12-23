@@ -1,0 +1,57 @@
+// Enforces the module boundaries described in docs/ARCHITECTURE.md.
+// A package may import only the workspace packages listed for it here.
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative, resolve, sep } from 'node:path';
+
+const ROOT = resolve(import.meta.dirname, '..');
+const ALLOWED = {
+  'packages/core': [],
+  'packages/language': ['@qa/core'],
+  'packages/codegen': ['@qa/core'],
+  'packages/runner-web': ['@qa/core'],
+  'apps/web': ['@qa/core', '@qa/language', '@qa/codegen', '@qa/runner-web'],
+};
+// Engine packages must stay free of browser-only or Node-only runtime imports.
+const NO_PLATFORM = ['packages/core', 'packages/language', 'packages/codegen'];
+
+function files(dir) {
+  const out = [];
+  for (const name of readdirSync(dir)) {
+    if (name === 'node_modules' || name === 'dist') continue;
+    const full = join(dir, name);
+    if (statSync(full).isDirectory()) out.push(...files(full));
+    else if (/\.(ts|mts|js|mjs)$/.test(name)) out.push(full);
+  }
+  return out;
+}
+
+const problems = [];
+for (const [pkg, allowed] of Object.entries(ALLOWED)) {
+  const pkgRoot = join(ROOT, pkg);
+  for (const file of files(pkgRoot)) {
+    const text = readFileSync(file, 'utf8');
+    const where = relative(ROOT, file).split(sep).join('/');
+    for (const match of text.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/g)) {
+      const spec = match[1];
+      if (spec.startsWith('@qa/')) {
+        const name = spec.split('/').slice(0, 2).join('/');
+        if (spec !== name) problems.push(`${where}: deep import "${spec}" (import the package root)`);
+        if (!allowed.includes(name)) problems.push(`${where}: "${pkg}" may not import "${name}"`);
+      } else if (spec.startsWith('.')) {
+        const target = resolve(file, '..', spec);
+        if (!target.startsWith(pkgRoot + sep)) problems.push(`${where}: relative import "${spec}" leaves the package`);
+      } else if (NO_PLATFORM.includes(pkg) && !file.endsWith('.test.ts') && (spec.startsWith('node:') || spec === 'fs' || spec === 'path')) {
+        problems.push(`${where}: engine package imports platform module "${spec}"`);
+      }
+    }
+    if (NO_PLATFORM.includes(pkg) && !file.endsWith('.test.ts') && /\b(?:document|window|localStorage)\./.test(text)) {
+      problems.push(`${where}: engine package touches browser globals`);
+    }
+  }
+}
+
+if (problems.length > 0) {
+  console.error(`Boundary check failed:\n- ${problems.join('\n- ')}`);
+  process.exit(1);
+}
+console.log(`Boundary check passed for ${Object.keys(ALLOWED).length} modules.`);
