@@ -2,7 +2,7 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-23 (Stage 2 built; two benchmark targets missed, see below)
+Last updated: 2026-12-23 (Stage 2 finish session: three of the four fixes reach their targets; everyday language does not, see "Stage 2 finish: result")
 
 ## Owner's decision (2026-12-23): Stage 2 is NOT accepted yet
 
@@ -14,6 +14,58 @@ The next session finishes Stage 2 only. It must not start Stage 3 and must not w
 4. **Checks that run too early.** Not by raising the number: if a value was already true before the action, a pass must be confirmed again after the page has settled; if that cannot be shown, the verdict is inconclusive. Same rule in the Lab and in generated code, with regression tests for reactions delayed by 500 ms, 1 s and 3 s.
 
 No cheating: never hard-code bug IDs, demo app names, exact texts or the reference list into the engine; do not lower a target, edit the seeded bugs or change the reference list. A target that cannot be reached honestly is published as it is, with the reason. Keep every target that is met today. Then run the full benchmark and all checks, publish, verify on the live link (Arabic and English, desktop and phone), and update this file and the Quality page.
+
+## Stage 2 finish: result (2026-12-23)
+
+**Stage 2 is not completely finished.** Three of the four fixes reach their targets. Everyday language does not: new sentences are handled correctly 35% of the time on the first try, against a target of 95%. The number is published as it is.
+
+| What | Before | After | Target | State |
+|------|--------|-------|--------|-------|
+| New everyday sentences handled correctly, first try | 16 of 25 (64%) on the live check | 21 of 60 (35%) on the newest unseen set | at least 95% | **MISSED** |
+| New sentences misread but run anyway | 2 of 25 | 0 of 60 on the newest unseen set | exactly 0 | MET |
+| Seeded bugs found by exploring alone (its own checks) | 20% | 87.5% (35 of 40) | at least 70% | MET |
+| False alarms from exploring on the healthy apps | not measured | 0 | none set | reported |
+| Reference behaviours covered by suggested scenarios | 25% | 92.5% (37 of 40) | at least 90% | MET |
+| A check passing on the screen from before the click | possible (250 ms wait) | not possible: confirmed after the page reacts, otherwise inconclusive | rule, not a number | DONE, tested at 500 ms, 1 s, 3 s |
+
+The "before" and "after" for language are not the same sentences, so they are not a like-for-like comparison: the 25 were tried by hand on the live link; the 60 were written by a separate writer that never saw the engine, and judged strictly by `apps/web/src/corpus/fresh/judge.ts`.
+
+### 1. Everyday language
+
+- The causes behind the nine reported failures are fixed as general rules (requests that open with "can you check" / "ابي اتأكد", "without" / "بدون", "after" / "بعد", a question with its condition at the end, blank fields, logging out, and a word such as "خطأ" no longer matching unrelated text). All nine are regression tests.
+- Hard rule in place: when the only thing understood is "see what happens", nothing runs; the engine asks one short question.
+- Four sets of 60 new sentences (30 Saudi Arabic, 30 English, both demo apps) were written blind, committed before their first run, and scored once. After each of the first three the causes were fixed and that set was never scored again. Nothing was fixed against set 04.
+
+| Set | Understood fully | Asked a sensible question | Failed (asked needlessly, or a wrong reading that waited for a yes) | Misread but ran | Handled correctly |
+|-----|------------------|---------------------------|----------------------------------------------------------------------|-----------------|-------------------|
+| 01 | 18 | 4 | 35 | 3 | 36.7% |
+| 02 | 22 | 3 | 34 | 1 | 41.7% |
+| 03 | 28 | 4 | 26 | 2 | 53.3% |
+| 04 (the score) | 16 | 5 | 39 | 0 | **35%** |
+
+- Why the target is not reached: the engine is a rule engine. It reads the sentence shapes it has rules for and asks about the rest. Each blind set brought mostly new shapes (slang verbs such as "throw ... in the basket", several things in one sentence, expected results said loosely), so fixing three sets did not carry over to the fourth. The failures are almost all needless questions (38 of 39 in set 04), not wrong runs. Reaching 95% on unseen everyday speech needs either a far larger rule base built over many more blind sets, or the model provider that the plan keeps switched off until a later stage. This is a decision for the owner.
+- After the fixes the three used sets stand at 70%, 61.7% and 56.7% with 0 misread but ran. These are regression numbers, not scores.
+
+### 2. Exploring
+
+- General checks added: sums and percentages that do not add up, rows against totals, counters in the menu, one press counting twice, the wrong item changed or removed, a press that changes something and says nothing, an empty or made-up or wrong value accepted, the right value typed another way refused, the same value sent twice changing the figures again, two controls with the same name, state lost after a reload.
+- Access without login is a profile check: the clinic profile says a guest who tries to book must be told to sign in. The shop has no such rule in its profile, so "a visitor can place an order" is seen only by comparison.
+- Every finding carries the steps to see it again, what the screen showed, and where it comes from (general rule, app profile, or comparison with a known-good map). The Lab shows all three.
+- A known-good map is used only in the benchmark, where it legitimately exists (the same app with no bug switched on). The shipped maps are not known-good (the shop runs with three seeded bugs by default), so the Lab never compares.
+- Result: 35 of 40 by its own checks (87.5%); 40 of 40 when it may also compare with the healthy app; 0 findings on the two healthy apps. The five seen only by comparison: shop B8 (guest can order), B9 (cart not emptied after an order), B18 (empty cart shows no message); clinic B9 (appointments stay after paying), B17 (empty list shows no message).
+- The reload check is skipped on both demo apps because they keep everything in memory on purpose; it is tested on a small made-up app.
+
+### 3. Scenario suggestions
+
+- New general rules: a valid code with its sums (from the percentage in the app's own message), a refused code that must leave every figure unchanged, the same code sent twice, removing the last item, the same item twice, the number in the menu, letter case and number grouping, an empty field, signing out, an empty page, and one case per list button instead of one per item.
+- Arabic and English counts are worded properly: "أضف منتج واحد", "أضف منتجين", "أضف 3 منتجات", "add one item", "add two items".
+- Result: 37 of 40 reference behaviours covered (92.5%). Not covered: two use an arbitrary wrong value ("wrong1", "9999") that no rule could know, and one books the fourth doctor alone. The suggested scenarios alone now catch 38 of the 40 seeded bugs (95%; no target).
+
+### 4. Checks that run too early
+
+- The page is watched from just before every click. If the app shows no reaction within 5 seconds and a check after that click holds, the step is "unconfirmed" and the verdict is inconclusive, never passed. The same rule, with the same number, is in the generated Playwright code.
+- Regression cases with reactions delayed by 500 ms, 1 s and 3 s run in the Lab and as generated code; 40 of 40 runs gave the same verdict.
+- Limit: an app that reacts later than 5 seconds gives "inconclusive", not a wrong pass.
 
 ## Stages
 
@@ -51,17 +103,16 @@ Stage 1 "done when" check: a plain-language test runs live in the Lab in Arabic 
 
 ## Left over from Stage 2 (exactly what is not done)
 
-- **New everyday sentences still fail too often**: 9 of 25 on the live link (listed under "Live check before the Stage 2 report"). Two of them ran a wrong reading instead of asking.
-- **Exploring finds few seeded bugs by itself** (target 70%, see the table). The explorer reports broken flows, raw error codes and console errors. It does not yet compare what it sees with a known-good map, and it has no rules for wrong sums, missing confirmations or permissions.
-- **Scenario suggestions cover few of the reference behaviours** (target 90%, see the table). The rules do not yet suggest: applying a valid coupon and checking the sums, removing an item, repeating an action, letter-case and spacing variants, logging out, or an empty form.
-- Scenario sentences use a number where Arabic wants a word form ("أضف 1 منتجات"). They are understood and run, but read awkwardly.
+- **New everyday sentences: 35% handled correctly on the first try, target 95%.** See "Stage 2 finish: result". Nothing runs on a wrong reading (0 of 60), but the engine asks far too often. How to close this gap is the owner's decision.
+- Exploring by its own checks misses five seeded bugs that only a comparison with the healthy app shows (listed above).
+- Three reference behaviours are not covered by the suggestions (listed above).
 - The Lab's sample chips and the development sentences are about the shop; the clinic has 8 examples and its 20 benchmark behaviours.
 - Accessibility has been built in (roles, focus, contrast by design) but not audited with a tool; the audit is Stage 10.
 
 ## Known problems
 
-- **A check can run before the app has reacted.** After a click the engine waits up to 250 ms for the page to start changing. In the first two full benchmark runs the jsdom harness used a 30 ms wait; on a busy machine the shop had not yet applied the coupon when "the subtotal is 105 SAR" was checked, so seeded bug B17 passed unseen in Arabic (2.5% of bugs wrongly passed). Run alone it was caught every time. The harness now uses the Lab's 250 ms and the whole benchmark was run a third time; the published numbers are from that one full run. The risk itself remains for any app that reacts later than 250 ms without changing the page first: a value check that is already true before the reaction can pass too early. Stage 3's held-out run will show whether it matters; a stronger rule (wait for the app's own busy signal) belongs to Stage 6's local engine.
-- `npm run check` now explores both demo apps to prove the committed maps are real, which takes a few minutes.
+- A check after a click the app never reacts to is "inconclusive" after 5 seconds; an app slower than that never gets a pass from such a check (see decision 28). Exploring in the Lab waits 0.8 seconds for a reaction, so a demo app slowed beyond that with `?latency=` is explored less reliably.
+- `npm run check` explores both demo apps in both languages to prove the committed maps are real (four test files, about four minutes). `npm run benchmark` takes about 15 minutes on a 22-core machine.
 - The in-page accessible-name logic is simplified; it matches Playwright on the demo apps (proven by the generated and parity suites) but is not a full implementation.
 - Playwright logs one "Blocked script execution in about:srcdoc" console message when it probes the sandboxed evidence frame. A normal browser does not (checked by hand). The Lab suite ignores exactly that message and nothing else.
 - Review sites (G2, Capterra, TrustRadius) blocked automated reading, so some competitor complaints in `docs/RESEARCH.md` are marked "not verified".
@@ -81,10 +132,14 @@ Run with `npm run benchmark`; published as it is on the Quality page (`apps/web/
 | Harmless UI changes survived (with or without a repair) | at least 90% | 100% | 10 | MET |
 | Repairs made (auto-accepted in the benchmark) | none set | 73 | 10 | no target |
 | Checks changed by healing | exactly 0 | 0 | 10 | MET |
-| Seeded bugs found by exploring alone (all 40 in the sample) | at least 70% | 20% | 40 | **MISSED** |
-| Reference behaviours covered by suggested scenarios | at least 90% | 25% | 40 | **MISSED** |
-| Seeded bugs caught by suggested scenarios alone | none set | 35% | 40 | no target |
-| Lab and generated code gave the same verdict | exactly 100% | measured in every cloud run (12 cases x phone and desktop) | 24 | see the Quality page |
+| New everyday sentences handled correctly on the first try (newest unseen set) | at least 95% | 35% | 60 | **MISSED** |
+| New everyday sentences misread but run anyway (newest unseen set) | exactly 0 | 0 | 60 | MET |
+| Seeded bugs found by exploring alone, by its own checks | at least 70% | 87.5% | 40 | MET |
+| Seeded bugs found by exploring when it may also compare with the healthy app | none set | 100% | 40 | no target |
+| False alarms from exploring on the healthy apps | none set | 0 | 2 apps | no target |
+| Reference behaviours covered by suggested scenarios | at least 90% | 92.5% | 40 | MET |
+| Seeded bugs caught by suggested scenarios alone | none set | 95% | 40 | no target |
+| Lab and generated code gave the same verdict | exactly 100% | measured in every cloud run (20 cases x phone and desktop) | 40 | see the Quality page |
 
 Seeded bugs wrongly passed in this run: none.
 
@@ -152,7 +207,9 @@ Before reporting Stage 2 (or any finished part of it):
 | R1 language fix | done | nothing; the held-out sentences are Stage 3 |
 | R2 late-message parity | done, with a regression suite | nothing |
 | 2A glossary, library, Home | done | nothing |
-| 2B explore, scenarios | done, **two targets missed** | better exploring rules and more scenario rules (see "Left over from Stage 2") |
+| 2B explore, scenarios | done, both targets met in the finish session | five bugs seen only by comparison; three reference behaviours not covered |
+| Stage 2 finish: everyday language | **target missed** (35% on new sentences, target 95%) | the owner decides how to close the gap |
+| Stage 2 finish: checks that run too early | done, with regression tests | nothing |
 | 2C code sync, issues, replay, healing | done | nothing |
 | 2D visible benchmark | done, real numbers published | nothing |
 
