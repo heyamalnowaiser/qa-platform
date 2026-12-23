@@ -301,6 +301,8 @@ interface Clause {
   fresh: boolean;
   /** This clause was moved in front of that one ("X after Y" does Y first). */
   anchor?: Clause;
+  /** The order of this clause is a reading, not a certainty: it is confirmed before it runs. */
+  unsure?: boolean;
 }
 
 function startsAction(tokens: Token[], at: number, ctx: Ctx): boolean {
@@ -504,7 +506,12 @@ function arrange(ctx: Ctx, clauses: Clause[]): Clause[] {
       continue;
     }
     // "add the cardamom before you log in": two orders, in the order they were said.
-    if (clause.link === 'before' && !clause.fresh && main && !isAsking(ctx, main) && startsAction(clause.tokens, 0, ctx)) clause.link = 'then';
+    // "before logging in" names something that has NOT happened; only "before you log in" can be a second order, and never surely.
+    const finite = !!clause.tokens[0] && !clause.tokens[0].quote && (inSet(WORDS.subject, clause.tokens[0]) || clause.tokens[0].norm === 'ما');
+    if (clause.link === 'before' && !clause.fresh && finite && main && !isAsking(ctx, main) && startsAction(clause.tokens, 0, ctx)) {
+      clause.link = 'then';
+      clause.unsure = true;
+    }
     out.push(clause);
   }
   return out;
@@ -851,7 +858,7 @@ function checkOne(ctx: Ctx, clause: Token[], tokens: Token[]): Part {
   const source = sourceOf(clause);
   const plain = tokens.filter((t) => !t.quote);
   // "see what happens": the user wants to look, not to assert.
-  if (plain.some((t) => inSet(WORDS.what, t)) && !saysMore(ctx, tokens) && (plain.some((t) => inSet(WORDS.outcome, t) || inSet(WORDS.shown, t) || inSet(WORDS.equals, t)) || plain.length <= 2)) {
+  if (plain.some((t) => inSet(WORDS.what, t)) && !saysMore(ctx, tokens) && (plain.some((t) => inSet(WORDS.outcome, t) || inSet(WORDS.shown, t) || inSet(WORDS.equals, t) || inSet(WORDS.receive, t)) || plain.length <= 2)) {
     return { status: 'ok', source, matches: [], steps: [{ kind: 'observe', source }], observe: 'look' };
   }
   if (plain.length === 0 && tokens.length === 0) return { status: 'ok', source, matches: [], steps: [{ kind: 'observe', source }], observe: 'look' };
@@ -1047,7 +1054,7 @@ interface Modifier {
   tokens: Token[];
 }
 
-const RIGHT = new Set(['صحيح', 'صحيحه', 'صح', 'مضبوط', 'مضبوطه', 'سليم', 'سليمه', 'correct', 'right', 'valid']);
+const RIGHT = new Set(['صحيح', 'صحيحه', 'صح', 'الصح', 'الصحيح', 'الصحيحه', 'مضبوط', 'مضبوطه', 'سليم', 'سليمه', 'correct', 'right', 'valid', 'normal', 'usual', 'proper', 'real']);
 
 function modifiers(tokens: Token[]): Modifier[] {
   const out: Modifier[] = [];
@@ -1291,7 +1298,7 @@ function repeatOf(tokens: Token[]): { count: number; tokens: Token[] } {
     if (fixed) return { count: fixed, tokens: [...tokens.slice(0, i), ...tokens.slice(i + 1)] };
     const n = numberOf(t.norm) ?? numberWord(t.norm);
     const next = tokens[i + 1];
-    if (n !== null && n >= 2 && n <= 5 && next && !next.quote && (next.norm === 'times' || next.norm === 'مرات')) return { count: n, tokens: [...tokens.slice(0, i), ...tokens.slice(i + 2)] };
+    if (n !== null && n >= 2 && n <= 5 && next && !next.quote && (next.norm === 'times' || next.norm === 'time' || next.norm === 'مرات')) return { count: n, tokens: [...tokens.slice(0, i), ...tokens.slice(i + 2)] };
   }
   return { count: 1, tokens };
 }
@@ -1394,7 +1401,7 @@ function saysMore(ctx: Ctx, tokens: Token[]): boolean {
   return tokens.some((t) => {
     if (t.quote) return true;
     if (codeLike(ctx, t) || inSet(WORDS.wrong, t) || inSet(WORDS.empty, t)) return true;
-    if (fillerTok(ctx, t) || inSet(WORDS.what, t) || inSet(WORDS.outcome, t) || inSet(WORDS.shown, t) || inSet(WORDS.equals, t) || inSet(WORDS.subject, t) || inSet(WORDS.aux, t) || inSet(WORDS.that, t) || inSet(WORDS.textNoun, t) || inSet(WORDS.cond, t) || inSet(WORDS.into, t) || inSet(WORDS.towards, t)) return false;
+    if (fillerTok(ctx, t) || inSet(WORDS.what, t) || inSet(WORDS.outcome, t) || inSet(WORDS.shown, t) || inSet(WORDS.equals, t) || inSet(WORDS.receive, t) || inSet(WORDS.subject, t) || inSet(WORDS.aux, t) || inSet(WORDS.that, t) || inSet(WORDS.textNoun, t) || inSet(WORDS.cond, t) || inSet(WORDS.into, t) || inSet(WORDS.towards, t)) return false;
     const id = pickKey(t, ctx);
     if (verbAt([t.norm], 0)) return !['CHECK', 'SEE', 'TEST'].includes(verbAt([t.norm], 0)?.cls ?? '');
     // A word the app itself uses (a label, a page) is what the question is about.
@@ -1495,7 +1502,7 @@ function parseAct(ctx: Ctx, clause: Token[], tokens: Token[]): Part | null {
       if (last.length > 0) pieces.push([]);
       continue;
     }
-    const bare = hasArabic(t.norm) && t.norm.startsWith('و') && t.norm.length > 3 ? { ...t, raw: t.raw.slice(1), norm: t.norm.slice(1) } : null;
+    const bare = hasArabic(t.norm) && t.norm.startsWith('و') && t.norm.length >= 2 && !ctx.known.has(key(t.norm)) ? { ...t, raw: t.raw.slice(1), norm: t.norm.slice(1) } : null;
     if ((t.sepBefore || t.conj) && last.length > 0) pieces.push([t]);
     else if (bare && last.length > 0 && (ctx.known.has(key(bare.norm)) || alternatives(bare.norm).some((option) => ctx.known.has(option)))) pieces.push([bare]);
     else last.push(t);
@@ -1643,7 +1650,7 @@ function interpretAny(clause: Token[], ctx: Ctx, reading: Reading = {}): Interpr
   if (!verb && ctx.depth === 0) {
     const plain = tokens.filter((t) => !t.quote);
     // "what happens", "وش يصير": the user wants to look, not to assert.
-    if (plain.length === tokens.length && plain.some((t) => inSet(WORDS.what, t)) && plain.some((t) => inSet(WORDS.outcome, t)) && !saysMore(ctx, tokens)) return look(source);
+    if (plain.length === tokens.length && plain.some((t) => inSet(WORDS.what, t)) && plain.some((t) => inSet(WORDS.outcome, t) || inSet(WORDS.receive, t) || inSet(WORDS.shown, t)) && !saysMore(ctx, tokens)) return look(source);
     // "what's in the cart": go there and look.
     if (inSet(WORDS.what, tokens[0])) {
       const words = strip(ctx, tokens.slice(1), new Set([...WORDS.into, ...WORDS.towards, ...WORDS.equals, ...WORDS.shown]));
@@ -1674,7 +1681,8 @@ function interpretAny(clause: Token[], ctx: Ctx, reading: Reading = {}): Interpr
       // "book Dr. Huda": the flow leaves a word unexplained, and the same words name one button exactly.
       if (flow.status === 'question' && flow.question.code === 'unknown-words' && ctx.lexicon && startsAction(tokens, 0, ctx)) {
         const act = parseAct(ctx, clause, tokens);
-        if (act && act.status === 'ok' && !softMatch(act)) return done(act);
+        // Several named things ("book Dr. Omar and Dr. Lina") are kept even as a reading to confirm: none is dropped.
+        if (act && act.status === 'ok' && (!softMatch(act) || act.steps.filter((step) => step.kind === 'click').length > 1)) return done(act);
       }
       return done(flow);
     }
@@ -1798,7 +1806,7 @@ function repair(tokens: Token[], ctx: Ctx, sureOnly = false): Part[] | null {
  * testing, a place (or the whole app), and nothing else. Only tried when nothing more exact was understood.
  */
 function broadGoal(ctx: Ctx, clause: Token[]): Interpreted | null {
-  if (clause.some((t) => t.quote || codeLike(ctx, t))) return null;
+  if (clause.some((t) => t.quote || codeLike(ctx, t) || inSet(WORDS.modal, t) || inSet(WORDS.cond, t))) return null;
   const appWords = new Set(tokenize(ctx.profile.names[ctx.locale]).map((t) => pickKey(t, ctx)));
   const norms = clause.map((t) => t.norm);
   let testing = false;
@@ -1808,15 +1816,21 @@ function broadGoal(ctx: Ctx, clause: Token[]): Interpreted | null {
     const t = clause[i];
     if (!t) continue;
     const verb = verbAt(norms, i);
-    if (inSet(WORDS.testNoun, t) || verb?.cls === 'TEST' || verb?.cls === 'CHECK') testing = true;
+    // "try" and "check that" start one test, not a broad request.
+    if (inSet(WORDS.testNoun, t) || (verb?.cls === 'TEST' && !inSet(WORDS.tryVerb, t))) testing = true;
     else if (inSet(WORDS.whole, t) || appWords.has(pickKey(t, ctx))) whole = true;
     else if (!(fillerTok(ctx, t) || inSet(WORDS.subject, t) || inSet(WORDS.aux, t) || inSet(WORDS.can, t) || inSet(WORDS.into, t) || inSet(WORDS.towards, t) || inSet(WORDS.from, t))) named.push(t);
   }
   if (!testing) return null;
   if (named.length === 0) return whole ? { goal: { topic: rawOf(clause) }, source: sourceOf(clause) } : null;
-  const found = findPage(ctx, named);
-  if (found.pageId && found.match && found.match.how !== 'partial') return { goal: { pageId: found.pageId, topic: rawOf(named) }, source: sourceOf(clause) };
-  return null;
+  // The place may sit among other words ("the appointments page tested end to end, whatever matters"): a goal runs nothing, so it is safe to offer.
+  for (let size = Math.min(3, named.length); size >= 1; size--) {
+    for (let at = 0; at + size <= named.length; at++) {
+      const found = findPage(ctx, named.slice(at, at + size));
+      if (found.pageId && found.match && found.match.how !== 'partial') return { goal: { pageId: found.pageId, topic: rawOf(named.slice(at, at + size)) }, source: sourceOf(clause) };
+    }
+  }
+  return whole ? { goal: { topic: rawOf(clause) }, source: sourceOf(clause) } : null;
 }
 
 function interpretClause(clause: Clause, ctx: Ctx, solo: boolean): Interpreted[] {
@@ -1831,7 +1845,7 @@ function interpretClause(clause: Clause, ctx: Ctx, solo: boolean): Interpreted[]
   if (!('goal' in first) && (first.status === 'question' || tied)) {
     const split = repair(clause.tokens, ctx);
     if (split) result = split;
-  } else if (!('goal' in first) && first.status === 'ok' && first.guess && !hasAction(first.steps)) {
+  } else if (!('goal' in first) && first.status === 'ok' && softMatch(first) && !hasAction(first.steps)) {
     // A statement that left words unexplained: they may be the action it is about.
     const split = repair(clause.tokens, ctx, true);
     if (split) result = split;
@@ -1976,6 +1990,7 @@ export function understand(text: string, context: UnderstandContext): Understand
         items = items.slice(0, last + 1);
       }
     }
+    if (clause.unsure) for (const item of items) if (!('goal' in item) && item.status === 'ok') item.guess = true;
     items = [...items, ...(held.get(clause) ?? [])];
     for (const item of items) {
       interpreted.push(item);

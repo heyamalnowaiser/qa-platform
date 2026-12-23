@@ -16,5 +16,5 @@ export interface FreshSet {
 
 export const FRESH_SETS: FreshSet[] = [
   { name: 'set-01', used: true, sentences: SET_01 },
-  { name: 'set-02', used: false, sentences: SET_02 },
+  { name: 'set-02', used: true, sentences: SET_02 },
 ];
