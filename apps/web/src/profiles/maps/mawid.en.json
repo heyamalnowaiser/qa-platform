@@ -42,6 +42,7 @@
      "100 SAR",
      "Demo app for testing. No real doctors, patients or payments."
     ],
+    "rows": [],
     "issues": []
    }
   },
@@ -90,6 +91,7 @@
      "Mawid",
      "Demo app for testing. No real doctors, patients or payments."
     ],
+    "rows": [],
     "issues": []
    }
   },
@@ -124,6 +126,7 @@
      "No appointments yet",
      "Demo app for testing. No real doctors, patients or payments."
     ],
+    "rows": [],
     "issues": []
    }
   },
@@ -203,6 +206,7 @@
      "100 SAR",
      "Demo app for testing. No real doctors, patients or payments."
     ],
+    "rows": [],
     "issues": []
    }
   },
@@ -284,6 +288,7 @@
      "Mawid",
      "Demo app for testing. No real doctors, patients or payments."
     ],
+    "rows": [],
     "issues": []
    }
   },
@@ -352,6 +357,7 @@
      "No appointments yet",
      "Demo app for testing. No real doctors, patients or payments."
     ],
+    "rows": [],
     "issues": []
    }
   },
@@ -413,6 +419,7 @@
      "100 SAR",
      "Demo app for testing. No real doctors, patients or payments."
     ],
+    "rows": [],
     "issues": []
    }
   },
@@ -467,12 +474,6 @@
       "name": "Book: Dr. Salem"
      },
      "viaMacro": "book"
-    },
-    {
-     "kind": "open",
-     "source": "",
-     "pageId": "doctors",
-     "path": "demo/clinic/?lang=en#/"
     }
    ],
    "survey": {
@@ -513,6 +514,7 @@
      "100 SAR",
      "Demo app for testing. No real doctors, patients or payments."
     ],
+    "rows": [],
     "issues": []
    }
   },
@@ -632,6 +634,14 @@
      "0 SAR",
      "Amount due",
      "Demo app for testing. No real doctors, patients or payments."
+    ],
+    "rows": [
+     [
+      "Dr. Salem",
+      "Dental",
+      "150 SAR",
+      "Cancel: Dr. Salem"
+     ]
     ],
     "issues": []
    }
@@ -766,11 +776,482 @@
      "Amount due",
      "Demo app for testing. No real doctors, patients or payments."
     ],
+    "rows": [
+     [
+      "Dr. Salem",
+      "Dental",
+      "150 SAR",
+      "Cancel: Dr. Salem"
+     ],
+     [
+      "Dr. Huda",
+      "Eyes",
+      "200 SAR",
+      "Cancel: Dr. Huda"
+     ]
+    ],
     "issues": []
    }
   },
   {
    "id": "st11",
+   "pageId": "mine",
+   "path": [
+    {
+     "kind": "open",
+     "source": "sign in",
+     "pageId": "signin",
+     "path": "demo/clinic/?lang=en#/signin",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "Mobile number"
+     },
+     "value": "0500000000",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "PIN"
+     },
+     "value": "4321",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "click",
+     "source": "sign in",
+     "target": {
+      "name": "Sign in"
+     },
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "open",
+     "source": "book 3 appointments",
+     "pageId": "doctors",
+     "path": "demo/clinic/?lang=en#/",
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 3 appointments",
+     "target": {
+      "name": "Book: Dr. Salem"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 3 appointments",
+     "target": {
+      "name": "Book: Dr. Huda"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 3 appointments",
+     "target": {
+      "name": "Book: Dr. Omar"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "mine",
+     "path": "demo/clinic/?lang=en#/mine"
+    }
+   ],
+   "survey": {
+    "url": "/demo/clinic/?lang=en&latency=5#/mine",
+    "title": "Mawid demo clinic",
+    "buttons": [
+     "Sign out",
+     "Cancel: Dr. Salem",
+     "Cancel: Dr. Huda",
+     "Cancel: Dr. Omar",
+     "Apply insurance",
+     "Confirm and pay"
+    ],
+    "links": [
+     "Doctors",
+     "My appointments"
+    ],
+    "fields": [
+     {
+      "name": "Insurance number",
+      "secret": false,
+      "required": false,
+      "submit": "Apply insurance"
+     }
+    ],
+    "headings": [
+     "My appointments"
+    ],
+    "messages": [],
+    "values": [
+     {
+      "label": "Appointments",
+      "value": "3"
+     },
+     {
+      "label": "Fees",
+      "value": "600 SAR"
+     },
+     {
+      "label": "Insurance cover",
+      "value": "0 SAR"
+     },
+     {
+      "label": "Amount due",
+      "value": "600 SAR"
+     }
+    ],
+    "texts": [
+     "Mawid",
+     "Doctor",
+     "Specialty",
+     "Fee",
+     "Dr. Salem",
+     "Dental",
+     "150 SAR",
+     "Dr. Huda",
+     "Eyes",
+     "200 SAR",
+     "Dr. Omar",
+     "Skin",
+     "250 SAR",
+     "Appointments",
+     "Fees",
+     "600 SAR",
+     "Insurance cover",
+     "0 SAR",
+     "Amount due",
+     "Demo app for testing. No real doctors, patients or payments."
+    ],
+    "rows": [
+     [
+      "Dr. Salem",
+      "Dental",
+      "150 SAR",
+      "Cancel: Dr. Salem"
+     ],
+     [
+      "Dr. Huda",
+      "Eyes",
+      "200 SAR",
+      "Cancel: Dr. Huda"
+     ],
+     [
+      "Dr. Omar",
+      "Skin",
+      "250 SAR",
+      "Cancel: Dr. Omar"
+     ]
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st12",
+   "pageId": "mine",
+   "path": [
+    {
+     "kind": "open",
+     "source": "sign in",
+     "pageId": "signin",
+     "path": "demo/clinic/?lang=en#/signin",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "Mobile number"
+     },
+     "value": "0500000000",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "PIN"
+     },
+     "value": "4321",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "click",
+     "source": "sign in",
+     "target": {
+      "name": "Sign in"
+     },
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "open",
+     "source": "book 4 appointments",
+     "pageId": "doctors",
+     "path": "demo/clinic/?lang=en#/",
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 4 appointments",
+     "target": {
+      "name": "Book: Dr. Salem"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 4 appointments",
+     "target": {
+      "name": "Book: Dr. Huda"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 4 appointments",
+     "target": {
+      "name": "Book: Dr. Omar"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 4 appointments",
+     "target": {
+      "name": "Book: Dr. Lina"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "mine",
+     "path": "demo/clinic/?lang=en#/mine"
+    }
+   ],
+   "survey": {
+    "url": "/demo/clinic/?lang=en&latency=5#/mine",
+    "title": "Mawid demo clinic",
+    "buttons": [
+     "Sign out",
+     "Cancel: Dr. Salem",
+     "Cancel: Dr. Huda",
+     "Cancel: Dr. Omar",
+     "Cancel: Dr. Lina",
+     "Apply insurance",
+     "Confirm and pay"
+    ],
+    "links": [
+     "Doctors",
+     "My appointments"
+    ],
+    "fields": [
+     {
+      "name": "Insurance number",
+      "secret": false,
+      "required": false,
+      "submit": "Apply insurance"
+     }
+    ],
+    "headings": [
+     "My appointments"
+    ],
+    "messages": [],
+    "values": [
+     {
+      "label": "Appointments",
+      "value": "4"
+     },
+     {
+      "label": "Fees",
+      "value": "700 SAR"
+     },
+     {
+      "label": "Insurance cover",
+      "value": "0 SAR"
+     },
+     {
+      "label": "Amount due",
+      "value": "700 SAR"
+     }
+    ],
+    "texts": [
+     "Mawid",
+     "Doctor",
+     "Specialty",
+     "Fee",
+     "Dr. Salem",
+     "Dental",
+     "150 SAR",
+     "Dr. Huda",
+     "Eyes",
+     "200 SAR",
+     "Dr. Omar",
+     "Skin",
+     "250 SAR",
+     "Dr. Lina",
+     "Children",
+     "100 SAR",
+     "Appointments",
+     "Fees",
+     "700 SAR",
+     "Insurance cover",
+     "0 SAR",
+     "Amount due",
+     "Demo app for testing. No real doctors, patients or payments."
+    ],
+    "rows": [
+     [
+      "Dr. Salem",
+      "Dental",
+      "150 SAR",
+      "Cancel: Dr. Salem"
+     ],
+     [
+      "Dr. Huda",
+      "Eyes",
+      "200 SAR",
+      "Cancel: Dr. Huda"
+     ],
+     [
+      "Dr. Omar",
+      "Skin",
+      "250 SAR",
+      "Cancel: Dr. Omar"
+     ],
+     [
+      "Dr. Lina",
+      "Children",
+      "100 SAR",
+      "Cancel: Dr. Lina"
+     ]
+    ],
+    "issues": []
+   }
+  },
+  {
+   "id": "st13",
+   "pageId": "doctors",
+   "path": [
+    {
+     "kind": "open",
+     "source": "sign in",
+     "pageId": "signin",
+     "path": "demo/clinic/?lang=en#/signin",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "Mobile number"
+     },
+     "value": "0500000000",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "fill",
+     "source": "sign in",
+     "target": {
+      "name": "PIN"
+     },
+     "value": "4321",
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "click",
+     "source": "sign in",
+     "target": {
+      "name": "Sign in"
+     },
+     "viaMacro": "sign-in"
+    },
+    {
+     "kind": "open",
+     "source": "book 1 appointments",
+     "pageId": "doctors",
+     "path": "demo/clinic/?lang=en#/",
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 1 appointments",
+     "target": {
+      "name": "Book: Dr. Salem"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "click",
+     "source": "book 1 appointments",
+     "target": {
+      "name": "Book: Dr. Salem"
+     },
+     "viaMacro": "book"
+    },
+    {
+     "kind": "open",
+     "source": "",
+     "pageId": "doctors",
+     "path": "demo/clinic/?lang=en#/"
+    }
+   ],
+   "survey": {
+    "url": "/demo/clinic/?lang=en&latency=5#/",
+    "title": "Mawid demo clinic",
+    "buttons": [
+     "Sign out",
+     "Book: Dr. Salem",
+     "Book: Dr. Huda",
+     "Book: Dr. Omar",
+     "Book: Dr. Lina"
+    ],
+    "links": [
+     "Doctors",
+     "My appointments"
+    ],
+    "fields": [],
+    "headings": [
+     "Doctors"
+    ],
+    "messages": [
+     "You already booked this doctor"
+    ],
+    "values": [],
+    "texts": [
+     "Mawid",
+     "Dr. Salem",
+     "Dental",
+     "150 SAR",
+     "Dr. Huda",
+     "Eyes",
+     "200 SAR",
+     "Dr. Omar",
+     "Skin",
+     "250 SAR",
+     "Dr. Lina",
+     "Children",
+     "100 SAR",
+     "Demo app for testing. No real doctors, patients or payments."
+    ],
+    "rows": [],
+    "issues": []
+   }
+  },
+  {
+   "id": "st14",
    "pageId": "signin",
    "path": [
     {
@@ -823,11 +1304,12 @@
      "Mawid",
      "Demo app for testing. No real doctors, patients or payments."
     ],
+    "rows": [],
     "issues": []
    }
   },
   {
-   "id": "st12",
+   "id": "st15",
    "pageId": "signin",
    "path": [
     {
@@ -913,11 +1395,12 @@
      "Mawid",
      "Demo app for testing. No real doctors, patients or payments."
     ],
+    "rows": [],
     "issues": []
    }
   },
   {
-   "id": "st13",
+   "id": "st16",
    "pageId": "doctors",
    "path": [
     {
@@ -1003,118 +1486,12 @@
      "100 SAR",
      "Demo app for testing. No real doctors, patients or payments."
     ],
+    "rows": [],
     "issues": []
    }
   },
   {
-   "id": "st14",
-   "pageId": "doctors",
-   "path": [
-    {
-     "kind": "open",
-     "source": "sign in",
-     "pageId": "signin",
-     "path": "demo/clinic/?lang=en#/signin",
-     "viaMacro": "sign-in"
-    },
-    {
-     "kind": "fill",
-     "source": "sign in",
-     "target": {
-      "name": "Mobile number"
-     },
-     "value": "0500000000",
-     "viaMacro": "sign-in"
-    },
-    {
-     "kind": "fill",
-     "source": "sign in",
-     "target": {
-      "name": "PIN"
-     },
-     "value": "4321",
-     "viaMacro": "sign-in"
-    },
-    {
-     "kind": "click",
-     "source": "sign in",
-     "target": {
-      "name": "Sign in"
-     },
-     "viaMacro": "sign-in"
-    },
-    {
-     "kind": "open",
-     "source": "book 1 appointments",
-     "pageId": "doctors",
-     "path": "demo/clinic/?lang=en#/",
-     "viaMacro": "book"
-    },
-    {
-     "kind": "click",
-     "source": "book 1 appointments",
-     "target": {
-      "name": "Book: Dr. Salem"
-     },
-     "viaMacro": "book"
-    },
-    {
-     "kind": "open",
-     "source": "",
-     "pageId": "doctors",
-     "path": "demo/clinic/?lang=en#/"
-    },
-    {
-     "kind": "click",
-     "source": "",
-     "target": {
-      "name": "Book: Dr. Salem"
-     }
-    }
-   ],
-   "survey": {
-    "url": "/demo/clinic/?lang=en&latency=5#/",
-    "title": "Mawid demo clinic",
-    "buttons": [
-     "Sign out",
-     "Book: Dr. Salem",
-     "Book: Dr. Huda",
-     "Book: Dr. Omar",
-     "Book: Dr. Lina"
-    ],
-    "links": [
-     "Doctors",
-     "My appointments"
-    ],
-    "fields": [],
-    "headings": [
-     "Doctors"
-    ],
-    "messages": [
-     "You already booked this doctor"
-    ],
-    "values": [],
-    "texts": [
-     "Mawid",
-     "Dr. Salem",
-     "Dental",
-     "150 SAR",
-     "Dr. Huda",
-     "Eyes",
-     "200 SAR",
-     "Dr. Omar",
-     "Skin",
-     "250 SAR",
-     "Dr. Lina",
-     "Children",
-     "100 SAR",
-     "Demo app for testing. No real doctors, patients or payments."
-    ],
-    "issues": []
-   }
-  },
-  {
-   "id": "st15",
+   "id": "st17",
    "pageId": "mine",
    "path": [
     {
@@ -1202,11 +1579,12 @@
      "No appointments yet",
      "Demo app for testing. No real doctors, patients or payments."
     ],
+    "rows": [],
     "issues": []
    }
   },
   {
-   "id": "st16",
+   "id": "st18",
    "pageId": "mine",
    "path": [
     {
@@ -1341,11 +1719,19 @@
      "30 SAR",
      "120 SAR"
     ],
+    "rows": [
+     [
+      "Dr. Salem",
+      "Dental",
+      "150 SAR",
+      "Cancel: Dr. Salem"
+     ]
+    ],
     "issues": []
    }
   },
   {
-   "id": "st17",
+   "id": "st19",
    "pageId": "mine",
    "path": [
     {
@@ -1433,11 +1819,12 @@
      "No appointments yet",
      "Demo app for testing. No real doctors, patients or payments."
     ],
+    "rows": [],
     "issues": []
    }
   },
   {
-   "id": "st18",
+   "id": "st20",
    "pageId": "mine",
    "path": [
     {
@@ -1571,11 +1958,19 @@
      "120 SAR",
      "Demo app for testing. No real doctors, patients or payments."
     ],
+    "rows": [
+     [
+      "Dr. Salem",
+      "Dental",
+      "150 SAR",
+      "Cancel: Dr. Salem"
+     ]
+    ],
     "issues": []
    }
   },
   {
-   "id": "st19",
+   "id": "st21",
    "pageId": "mine",
    "path": [
     {
@@ -1718,11 +2113,19 @@
      "30 SAR",
      "120 SAR"
     ],
+    "rows": [
+     [
+      "Dr. Salem",
+      "Dental",
+      "150 SAR",
+      "Cancel: Dr. Salem"
+     ]
+    ],
     "issues": []
    }
   },
   {
-   "id": "st20",
+   "id": "st22",
    "pageId": "mine",
    "path": [
     {
@@ -1865,11 +2268,19 @@
      "40 SAR",
      "160 SAR"
     ],
+    "rows": [
+     [
+      "Dr. Huda",
+      "Eyes",
+      "200 SAR",
+      "Cancel: Dr. Huda"
+     ]
+    ],
     "issues": []
    }
   },
   {
-   "id": "st21",
+   "id": "st23",
    "pageId": "mine",
    "path": [
     {
@@ -2012,11 +2423,19 @@
      "30 SAR",
      "120 SAR"
     ],
+    "rows": [
+     [
+      "Dr. Salem",
+      "Dental",
+      "150 SAR",
+      "Cancel: Dr. Salem"
+     ]
+    ],
     "issues": []
    }
   },
   {
-   "id": "st22",
+   "id": "st24",
    "pageId": "mine",
    "path": [
     {
@@ -2164,11 +2583,25 @@
      "70 SAR",
      "280 SAR"
     ],
+    "rows": [
+     [
+      "Dr. Salem",
+      "Dental",
+      "150 SAR",
+      "Cancel: Dr. Salem"
+     ],
+     [
+      "Dr. Huda",
+      "Eyes",
+      "200 SAR",
+      "Cancel: Dr. Huda"
+     ]
+    ],
     "issues": []
    }
   },
   {
-   "id": "st23",
+   "id": "st25",
    "pageId": "mine",
    "path": [
     {
@@ -2315,11 +2748,25 @@
      "280 SAR",
      "Demo app for testing. No real doctors, patients or payments."
     ],
+    "rows": [
+     [
+      "Dr. Salem",
+      "Dental",
+      "150 SAR",
+      "Cancel: Dr. Salem"
+     ],
+     [
+      "Dr. Huda",
+      "Eyes",
+      "200 SAR",
+      "Cancel: Dr. Huda"
+     ]
+    ],
     "issues": []
    }
   },
   {
-   "id": "st24",
+   "id": "st26",
    "pageId": "mine",
    "path": [
     {
@@ -2475,11 +2922,25 @@
      "70 SAR",
      "280 SAR"
     ],
+    "rows": [
+     [
+      "Dr. Salem",
+      "Dental",
+      "150 SAR",
+      "Cancel: Dr. Salem"
+     ],
+     [
+      "Dr. Huda",
+      "Eyes",
+      "200 SAR",
+      "Cancel: Dr. Huda"
+     ]
+    ],
     "issues": []
    }
   },
   {
-   "id": "st25",
+   "id": "st27",
    "pageId": "mine",
    "path": [
     {
@@ -2619,11 +3080,19 @@
      "Amount due",
      "Demo app for testing. No real doctors, patients or payments."
     ],
+    "rows": [
+     [
+      "Dr. Huda",
+      "Eyes",
+      "200 SAR",
+      "Cancel: Dr. Huda"
+     ]
+    ],
     "issues": []
    }
   },
   {
-   "id": "st26",
+   "id": "st28",
    "pageId": "mine",
    "path": [
     {
@@ -2772,11 +3241,19 @@
      "160 SAR",
      "Demo app for testing. No real doctors, patients or payments."
     ],
+    "rows": [
+     [
+      "Dr. Huda",
+      "Eyes",
+      "200 SAR",
+      "Cancel: Dr. Huda"
+     ]
+    ],
     "issues": []
    }
   },
   {
-   "id": "st27",
+   "id": "st29",
    "pageId": "mine",
    "path": [
     {
@@ -2924,6 +3401,14 @@
      "Amount due",
      "Demo app for testing. No real doctors, patients or payments."
     ],
+    "rows": [
+     [
+      "Dr. Huda",
+      "Eyes",
+      "200 SAR",
+      "Cancel: Dr. Huda"
+     ]
+    ],
     "issues": []
    }
   }
@@ -3009,7 +3494,7 @@
   },
   {
    "from": "st2",
-   "to": "st11",
+   "to": "st14",
    "action": {
     "kind": "click",
     "name": "Sign in"
@@ -3169,7 +3654,7 @@
   },
   {
    "from": "st5",
-   "to": "st12",
+   "to": "st15",
    "action": {
     "kind": "click",
     "name": "Sign in"
@@ -3181,7 +3666,7 @@
   },
   {
    "from": "st5",
-   "to": "st13",
+   "to": "st16",
    "action": {
     "kind": "click",
     "name": "Doctors"
@@ -3211,7 +3696,7 @@
   },
   {
    "from": "st6",
-   "to": "st13",
+   "to": "st16",
    "action": {
     "kind": "click",
     "name": "Doctors"
@@ -3311,7 +3796,7 @@
   },
   {
    "from": "st8",
-   "to": "st14",
+   "to": "st13",
    "action": {
     "kind": "click",
     "name": "Book: Dr. Salem"
@@ -3383,7 +3868,7 @@
   },
   {
    "from": "st9",
-   "to": "st15",
+   "to": "st17",
    "action": {
     "kind": "click",
     "name": "Cancel: Dr. Salem"
@@ -3395,7 +3880,7 @@
   },
   {
    "from": "st9",
-   "to": "st16",
+   "to": "st18",
    "action": {
     "kind": "click",
     "name": "Apply insurance"
@@ -3407,7 +3892,7 @@
   },
   {
    "from": "st9",
-   "to": "st17",
+   "to": "st19",
    "action": {
     "kind": "click",
     "name": "Confirm and pay"
@@ -3419,7 +3904,7 @@
   },
   {
    "from": "st9",
-   "to": "st13",
+   "to": "st16",
    "action": {
     "kind": "click",
     "name": "Doctors"
@@ -3439,7 +3924,7 @@
   },
   {
    "from": "st9",
-   "to": "st18",
+   "to": "st20",
    "action": {
     "kind": "fill",
     "field": "Insurance number",
@@ -3453,7 +3938,7 @@
   },
   {
    "from": "st9",
-   "to": "st19",
+   "to": "st21",
    "action": {
     "kind": "fill",
     "field": "Insurance number",
@@ -3467,7 +3952,7 @@
   },
   {
    "from": "st9",
-   "to": "st16",
+   "to": "st18",
    "action": {
     "kind": "fill",
     "field": "Insurance number",
@@ -3491,7 +3976,7 @@
   },
   {
    "from": "st10",
-   "to": "st20",
+   "to": "st22",
    "action": {
     "kind": "click",
     "name": "Cancel: Dr. Salem"
@@ -3503,7 +3988,7 @@
   },
   {
    "from": "st10",
-   "to": "st21",
+   "to": "st23",
    "action": {
     "kind": "click",
     "name": "Cancel: Dr. Huda"
@@ -3515,7 +4000,7 @@
   },
   {
    "from": "st10",
-   "to": "st22",
+   "to": "st24",
    "action": {
     "kind": "click",
     "name": "Apply insurance"
@@ -3527,7 +4012,7 @@
   },
   {
    "from": "st10",
-   "to": "st17",
+   "to": "st19",
    "action": {
     "kind": "click",
     "name": "Confirm and pay"
@@ -3539,7 +4024,7 @@
   },
   {
    "from": "st10",
-   "to": "st13",
+   "to": "st16",
    "action": {
     "kind": "click",
     "name": "Doctors"
@@ -3559,7 +4044,7 @@
   },
   {
    "from": "st10",
-   "to": "st23",
+   "to": "st25",
    "action": {
     "kind": "fill",
     "field": "Insurance number",
@@ -3573,7 +4058,7 @@
   },
   {
    "from": "st10",
-   "to": "st24",
+   "to": "st26",
    "action": {
     "kind": "fill",
     "field": "Insurance number",
@@ -3587,7 +4072,7 @@
   },
   {
    "from": "st10",
-   "to": "st22",
+   "to": "st24",
    "action": {
     "kind": "fill",
     "field": "Insurance number",
@@ -3600,8 +4085,8 @@
    "changed": true
   },
   {
-   "from": "st11",
-   "to": "st11",
+   "from": "st14",
+   "to": "st14",
    "action": {
     "kind": "click",
     "name": "Sign in"
@@ -3610,7 +4095,7 @@
    "changed": false
   },
   {
-   "from": "st11",
+   "from": "st14",
    "to": "st1",
    "action": {
     "kind": "click",
@@ -3620,7 +4105,7 @@
    "changed": true
   },
   {
-   "from": "st11",
+   "from": "st14",
    "to": "st3",
    "action": {
     "kind": "click",
@@ -3630,8 +4115,8 @@
    "changed": true
   },
   {
-   "from": "st11",
-   "to": "st11",
+   "from": "st14",
+   "to": "st14",
    "action": {
     "kind": "click",
     "name": "My account"
@@ -3640,7 +4125,7 @@
    "changed": false
   },
   {
-   "from": "st12",
+   "from": "st15",
    "to": "st2",
    "action": {
     "kind": "click",
@@ -3650,8 +4135,8 @@
    "changed": true
   },
   {
-   "from": "st12",
-   "to": "st12",
+   "from": "st15",
+   "to": "st15",
    "action": {
     "kind": "click",
     "name": "Sign in"
@@ -3660,8 +4145,8 @@
    "changed": false
   },
   {
-   "from": "st12",
-   "to": "st13",
+   "from": "st15",
+   "to": "st16",
    "action": {
     "kind": "click",
     "name": "Doctors"
@@ -3670,7 +4155,7 @@
    "changed": true
   },
   {
-   "from": "st12",
+   "from": "st15",
    "to": "st6",
    "action": {
     "kind": "click",
@@ -3680,7 +4165,7 @@
    "changed": true
   },
   {
-   "from": "st13",
+   "from": "st16",
    "to": "st1",
    "action": {
     "kind": "click",
@@ -3690,7 +4175,7 @@
    "changed": true
   },
   {
-   "from": "st13",
+   "from": "st16",
    "to": "st8",
    "action": {
     "kind": "click",
@@ -3702,7 +4187,7 @@
    "changed": true
   },
   {
-   "from": "st13",
+   "from": "st16",
    "to": "st8",
    "action": {
     "kind": "click",
@@ -3714,7 +4199,7 @@
    "changed": true
   },
   {
-   "from": "st13",
+   "from": "st16",
    "to": "st8",
    "action": {
     "kind": "click",
@@ -3726,7 +4211,7 @@
    "changed": true
   },
   {
-   "from": "st13",
+   "from": "st16",
    "to": "st8",
    "action": {
     "kind": "click",
@@ -3738,8 +4223,8 @@
    "changed": true
   },
   {
-   "from": "st13",
-   "to": "st13",
+   "from": "st16",
+   "to": "st16",
    "action": {
     "kind": "click",
     "name": "Doctors"
@@ -3748,7 +4233,7 @@
    "changed": false
   },
   {
-   "from": "st13",
+   "from": "st16",
    "to": "st6",
    "action": {
     "kind": "click",
@@ -3758,83 +4243,7 @@
    "changed": true
   },
   {
-   "from": "st14",
-   "to": "st1",
-   "action": {
-    "kind": "click",
-    "name": "Sign out"
-   },
-   "newMessages": [],
-   "changed": true
-  },
-  {
-   "from": "st14",
-   "to": "st14",
-   "action": {
-    "kind": "click",
-    "name": "Book: Dr. Salem"
-   },
-   "newMessages": [],
-   "changed": false
-  },
-  {
-   "from": "st14",
-   "to": "st8",
-   "action": {
-    "kind": "click",
-    "name": "Book: Dr. Huda"
-   },
-   "newMessages": [
-    "Appointment booked"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st14",
-   "to": "st8",
-   "action": {
-    "kind": "click",
-    "name": "Book: Dr. Omar"
-   },
-   "newMessages": [
-    "Appointment booked"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st14",
-   "to": "st8",
-   "action": {
-    "kind": "click",
-    "name": "Book: Dr. Lina"
-   },
-   "newMessages": [
-    "Appointment booked"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st14",
-   "to": "st14",
-   "action": {
-    "kind": "click",
-    "name": "Doctors"
-   },
-   "newMessages": [],
-   "changed": false
-  },
-  {
-   "from": "st14",
-   "to": "st9",
-   "action": {
-    "kind": "click",
-    "name": "My appointments"
-   },
-   "newMessages": [],
-   "changed": true
-  },
-  {
-   "from": "st15",
+   "from": "st17",
    "to": "st3",
    "action": {
     "kind": "click",
@@ -3844,8 +4253,8 @@
    "changed": true
   },
   {
-   "from": "st15",
-   "to": "st13",
+   "from": "st17",
+   "to": "st16",
    "action": {
     "kind": "click",
     "name": "Doctors"
@@ -3854,8 +4263,8 @@
    "changed": true
   },
   {
-   "from": "st15",
-   "to": "st15",
+   "from": "st17",
+   "to": "st17",
    "action": {
     "kind": "click",
     "name": "My appointments"
@@ -3864,7 +4273,7 @@
    "changed": false
   },
   {
-   "from": "st16",
+   "from": "st18",
    "to": "st3",
    "action": {
     "kind": "click",
@@ -3874,8 +4283,8 @@
    "changed": true
   },
   {
-   "from": "st16",
-   "to": "st15",
+   "from": "st18",
+   "to": "st17",
    "action": {
     "kind": "click",
     "name": "Cancel: Dr. Salem"
@@ -3886,8 +4295,8 @@
    "changed": true
   },
   {
-   "from": "st16",
-   "to": "st16",
+   "from": "st18",
+   "to": "st18",
    "action": {
     "kind": "click",
     "name": "Apply insurance"
@@ -3896,8 +4305,8 @@
    "changed": false
   },
   {
-   "from": "st16",
-   "to": "st17",
+   "from": "st18",
+   "to": "st19",
    "action": {
     "kind": "click",
     "name": "Confirm and pay"
@@ -3908,8 +4317,8 @@
    "changed": true
   },
   {
-   "from": "st16",
-   "to": "st13",
+   "from": "st18",
+   "to": "st16",
    "action": {
     "kind": "click",
     "name": "Doctors"
@@ -3918,8 +4327,8 @@
    "changed": true
   },
   {
-   "from": "st16",
-   "to": "st16",
+   "from": "st18",
+   "to": "st18",
    "action": {
     "kind": "click",
     "name": "My appointments"
@@ -3928,8 +4337,8 @@
    "changed": false
   },
   {
-   "from": "st16",
-   "to": "st18",
+   "from": "st18",
+   "to": "st20",
    "action": {
     "kind": "fill",
     "field": "Insurance number",
@@ -3942,142 +4351,8 @@
    "changed": true
   },
   {
-   "from": "st16",
-   "to": "st19",
-   "action": {
-    "kind": "fill",
-    "field": "Insurance number",
-    "value": "INS2019",
-    "submit": "Apply insurance"
-   },
-   "newMessages": [
-    "This insurance has expired"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st16",
-   "to": "st16",
-   "action": {
-    "kind": "fill",
-    "field": "Insurance number",
-    "value": "NOPE",
-    "submit": "Apply insurance"
-   },
-   "newMessages": [],
-   "changed": false
-  },
-  {
-   "from": "st17",
-   "to": "st3",
-   "action": {
-    "kind": "click",
-    "name": "Sign out"
-   },
-   "newMessages": [],
-   "changed": true
-  },
-  {
-   "from": "st17",
-   "to": "st13",
-   "action": {
-    "kind": "click",
-    "name": "Doctors"
-   },
-   "newMessages": [],
-   "changed": true
-  },
-  {
-   "from": "st17",
-   "to": "st17",
-   "action": {
-    "kind": "click",
-    "name": "My appointments"
-   },
-   "newMessages": [],
-   "changed": false
-  },
-  {
    "from": "st18",
-   "to": "st3",
-   "action": {
-    "kind": "click",
-    "name": "Sign out"
-   },
-   "newMessages": [],
-   "changed": true
-  },
-  {
-   "from": "st18",
-   "to": "st15",
-   "action": {
-    "kind": "click",
-    "name": "Cancel: Dr. Salem"
-   },
-   "newMessages": [
-    "Appointment cancelled"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st18",
-   "to": "st16",
-   "action": {
-    "kind": "click",
-    "name": "Apply insurance"
-   },
-   "newMessages": [
-    "Insurance not found"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st18",
-   "to": "st17",
-   "action": {
-    "kind": "click",
-    "name": "Confirm and pay"
-   },
-   "newMessages": [
-    "Payment received"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st18",
-   "to": "st13",
-   "action": {
-    "kind": "click",
-    "name": "Doctors"
-   },
-   "newMessages": [],
-   "changed": true
-  },
-  {
-   "from": "st18",
-   "to": "st18",
-   "action": {
-    "kind": "click",
-    "name": "My appointments"
-   },
-   "newMessages": [],
-   "changed": false
-  },
-  {
-   "from": "st18",
-   "to": "st18",
-   "action": {
-    "kind": "fill",
-    "field": "Insurance number",
-    "value": "INS2024",
-    "submit": "Apply insurance"
-   },
-   "newMessages": [],
-   "changed": false
-  },
-  {
-   "from": "st18",
-   "to": "st19",
+   "to": "st21",
    "action": {
     "kind": "fill",
     "field": "Insurance number",
@@ -4091,17 +4366,15 @@
   },
   {
    "from": "st18",
-   "to": "st16",
+   "to": "st18",
    "action": {
     "kind": "fill",
     "field": "Insurance number",
     "value": "NOPE",
     "submit": "Apply insurance"
    },
-   "newMessages": [
-    "Insurance not found"
-   ],
-   "changed": true
+   "newMessages": [],
+   "changed": false
   },
   {
    "from": "st19",
@@ -4115,43 +4388,7 @@
   },
   {
    "from": "st19",
-   "to": "st15",
-   "action": {
-    "kind": "click",
-    "name": "Cancel: Dr. Salem"
-   },
-   "newMessages": [
-    "Appointment cancelled"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st19",
    "to": "st16",
-   "action": {
-    "kind": "click",
-    "name": "Apply insurance"
-   },
-   "newMessages": [
-    "Insurance not found"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st19",
-   "to": "st17",
-   "action": {
-    "kind": "click",
-    "name": "Confirm and pay"
-   },
-   "newMessages": [
-    "Payment received"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st19",
-   "to": "st13",
    "action": {
     "kind": "click",
     "name": "Doctors"
@@ -4167,47 +4404,7 @@
     "name": "My appointments"
    },
    "newMessages": [],
-   "changed": true
-  },
-  {
-   "from": "st19",
-   "to": "st18",
-   "action": {
-    "kind": "fill",
-    "field": "Insurance number",
-    "value": "INS2024",
-    "submit": "Apply insurance"
-   },
-   "newMessages": [
-    "Insurance applied: 20% covered"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st19",
-   "to": "st19",
-   "action": {
-    "kind": "fill",
-    "field": "Insurance number",
-    "value": "INS2019",
-    "submit": "Apply insurance"
-   },
-   "newMessages": [],
-   "changed": true
-  },
-  {
-   "from": "st19",
-   "to": "st16",
-   "action": {
-    "kind": "fill",
-    "field": "Insurance number",
-    "value": "NOPE",
-    "submit": "Apply insurance"
-   },
-   "newMessages": [
-    "Insurance not found"
-   ],
-   "changed": true
+   "changed": false
   },
   {
    "from": "st20",
@@ -4221,17 +4418,19 @@
   },
   {
    "from": "st20",
-   "to": "st15",
+   "to": "st17",
    "action": {
     "kind": "click",
-    "name": "Cancel: Dr. Huda"
+    "name": "Cancel: Dr. Salem"
    },
-   "newMessages": [],
+   "newMessages": [
+    "Appointment cancelled"
+   ],
    "changed": true
   },
   {
    "from": "st20",
-   "to": "st25",
+   "to": "st18",
    "action": {
     "kind": "click",
     "name": "Apply insurance"
@@ -4243,7 +4442,7 @@
   },
   {
    "from": "st20",
-   "to": "st17",
+   "to": "st19",
    "action": {
     "kind": "click",
     "name": "Confirm and pay"
@@ -4255,7 +4454,7 @@
   },
   {
    "from": "st20",
-   "to": "st13",
+   "to": "st16",
    "action": {
     "kind": "click",
     "name": "Doctors"
@@ -4275,7 +4474,113 @@
   },
   {
    "from": "st20",
-   "to": "st26",
+   "to": "st20",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "INS2024",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st20",
+   "to": "st21",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "INS2019",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "This insurance has expired"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st20",
+   "to": "st18",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "NOPE",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st21",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "Sign out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st21",
+   "to": "st17",
+   "action": {
+    "kind": "click",
+    "name": "Cancel: Dr. Salem"
+   },
+   "newMessages": [
+    "Appointment cancelled"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st21",
+   "to": "st18",
+   "action": {
+    "kind": "click",
+    "name": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st21",
+   "to": "st19",
+   "action": {
+    "kind": "click",
+    "name": "Confirm and pay"
+   },
+   "newMessages": [
+    "Payment received"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st21",
+   "to": "st16",
+   "action": {
+    "kind": "click",
+    "name": "Doctors"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st21",
+   "to": "st21",
+   "action": {
+    "kind": "click",
+    "name": "My appointments"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st21",
+   "to": "st20",
    "action": {
     "kind": "fill",
     "field": "Insurance number",
@@ -4288,25 +4593,129 @@
    "changed": true
   },
   {
-   "from": "st20",
+   "from": "st21",
+   "to": "st21",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "INS2019",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st21",
+   "to": "st18",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "NOPE",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st22",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "Sign out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st22",
+   "to": "st17",
+   "action": {
+    "kind": "click",
+    "name": "Cancel: Dr. Huda"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st22",
+   "to": "st27",
+   "action": {
+    "kind": "click",
+    "name": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st22",
+   "to": "st19",
+   "action": {
+    "kind": "click",
+    "name": "Confirm and pay"
+   },
+   "newMessages": [
+    "Payment received"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st22",
+   "to": "st16",
+   "action": {
+    "kind": "click",
+    "name": "Doctors"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st22",
+   "to": "st22",
+   "action": {
+    "kind": "click",
+    "name": "My appointments"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st22",
+   "to": "st28",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "INS2024",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance applied: 20% covered"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st22",
+   "to": "st29",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "INS2019",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "This insurance has expired"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st22",
    "to": "st27",
    "action": {
     "kind": "fill",
     "field": "Insurance number",
-    "value": "INS2019",
-    "submit": "Apply insurance"
-   },
-   "newMessages": [
-    "This insurance has expired"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st20",
-   "to": "st25",
-   "action": {
-    "kind": "fill",
-    "field": "Insurance number",
     "value": "NOPE",
     "submit": "Apply insurance"
    },
@@ -4316,7 +4725,7 @@
    "changed": true
   },
   {
-   "from": "st21",
+   "from": "st23",
    "to": "st3",
    "action": {
     "kind": "click",
@@ -4326,8 +4735,8 @@
    "changed": true
   },
   {
-   "from": "st21",
-   "to": "st15",
+   "from": "st23",
+   "to": "st17",
    "action": {
     "kind": "click",
     "name": "Cancel: Dr. Salem"
@@ -4336,8 +4745,8 @@
    "changed": true
   },
   {
-   "from": "st21",
-   "to": "st16",
+   "from": "st23",
+   "to": "st18",
    "action": {
     "kind": "click",
     "name": "Apply insurance"
@@ -4348,8 +4757,8 @@
    "changed": true
   },
   {
-   "from": "st21",
-   "to": "st17",
+   "from": "st23",
+   "to": "st19",
    "action": {
     "kind": "click",
     "name": "Confirm and pay"
@@ -4360,8 +4769,8 @@
    "changed": true
   },
   {
-   "from": "st21",
-   "to": "st13",
+   "from": "st23",
+   "to": "st16",
    "action": {
     "kind": "click",
     "name": "Doctors"
@@ -4370,8 +4779,8 @@
    "changed": true
   },
   {
-   "from": "st21",
-   "to": "st21",
+   "from": "st23",
+   "to": "st23",
    "action": {
     "kind": "click",
     "name": "My appointments"
@@ -4380,343 +4789,107 @@
    "changed": false
   },
   {
-   "from": "st21",
+   "from": "st23",
+   "to": "st20",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "INS2024",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance applied: 20% covered"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st23",
+   "to": "st21",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "INS2019",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "This insurance has expired"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st23",
    "to": "st18",
    "action": {
     "kind": "fill",
     "field": "Insurance number",
-    "value": "INS2024",
+    "value": "NOPE",
     "submit": "Apply insurance"
    },
    "newMessages": [
-    "Insurance applied: 20% covered"
+    "Insurance not found"
    ],
    "changed": true
   },
   {
-   "from": "st21",
+   "from": "st24",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "Sign out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st24",
+   "to": "st22",
+   "action": {
+    "kind": "click",
+    "name": "Cancel: Dr. Salem"
+   },
+   "newMessages": [
+    "Appointment cancelled"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st24",
+   "to": "st23",
+   "action": {
+    "kind": "click",
+    "name": "Cancel: Dr. Huda"
+   },
+   "newMessages": [
+    "Appointment cancelled"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st24",
+   "to": "st24",
+   "action": {
+    "kind": "click",
+    "name": "Apply insurance"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st24",
    "to": "st19",
    "action": {
-    "kind": "fill",
-    "field": "Insurance number",
-    "value": "INS2019",
-    "submit": "Apply insurance"
+    "kind": "click",
+    "name": "Confirm and pay"
    },
    "newMessages": [
-    "This insurance has expired"
+    "Payment received"
    ],
    "changed": true
   },
   {
-   "from": "st21",
+   "from": "st24",
    "to": "st16",
    "action": {
-    "kind": "fill",
-    "field": "Insurance number",
-    "value": "NOPE",
-    "submit": "Apply insurance"
-   },
-   "newMessages": [
-    "Insurance not found"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st22",
-   "to": "st3",
-   "action": {
-    "kind": "click",
-    "name": "Sign out"
-   },
-   "newMessages": [],
-   "changed": true
-  },
-  {
-   "from": "st22",
-   "to": "st20",
-   "action": {
-    "kind": "click",
-    "name": "Cancel: Dr. Salem"
-   },
-   "newMessages": [
-    "Appointment cancelled"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st22",
-   "to": "st21",
-   "action": {
-    "kind": "click",
-    "name": "Cancel: Dr. Huda"
-   },
-   "newMessages": [
-    "Appointment cancelled"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st22",
-   "to": "st22",
-   "action": {
-    "kind": "click",
-    "name": "Apply insurance"
-   },
-   "newMessages": [],
-   "changed": false
-  },
-  {
-   "from": "st22",
-   "to": "st17",
-   "action": {
-    "kind": "click",
-    "name": "Confirm and pay"
-   },
-   "newMessages": [
-    "Payment received"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st22",
-   "to": "st13",
-   "action": {
-    "kind": "click",
-    "name": "Doctors"
-   },
-   "newMessages": [],
-   "changed": true
-  },
-  {
-   "from": "st22",
-   "to": "st22",
-   "action": {
-    "kind": "click",
-    "name": "My appointments"
-   },
-   "newMessages": [],
-   "changed": false
-  },
-  {
-   "from": "st22",
-   "to": "st23",
-   "action": {
-    "kind": "fill",
-    "field": "Insurance number",
-    "value": "INS2024",
-    "submit": "Apply insurance"
-   },
-   "newMessages": [
-    "Insurance applied: 20% covered"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st22",
-   "to": "st24",
-   "action": {
-    "kind": "fill",
-    "field": "Insurance number",
-    "value": "INS2019",
-    "submit": "Apply insurance"
-   },
-   "newMessages": [
-    "This insurance has expired"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st22",
-   "to": "st22",
-   "action": {
-    "kind": "fill",
-    "field": "Insurance number",
-    "value": "NOPE",
-    "submit": "Apply insurance"
-   },
-   "newMessages": [],
-   "changed": false
-  },
-  {
-   "from": "st23",
-   "to": "st3",
-   "action": {
-    "kind": "click",
-    "name": "Sign out"
-   },
-   "newMessages": [],
-   "changed": true
-  },
-  {
-   "from": "st23",
-   "to": "st20",
-   "action": {
-    "kind": "click",
-    "name": "Cancel: Dr. Salem"
-   },
-   "newMessages": [
-    "Appointment cancelled"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st23",
-   "to": "st21",
-   "action": {
-    "kind": "click",
-    "name": "Cancel: Dr. Huda"
-   },
-   "newMessages": [
-    "Appointment cancelled"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st23",
-   "to": "st22",
-   "action": {
-    "kind": "click",
-    "name": "Apply insurance"
-   },
-   "newMessages": [
-    "Insurance not found"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st23",
-   "to": "st17",
-   "action": {
-    "kind": "click",
-    "name": "Confirm and pay"
-   },
-   "newMessages": [
-    "Payment received"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st23",
-   "to": "st13",
-   "action": {
-    "kind": "click",
-    "name": "Doctors"
-   },
-   "newMessages": [],
-   "changed": true
-  },
-  {
-   "from": "st23",
-   "to": "st23",
-   "action": {
-    "kind": "click",
-    "name": "My appointments"
-   },
-   "newMessages": [],
-   "changed": false
-  },
-  {
-   "from": "st23",
-   "to": "st23",
-   "action": {
-    "kind": "fill",
-    "field": "Insurance number",
-    "value": "INS2024",
-    "submit": "Apply insurance"
-   },
-   "newMessages": [],
-   "changed": false
-  },
-  {
-   "from": "st23",
-   "to": "st24",
-   "action": {
-    "kind": "fill",
-    "field": "Insurance number",
-    "value": "INS2019",
-    "submit": "Apply insurance"
-   },
-   "newMessages": [
-    "This insurance has expired"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st23",
-   "to": "st22",
-   "action": {
-    "kind": "fill",
-    "field": "Insurance number",
-    "value": "NOPE",
-    "submit": "Apply insurance"
-   },
-   "newMessages": [
-    "Insurance not found"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st24",
-   "to": "st3",
-   "action": {
-    "kind": "click",
-    "name": "Sign out"
-   },
-   "newMessages": [],
-   "changed": true
-  },
-  {
-   "from": "st24",
-   "to": "st20",
-   "action": {
-    "kind": "click",
-    "name": "Cancel: Dr. Salem"
-   },
-   "newMessages": [
-    "Appointment cancelled"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st24",
-   "to": "st21",
-   "action": {
-    "kind": "click",
-    "name": "Cancel: Dr. Huda"
-   },
-   "newMessages": [
-    "Appointment cancelled"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st24",
-   "to": "st22",
-   "action": {
-    "kind": "click",
-    "name": "Apply insurance"
-   },
-   "newMessages": [
-    "Insurance not found"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st24",
-   "to": "st17",
-   "action": {
-    "kind": "click",
-    "name": "Confirm and pay"
-   },
-   "newMessages": [
-    "Payment received"
-   ],
-   "changed": true
-  },
-  {
-   "from": "st24",
-   "to": "st13",
-   "action": {
     "kind": "click",
     "name": "Doctors"
    },
@@ -4731,11 +4904,11 @@
     "name": "My appointments"
    },
    "newMessages": [],
-   "changed": true
+   "changed": false
   },
   {
    "from": "st24",
-   "to": "st23",
+   "to": "st25",
    "action": {
     "kind": "fill",
     "field": "Insurance number",
@@ -4749,7 +4922,243 @@
   },
   {
    "from": "st24",
+   "to": "st26",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "INS2019",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "This insurance has expired"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st24",
    "to": "st24",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "NOPE",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st25",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "Sign out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st25",
+   "to": "st22",
+   "action": {
+    "kind": "click",
+    "name": "Cancel: Dr. Salem"
+   },
+   "newMessages": [
+    "Appointment cancelled"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st25",
+   "to": "st23",
+   "action": {
+    "kind": "click",
+    "name": "Cancel: Dr. Huda"
+   },
+   "newMessages": [
+    "Appointment cancelled"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st25",
+   "to": "st24",
+   "action": {
+    "kind": "click",
+    "name": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st25",
+   "to": "st19",
+   "action": {
+    "kind": "click",
+    "name": "Confirm and pay"
+   },
+   "newMessages": [
+    "Payment received"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st25",
+   "to": "st16",
+   "action": {
+    "kind": "click",
+    "name": "Doctors"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st25",
+   "to": "st25",
+   "action": {
+    "kind": "click",
+    "name": "My appointments"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st25",
+   "to": "st25",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "INS2024",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st25",
+   "to": "st26",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "INS2019",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "This insurance has expired"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st25",
+   "to": "st24",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "NOPE",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st26",
+   "to": "st3",
+   "action": {
+    "kind": "click",
+    "name": "Sign out"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st26",
+   "to": "st22",
+   "action": {
+    "kind": "click",
+    "name": "Cancel: Dr. Salem"
+   },
+   "newMessages": [
+    "Appointment cancelled"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st26",
+   "to": "st23",
+   "action": {
+    "kind": "click",
+    "name": "Cancel: Dr. Huda"
+   },
+   "newMessages": [
+    "Appointment cancelled"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st26",
+   "to": "st24",
+   "action": {
+    "kind": "click",
+    "name": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance not found"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st26",
+   "to": "st19",
+   "action": {
+    "kind": "click",
+    "name": "Confirm and pay"
+   },
+   "newMessages": [
+    "Payment received"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st26",
+   "to": "st16",
+   "action": {
+    "kind": "click",
+    "name": "Doctors"
+   },
+   "newMessages": [],
+   "changed": true
+  },
+  {
+   "from": "st26",
+   "to": "st26",
+   "action": {
+    "kind": "click",
+    "name": "My appointments"
+   },
+   "newMessages": [],
+   "changed": false
+  },
+  {
+   "from": "st26",
+   "to": "st25",
+   "action": {
+    "kind": "fill",
+    "field": "Insurance number",
+    "value": "INS2024",
+    "submit": "Apply insurance"
+   },
+   "newMessages": [
+    "Insurance applied: 20% covered"
+   ],
+   "changed": true
+  },
+  {
+   "from": "st26",
+   "to": "st26",
    "action": {
     "kind": "fill",
     "field": "Insurance number",
@@ -4757,11 +5166,11 @@
     "submit": "Apply insurance"
    },
    "newMessages": [],
-   "changed": true
+   "changed": false
   },
   {
-   "from": "st24",
-   "to": "st22",
+   "from": "st26",
+   "to": "st24",
    "action": {
     "kind": "fill",
     "field": "Insurance number",
@@ -4774,6 +5183,6 @@
    "changed": true
   }
  ],
- "actions": 214,
+ "actions": 254,
  "truncated": false
 }
