@@ -1,0 +1,183 @@
+import { accessibleName, clean, findClickable, findField, findVisibleText, isSecretField, isVisible, labelledText, leafTexts, surveyDocument, visibleText, type DomOptions } from '@qa/runner-web';
+import type { PageLink, PageSurvey, ResolvedLocator } from '@qa/core';
+import { AGENT_GLOBAL } from './agent-name';
+import type { BotSample, ClickInfo } from './safety';
+
+/**
+ * The part of the local engine that lives inside the page under test. It is the Lab's own
+ * DOM code (@qa/runner-web), bundled and injected before any page script runs, so a real
+ * browser finds elements, reads screens and waits for reactions exactly as the Lab does.
+ * It only reads the page and reports; every press and keystroke is made by the real browser.
+ */
+
+const DOM: DomOptions = { useLayout: true };
+
+interface Watch {
+  changes: number;
+  observer: MutationObserver;
+  wake: (() => void) | null;
+}
+
+let target: HTMLElement | null = null;
+let watch: Watch | null = null;
+
+const BOT_FRAME = /captcha|challenges\.cloudflare\.com|turnstile|arkoselabs|geetest|perimeterx/i;
+const BOT_WIDGET = '.g-recaptcha, .h-captcha, .cf-turnstile, [data-sitekey], iframe[src*="captcha" i], iframe[src*="turnstile" i], iframe[src*="challenges.cloudflare.com" i]';
+
+function clickInfo(el: HTMLElement): ClickInfo {
+  const tag = el.tagName.toLowerCase();
+  const type = (el.getAttribute('type') ?? '').toLowerCase();
+  const form = el.closest('form');
+  const submits = !!form && ((tag === 'button' && (type === '' || type === 'submit')) || (tag === 'input' && (type === 'submit' || type === 'image')));
+  const scope: ParentNode = form ?? document;
+  const botWidget = [...scope.querySelectorAll(BOT_WIDGET)].some((node) => isVisible(node, DOM));
+  return {
+    tag,
+    type,
+    role: el.getAttribute('role') ?? '',
+    href: tag === 'a' ? (el as HTMLAnchorElement).href : '',
+    newTab: tag === 'a' && (el.getAttribute('target') ?? '').toLowerCase() === '_blank',
+    inForm: !!form,
+    formMethod: (form?.getAttribute('method') ?? 'get').toLowerCase(),
+    formHasSecret: !!form && [...form.querySelectorAll('input')].some((input) => isSecretField(input)),
+    submits,
+    botWidget,
+  };
+}
+
+export interface ClickProbe {
+  locator: ResolvedLocator;
+  disabled: boolean;
+  info: ClickInfo;
+}
+
+export interface FieldProbe {
+  locator: ResolvedLocator;
+  secret: boolean;
+  /** "select" needs an option chosen; everything else is typed into. */
+  tag: string;
+}
+
+const agent = {
+  /** Finds what the Lab would press for this name and keeps it for the driver to press. */
+  click(name: string): ClickProbe | null {
+    const found = findClickable(document, name, DOM);
+    target = found?.element ?? null;
+    if (!found) return null;
+    return { locator: found.locator, disabled: (found.element as HTMLButtonElement).disabled === true, info: clickInfo(found.element) };
+  },
+
+  field(name: string): FieldProbe | null {
+    const found = findField(document, name, DOM);
+    target = found?.element ?? null;
+    if (!found) return null;
+    return { locator: found.locator, secret: isSecretField(found.element), tag: found.element.tagName.toLowerCase() };
+  },
+
+  target(): HTMLElement | null {
+    return target;
+  },
+
+  seesText(text: string): boolean {
+    return findVisibleText(document, text, DOM) !== null;
+  },
+
+  labelled(label: string): string | null {
+    return labelledText(document, label, DOM);
+  },
+
+  survey(): PageSurvey {
+    return surveyDocument(document, DOM);
+  },
+
+  leaf(): string[] {
+    return leafTexts(document, DOM);
+  },
+
+  text(): string {
+    return visibleText(document);
+  },
+
+  /** Visible links and where they lead. A link without a readable name is of no use to a tester and is left out. */
+  links(): PageLink[] {
+    const out: PageLink[] = [];
+    const seen = new Set<string>();
+    for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href]')) {
+      const name = accessibleName(link);
+      const href = link.href;
+      if (!name || !/^https?:/i.test(href) || seen.has(`${name}\u0001${href}`) || !isVisible(link, DOM)) continue;
+      seen.add(`${name}\u0001${href}`);
+      out.push({ name, href });
+    }
+    return out;
+  },
+
+  bot(): BotSample {
+    const text = clean(document.body?.innerText ?? '');
+    const frames: BotSample['frames'] = [];
+    for (const frame of document.querySelectorAll('iframe')) {
+      const src = frame.getAttribute('src') ?? '';
+      if (!BOT_FRAME.test(src) || !isVisible(frame, DOM)) continue;
+      const box = frame.getBoundingClientRect();
+      frames.push({ src, width: Math.round(box.width), height: Math.round(box.height) });
+    }
+    const marks: string[] = [];
+    if (document.querySelector('#challenge-form, #cf-challenge-running, #challenge-stage, #px-captcha')) marks.push('challenge');
+    if ([...document.querySelectorAll('.g-recaptcha, .h-captcha, .cf-turnstile')].some((node) => isVisible(node, DOM))) marks.push('widget');
+    return { title: document.title, text: text.slice(0, 400), textLength: text.length, frames, marks };
+  },
+
+  /** Starts watching the page, from just before a press. */
+  watchStart(): void {
+    watch?.observer.disconnect();
+    const state: Watch = {
+      changes: 0,
+      wake: null,
+      observer: new MutationObserver(() => {
+        state.changes++;
+        state.wake?.();
+      }),
+    };
+    state.observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, characterData: true });
+    watch = state;
+  },
+
+  /**
+   * The Lab's waiting rule (see CONFIRM_MS in @qa/core): true once the page has changed and
+   * then been still for `quiet` (never more than `cap` after the first change, and not while
+   * it marks itself busy); false when it shows no change at all within `confirm`.
+   * A page with no watch running is a new document: the press loaded it, and that is a reaction.
+   */
+  watchSettled(confirm: number, quiet: number, cap: number): Promise<boolean> {
+    const state = watch;
+    if (!state) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      let capTimer: ReturnType<typeof setTimeout> | undefined;
+      let timer: ReturnType<typeof setTimeout>;
+      const done = (reacted: boolean): void => {
+        clearTimeout(timer);
+        clearTimeout(capTimer);
+        state.wake = null;
+        state.observer.disconnect();
+        if (watch === state) watch = null;
+        resolve(reacted);
+      };
+      const still = (): void => {
+        if (document.querySelector('[aria-busy="true"]') !== null) timer = setTimeout(still, quiet);
+        else done(true);
+      };
+      const changed = (): void => {
+        capTimer ??= setTimeout(() => done(true), cap);
+        clearTimeout(timer);
+        timer = setTimeout(still, quiet);
+      };
+      timer = setTimeout(() => done(false), confirm);
+      state.wake = changed;
+      if (state.changes > 0) changed();
+    });
+  },
+};
+
+export type PageAgent = typeof agent;
+
+if (typeof window !== 'undefined') Object.defineProperty(window, AGENT_GLOBAL, { value: agent, configurable: true, enumerable: false });

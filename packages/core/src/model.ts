@@ -122,8 +122,15 @@ export type ResolvedLocator =
  * error        the driver itself could not work (navigation failed, page gone)
  * unconfirmed  a check held, but the app showed no reaction to the click before it,
  *              so what was checked is the screen from before the click
+ * held         the engine stopped before or during the step on purpose: it would change data on a
+ *              real site without the user's approval, the site asked for a bot check, or the step
+ *              left the site the user named. The note's code says which (see HELD_CODES).
  */
-export type StepStatus = 'ok' | 'check-failed' | 'not-found' | 'error' | 'unconfirmed';
+export type StepStatus = 'ok' | 'check-failed' | 'not-found' | 'error' | 'unconfirmed' | 'held';
+
+/** Why a step was held. Each is also the verdict's reason. */
+export const HELD_CODES = ['needs-approval', 'bot-check', 'left-site'] as const;
+export type HeldCode = (typeof HELD_CODES)[number];
 
 /** A machine-readable note; the UI turns it into Arabic or English. */
 export interface Note {
@@ -148,6 +155,8 @@ export interface Evidence {
   visibleText: string;
   /** Self-contained, script-free HTML snapshot for replay. Optional per driver. */
   html?: string;
+  /** A picture of the page as a data URL, from drivers that can take one. Secret fields are masked by the driver. */
+  screenshot?: string;
 }
 
 export interface StepRecord {
@@ -174,7 +183,8 @@ export type ReasonCode =
   | 'driver-error'
   | 'attempts-disagree'
   | 'needs-judgement'
-  | 'check-unconfirmed';
+  | 'check-unconfirmed'
+  | HeldCode;
 
 export interface AttemptOutcome {
   result: Result;
@@ -234,6 +244,14 @@ export interface Driver {
   survey?(): Promise<PageSurvey>;
   /** Loads the current address again, as the browser's reload button does. Optional per driver. */
   reload?(): Promise<void>;
+  /** The visible links of the current screen with the addresses they lead to. Needed to explore a site by reading only. */
+  links?(): Promise<PageLink[]>;
+}
+
+export interface PageLink {
+  name: string;
+  /** Absolute address. */
+  href: string;
 }
 
 /* ---------- What a driver can see on a screen ---------- */

@@ -1,0 +1,445 @@
+import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, QUIET_MS, SETTLE_CAP_MS, valueMatches, type Driver, type Evidence, type PageLink, type PageSurvey, type Step, type StepObservation } from '@qa/core';
+import type { BrowserContext, ElementHandle, Page, Route } from '@playwright/test';
+import type { ClickProbe, FieldProbe, PageAgent } from './agent';
+import { AGENT_GLOBAL } from './agent-name';
+import { botCheckIn, isAllowedHost, isRead, maskSecrets, maskUrl, riskOfClick, sameSite, type BotSample, type ClickRisk } from './safety';
+
+/**
+ * Runs the shared test model in a real browser, on any address the user names.
+ *
+ * It follows the Lab step for step: the same DOM code finds the elements (the page agent),
+ * the same numbers decide how long to wait (CONFIRM_MS and friends in @qa/core), the same
+ * runner turns the records into a verdict. What is different is real: a real press, real
+ * typing, a real network, and the safety rules a real site needs (see ./safety).
+ */
+
+export interface PlaywrightDriverOptions {
+  /** The site root, for example "https://example.com/". Every path in a test is relative to it. */
+  baseUrl: string;
+  /** The bundled page agent (see ./agent). */
+  agentSource: string;
+  /** Opens a clean browser context: no data from earlier attempts, plus the saved sign-in when the project has one. */
+  newContext: () => Promise<BrowserContext>;
+  /**
+   * "ask": a step that would send data is held until the user approves it (the default for a real site).
+   * "allow": the user said on screen that this site may be changed (their own test site).
+   */
+  writes?: 'ask' | 'allow';
+  /** Ids of the steps the user approved on screen for this run. */
+  approved?: ReadonlySet<string>;
+  timeoutMs?: number;
+  pollMs?: number;
+  settleMs?: number;
+  confirmMs?: number;
+  quietMs?: number;
+  /** How long a page may take to load before the step gives up. */
+  loadMs?: number;
+  /** Take a picture with every piece of evidence. On by default. */
+  screenshots?: boolean;
+}
+
+type Agent = PageAgent;
+
+const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+const SECRET_INPUTS = 'input[type=password], input[autocomplete^="cc-" i], input[name*="card" i], input[name*="cvv" i], input[name*="cvc" i], input[name*="iban" i]';
+const RISK_NOTE: Record<ClickRisk, string> = { 'changes-data': 'needs-approval', 'sends-form': 'needs-approval', 'sends-secret': 'needs-approval', 'bot-check': 'bot-check' };
+
+export class PlaywrightDriver implements Driver {
+  readonly kind = 'playwright' as const;
+  private readonly base: URL;
+  private readonly timeoutMs: number;
+  private readonly pollMs: number;
+  private readonly settleMs: number;
+  private readonly confirmMs: number;
+  private readonly quietMs: number;
+  private readonly loadMs: number;
+  private context: BrowserContext | null = null;
+  private current: Page | null = null;
+  /** The last press showed no reaction at all: a check that holds now only describes the screen from before it. */
+  private silent = false;
+  private before = new Set<string>();
+  /** Values typed into secret fields in this attempt; they never reach evidence. */
+  private readonly typed = new Set<string>();
+  /** While closed, a request that is not a plain read is stopped: the step in hand was not approved to send anything. */
+  private gate: 'open' | 'closed' = 'open';
+  private blocked: string[] = [];
+  private dropped = 0;
+  /** A site the browser was sent to that the user did not name. */
+  private left: string | null = null;
+  private errors: string[] = [];
+  private popups: Page[] = [];
+  /** The address the attempt has just loaded from a clean start; opening it again at once would only load it twice. */
+  private fresh: string | null = null;
+
+  constructor(private readonly options: PlaywrightDriverOptions) {
+    this.base = new URL(options.baseUrl);
+    this.timeoutMs = options.timeoutMs ?? 5000;
+    this.pollMs = options.pollMs ?? 50;
+    this.settleMs = options.settleMs ?? HIDDEN_SETTLE_MS;
+    this.confirmMs = options.confirmMs ?? CONFIRM_MS;
+    this.quietMs = options.quietMs ?? QUIET_MS;
+    this.loadMs = options.loadMs ?? 30_000;
+  }
+
+  /** The page under test, for a caller that wants to show it. */
+  get page(): Page {
+    if (!this.current) throw new Error('The page under test is not open');
+    return this.current;
+  }
+
+  private url(path: string): string {
+    const target = new URL(path, this.base);
+    if (!isAllowedHost(target.host, this.base.host)) throw new Error(`"${target.host}" is not the site this project names`);
+    return target.href;
+  }
+
+  private mayWrite(stepId: string): boolean {
+    return this.options.writes === 'allow' || (this.options.approved?.has(stepId) ?? false);
+  }
+
+  /** Every request passes here. Two rules: the address bar stays on the named site, and an unapproved step sends nothing. */
+  private async guard(route: Route): Promise<void> {
+    const request = route.request();
+    try {
+      const url = new URL(request.url());
+      if (url.protocol === 'http:' || url.protocol === 'https:') {
+        let mainNavigation = false;
+        try {
+          mainNavigation = request.isNavigationRequest() && request.frame() === this.current?.mainFrame();
+        } catch {
+          mainNavigation = false;
+        }
+        if (mainNavigation && !isAllowedHost(url.host, this.base.host)) {
+          this.left = url.host;
+          return await route.abort('blockedbyclient');
+        }
+        if (this.gate === 'closed' && !isRead(request.method())) {
+          const mine = sameSite(url.hostname, this.base.hostname) || request.resourceType() === 'document';
+          if (mine) this.blocked.push(`${request.method()} ${maskUrl(`${url.origin}${url.pathname}`)}`);
+          else this.dropped++;
+          return await route.abort('blockedbyclient');
+        }
+      }
+      await route.continue();
+    } catch {
+      // The page went away while the request was in hand; there is nothing left to decide.
+    }
+  }
+
+  async reset(startPath: string): Promise<void> {
+    await this.close();
+    this.silent = false;
+    this.typed.clear();
+    this.gate = 'open';
+    this.blocked = [];
+    this.dropped = 0;
+    this.left = null;
+    this.errors = [];
+    this.popups = [];
+    const context = await this.options.newContext();
+    this.context = context;
+    await context.addInitScript({ content: this.options.agentSource });
+    await context.route('**/*', (route) => this.guard(route));
+    const page = await context.newPage();
+    this.current = page;
+    context.on('page', (other) => {
+      if (other !== page) this.popups.push(other);
+    });
+    page.on('pageerror', (error) => this.errors.push(maskSecrets(String(error.message), this.typed).slice(0, 300)));
+    page.on('console', (message) => {
+      if (message.type() !== 'error') return;
+      // Only the site's own errors: a blocked advert or tracker says nothing about the site under test.
+      const from = message.location().url;
+      const own = !from || !URL.canParse(from) || sameSite(new URL(from).hostname, this.base.hostname);
+      if (own) this.errors.push(maskSecrets(message.text(), this.typed).slice(0, 300));
+    });
+    page.on('dialog', (dialog) => void dialog.dismiss().catch(() => undefined));
+    const address = this.url(startPath);
+    await this.goto(address);
+    this.fresh = address;
+  }
+
+  /** Closes the browser context of the last attempt. Safe to call more than once. */
+  async close(): Promise<void> {
+    const context = this.context;
+    this.context = null;
+    this.current = null;
+    await context?.close().catch(() => undefined);
+  }
+
+  /**
+   * A redirect can carry the browser off the named site without a new request passing the guard.
+   * Nothing is read or pressed there: the page is left at once and the step is reported as held.
+   */
+  private async strayed(): Promise<string | null> {
+    const address = this.page.url();
+    if (!URL.canParse(address)) return null;
+    const url = new URL(address);
+    if ((url.protocol !== 'http:' && url.protocol !== 'https:') || isAllowedHost(url.host, this.base.host)) return null;
+    this.left = url.host;
+    await this.page.goto('about:blank').catch(() => undefined);
+    return url.host;
+  }
+
+  private async goto(address: string): Promise<void> {
+    this.left = null;
+    const page = this.page;
+    try {
+      await page.goto(address, { waitUntil: 'domcontentloaded', timeout: this.loadMs });
+    } catch (error) {
+      if (this.left) throw new Error(`The site sent the browser to "${this.left}", which is not the site this project names`, { cause: error });
+      throw error;
+    }
+    if (await this.strayed()) return;
+    // Pictures and late scripts may take longer than the content; they are waited for, but not for ever.
+    await page.waitForLoadState('load', { timeout: Math.min(this.loadMs, 10_000) }).catch(() => undefined);
+  }
+
+  /** Asks the page agent something by name. A page that is in the middle of loading is asked again once it is there. */
+  private async ask<T>(method: keyof Agent, arg?: string): Promise<T> {
+    let last: unknown;
+    for (let tries = 0; tries < 4; tries++) {
+      try {
+        return (await this.page.evaluate(
+          ([name, what, value]) => {
+            const agent = (window as unknown as Record<string, Record<string, (value?: string) => unknown> | undefined>)[name as string];
+            if (!agent) throw new Error('qa-agent-missing');
+            return agent[what as string]?.(value);
+          },
+          [AGENT_GLOBAL, method, arg] as const,
+        )) as T;
+      } catch (error) {
+        last = error;
+        await this.page.waitForLoadState('domcontentloaded', { timeout: this.loadMs }).catch(() => undefined);
+        await sleep(60);
+      }
+    }
+    throw last instanceof Error ? last : new Error(String(last));
+  }
+
+  private async waitFor<T>(probe: () => Promise<T | null>): Promise<T | null> {
+    const deadline = Date.now() + this.timeoutMs;
+    for (;;) {
+      const value = await probe();
+      if (value !== null) return value;
+      if (Date.now() >= deadline) return null;
+      await sleep(this.pollMs);
+    }
+  }
+
+  private async element(): Promise<ElementHandle<HTMLElement> | null> {
+    const handle = await this.page.evaluateHandle((name) => (window as unknown as Record<string, { target(): HTMLElement | null }>)[name]?.target() ?? null, AGENT_GLOBAL);
+    return handle.asElement() as ElementHandle<HTMLElement> | null;
+  }
+
+  private async botCheck(): Promise<'page' | 'widget' | null> {
+    try {
+      return botCheckIn(await this.ask<BotSample>('bot'));
+    } catch {
+      return null;
+    }
+  }
+
+  private held(observation: StepObservation): StepObservation {
+    if (!this.silent) return observation;
+    return { ...observation, status: 'unconfirmed', note: { code: 'check-unconfirmed', params: observation.note.params } };
+  }
+
+  /**
+   * After a press: the Lab's waiting rule, in a real browser. Returns false for a silent press.
+   * A press that loaded a new page is a reaction, and that page is waited for.
+   */
+  private async settle(): Promise<boolean> {
+    let reacted: boolean;
+    try {
+      reacted = await this.page.evaluate(([name, confirm, quiet, cap]) => (window as unknown as Record<string, Agent>)[name as string]?.watchSettled(confirm as number, quiet as number, cap as number) ?? true, [AGENT_GLOBAL, this.confirmMs, this.quietMs, SETTLE_CAP_MS] as const);
+    } catch {
+      reacted = true;
+    }
+    await this.page.waitForLoadState('domcontentloaded', { timeout: this.loadMs }).catch(() => undefined);
+    if (reacted) await this.page.waitForLoadState('load', { timeout: Math.min(this.loadMs, 10_000) }).catch(() => undefined);
+    return reacted;
+  }
+
+  /** A link that opens a new tab: the test follows it in the same tab when it stays on the named site. */
+  private async adoptPopup(): Promise<'none' | 'followed' | string> {
+    const popup = this.popups.shift();
+    if (!popup) return 'none';
+    await popup.waitForLoadState('domcontentloaded', { timeout: 5000 }).catch(() => undefined);
+    const address = popup.url();
+    this.popups = [];
+    await popup.close().catch(() => undefined);
+    if (!URL.canParse(address)) return 'none';
+    const host = new URL(address).host;
+    if (!isAllowedHost(host, this.base.host)) return host || 'another site';
+    await this.goto(address);
+    return 'followed';
+  }
+
+  private writeNote(name: string): StepObservation {
+    const what = [...new Set(this.blocked)].slice(0, 3).join(', ');
+    return { status: 'held', note: { code: 'needs-approval', params: { name, why: 'sent-data', what } } };
+  }
+
+  async survey(): Promise<PageSurvey> {
+    const survey = await this.ask<PageSurvey>('survey');
+    survey.url = maskUrl(survey.url, this.typed);
+    for (const message of this.errors.splice(0)) survey.issues.push({ code: 'console-error', detail: message });
+    return survey;
+  }
+
+  async links(): Promise<PageLink[]> {
+    return this.ask<PageLink[]>('links');
+  }
+
+  async reload(): Promise<void> {
+    this.silent = false;
+    await this.page.reload({ waitUntil: 'domcontentloaded', timeout: this.loadMs });
+    await this.page.waitForLoadState('load', { timeout: Math.min(this.loadMs, 10_000) }).catch(() => undefined);
+  }
+
+  async perform(step: Step): Promise<StepObservation> {
+    const fresh = this.fresh;
+    this.fresh = null;
+    // The browser was taken off the named site and is standing on an empty page: only opening a page of the site goes on.
+    if (this.left && step.kind !== 'open' && this.page.url() === 'about:blank') return { status: 'held', note: { code: 'left-site', params: { name: 'target' in step ? step.target.name : '', host: this.left } } };
+    switch (step.kind) {
+      case 'open': {
+        this.gate = 'open';
+        const address = this.url(step.path);
+        if (address !== fresh) await this.goto(address);
+        if (this.left) return { status: 'held', note: { code: 'left-site', params: { name: maskUrl(step.path), host: this.left } } };
+        if ((await this.botCheck()) === 'page') return { status: 'held', note: { code: 'bot-check', params: { where: maskUrl(step.path) } } };
+        return { status: 'ok', note: { code: 'opened', params: { path: maskUrl(step.path) } } };
+      }
+      case 'click': {
+        if ((await this.botCheck()) === 'page') return { status: 'held', note: { code: 'bot-check', params: { where: step.target.name } } };
+        const probe = await this.waitFor<ClickProbe>(async () => {
+          const hit = await this.ask<ClickProbe | null>('click', step.target.name);
+          return hit && !hit.disabled ? hit : null;
+        });
+        if (!probe) return { status: 'not-found', note: { code: 'clickable-not-found', params: { name: step.target.name } } };
+        const approved = this.mayWrite(step.id);
+        const risk = riskOfClick(probe.info, step.target.name);
+        // A bot check is never approved away: it is there for a person.
+        if (risk === 'bot-check') return { status: 'held', locator: probe.locator, note: { code: 'bot-check', params: { where: step.target.name } } };
+        if (risk && !approved) return { status: 'held', locator: probe.locator, note: { code: RISK_NOTE[risk], params: { name: step.target.name, why: risk } } };
+        const handle = await this.element();
+        if (!handle) return { status: 'not-found', note: { code: 'clickable-not-found', params: { name: step.target.name } } };
+        try {
+          this.before = new Set(await this.ask<string[]>('leaf'));
+        } catch {
+          this.before = new Set();
+        }
+        // A plain link only asks for a page; anything else is watched, and stopped if it tries to send data.
+        const plainLink = probe.info.tag === 'a' && /^https?:/i.test(probe.info.href) && !probe.info.inForm;
+        this.gate = approved || plainLink ? 'open' : 'closed';
+        this.blocked = [];
+        this.left = null;
+        this.popups = [];
+        await this.ask('watchStart');
+        try {
+          await handle.click({ timeout: this.timeoutMs });
+        } catch (error) {
+          this.gate = 'open';
+          return { status: 'not-found', locator: probe.locator, note: { code: 'clickable-covered', params: { name: step.target.name, message: String(error instanceof Error ? error.message : error).split('\n')[0] ?? '' } } };
+        }
+        let reacted = await this.settle();
+        const popup = await this.adoptPopup();
+        if (popup === 'followed') reacted = true;
+        else if (popup !== 'none') this.left = popup;
+        await this.strayed();
+        // The new page reads what it needs like any visitor's would; only the press itself was being watched.
+        if (this.gate === 'closed' && this.blocked.length === 0) this.gate = 'open';
+        if (this.left) return { status: 'held', locator: probe.locator, note: { code: 'left-site', params: { name: step.target.name, host: this.left } } };
+        if (this.blocked.length > 0) {
+          this.gate = 'open';
+          return { ...this.writeNote(step.target.name), locator: probe.locator };
+        }
+        if ((await this.botCheck()) === 'page') return { status: 'held', locator: probe.locator, note: { code: 'bot-check', params: { where: step.target.name } } };
+        this.silent = !reacted;
+        return { status: 'ok', locator: probe.locator, note: { code: 'clicked', params: { name: step.target.name } } };
+      }
+      case 'fill': {
+        const probe = await this.waitFor<FieldProbe>(() => this.ask<FieldProbe | null>('field', step.target.name));
+        if (!probe) return { status: 'not-found', note: { code: 'field-not-found', params: { name: step.target.name } } };
+        const handle = await this.element();
+        if (!handle) return { status: 'not-found', note: { code: 'field-not-found', params: { name: step.target.name } } };
+        if (probe.secret && step.value) this.typed.add(step.value);
+        const approved = this.mayWrite(step.id);
+        // Typing changes nothing by itself. A field that sends what is typed as it is typed is stopped unless approved.
+        this.gate = approved ? 'open' : 'closed';
+        this.blocked = [];
+        try {
+          if (probe.tag === 'select') {
+            const chosen = await handle.selectOption({ value: step.value }, { timeout: this.timeoutMs }).catch(() => [] as string[]);
+            if (chosen.length === 0) await handle.selectOption({ label: step.value }, { timeout: this.timeoutMs });
+          } else await handle.fill(step.value, { timeout: this.timeoutMs });
+        } catch (error) {
+          this.gate = 'open';
+          return { status: 'not-found', locator: probe.locator, note: { code: 'field-not-editable', params: { name: step.target.name, message: String(error instanceof Error ? error.message : error).split('\n')[0] ?? '' } } };
+        }
+        await sleep(this.quietMs);
+        this.gate = 'open';
+        if (this.blocked.length > 0) return { ...this.writeNote(step.target.name), locator: probe.locator };
+        return { status: 'ok', locator: probe.locator, note: { code: probe.secret ? 'filled-secret' : 'filled', params: probe.secret ? { name: step.target.name } : { name: step.target.name, value: step.value } } };
+      }
+      case 'expectVisible': {
+        const seen = await this.waitFor<true>(async () => ((await this.ask<boolean>('seesText', step.text)) ? true : null));
+        if (!seen) return { status: 'check-failed', note: { code: 'text-not-seen', params: { text: step.text } } };
+        return this.held({ status: 'ok', locator: { strategy: 'text', text: step.text }, note: { code: 'text-seen', params: { text: step.text } } });
+      }
+      case 'expectHidden': {
+        // The text must stay absent for the whole settle time, so a late message is caught: the Lab's own loop.
+        const deadline = Date.now() + this.settleMs;
+        for (;;) {
+          if (await this.ask<boolean>('seesText', step.text)) return { status: 'check-failed', note: { code: 'text-seen-unexpectedly', params: { text: step.text } } };
+          if (Date.now() >= deadline) break;
+          await sleep(Math.min(HIDDEN_POLL_MS, this.pollMs));
+        }
+        return this.held({ status: 'ok', locator: { strategy: 'text', text: step.text }, note: { code: 'text-absent', params: { text: step.text } } });
+      }
+      case 'expectValue': {
+        const expected = describeValue(step.expected);
+        let seen: string | null = null;
+        const ok = await this.waitFor<true>(async () => {
+          seen = await this.ask<string | null>('labelled', step.label);
+          return seen !== null && valueMatches(seen, step.label, step.expected) ? true : null;
+        });
+        if (ok) return this.held({ status: 'ok', locator: { strategy: 'labelled-value', label: step.label }, note: { code: 'value-matched', params: { label: step.label, expected } } });
+        if (seen === null) return { status: 'not-found', note: { code: 'label-not-found', params: { label: step.label } } };
+        const tidy = (text: string): string => text.replace(/\s+/g, ' ').trim();
+        const actual = tidy(seen as string).replace(tidy(step.label), '').replace(/^[\s:\uFF1A]+/, '').trim();
+        return { status: 'check-failed', locator: { strategy: 'labelled-value', label: step.label }, note: { code: 'value-mismatch', params: { label: step.label, expected, actual: maskSecrets(actual, this.typed) } } };
+      }
+      case 'observe': {
+        await sleep(this.settleMs);
+        let observed = (await this.ask<PageSurvey>('survey')).messages;
+        if (observed.length === 0) observed = [...new Set((await this.ask<string[]>('leaf')).filter((text) => !this.before.has(text)))].slice(0, 5);
+        observed = observed.map((text) => maskSecrets(text, this.typed));
+        if (observed.length === 0) return { status: 'ok', observed, note: { code: 'observed-nothing', params: {} } };
+        return { status: 'ok', observed, note: { code: 'observed', params: { text: observed.join(' | ') } } };
+      }
+    }
+  }
+
+  async capture(): Promise<Evidence> {
+    const page = this.page;
+    const address = new URL(page.url());
+    const evidence: Evidence = {
+      takenAt: Date.now(),
+      url: maskUrl(`${address.pathname}${address.search}${address.hash}`, this.typed),
+      title: maskSecrets(await page.title().catch(() => ''), this.typed),
+      visibleText: maskSecrets(await this.ask<string>('text').catch(() => ''), this.typed),
+    };
+    if (this.options.screenshots !== false) {
+      try {
+        const shot = await page.screenshot({ type: 'jpeg', quality: 60, mask: [page.locator(SECRET_INPUTS)], caret: 'hide', animations: 'disabled', timeout: 8000 });
+        evidence.screenshot = `data:image/jpeg;base64,${shot.toString('base64')}`;
+      } catch {
+        // No picture is better than a stalled run; the text evidence above still stands.
+      }
+    }
+    return evidence;
+  }
+}

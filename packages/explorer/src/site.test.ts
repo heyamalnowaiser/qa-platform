@@ -1,0 +1,177 @@
+import { describe, expect, it } from 'vitest';
+import { robotsRules, type Driver, type Evidence, type PageLink, type PageSurvey, type Step, type StepObservation } from '@qa/core';
+import { exploreSite, type SiteTarget } from './site';
+
+interface FakePage {
+  title: string;
+  headings?: string[];
+  links?: Array<[name: string, href: string]>;
+  buttons?: string[];
+  issues?: PageSurvey['issues'];
+  held?: string;
+  broken?: boolean;
+}
+
+/** A pretend site: pages by path. It records everything asked of it, so a test can prove nothing was pressed. */
+class FakeSite implements Driver {
+  readonly kind = 'playwright' as const;
+  readonly asked: string[] = [];
+  private at = '';
+  constructor(private readonly pages: Record<string, FakePage>) {}
+  private page(): FakePage {
+    const page = this.pages[this.at];
+    if (!page) throw new Error(`net::ERR_FAILED at /${this.at}`);
+    return page;
+  }
+  async reset(startPath: string): Promise<void> {
+    this.asked.push(`reset ${startPath}`);
+    this.at = startPath;
+  }
+  async perform(step: Step): Promise<StepObservation> {
+    this.asked.push(step.kind === 'open' ? `open ${step.path}` : step.kind);
+    if (step.kind !== 'open') throw new Error('exploring a site must only open pages');
+    this.at = step.path;
+    const page = this.page();
+    if (page.broken) throw new Error('net::ERR_CONNECTION_RESET');
+    if (page.held) return { status: 'held', note: { code: page.held, params: {} } };
+    return { status: 'ok', note: { code: 'opened', params: { path: step.path } } };
+  }
+  async capture(): Promise<Evidence> {
+    return { takenAt: 0, url: this.at, title: this.page().title, visibleText: '' };
+  }
+  async survey(): Promise<PageSurvey> {
+    const page = this.page();
+    return { url: `/${this.at}`, title: page.title, buttons: page.buttons ?? [], links: (page.links ?? []).map(([name]) => name), fields: [], headings: page.headings ?? [], messages: [], values: [], texts: ['Some text'], issues: page.issues ?? [] };
+  }
+  async links(): Promise<PageLink[]> {
+    return (this.page().links ?? []).map(([name, href]) => ({ name, href: new URL(href, 'https://shop.test/').href }));
+  }
+}
+
+const SITE: SiteTarget = { id: 'shop', name: 'Shop', origin: 'https://shop.test/', startPath: '', locale: 'en' };
+
+const pages = (): Record<string, FakePage> => ({
+  '': { title: 'Home | Shop', links: [['About us', '/about'], ['Books', '/books?utm_source=nav'], ['Sign out', '/logout'], ['Catalogue (PDF)', '/files/list.pdf'], ['Partner', 'https://other.test/'], ['Top', '#top'], ['Admin', '/admin/panel']], buttons: ['Buy now'] },
+  about: { title: 'About - Shop', links: [['Home', '/'], ['Books', '/books']], issues: [{ code: 'image-without-alt', detail: 'logo.png' }, { code: 'sum-mismatch', detail: 'not for a site' }] },
+  books: { title: 'Books', links: [['Book 1', '/book/1'], ['Book 2', '/book/2'], ['Book 3', '/book/3'], ['Book 4', '/book/4']] },
+  'book/1': { title: 'Book 1' },
+  'book/2': { title: 'Book 2' },
+  'book/3': { title: 'Book 3' },
+  'book/4': { title: 'Book 4' },
+  'admin/panel': { title: 'Admin' },
+});
+
+describe('exploreSite', () => {
+  it('reads the pages of the site and never presses anything', async () => {
+    const driver = new FakeSite(pages());
+    const result = await exploreSite(driver, SITE, { maxPages: 20 });
+    expect(driver.asked.every((what) => what.startsWith('reset ') || what.startsWith('open '))).toBe(true);
+    expect(result.profile.pages.map((page) => page.route)).toEqual(['', 'about', 'books', 'admin/panel', 'book/1', 'book/2']);
+    expect(result.stop).toBe('done');
+  });
+
+  it('does not follow other sites, action links, files or look-alike pages, and says how many it left', async () => {
+    const driver = new FakeSite(pages());
+    const result = await exploreSite(driver, SITE, { maxPages: 20 });
+    expect(driver.asked).not.toContain('open logout');
+    expect(driver.asked).not.toContain('open files/list.pdf');
+    expect(result.skipped).toMatchObject({ otherSite: 1, action: 1, file: 1, alike: 2 });
+  });
+
+  it('stays out of what robots.txt asks visitors to stay out of', async () => {
+    const driver = new FakeSite(pages());
+    const result = await exploreSite(driver, SITE, { maxPages: 20, allowed: robotsRules('User-agent: *\nDisallow: /admin') });
+    expect(driver.asked).not.toContain('open admin/panel');
+    expect(result.skipped.robots).toBe(1);
+  });
+
+  it('names each page by its title, without the site name, and by what links call it', async () => {
+    const result = await exploreSite(new FakeSite(pages()), SITE, { maxPages: 20 });
+    const about = result.profile.pages.find((page) => page.route === 'about');
+    expect(about?.names.en).toEqual(['About', 'About us']);
+    expect(result.profile.startPageId).toBe('home');
+    expect(result.profile.macros).toEqual([]);
+  });
+
+  it('draws a map the Lab can use: one screen per page, and where each link leads', async () => {
+    const result = await exploreSite(new FakeSite(pages()), SITE, { maxPages: 20 });
+    const home = result.map.states[0];
+    expect(home?.path).toEqual([{ kind: 'open', source: '', pageId: 'home', path: '' }]);
+    expect(home?.survey.buttons).toEqual(['Buy now']);
+    const aboutId = result.map.states.find((state) => state.survey.url === 'about')?.id;
+    expect(result.map.transitions).toContainEqual({ from: 's1', to: aboutId, action: { kind: 'click', name: 'About us' }, newMessages: [], changed: true });
+  });
+
+  it('stops at its page limit and says so', async () => {
+    const result = await exploreSite(new FakeSite(pages()), SITE, { maxPages: 2 });
+    expect(result.profile.pages).toHaveLength(2);
+    expect(result.stop).toBe('limit');
+    expect(result.map.truncated).toBe(true);
+  });
+
+  it('reports only the checks that mean the same on any site', async () => {
+    const result = await exploreSite(new FakeSite(pages()), SITE, { maxPages: 20 });
+    expect(result.findings.map((finding) => finding.code)).toEqual(['image-without-alt']);
+    expect(result.findings[0]?.path).toEqual([{ kind: 'open', source: '', pageId: result.profile.pages[1]?.id, path: 'about' }]);
+  });
+
+  it('ends at once when the site asks for a human check', async () => {
+    const site = pages();
+    site['about'] = { title: 'Just a moment', held: 'bot-check' };
+    const driver = new FakeSite(site);
+    const result = await exploreSite(driver, SITE, { maxPages: 20 });
+    expect(result.stop).toBe('bot-check');
+    expect(result.profile.pages.map((page) => page.route)).toEqual(['']);
+    expect(driver.asked).toEqual(['reset ', 'open ', 'open about']);
+  });
+
+  it('carries on past a page that does not load, and reports it', async () => {
+    const site = pages();
+    site['about'] = { title: 'About', broken: true };
+    const result = await exploreSite(new FakeSite(site), SITE, { maxPages: 20 });
+    expect(result.skipped.failed).toBe(1);
+    expect(result.findings.some((finding) => finding.code === 'page-unreachable')).toBe(true);
+    expect(result.profile.pages.map((page) => page.route)).toContain('books');
+  });
+
+  it('starts where the user asked, and can be stopped', async () => {
+    const driver = new FakeSite(pages());
+    const result = await exploreSite(driver, { ...SITE, startPath: 'books' }, { maxPages: 20, shouldStop: () => driver.asked.length >= 3 });
+    expect(driver.asked[0]).toBe('reset books');
+    expect(result.profile.pages[0]).toMatchObject({ id: 'home', route: 'books' });
+    expect(result.stop).toBe('stopped');
+  });
+
+  it('does not call a page by a link that only jumps inside it', async () => {
+    const driver = new FakeSite({
+      '': { title: 'Site', links: [['Skip to content', '#content'], ['News', '/news']] },
+      news: { title: 'Site', headings: [], links: [['Skip to content', '/news#content'], ['Home', '/']] },
+    });
+    const result = await exploreSite(driver, SITE, { maxPages: 5 });
+    expect(result.profile.pages.flatMap((page) => page.names.en)).not.toContain('Skip to content');
+    expect(result.map.transitions.map((move) => (move.action.kind === 'click' ? move.action.name : ''))).not.toContain('Skip to content');
+    expect(result.profile.pages.find((page) => page.route === 'news')?.names.en[0]).toBe('News');
+  });
+
+  it('counts two addresses that show the very same page as one page', async () => {
+    const home: FakePage = { title: 'All products', headings: ['All products'], links: [['Home', '/index.html'], ['Travel', '/travel']] };
+    const driver = new FakeSite({ '': home, 'index.html': home, travel: { title: 'Travel', headings: ['Travel'], links: [['Home', '/index.html']] } });
+    const result = await exploreSite(driver, SITE, { maxPages: 5 });
+    expect(result.profile.pages.map((page) => page.route)).toEqual(['', 'travel']);
+    expect(result.skipped.alike).toBe(1);
+    // "Home" still leads somewhere known: to the one page both addresses show.
+    const travel = result.map.states.find((state) => state.pageId !== 'home');
+    expect(result.map.transitions).toContainEqual(expect.objectContaining({ from: travel?.id, to: 's1', action: { kind: 'click', name: 'Home' } }));
+    expect(result.profile.pages[0]?.names.en).toContain('Home');
+  });
+
+  it('gives two pages that share a title different first names', async () => {
+    const driver = new FakeSite({
+      '': { title: 'All products', headings: ['All products'], links: [['next', '/page-2']], buttons: ['A'] },
+      'page-2': { title: 'All products', headings: ['All products'], links: [['previous', '/']], buttons: ['B'] },
+    });
+    const result = await exploreSite(driver, SITE, { maxPages: 5 });
+    const first = result.profile.pages.map((page) => page.names.en[0]);
+    expect(new Set(first).size).toBe(2);
+  });
+});

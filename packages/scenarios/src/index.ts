@@ -32,6 +32,8 @@ export interface Scenario {
   feature: string;
   /** False when a person must do it by hand (nothing to run). */
   runnable: boolean;
+  /** Ready steps, when the rule knows them exactly: they are run as they are, with no sentence to read back. */
+  steps?: DraftStep[];
 }
 
 type PathStep = MapState['path'][number];
@@ -470,4 +472,93 @@ export function scenariosFor(scenarios: Scenario[], profile: AppProfile, locale:
   const name = WORDS[locale].open(pageName(profile, pageId, locale)).toLowerCase();
   const flowIds = new Set(profile.macros.filter((m) => (m.steps?.[locale] ?? []).concat(m.phrases[locale].map((p) => p.text)).some((s) => s.toLowerCase().includes(pageName(profile, pageId, locale).toLowerCase()))).map((m) => m.id));
   return scenarios.filter((s) => s.feature === pageId || flowIds.has(s.feature) || s.sentence.toLowerCase().includes(name));
+}
+
+/* ---------- A site that was explored by reading only ---------- */
+
+const SITE_CAPS = { pages: 10, links: 12, perPage: 4, fields: 4, buttons: 3, looks: 5 } as const;
+const SAMPLE: Record<Locale, string> = { en: 'test', ar: '\u062A\u062C\u0631\u0628\u0629' };
+
+/**
+ * Suggestions for a website the engine only read (see exploreSite): there is no app profile with flows,
+ * so the rules are the ones that hold for any site. Each expected text was read from the site itself,
+ * so every check is marked as an assumption for the user to confirm. Rule-based; no AI.
+ * Each suggestion carries its exact steps, so running it needs no sentence to be understood.
+ */
+export function suggestSiteScenarios(profile: AppProfile, map: AppMap, locale: Locale): Scenario[] {
+  const w = WORDS[locale];
+  const out: Scenario[] = [];
+  const seen = new Set<string>();
+  const add = (s: Omit<Scenario, 'id' | 'runnable'> & { runnable?: boolean }): void => {
+    const sentence = capital(s.sentence);
+    const id = `sc-${hash(`${profile.id}|${locale}|${s.rule}|${sentence}`)}`;
+    if (seen.has(id)) return;
+    seen.add(id);
+    out.push({ ...s, sentence, id, runnable: s.runnable ?? true });
+  };
+  const name = (pageId: string): string => pageName(profile, pageId, locale);
+  const route = (pageId: string): string => profile.pages.find((page) => page.id === pageId)?.route ?? '';
+  const open = (pageId: string): DraftStep => ({ kind: 'open', source: w.open(name(pageId)), pageId, path: route(pageId) });
+  const see = (text: string): DraftStep => ({ kind: 'expectVisible', source: w.visible(text), text });
+  const everything = (state: MapState): Set<string> => new Set([...state.survey.headings, ...state.survey.texts, ...state.survey.links, ...state.survey.buttons, ...state.survey.messages]);
+  const usable = (text: string): boolean => text.length >= 2 && text.length <= 80;
+  const byId = new Map(map.states.map((state) => [state.id, state]));
+
+  /* Every page opens and shows its own heading. */
+  for (const state of map.states.slice(0, SITE_CAPS.pages)) {
+    const heading = state.survey.headings.find(usable);
+    const first = state.pageId === profile.startPageId;
+    if (heading) {
+      add({ rule: 'page-opens', category: 'happy', priority: first ? 'high' : 'medium', type: 'first-manual', feature: state.pageId, why: { code: 'page-opens', params: { page: name(state.pageId) } }, typeReason: { code: 'expected-from-app', params: { value: heading } }, sentence: join(locale, [w.open(name(state.pageId)), w.visible(heading)]), steps: [open(state.pageId), see(heading)] });
+    } else {
+      add({ rule: 'page-opens', category: 'happy', priority: first ? 'high' : 'medium', type: 'first-manual', feature: state.pageId, why: { code: 'page-opens', params: { page: name(state.pageId) } }, typeReason: { code: 'expected-unknown', params: {} }, sentence: join(locale, [w.open(name(state.pageId)), w.look]), steps: [open(state.pageId), { kind: 'observe', source: w.look }] });
+    }
+  }
+
+  /* A link leads where it says: the page it opens shows something the page before it did not. */
+  let links = 0;
+  const perPage = new Map<string, number>();
+  for (const t of map.transitions) {
+    if (links >= SITE_CAPS.links || t.action.kind !== 'click' || t.from === t.to) continue;
+    const from = byId.get(t.from);
+    const to = byId.get(t.to);
+    if (!from || !to || (perPage.get(from.id) ?? 0) >= SITE_CAPS.perPage) continue;
+    const before = everything(from);
+    const proof = [...to.survey.headings, ...to.survey.texts.slice(0, 10)].find((text) => usable(text) && !before.has(text));
+    if (!proof) continue;
+    links++;
+    perPage.set(from.id, (perPage.get(from.id) ?? 0) + 1);
+    const click: DraftStep = { kind: 'click', source: w.click(t.action.name), target: { name: t.action.name } };
+    add({ rule: 'link-leads', category: 'happy', priority: 'medium', type: 'first-manual', feature: from.pageId, why: { code: 'link-leads', params: { link: t.action.name } }, typeReason: { code: 'expected-from-app', params: { value: proof } }, sentence: join(locale, [w.open(name(from.pageId)), w.click(t.action.name), w.visible(proof)]), steps: [open(from.pageId), click, see(proof)] });
+  }
+
+  /* A field with its own button: what the site answers is for a person to judge. Secret fields are never touched. */
+  let fields = 0;
+  const tried = new Set<string>();
+  for (const state of map.states) {
+    for (const field of state.survey.fields) {
+      if (fields >= SITE_CAPS.fields || field.secret || !field.submit || tried.has(field.name)) continue;
+      tried.add(field.name);
+      fields++;
+      const fill: DraftStep = { kind: 'fill', source: w.fill(SAMPLE[locale], field.name), target: { name: field.name }, value: SAMPLE[locale] };
+      const click: DraftStep = { kind: 'click', source: w.click(field.submit), target: { name: field.submit } };
+      add({ rule: 'field-answers', category: 'validation', priority: 'medium', type: 'first-manual', feature: state.pageId, why: { code: 'field-answers', params: { field: field.name } }, typeReason: { code: 'expected-unknown', params: {} }, sentence: join(locale, [w.open(name(state.pageId)), w.fill(SAMPLE[locale], field.name), w.click(field.submit), w.look]), steps: [open(state.pageId), fill, click, { kind: 'observe', source: w.look }] });
+    }
+  }
+
+  /* A button on the first page: exploring did not press it, so nobody knows yet what it does. */
+  const home = map.states.find((state) => state.pageId === profile.startPageId);
+  const submits = new Set(map.states.flatMap((state) => state.survey.fields.map((field) => field.submit ?? '')));
+  for (const button of (home?.survey.buttons ?? []).filter((text) => usable(text) && !submits.has(text)).slice(0, SITE_CAPS.buttons)) {
+    const click: DraftStep = { kind: 'click', source: w.click(button), target: { name: button } };
+    add({ rule: 'button-answers', category: 'edge', priority: 'low', type: 'first-manual', feature: profile.startPageId, why: { code: 'button-answers', params: { button } }, typeReason: { code: 'expected-unknown', params: {} }, sentence: join(locale, [w.open(name(profile.startPageId)), w.click(button), w.look]), steps: [open(profile.startPageId), click, { kind: 'observe', source: w.look }] });
+  }
+
+  /* Things only a person can judge. */
+  for (const page of profile.pages.slice(0, SITE_CAPS.looks)) {
+    add({ rule: 'look-and-feel', category: 'edge', priority: 'low', type: 'manual', feature: page.id, why: { code: 'layout', params: {} }, typeReason: { code: 'needs-human-eye', params: {} }, sentence: w.lookAt(name(page.id)), runnable: false });
+  }
+
+  const rank: Record<Priority, number> = { high: 0, medium: 1, low: 2 };
+  return out.sort((a, b) => rank[a.priority] - rank[b.priority]);
 }

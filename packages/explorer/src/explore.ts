@@ -28,6 +28,7 @@ export type FindingCode =
   | 'ending-missing'
   | 'guest-allowed'
   | 'lost-on-reload'
+  | 'page-unreachable'
   | 'differs-from-good';
 
 /**
