@@ -4,6 +4,17 @@ Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
 Last updated: 2026-12-23 (Stage 2 built; two benchmark targets missed, see below)
 
+## Owner's decision (2026-12-23): Stage 2 is NOT accepted yet
+
+The next session finishes Stage 2 only. It must not start Stage 3 and must not write any held-out tests. It works alone (no technical questions, tokens or permissions asked of the owner) and uses only the `heyamalnowaiser` account. Four fixes, in this order:
+
+1. **Everyday language** (live check: 9 of 25 new sentences failed; target 95% handled correctly). Fix the causes as general rules, never as special cases: requests opening with "can you check" / "ابي اتأكد", "without" / "بدون", "after" / "بعد", question forms with the condition at the end, blank fields, logging out, and "خطأ" matching unrelated text. Hard rule: if the only thing understood is "see what happens", never run; ask one short question. Then write 60 NEW sentences (30 Saudi Arabic, 30 English, both demo apps) before testing any, run them once and report that first score unchanged. Below 95%: fix the causes and write another new 60. A set that was fixed against is never used for the score again. Report separately: understood fully, asked a sensible question, failed, misread but ran (must be 0).
+2. **Exploring** (20% of seeded bugs; target 70%). General checks: sums and quantities that do not add up, repeated actions, the wrong item changed or removed, missing confirmation or error message, empty or invalid input accepted, access without login, state lost after reload. Compare with a known-good map only when one legitimately exists, and say so in the finding. Every finding needs evidence and replay steps. Report false alarms on the healthy apps too.
+3. **Scenario suggestions** (25% coverage; target 90%). General rules for valid and invalid coupons with sums checked, removing an item, repeating an action, letter case and spacing, logging out, empty forms and permissions. Fix the awkward Arabic number wording ("أضف 1 منتجات").
+4. **Checks that run too early.** Not by raising the number: if a value was already true before the action, a pass must be confirmed again after the page has settled; if that cannot be shown, the verdict is inconclusive. Same rule in the Lab and in generated code, with regression tests for reactions delayed by 500 ms, 1 s and 3 s.
+
+No cheating: never hard-code bug IDs, demo app names, exact texts or the reference list into the engine; do not lower a target, edit the seeded bugs or change the reference list. A target that cannot be reached honestly is published as it is, with the reason. Keep every target that is met today. Then run the full benchmark and all checks, publish, verify on the live link (Arabic and English, desktop and phone), and update this file and the Quality page.
+
 ## Stages
 
 | # | Stage | State |
