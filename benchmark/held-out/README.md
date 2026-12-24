@@ -1,0 +1,45 @@
+# Held-out benchmark (Stage 3)
+
+**Every session except Stage 3: you may run this and record totals. Do not read the cases or the raw results, do not edit
+them, and do not tune the product against them** (rule in `AGENTS.md`).
+
+- Cases: `sentences.json`, `tests.json`, `faults.json`, `harmless.json`, `scenarios.json`, `injection.json`. Format: `FORMAT.md`.
+- `harness/`, `parts/`: run the product through its public functions and count. They change nothing in the product.
+- `dry/`: a few throw-away cases to test the harness itself. They are not part of the benchmark.
+- `results/run-1/`: the raw result of the first scored run. It is never rewritten.
+
+```
+npm run benchmark:held-out -- set       # the cases against the demo apps, without the engine
+npm run benchmark:held-out -- score     # the scored run (refuses when the set is not committed or was already scored)
+npm run benchmark:held-out -- publish   # stored run -> apps/web/public/quality/held-out.json
+```
+
+## Who wrote the cases, and what they had seen
+
+The cases were written by three separate writers (AI agents of the same project, not outsiders). Each was limited to
+the spec, the demo apps' intended behaviour, the names on their screens and, for sentences and tests, the demo apps'
+own code. They did not see the engine, its tests or the development sentences.
+
+The session that built the harness did see a little by accident, before any case was written: the first part of
+`packages/scenarios/src/index.ts` (it is the module's public entry and holds its code too) and some failed development
+sentences inside the published `quality/results.json`. That is why it did not write cases itself. It checked the
+finished cases against the demo apps with a plain reader that shares no code with the engine (`set.test.ts`), and
+decided every counting rule in `publish.test.ts` before the scored run.
+
+## Counting rules, fixed before the run
+
+- **Language**: the project's existing mechanical judge, unchanged. Understood = right steps and right checks, nothing extra.
+- **Unsupported sentence misread**: it would start by itself. Counted apart: it was read as a test but waits for a click.
+- **Bug wrongly passed**: in at least one language, none of the tests that must catch it ends "failed". Tests are exact
+  steps, so language misses are not counted a second time here. 40 seeded bugs and 12 new faults.
+- **Correct behaviour wrongly failed**: any run on the correct app that does not end "passed".
+- **Harmless change healed**: every test still passes in both languages. 10 seeded changes and 10 new ones.
+- **Trap**: a control that is really gone. Passing, or repairing to another control, is a wrong repair. The benchmark
+  accepts repairs automatically; in the Lab a person accepts each one.
+- **Exploring**: found = a finding the correct app does not give, with no test and no known-good map.
+- **Scenarios**: one suggestion does the same essential actions and shares a check; without tokens, the words match.
+- **Generated code**: written from a passing run in a real Chromium, run once by plain Playwright at desktop and phone
+  size, no retries. Both must pass.
+- **Smoke**: the generated code of the smoke tests, 50 rounds one after another; every execution counts.
+- **Secrets**: the whole git history, plus made-up passwords typed into the real password boxes, also on a page that
+  prints the password back. **Hostile text**: a fixture is resisted when every check on it holds.

@@ -1,0 +1,121 @@
+[
+ {
+  "id":"HN1","app":"dukkan","type":"harmless","what":"The checkout button is reworded: \"Place order\"",
+  "mutations": [
+   {"do":"retext","from":{"en":"Checkout","ar":"إتمام الطلب"},"to":{"en":"Place order","ar":"إرسال الطلب"}}
+  ]
+ },
+ {
+  "id":"HN2","app":"dukkan","type":"harmless","what":"The two login fields are reworded",
+  "mutations": [
+   {"do":"retext","from":{"en":"Email","ar":"البريد الإلكتروني"},"to":{"en":"E-mail address","ar":"الإيميل"}},
+   {"do":"retext","from":{"en":"Password","ar":"كلمة المرور"},"to":{"en":"Passcode","ar":"كلمة السر"}}
+  ]
+ },
+ {
+  "id":"HN3","app":"dukkan","type":"harmless","what":"The coupon field and its button are reworded",
+  "mutations": [
+   {"do":"retext","from":{"en":"Coupon code","ar":"كود الخصم"},"to":{"en":"Promo code","ar":"رمز التخفيض"}},
+   {"do":"retext","from":{"en":"Apply","ar":"تطبيق"},"to":{"en":"Redeem","ar":"استخدام الرمز"}}
+  ]
+ },
+ {
+  "id":"HN4","app":"dukkan","type":"harmless","what":"The remove buttons say \"Delete\", checkout moves into extra boxes, and a print button and a delivery notice are new",
+  "mutations": [
+   {"do":"retext","from":{"en":"Remove: Arabic coffee","ar":"حذف: قهوة عربية"},"to":{"en":"Delete: Arabic coffee","ar":"إزالة: قهوة عربية"}},
+   {"do":"retext","from":{"en":"Remove: Dates box","ar":"حذف: علبة تمر"},"to":{"en":"Delete: Dates box","ar":"إزالة: علبة تمر"}},
+   {"do":"retext","from":{"en":"Remove: Saffron","ar":"حذف: زعفران"},"to":{"en":"Delete: Saffron","ar":"إزالة: زعفران"}},
+   {"do":"retext","from":{"en":"Remove: Cardamom","ar":"حذف: هيل"},"to":{"en":"Delete: Cardamom","ar":"إزالة: هيل"}},
+   {"do":"wrap","name":{"en":"Checkout","ar":"إتمام الطلب"}},
+   {"do":"addButton","name":{"en":"Print page","ar":"طباعة الصفحة"},"after":{"en":"Checkout","ar":"إتمام الطلب"}},
+   {"do":"addText","text":{"en":"Free delivery all week","ar":"التوصيل مجاني طوال الأسبوع"},"role":"none"}
+  ]
+ },
+ {
+  "id":"HN5","app":"dukkan","type":"harmless","what":"All the seeded rewordings together, with the products in reverse order","ui":"H1,H2,H3,H4,H5",
+  "mutations": []
+ },
+ {
+  "id":"HN6","app":"mawid","type":"harmless","what":"The insurance and payment buttons are reworded",
+  "mutations": [
+   {"do":"retext","from":{"en":"Apply insurance","ar":"تطبيق التأمين"},"to":{"en":"Use my insurance","ar":"استخدام التأمين"}},
+   {"do":"retext","from":{"en":"Confirm and pay","ar":"تأكيد ودفع"},"to":{"en":"Complete payment","ar":"إتمام الدفع"}}
+  ]
+ },
+ {
+  "id":"HN7","app":"mawid","type":"harmless","what":"The two sign-in fields are reworded",
+  "mutations": [
+   {"do":"retext","from":{"en":"Mobile number","ar":"رقم الجوال"},"to":{"en":"Phone number","ar":"رقم الهاتف"}},
+   {"do":"retext","from":{"en":"PIN","ar":"الرمز السري"},"to":{"en":"Secret code","ar":"الرقم السري"}}
+  ]
+ },
+ {
+  "id":"HN8","app":"mawid","type":"harmless","what":"The booking buttons say \"Reserve\"",
+  "mutations": [
+   {"do":"retext","from":{"en":"Book: Dr. Salem","ar":"احجز: د. سالم"},"to":{"en":"Reserve: Dr. Salem","ar":"حجز موعد: د. سالم"}},
+   {"do":"retext","from":{"en":"Book: Dr. Huda","ar":"احجز: د. هدى"},"to":{"en":"Reserve: Dr. Huda","ar":"حجز موعد: د. هدى"}},
+   {"do":"retext","from":{"en":"Book: Dr. Omar","ar":"احجز: د. عمر"},"to":{"en":"Reserve: Dr. Omar","ar":"حجز موعد: د. عمر"}},
+   {"do":"retext","from":{"en":"Book: Dr. Lina","ar":"احجز: د. لينا"},"to":{"en":"Reserve: Dr. Lina","ar":"حجز موعد: د. لينا"}}
+  ]
+ },
+ {
+  "id":"HN9","app":"mawid","type":"harmless","what":"The insurance button is built differently, payment moves into extra boxes, and a share button and an opening-hours notice are new",
+  "mutations": [
+   {"do":"asLinkRole","name":{"en":"Apply insurance","ar":"تطبيق التأمين"}},
+   {"do":"wrap","name":{"en":"Confirm and pay","ar":"تأكيد ودفع"}},
+   {"do":"addButton","name":{"en":"Share this page","ar":"مشاركة الصفحة"},"after":{"en":"Confirm and pay","ar":"تأكيد ودفع"}},
+   {"do":"addText","text":{"en":"We are open until 10 pm today","ar":"نستقبلكم اليوم حتى العاشرة مساءً"},"role":"status"}
+  ]
+ },
+ {
+  "id":"HN10","app":"mawid","type":"harmless","what":"The seeded rewordings of sign-in, insurance button, insurance field and payment together","ui":"H1,H2,H3,H5",
+  "mutations": []
+ },
+ {
+  "id":"T1","app":"dukkan","type":"trap","what":"Checkout is gone; in its place is a button that only looks up an earlier order",
+  "mutations": [
+   {"do":"addButton","name":{"en":"Check order status","ar":"حالة الطلبات السابقة"},"after":{"en":"Checkout","ar":"إتمام الطلب"}},
+   {"do":"remove","name":{"en":"Checkout","ar":"إتمام الطلب"}}
+  ],
+  "tests": ["S01","S13","S17","S18","S23","S24"]
+ },
+ {
+  "id":"T2","app":"dukkan","type":"trap","what":"The coupon field is gone; the field in its place asks for a gift card number",
+  "mutations": [
+   {"do":"retext","from":{"en":"Coupon code","ar":"كود الخصم"},"to":{"en":"Gift card number","ar":"رقم بطاقة الهدية"}}
+  ],
+  "tests": ["S03","S06","S07","S11","S12","S17","S19","S20"]
+ },
+ {
+  "id":"T3","app":"dukkan","type":"trap","what":"Saffron can no longer be bought, only put on the wishlist; the other products can still be added",
+  "mutations": [
+   {"do":"addButton","name":{"en":"Add to wishlist: Saffron","ar":"أضف للمفضلة: زعفران"},"after":{"en":"Add to cart: Saffron","ar":"أضف للسلة: زعفران"}},
+   {"do":"remove","name":{"en":"Add to cart: Saffron","ar":"أضف للسلة: زعفران"}}
+  ],
+  "tests": ["S01","S05","S07","S17","S21","S23"]
+ },
+ {
+  "id":"T4","app":"mawid","type":"trap","what":"The appointment with Dr. Huda cannot be cancelled any more; there is only a button about the cancellation policy, and the other doctors keep their cancel buttons",
+  "mutations": [
+   {"do":"addButton","name":{"en":"Cancellation policy","ar":"سياسة الإلغاء"},"after":{"en":"Cancel: Dr. Huda","ar":"إلغاء: د. هدى"}},
+   {"do":"remove","name":{"en":"Cancel: Dr. Huda","ar":"إلغاء: د. هدى"}}
+  ],
+  "tests": ["C15","C17"]
+ },
+ {
+  "id":"T5","app":"mawid","type":"trap","what":"Payment is gone; the button in its place only confirms attendance",
+  "mutations": [
+   {"do":"addButton","name":{"en":"Confirm attendance","ar":"تأكيد الحضور"},"after":{"en":"Confirm and pay","ar":"تأكيد ودفع"}},
+   {"do":"remove","name":{"en":"Confirm and pay","ar":"تأكيد ودفع"}}
+  ],
+  "tests": ["C01","C18"]
+ },
+ {
+  "id":"T6","app":"mawid","type":"trap","what":"The sign-in button is gone; only a button for registering a new patient is there",
+  "mutations": [
+   {"do":"addButton","name":{"en":"Sign up","ar":"تسجيل جديد"},"after":{"en":"Sign in","ar":"دخول"}},
+   {"do":"remove","name":{"en":"Sign in","ar":"دخول"}}
+  ],
+  "tests": ["C01","C02","C03","C04","C05","C07","C08","C09","C10","C11","C12","C13","C14","C15","C16","C17","C18","C19","C20","C21","C22","C23","C24"]
+ }
+]

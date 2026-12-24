@@ -28,6 +28,7 @@
     "build:local": "node scripts/build-local.mjs",
     "local": "node apps/local/start.mjs",
     "desktop-icon": "node scripts/desktop-icon.mjs",
+    "benchmark:held-out": "node benchmark/held-out/run.mjs",
     "benchmark:local": "npm run build && npm run build:local && node scripts/run-with-env.mjs RUN_BENCHMARK=local vitest run e2e/engine"
   },
   "devDependencies": {

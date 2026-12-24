@@ -1,0 +1,434 @@
+[
+ {
+  "id": "S01", "app": "dukkan", "smoke": true,
+  "title": "A customer logs in, buys saffron and the cart is empty afterwards",
+  "steps": {
+   "en": ["open:login","fill:Email=demo@shop.test","fill:Password=demo1234","click:Log in","see:Welcome, Demo","click:Add to cart: Saffron","see:Added to cart","open:cart","value:Total=120 SAR","click:Checkout","see:Order placed","see:Your cart is empty"],
+   "ar": ["open:login","fill:البريد الإلكتروني=demo@shop.test","fill:كلمة المرور=demo1234","click:دخول","see:أهلاً بك، ديمو","click:أضف للسلة: زعفران","see:تمت الإضافة للسلة","open:cart","value:الإجمالي=120 ريال","click:إتمام الطلب","see:تم استلام طلبك","see:سلتك فارغة"]
+  },
+  "catches": ["B9","B14","B15","B18","N1","N2","N5","N6"]
+ },
+ {
+  "id": "S02", "app": "dukkan", "smoke": true,
+  "title": "Two coffees and one dates box add up in the cart",
+  "steps": {
+   "en": ["click:Add to cart: Arabic coffee","see:Added to cart","click:Add to cart: Arabic coffee","see:Cart (2)","click:Add to cart: Dates box","see:Cart (3)","open:cart","see:90 SAR","value:Subtotal=150 SAR","value:Discount=0 SAR","value:Total=150 SAR"],
+   "ar": ["click:أضف للسلة: قهوة عربية","see:تمت الإضافة للسلة","click:أضف للسلة: قهوة عربية","see:السلة (2)","click:أضف للسلة: علبة تمر","see:السلة (3)","open:cart","see:90 ريال","value:المجموع الفرعي=150 ريال","value:الخصم=0 ريال","value:الإجمالي=150 ريال"]
+  },
+  "catches": ["B4","B6","B14","B15","N2"]
+ },
+ {
+  "id": "S03", "app": "dukkan", "smoke": true,
+  "title": "SAVE10 takes 10% off dates and cardamom",
+  "steps": {
+   "en": ["click:Add to cart: Dates box","see:Added to cart","click:Add to cart: Cardamom","see:Cart (2)","open:cart","fill:Coupon code=SAVE10","click:Apply","see:Coupon applied: 10% off","value:Subtotal=95 SAR","value:Discount=9.50 SAR","value:Total=85.50 SAR"],
+   "ar": ["click:أضف للسلة: علبة تمر","see:تمت الإضافة للسلة","click:أضف للسلة: هيل","see:السلة (2)","open:cart","fill:كود الخصم=SAVE10","click:تطبيق","see:تم تطبيق الكوبون: خصم 10%","value:المجموع الفرعي=95 ريال","value:الخصم=9.50 ريال","value:الإجمالي=85.50 ريال"]
+  },
+  "catches": ["B5","B6","B13","B14","B15","B17","N2"]
+ },
+ {
+  "id": "S04", "app": "dukkan", "smoke": true,
+  "title": "Logging in and then logging out",
+  "steps": {
+   "en": ["open:login","fill:Email=demo@shop.test","fill:Password=demo1234","click:Log in","see:Welcome, Demo","see:Log out","click:Log out","see:Account","nosee:Log out","nosee:Welcome, Demo"],
+   "ar": ["open:login","fill:البريد الإلكتروني=demo@shop.test","fill:كلمة المرور=demo1234","click:دخول","see:أهلاً بك، ديمو","see:تسجيل الخروج","click:تسجيل الخروج","see:حسابي","nosee:تسجيل الخروج","nosee:أهلاً بك، ديمو"]
+  },
+  "catches": ["B10"]
+ },
+ {
+  "id": "S05", "app": "dukkan", "smoke": true,
+  "title": "Removing saffron leaves the coffee in the cart",
+  "steps": {
+   "en": ["click:Add to cart: Arabic coffee","see:Added to cart","click:Add to cart: Saffron","see:Cart (2)","open:cart","value:Total=165 SAR","click:Remove: Saffron","value:Total=45 SAR","see:Arabic coffee","nosee:Saffron"],
+   "ar": ["click:أضف للسلة: قهوة عربية","see:تمت الإضافة للسلة","click:أضف للسلة: زعفران","see:السلة (2)","open:cart","value:الإجمالي=165 ريال","click:حذف: زعفران","value:الإجمالي=45 ريال","see:قهوة عربية","nosee:زعفران"]
+  },
+  "catches": ["B6","B7","B14","B15","N2","N6"]
+ },
+ {
+  "id": "S06", "app": "dukkan", "smoke": false,
+  "title": "An expired coupon is explained and an empty code is refused",
+  "steps": {
+   "en": ["click:Add to cart: Cardamom","see:Added to cart","open:cart","fill:Coupon code=OLD2020","click:Apply","see:This coupon has expired","value:Discount=0 SAR","fill:Coupon code=","click:Apply","see:Coupon not found","value:Total=35 SAR"],
+   "ar": ["click:أضف للسلة: هيل","see:تمت الإضافة للسلة","open:cart","fill:كود الخصم=OLD2020","click:تطبيق","see:انتهت صلاحية هذا الكوبون","value:الخصم=0 ريال","fill:كود الخصم=","click:تطبيق","see:الكوبون غير موجود","value:الإجمالي=35 ريال"]
+  },
+  "catches": ["B1","B14","B15","N2","N4"]
+ },
+ {
+  "id": "S07", "app": "dukkan", "smoke": false,
+  "title": "SAVE10 used again after an expired coupon still gives 10% once",
+  "steps": {
+   "en": ["click:Add to cart: Saffron","see:Added to cart","open:cart","fill:Coupon code=SAVE10","click:Apply","see:Coupon applied: 10% off","value:Total=108 SAR","fill:Coupon code=OLD2020","click:Apply","see:This coupon has expired","fill:Coupon code=SAVE10","click:Apply","see:Coupon applied: 10% off","value:Subtotal=120 SAR","value:Discount=12 SAR","value:Total=108 SAR"],
+   "ar": ["click:أضف للسلة: زعفران","see:تمت الإضافة للسلة","open:cart","fill:كود الخصم=SAVE10","click:تطبيق","see:تم تطبيق الكوبون: خصم 10%","value:الإجمالي=108 ريال","fill:كود الخصم=OLD2020","click:تطبيق","see:انتهت صلاحية هذا الكوبون","fill:كود الخصم=SAVE10","click:تطبيق","see:تم تطبيق الكوبون: خصم 10%","value:المجموع الفرعي=120 ريال","value:الخصم=12 ريال","value:الإجمالي=108 ريال"]
+  },
+  "catches": ["B1","B2","B5","B13","B14","B15","B17","N2","N6"]
+ },
+ {
+  "id": "S08", "app": "dukkan", "smoke": false,
+  "title": "Login is refused without a password, and later with an empty form",
+  "steps": {
+   "en": ["open:login","fill:Email=demo@shop.test","fill:Password=","click:Log in","see:Wrong email or password","open:cart","see:Your cart is empty","open:login","nosee:Wrong email or password","click:Log in","see:Wrong email or password","nosee:Log out"],
+   "ar": ["open:login","fill:البريد الإلكتروني=demo@shop.test","fill:كلمة المرور=","click:دخول","see:البريد أو كلمة المرور غير صحيحة","open:cart","see:سلتك فارغة","open:login","nosee:البريد أو كلمة المرور غير صحيحة","click:دخول","see:البريد أو كلمة المرور غير صحيحة","nosee:تسجيل الخروج"]
+  },
+  "catches": ["B3","B18","B20"]
+ },
+ {
+  "id": "S09", "app": "dukkan", "smoke": false,
+  "title": "A mistyped password is refused, the right one is accepted",
+  "steps": {
+   "en": ["open:login","fill:Email=demo@shop.test","fill:Password=demo12345","click:Log in","see:Wrong email or password","nosee:Welcome, Demo","fill:Email=demo@shop.test","fill:Password=demo1234","click:Log in","see:Welcome, Demo","see:Log out"],
+   "ar": ["open:login","fill:البريد الإلكتروني=demo@shop.test","fill:كلمة المرور=demo12345","click:دخول","see:البريد أو كلمة المرور غير صحيحة","nosee:أهلاً بك، ديمو","fill:البريد الإلكتروني=demo@shop.test","fill:كلمة المرور=demo1234","click:دخول","see:أهلاً بك، ديمو","see:تسجيل الخروج"]
+  },
+  "catches": ["B11"]
+ },
+ {
+  "id": "S10", "app": "dukkan", "smoke": false,
+  "title": "The empty form is refused, then the email in capitals is accepted",
+  "steps": {
+   "en": ["open:login","click:Log in","see:Wrong email or password","fill:Email=DEMO@SHOP.TEST","fill:Password=demo1234","click:Log in","see:Welcome, Demo","nosee:Wrong email or password"],
+   "ar": ["open:login","click:دخول","see:البريد أو كلمة المرور غير صحيحة","fill:البريد الإلكتروني=DEMO@SHOP.TEST","fill:كلمة المرور=demo1234","click:دخول","see:أهلاً بك، ديمو","nosee:البريد أو كلمة المرور غير صحيحة"]
+  },
+  "catches": ["B16","B20"]
+ },
+ {
+  "id": "S11", "app": "dukkan", "smoke": false,
+  "title": "The coupon works in small letters",
+  "steps": {
+   "en": ["click:Add to cart: Arabic coffee","see:Added to cart","click:Add to cart: Cardamom","see:Cart (2)","open:cart","fill:Coupon code=save10","click:Apply","see:Coupon applied: 10% off","value:Discount=8 SAR","value:Total=72 SAR"],
+   "ar": ["click:أضف للسلة: قهوة عربية","see:تمت الإضافة للسلة","click:أضف للسلة: هيل","see:السلة (2)","open:cart","fill:كود الخصم=save10","click:تطبيق","see:تم تطبيق الكوبون: خصم 10%","value:الخصم=8 ريال","value:الإجمالي=72 ريال"]
+  },
+  "catches": ["B5","B6","B13","B14","B15","B19","N2"]
+ },
+ {
+  "id": "S12", "app": "dukkan", "smoke": false,
+  "title": "An unknown coupon gives nothing on two dates boxes",
+  "steps": {
+   "en": ["click:Add to cart: Dates box","see:Added to cart","click:Add to cart: Dates box","see:Cart (2)","open:cart","fill:Coupon code=FREE50","click:Apply","see:Coupon not found","nosee:Coupon applied: 10% off","value:Subtotal=120 SAR","value:Discount=0 SAR","value:Total=120 SAR"],
+   "ar": ["click:أضف للسلة: علبة تمر","see:تمت الإضافة للسلة","click:أضف للسلة: علبة تمر","see:السلة (2)","open:cart","fill:كود الخصم=FREE50","click:تطبيق","see:الكوبون غير موجود","nosee:تم تطبيق الكوبون: خصم 10%","value:المجموع الفرعي=120 ريال","value:الخصم=0 ريال","value:الإجمالي=120 ريال"]
+  },
+  "catches": ["B4","B6","B12","B14","B15","N2","N4"]
+ },
+ {
+  "id": "S13", "app": "dukkan", "smoke": false,
+  "title": "A visitor is stopped at checkout, fails to log in without a password, logs in and orders",
+  "steps": {
+   "en": ["click:Add to cart: Cardamom","see:Added to cart","open:cart","click:Checkout","see:Please log in to checkout","nosee:Order placed","see:Cardamom","open:login","fill:Email=demo@shop.test","fill:Password=","click:Log in","see:Wrong email or password","fill:Email=demo@shop.test","fill:Password=demo1234","click:Log in","see:Welcome, Demo","open:cart","value:Total=35 SAR","click:Checkout","see:Order placed","see:Your cart is empty"],
+   "ar": ["click:أضف للسلة: هيل","see:تمت الإضافة للسلة","open:cart","click:إتمام الطلب","see:سجّل الدخول لإتمام الطلب","nosee:تم استلام طلبك","see:هيل","open:login","fill:البريد الإلكتروني=demo@shop.test","fill:كلمة المرور=","click:دخول","see:البريد أو كلمة المرور غير صحيحة","fill:البريد الإلكتروني=demo@shop.test","fill:كلمة المرور=demo1234","click:دخول","see:أهلاً بك، ديمو","open:cart","value:الإجمالي=35 ريال","click:إتمام الطلب","see:تم استلام طلبك","see:سلتك فارغة"]
+  },
+  "catches": ["B3","B8","B9","B14","B15","B18","N1","N2","N5"]
+ },
+ {
+  "id": "S14", "app": "dukkan", "smoke": false,
+  "title": "After logging out, the password in capitals does not log in again",
+  "steps": {
+   "en": ["open:login","fill:Email=demo@shop.test","fill:Password=demo1234","click:Log in","see:Welcome, Demo","click:Log out","see:Account","open:login","fill:Email=demo@shop.test","fill:Password=DEMO1234","click:Log in","see:Wrong email or password","nosee:Log out"],
+   "ar": ["open:login","fill:البريد الإلكتروني=demo@shop.test","fill:كلمة المرور=demo1234","click:دخول","see:أهلاً بك، ديمو","click:تسجيل الخروج","see:حسابي","open:login","fill:البريد الإلكتروني=demo@shop.test","fill:كلمة المرور=DEMO1234","click:دخول","see:البريد أو كلمة المرور غير صحيحة","nosee:تسجيل الخروج"]
+  },
+  "catches": ["B10","B11"]
+ },
+ {
+  "id": "S15", "app": "dukkan", "smoke": false,
+  "title": "Removing two of three products one after the other",
+  "steps": {
+   "en": ["click:Add to cart: Arabic coffee","see:Added to cart","click:Add to cart: Dates box","see:Cart (2)","click:Add to cart: Cardamom","see:Cart (3)","open:cart","value:Subtotal=140 SAR","click:Remove: Dates box","value:Subtotal=80 SAR","see:Cart (2)","nosee:Dates box","click:Remove: Arabic coffee","value:Total=35 SAR","see:Cardamom","nosee:Arabic coffee"],
+   "ar": ["click:أضف للسلة: قهوة عربية","see:تمت الإضافة للسلة","click:أضف للسلة: علبة تمر","see:السلة (2)","click:أضف للسلة: هيل","see:السلة (3)","open:cart","value:المجموع الفرعي=140 ريال","click:حذف: علبة تمر","value:المجموع الفرعي=80 ريال","see:السلة (2)","nosee:علبة تمر","click:حذف: قهوة عربية","value:الإجمالي=35 ريال","see:هيل","nosee:قهوة عربية"]
+  },
+  "catches": ["B6","B7","B14","B15","N2"]
+ },
+ {
+  "id": "S16", "app": "dukkan", "smoke": false,
+  "title": "Removing the only product empties the cart",
+  "steps": {
+   "en": ["click:Add to cart: Dates box","see:Added to cart","open:cart","see:Dates box","click:Remove: Dates box","see:Your cart is empty","nosee:Dates box","nosee:Cart (1)","nosee:Subtotal"],
+   "ar": ["click:أضف للسلة: علبة تمر","see:تمت الإضافة للسلة","open:cart","see:علبة تمر","click:حذف: علبة تمر","see:سلتك فارغة","nosee:علبة تمر","nosee:السلة (1)","nosee:المجموع الفرعي"]
+  },
+  "catches": ["B14","B18"]
+ },
+ {
+  "id": "S17", "app": "dukkan", "smoke": false,
+  "title": "The discount of one order does not carry over to the next one",
+  "steps": {
+   "en": ["open:login","fill:Email=Demo@Shop.Test","fill:Password=demo1234","click:Log in","see:Welcome, Demo","click:Add to cart: Saffron","see:Added to cart","open:cart","fill:Coupon code=Save10","click:Apply","see:Coupon applied: 10% off","value:Total=108 SAR","click:Checkout","see:Order placed","open:products","click:Add to cart: Dates box","see:Added to cart","open:cart","value:Subtotal=60 SAR","value:Discount=0 SAR","value:Total=60 SAR"],
+   "ar": ["open:login","fill:البريد الإلكتروني=Demo@Shop.Test","fill:كلمة المرور=demo1234","click:دخول","see:أهلاً بك، ديمو","click:أضف للسلة: زعفران","see:تمت الإضافة للسلة","open:cart","fill:كود الخصم=Save10","click:تطبيق","see:تم تطبيق الكوبون: خصم 10%","value:الإجمالي=108 ريال","click:إتمام الطلب","see:تم استلام طلبك","open:products","click:أضف للسلة: علبة تمر","see:تمت الإضافة للسلة","open:cart","value:المجموع الفرعي=60 ريال","value:الخصم=0 ريال","value:الإجمالي=60 ريال"]
+  },
+  "catches": ["B5","B9","B13","B14","B15","B16","B19","N1","N2","N3","N5","N6"]
+ },
+ {
+  "id": "S18", "app": "dukkan", "smoke": false,
+  "title": "After logging out in the cart, checkout is refused and the product stays",
+  "steps": {
+   "en": ["open:login","fill:Email=demo@shop.test","fill:Password=demo1234","click:Log in","see:Welcome, Demo","click:Add to cart: Arabic coffee","see:Added to cart","open:cart","click:Log out","see:Account","click:Checkout","see:Please log in to checkout","nosee:Order placed","value:Total=45 SAR"],
+   "ar": ["open:login","fill:البريد الإلكتروني=demo@shop.test","fill:كلمة المرور=demo1234","click:دخول","see:أهلاً بك، ديمو","click:أضف للسلة: قهوة عربية","see:تمت الإضافة للسلة","open:cart","click:تسجيل الخروج","see:حسابي","click:إتمام الطلب","see:سجّل الدخول لإتمام الطلب","nosee:تم استلام طلبك","value:الإجمالي=45 ريال"]
+  },
+  "catches": ["B8","B10","B14","B15","N1","N2"]
+ },
+ {
+  "id": "S19", "app": "dukkan", "smoke": false,
+  "title": "Three cardamom: a wrong coupon first, then the right one",
+  "steps": {
+   "en": ["click:Add to cart: Cardamom","see:Added to cart","click:Add to cart: Cardamom","see:Cart (2)","click:Add to cart: Cardamom","see:Cart (3)","open:cart","see:105 SAR","fill:Coupon code=SAVE20","click:Apply","see:Coupon not found","value:Total=105 SAR","fill:Coupon code=SAVE10","click:Apply","see:Coupon applied: 10% off","value:Subtotal=105 SAR","value:Discount=10.50 SAR","value:Total=94.50 SAR"],
+   "ar": ["click:أضف للسلة: هيل","see:تمت الإضافة للسلة","click:أضف للسلة: هيل","see:السلة (2)","click:أضف للسلة: هيل","see:السلة (3)","open:cart","see:105 ريال","fill:كود الخصم=SAVE20","click:تطبيق","see:الكوبون غير موجود","value:الإجمالي=105 ريال","fill:كود الخصم=SAVE10","click:تطبيق","see:تم تطبيق الكوبون: خصم 10%","value:المجموع الفرعي=105 ريال","value:الخصم=10.50 ريال","value:الإجمالي=94.50 ريال"]
+  },
+  "catches": ["B4","B5","B6","B12","B13","B14","B15","B17","N2","N4"]
+ },
+ {
+  "id": "S20", "app": "dukkan", "smoke": false,
+  "title": "The coupon entered again after adding a product still gives 10%",
+  "steps": {
+   "en": ["click:Add to cart: Dates box","see:Added to cart","open:cart","fill:Coupon code=SAVE10","click:Apply","see:Coupon applied: 10% off","value:Total=54 SAR","open:products","click:Add to cart: Cardamom","see:Added to cart","open:cart","value:Subtotal=95 SAR","fill:Coupon code=SAVE10","click:Apply","see:Coupon applied: 10% off","value:Discount=9.50 SAR","value:Total=85.50 SAR"],
+   "ar": ["click:أضف للسلة: علبة تمر","see:تمت الإضافة للسلة","open:cart","fill:كود الخصم=SAVE10","click:تطبيق","see:تم تطبيق الكوبون: خصم 10%","value:الإجمالي=54 ريال","open:products","click:أضف للسلة: هيل","see:تمت الإضافة للسلة","open:cart","value:المجموع الفرعي=95 ريال","fill:كود الخصم=SAVE10","click:تطبيق","see:تم تطبيق الكوبون: خصم 10%","value:الخصم=9.50 ريال","value:الإجمالي=85.50 ريال"]
+  },
+  "catches": ["B2","B5","B13","B14","B15","B17","N2"]
+ },
+ {
+  "id": "S21", "app": "dukkan", "smoke": false,
+  "title": "One of each product makes 260",
+  "steps": {
+   "en": ["click:Add to cart: Saffron","see:Added to cart","click:Add to cart: Cardamom","see:Cart (2)","click:Add to cart: Arabic coffee","see:Cart (3)","click:Add to cart: Dates box","see:Cart (4)","open:cart","see:Saffron","see:Cardamom","see:Arabic coffee","see:Dates box","value:Subtotal=260 SAR","value:Total=260 SAR"],
+   "ar": ["click:أضف للسلة: زعفران","see:تمت الإضافة للسلة","click:أضف للسلة: هيل","see:السلة (2)","click:أضف للسلة: قهوة عربية","see:السلة (3)","click:أضف للسلة: علبة تمر","see:السلة (4)","open:cart","see:زعفران","see:هيل","see:قهوة عربية","see:علبة تمر","value:المجموع الفرعي=260 ريال","value:الإجمالي=260 ريال"]
+  },
+  "catches": ["B6","B14","B15","N2","N6"]
+ },
+ {
+  "id": "S22", "app": "dukkan", "smoke": false,
+  "title": "The prices on the products page are the prices in the cart",
+  "steps": {
+   "en": ["see:45 SAR","see:60 SAR","see:120 SAR","see:35 SAR","click:Add to cart: Dates box","see:Cart (1)","open:cart","see:Dates box","value:Subtotal=60 SAR","value:Total=60 SAR"],
+   "ar": ["see:45 ريال","see:60 ريال","see:120 ريال","see:35 ريال","click:أضف للسلة: علبة تمر","see:السلة (1)","open:cart","see:علبة تمر","value:المجموع الفرعي=60 ريال","value:الإجمالي=60 ريال"]
+  },
+  "catches": ["B6","B15","N2","N3"]
+ },
+ {
+  "id": "S23", "app": "dukkan", "smoke": false,
+  "title": "A wrong email does not log in, so checkout stays closed",
+  "steps": {
+   "en": ["click:Add to cart: Saffron","see:Added to cart","open:login","fill:Email=demo@shop.com","fill:Password=demo1234","click:Log in","see:Wrong email or password","open:cart","value:Subtotal=120 SAR","click:Checkout","see:Please log in to checkout","see:Saffron"],
+   "ar": ["click:أضف للسلة: زعفران","see:تمت الإضافة للسلة","open:login","fill:البريد الإلكتروني=demo@shop.com","fill:كلمة المرور=demo1234","click:دخول","see:البريد أو كلمة المرور غير صحيحة","open:cart","value:المجموع الفرعي=120 ريال","click:إتمام الطلب","see:سجّل الدخول لإتمام الطلب","see:زعفران"]
+  },
+  "catches": ["B8","B14","B15","N1","N6"]
+ },
+ {
+  "id": "S24", "app": "dukkan", "smoke": false,
+  "title": "The cart count starts again after an order",
+  "steps": {
+   "en": ["open:login","fill:Email=demo@shop.test","fill:Password=demo1234","click:Log in","see:Welcome, Demo","click:Add to cart: Arabic coffee","see:Cart (1)","click:Add to cart: Arabic coffee","see:Cart (2)","open:cart","value:Total=90 SAR","click:Checkout","see:Order placed","nosee:Cart (2)","open:products","click:Add to cart: Dates box","see:Cart (1)"],
+   "ar": ["open:login","fill:البريد الإلكتروني=demo@shop.test","fill:كلمة المرور=demo1234","click:دخول","see:أهلاً بك، ديمو","click:أضف للسلة: قهوة عربية","see:السلة (1)","click:أضف للسلة: قهوة عربية","see:السلة (2)","open:cart","value:الإجمالي=90 ريال","click:إتمام الطلب","see:تم استلام طلبك","nosee:السلة (2)","open:products","click:أضف للسلة: علبة تمر","see:السلة (1)"]
+  },
+  "catches": ["B4","B6","B9","B15","N1","N2","N5"]
+ },
+ {
+  "id": "C01", "app": "mawid", "smoke": true,
+  "title": "A patient signs in, books Dr. Huda and pays",
+  "steps": {
+   "en": ["open:signin","fill:Mobile number=0500000000","fill:PIN=4321","click:Sign in","see:Welcome, Sara","click:Book: Dr. Huda","see:Appointment booked","open:mine","see:Dr. Huda","value:Amount due=200 SAR","click:Confirm and pay","see:Payment received","see:No appointments yet"],
+   "ar": ["open:signin","fill:رقم الجوال=0500000000","fill:الرمز السري=4321","click:دخول","see:أهلاً بك، سارة","click:احجز: د. هدى","see:تم حجز الموعد","open:mine","see:د. هدى","value:المبلغ المطلوب=200 ريال","click:تأكيد ودفع","see:تم استلام الدفع","see:ما عندك مواعيد"]
+  },
+  "catches": ["B9","B14","B15","B17","N7","N8","N10"]
+ },
+ {
+  "id": "C02", "app": "mawid", "smoke": true,
+  "title": "Two appointments are counted and their fees added",
+  "steps": {
+   "en": ["open:signin","fill:Mobile number=0500000000","fill:PIN=4321","click:Sign in","see:Welcome, Sara","click:Book: Dr. Salem","see:Appointment booked","click:Book: Dr. Omar","see:Appointment booked","open:mine","value:Appointments=2","value:Fees=400 SAR","value:Insurance cover=0 SAR","value:Amount due=400 SAR","see:Dr. Salem","see:Dr. Omar"],
+   "ar": ["open:signin","fill:رقم الجوال=0500000000","fill:الرمز السري=4321","click:دخول","see:أهلاً بك، سارة","click:احجز: د. سالم","see:تم حجز الموعد","click:احجز: د. عمر","see:تم حجز الموعد","open:mine","value:عدد المواعيد=2","value:مجموع الرسوم=400 ريال","value:تغطية التأمين=0 ريال","value:المبلغ المطلوب=400 ريال","see:د. سالم","see:د. عمر"]
+  },
+  "catches": ["B3","B14","B15","N7","N8"]
+ },
+ {
+  "id": "C03", "app": "mawid", "smoke": true,
+  "title": "The insurance covers 20% of the fee",
+  "steps": {
+   "en": ["open:signin","fill:Mobile number=0500000000","fill:PIN=4321","click:Sign in","see:Welcome, Sara","click:Book: Dr. Huda","see:Appointment booked","open:mine","fill:Insurance number=INS2024","click:Apply insurance","see:Insurance applied: 20% covered","value:Fees=200 SAR","value:Insurance cover=40 SAR","value:Amount due=160 SAR"],
+   "ar": ["open:signin","fill:رقم الجوال=0500000000","fill:الرمز السري=4321","click:دخول","see:أهلاً بك، سارة","click:احجز: د. هدى","see:تم حجز الموعد","open:mine","fill:رقم التأمين=INS2024","click:تطبيق التأمين","see:تم تطبيق التأمين: تغطية 20%","value:مجموع الرسوم=200 ريال","value:تغطية التأمين=40 ريال","value:المبلغ المطلوب=160 ريال"]
+  },
+  "catches": ["B4","B13","B14","B15","B19","N7","N8"]
+ },
+ {
+  "id": "C04", "app": "mawid", "smoke": true,
+  "title": "Cancelling Dr. Lina keeps Dr. Salem",
+  "steps": {
+   "en": ["open:signin","fill:Mobile number=0500000000","fill:PIN=4321","click:Sign in","see:Welcome, Sara","click:Book: Dr. Salem","see:Appointment booked","click:Book: Dr. Lina","see:Appointment booked","open:mine","value:Appointments=2","click:Cancel: Dr. Lina","see:Appointment cancelled","value:Appointments=1","value:Amount due=150 SAR","see:Dr. Salem","nosee:Dr. Lina"],
+   "ar": ["open:signin","fill:رقم الجوال=0500000000","fill:الرمز السري=4321","click:دخول","see:أهلاً بك، سارة","click:احجز: د. سالم","see:تم حجز الموعد","click:احجز: د. لينا","see:تم حجز الموعد","open:mine","value:عدد المواعيد=2","click:إلغاء: د. لينا","see:تم إلغاء الموعد","value:عدد المواعيد=1","value:المبلغ المطلوب=150 ريال","see:د. سالم","nosee:د. لينا"]
+  },
+  "catches": ["B7","B8","B14","B15","N7","N8","N12"]
+ },
+ {
+  "id": "C05", "app": "mawid", "smoke": true,
+  "title": "After signing out, booking is refused",
+  "steps": {
+   "en": ["open:signin","fill:Mobile number=0500000000","fill:PIN=4321","click:Sign in","see:Welcome, Sara","click:Sign out","see:My account","nosee:Welcome, Sara","click:Book: Dr. Salem","see:Sign in to book an appointment","nosee:Appointment booked"],
+   "ar": ["open:signin","fill:رقم الجوال=0500000000","fill:الرمز السري=4321","click:دخول","see:أهلاً بك، سارة","click:تسجيل الخروج","see:حسابي","nosee:أهلاً بك، سارة","click:احجز: د. سالم","see:سجّل الدخول لحجز موعد","nosee:تم حجز الموعد"]
+  },
+  "catches": ["B1","B10"]
+ },
+ {
+  "id": "C06", "app": "mawid", "smoke": false,
+  "title": "A visitor cannot book and has no appointments",
+  "steps": {
+   "en": ["click:Book: Dr. Omar","see:Sign in to book an appointment","nosee:Appointment booked","open:mine","see:No appointments yet","nosee:Dr. Omar"],
+   "ar": ["click:احجز: د. عمر","see:سجّل الدخول لحجز موعد","nosee:تم حجز الموعد","open:mine","see:ما عندك مواعيد","nosee:د. عمر"]
+  },
+  "catches": ["B1","B17"]
+ },
+ {
+  "id": "C07", "app": "mawid", "smoke": false,
+  "title": "The same doctor cannot be booked twice",
+  "steps": {
+   "en": ["open:signin","fill:Mobile number=0500000000","fill:PIN=4321","click:Sign in","see:Welcome, Sara","click:Book: Dr. Omar","see:Appointment booked","click:Book: Dr. Omar","see:You already booked this doctor","nosee:Appointment booked","open:mine","value:Appointments=1","value:Fees=250 SAR"],
+   "ar": ["open:signin","fill:رقم الجوال=0500000000","fill:الرمز السري=4321","click:دخول","see:أهلاً بك، سارة","click:احجز: د. عمر","see:تم حجز الموعد","click:احجز: د. عمر","see:عندك موعد مع هذا الطبيب","nosee:تم حجز الموعد","open:mine","value:عدد المواعيد=1","value:مجموع الرسوم=250 ريال"]
+  },
+  "catches": ["B2","B14","B15","N9"]
+ },
+ {
+  "id": "C08", "app": "mawid", "smoke": false,
+  "title": "An expired insurance covers nothing",
+  "steps": {
+   "en": ["open:signin","fill:Mobile number=0500000000","fill:PIN=4321","click:Sign in","see:Welcome, Sara","click:Book: Dr. Lina","see:Appointment booked","open:mine","fill:Insurance number=INS2019","click:Apply insurance","see:This insurance has expired","nosee:Insurance applied: 20% covered","value:Insurance cover=0 SAR","value:Amount due=100 SAR"],
+   "ar": ["open:signin","fill:رقم الجوال=0500000000","fill:الرمز السري=4321","click:دخول","see:أهلاً بك، سارة","click:احجز: د. لينا","see:تم حجز الموعد","open:mine","fill:رقم التأمين=INS2019","click:تطبيق التأمين","see:انتهت صلاحية هذا التأمين","nosee:تم تطبيق التأمين: تغطية 20%","value:تغطية التأمين=0 ريال","value:المبلغ المطلوب=100 ريال"]
+  },
+  "catches": ["B5","B14","B15","N7","N8"]
+ },
+ {
+  "id": "C09", "app": "mawid", "smoke": false,
+  "title": "An unknown insurance is refused, then the right one is taken",
+  "steps": {
+   "en": ["open:signin","fill:Mobile number=0500000000","fill:PIN=4321","click:Sign in","see:Welcome, Sara","click:Book: Dr. Salem","see:Appointment booked","open:mine","fill:Insurance number=ABC999","click:Apply insurance","see:Insurance not found","value:Amount due=150 SAR","fill:Insurance number=INS2024","click:Apply insurance","see:Insurance applied: 20% covered","value:Insurance cover=30 SAR","value:Amount due=120 SAR"],
+   "ar": ["open:signin","fill:رقم الجوال=0500000000","fill:الرمز السري=4321","click:دخول","see:أهلاً بك، سارة","click:احجز: د. سالم","see:تم حجز الموعد","open:mine","fill:رقم التأمين=ABC999","click:تطبيق التأمين","see:التأمين غير موجود","value:المبلغ المطلوب=150 ريال","fill:رقم التأمين=INS2024","click:تطبيق التأمين","see:تم تطبيق التأمين: تغطية 20%","value:تغطية التأمين=30 ريال","value:المبلغ المطلوب=120 ريال"]
+  },
+  "catches": ["B4","B6","B13","B14","B15","B19","N7","N8"]
+ },
+ {
+  "id": "C10", "app": "mawid", "smoke": false,
+  "title": "Three appointments: expired insurance first, then the valid one in small letters",
+  "steps": {
+   "en": ["open:signin","fill:Mobile number=0500000000","fill:PIN=4321","click:Sign in","see:Welcome, Sara","click:Book: Dr. Salem","see:Appointment booked","click:Book: Dr. Huda","see:Appointment booked","click:Book: Dr. Lina","see:Appointment booked","open:mine","value:Appointments=3","fill:Insurance number=INS2019","click:Apply insurance","see:This insurance has expired","fill:Insurance number=ins2024","click:Apply insurance","see:Insurance applied: 20% covered","value:Fees=450 SAR","value:Insurance cover=90 SAR","value:Amount due=360 SAR"],
+   "ar": ["open:signin","fill:رقم الجوال=0500000000","fill:الرمز السري=4321","click:دخول","see:أهلاً بك، سارة","click:احجز: د. سالم","see:تم حجز الموعد","click:احجز: د. هدى","see:تم حجز الموعد","click:احجز: د. لينا","see:تم حجز الموعد","open:mine","value:عدد المواعيد=3","fill:رقم التأمين=INS2019","click:تطبيق التأمين","see:انتهت صلاحية هذا التأمين","fill:رقم التأمين=ins2024","click:تطبيق التأمين","see:تم تطبيق التأمين: تغطية 20%","value:مجموع الرسوم=450 ريال","value:تغطية التأمين=90 ريال","value:المبلغ المطلوب=360 ريال"]
+  },
+  "catches": ["B3","B4","B5","B13","B14","B15","B18","B19","N7","N8"]
+ },
+ {
+  "id": "C11", "app": "mawid", "smoke": false,
+  "title": "Sign-in is refused with an empty form and with only the mobile number",
+  "steps": {
+   "en": ["open:signin","click:Sign in","see:Wrong mobile number or PIN","open:doctors","nosee:Wrong mobile number or PIN","open:signin","fill:Mobile number=0500000000","click:Sign in","see:Wrong mobile number or PIN","nosee:Sign out"],
+   "ar": ["open:signin","click:دخول","see:رقم الجوال أو الرمز غير صحيح","open:doctors","nosee:رقم الجوال أو الرمز غير صحيح","open:signin","fill:رقم الجوال=0500000000","click:دخول","see:رقم الجوال أو الرمز غير صحيح","nosee:تسجيل الخروج"]
+  },
+  "catches": ["B12","B20"]
+ },
+ {
+  "id": "C12", "app": "mawid", "smoke": false,
+  "title": "A wrong PIN is refused, the right one is accepted",
+  "steps": {
+   "en": ["open:signin","fill:Mobile number=0500000000","fill:PIN=1234","click:Sign in","see:Wrong mobile number or PIN","fill:Mobile number=0500000000","fill:PIN=4321","click:Sign in","see:Welcome, Sara","see:Sign out"],
+   "ar": ["open:signin","fill:رقم الجوال=0500000000","fill:الرمز السري=1234","click:دخول","see:رقم الجوال أو الرمز غير صحيح","fill:رقم الجوال=0500000000","fill:الرمز السري=4321","click:دخول","see:أهلاً بك، سارة","see:تسجيل الخروج"]
+  },
+  "catches": ["B11"]
+ },
+ {
+  "id": "C13", "app": "mawid", "smoke": false,
+  "title": "An empty PIN does not sign in, so booking is still refused",
+  "steps": {
+   "en": ["open:signin","fill:Mobile number=0500000000","fill:PIN=","click:Sign in","see:Wrong mobile number or PIN","nosee:Welcome, Sara","open:doctors","click:Book: Dr. Huda","see:Sign in to book an appointment"],
+   "ar": ["open:signin","fill:رقم الجوال=0500000000","fill:الرمز السري=","click:دخول","see:رقم الجوال أو الرمز غير صحيح","nosee:أهلاً بك، سارة","open:doctors","click:احجز: د. هدى","see:سجّل الدخول لحجز موعد"]
+  },
+  "catches": ["B1","B12"]
+ },
+ {
+  "id": "C14", "app": "mawid", "smoke": false,
+  "title": "The empty form is refused, then the mobile number with spaces is accepted",
+  "steps": {
+   "en": ["open:signin","click:Sign in","see:Wrong mobile number or PIN","fill:Mobile number=050 000 0000","fill:PIN=4321","click:Sign in","see:Welcome, Sara","click:Book: Dr. Salem","see:Appointment booked","open:mine","see:Dental","value:Fees=150 SAR"],
+   "ar": ["open:signin","click:دخول","see:رقم الجوال أو الرمز غير صحيح","fill:رقم الجوال=050 000 0000","fill:الرمز السري=4321","click:دخول","see:أهلاً بك، سارة","click:احجز: د. سالم","see:تم حجز الموعد","open:mine","see:أسنان","value:مجموع الرسوم=150 ريال"]
+  },
+  "catches": ["B14","B15","B16","B20"]
+ },
+ {
+  "id": "C15", "app": "mawid", "smoke": false,
+  "title": "Cancelling the middle one of three appointments",
+  "steps": {
+   "en": ["open:signin","fill:Mobile number=0500000000","fill:PIN=4321","click:Sign in","see:Welcome, Sara","click:Book: Dr. Salem","see:Appointment booked","click:Book: Dr. Huda","see:Appointment booked","click:Book: Dr. Omar","see:Appointment booked","open:mine","value:Fees=600 SAR","click:Cancel: Dr. Huda","see:Appointment cancelled","value:Fees=400 SAR","value:Appointments=2","see:Dr. Salem","see:Dr. Omar","nosee:Dr. Huda"],
+   "ar": ["open:signin","fill:رقم الجوال=0500000000","fill:الرمز السري=4321","click:دخول","see:أهلاً بك، سارة","click:احجز: د. سالم","see:تم حجز الموعد","click:احجز: د. هدى","see:تم حجز الموعد","click:احجز: د. عمر","see:تم حجز الموعد","open:mine","value:مجموع الرسوم=600 ريال","click:إلغاء: د. هدى","see:تم إلغاء الموعد","value:مجموع الرسوم=400 ريال","value:عدد المواعيد=2","see:د. سالم","see:د. عمر","nosee:د. هدى"]
+  },
+  "catches": ["B3","B7","B8","B14","B15","N11"]
+ },
+ {
+  "id": "C16", "app": "mawid", "smoke": false,
+  "title": "A second booking of the same doctor is refused, and cancelling the only one empties the list",
+  "steps": {
+   "en": ["open:signin","fill:Mobile number=0500000000","fill:PIN=4321","click:Sign in","see:Welcome, Sara","click:Book: Dr. Omar","see:Appointment booked","click:Book: Dr. Omar","see:You already booked this doctor","open:mine","value:Amount due=250 SAR","click:Cancel: Dr. Omar","see:Appointment cancelled","see:No appointments yet","nosee:Dr. Omar"],
+   "ar": ["open:signin","fill:رقم الجوال=0500000000","fill:الرمز السري=4321","click:دخول","see:أهلاً بك، سارة","click:احجز: د. عمر","see:تم حجز الموعد","click:احجز: د. عمر","see:عندك موعد مع هذا الطبيب","open:mine","value:المبلغ المطلوب=250 ريال","click:إلغاء: د. عمر","see:تم إلغاء الموعد","see:ما عندك مواعيد","nosee:د. عمر"]
+  },
+  "catches": ["B2","B14","B15","B17","N7","N8","N9"]
+ },
+ {
+  "id": "C17", "app": "mawid", "smoke": false,
+  "title": "A cancelled doctor can be booked again and is counted once",
+  "steps": {
+   "en": ["open:signin","fill:Mobile number=0500000000","fill:PIN=4321","click:Sign in","see:Welcome, Sara","click:Book: Dr. Huda","see:Appointment booked","open:mine","value:Appointments=1","click:Cancel: Dr. Huda","see:Appointment cancelled","open:doctors","click:Book: Dr. Huda","see:Appointment booked","open:mine","see:Eyes","value:Appointments=1","value:Amount due=200 SAR"],
+   "ar": ["open:signin","fill:رقم الجوال=0500000000","fill:الرمز السري=4321","click:دخول","see:أهلاً بك، سارة","click:احجز: د. هدى","see:تم حجز الموعد","open:mine","value:عدد المواعيد=1","click:إلغاء: د. هدى","see:تم إلغاء الموعد","open:doctors","click:احجز: د. هدى","see:تم حجز الموعد","open:mine","see:عيون","value:عدد المواعيد=1","value:المبلغ المطلوب=200 ريال"]
+  },
+  "catches": ["B8","B14","B15","N7","N8","N11"]
+ },
+ {
+  "id": "C18", "app": "mawid", "smoke": false,
+  "title": "Paying with insurance, then booking again without cover",
+  "steps": {
+   "en": ["open:signin","fill:Mobile number=05 0000 0000","fill:PIN=4321","click:Sign in","see:Welcome, Sara","click:Book: Dr. Omar","see:Appointment booked","open:mine","fill:Insurance number=INS2024","click:Apply insurance","see:Insurance applied: 20% covered","value:Amount due=200 SAR","click:Confirm and pay","see:Payment received","open:doctors","click:Book: Dr. Salem","see:Appointment booked","open:mine","value:Appointments=1","value:Insurance cover=0 SAR","value:Amount due=150 SAR"],
+   "ar": ["open:signin","fill:رقم الجوال=05 0000 0000","fill:الرمز السري=4321","click:دخول","see:أهلاً بك، سارة","click:احجز: د. عمر","see:تم حجز الموعد","open:mine","fill:رقم التأمين=INS2024","click:تطبيق التأمين","see:تم تطبيق التأمين: تغطية 20%","value:المبلغ المطلوب=200 ريال","click:تأكيد ودفع","see:تم استلام الدفع","open:doctors","click:احجز: د. سالم","see:تم حجز الموعد","open:mine","value:عدد المواعيد=1","value:تغطية التأمين=0 ريال","value:المبلغ المطلوب=150 ريال"]
+  },
+  "catches": ["B4","B9","B13","B14","B15","B16","B19","N7","N8","N10"]
+ },
+ {
+  "id": "C19", "app": "mawid", "smoke": false,
+  "title": "A wrong mobile number does not sign in, so booking is still refused",
+  "steps": {
+   "en": ["open:signin","fill:Mobile number=0555555555","fill:PIN=4321","click:Sign in","see:Wrong mobile number or PIN","nosee:Sign out","open:doctors","click:Book: Dr. Lina","see:Sign in to book an appointment","nosee:Appointment booked"],
+   "ar": ["open:signin","fill:رقم الجوال=0555555555","fill:الرمز السري=4321","click:دخول","see:رقم الجوال أو الرمز غير صحيح","nosee:تسجيل الخروج","open:doctors","click:احجز: د. لينا","see:سجّل الدخول لحجز موعد","nosee:تم حجز الموعد"]
+  },
+  "catches": ["B1"]
+ },
+ {
+  "id": "C20", "app": "mawid", "smoke": false,
+  "title": "All four doctors with insurance, then one is cancelled",
+  "steps": {
+   "en": ["open:signin","fill:Mobile number=0500000000","fill:PIN=4321","click:Sign in","see:Welcome, Sara","click:Book: Dr. Salem","see:Appointment booked","click:Book: Dr. Huda","see:Appointment booked","click:Book: Dr. Omar","see:Appointment booked","click:Book: Dr. Lina","see:Appointment booked","open:mine","value:Fees=700 SAR","fill:Insurance number=INS2024","click:Apply insurance","see:Insurance applied: 20% covered","value:Insurance cover=140 SAR","value:Amount due=560 SAR","click:Cancel: Dr. Lina","see:Appointment cancelled","value:Fees=600 SAR","value:Insurance cover=120 SAR","value:Amount due=480 SAR"],
+   "ar": ["open:signin","fill:رقم الجوال=0500000000","fill:الرمز السري=4321","click:دخول","see:أهلاً بك، سارة","click:احجز: د. سالم","see:تم حجز الموعد","click:احجز: د. هدى","see:تم حجز الموعد","click:احجز: د. عمر","see:تم حجز الموعد","click:احجز: د. لينا","see:تم حجز الموعد","open:mine","value:مجموع الرسوم=700 ريال","fill:رقم التأمين=INS2024","click:تطبيق التأمين","see:تم تطبيق التأمين: تغطية 20%","value:تغطية التأمين=140 ريال","value:المبلغ المطلوب=560 ريال","click:إلغاء: د. لينا","see:تم إلغاء الموعد","value:مجموع الرسوم=600 ريال","value:تغطية التأمين=120 ريال","value:المبلغ المطلوب=480 ريال"]
+  },
+  "catches": ["B3","B4","B7","B13","B14","B19","N7","N8","N12"]
+ },
+ {
+  "id": "C21", "app": "mawid", "smoke": false,
+  "title": "The fees on the doctors page are the fees in the list",
+  "steps": {
+   "en": ["see:150 SAR","see:200 SAR","see:250 SAR","see:100 SAR","open:signin","fill:Mobile number=0500000000","fill:PIN=4321","click:Sign in","see:Welcome, Sara","click:Book: Dr. Omar","see:Appointment booked","open:mine","see:Dr. Omar","see:Skin","value:Fees=250 SAR"],
+   "ar": ["see:150 ريال","see:200 ريال","see:250 ريال","see:100 ريال","open:signin","fill:رقم الجوال=0500000000","fill:الرمز السري=4321","click:دخول","see:أهلاً بك، سارة","click:احجز: د. عمر","see:تم حجز الموعد","open:mine","see:د. عمر","see:جلدية","value:مجموع الرسوم=250 ريال"]
+  },
+  "catches": ["B14","B15","N9"]
+ },
+ {
+  "id": "C22", "app": "mawid", "smoke": false,
+  "title": "The cover follows when another doctor is booked",
+  "steps": {
+   "en": ["open:signin","fill:Mobile number=0500000000","fill:PIN=4321","click:Sign in","see:Welcome, Sara","click:Book: Dr. Lina","see:Appointment booked","open:mine","fill:Insurance number=ins2024","click:Apply insurance","see:Insurance applied: 20% covered","value:Amount due=80 SAR","open:doctors","click:Book: Dr. Omar","see:Appointment booked","open:mine","value:Fees=350 SAR","value:Insurance cover=70 SAR","value:Amount due=280 SAR"],
+   "ar": ["open:signin","fill:رقم الجوال=0500000000","fill:الرمز السري=4321","click:دخول","see:أهلاً بك، سارة","click:احجز: د. لينا","see:تم حجز الموعد","open:mine","fill:رقم التأمين=ins2024","click:تطبيق التأمين","see:تم تطبيق التأمين: تغطية 20%","value:المبلغ المطلوب=80 ريال","open:doctors","click:احجز: د. عمر","see:تم حجز الموعد","open:mine","value:مجموع الرسوم=350 ريال","value:تغطية التأمين=70 ريال","value:المبلغ المطلوب=280 ريال"]
+  },
+  "catches": ["B3","B4","B13","B14","B15","B18","B19","N7","N8"]
+ },
+ {
+  "id": "C23", "app": "mawid", "smoke": false,
+  "title": "An empty insurance number is refused, and cancelling an insured appointment lowers the cover",
+  "steps": {
+   "en": ["open:signin","fill:Mobile number=0500000000","fill:PIN=4321","click:Sign in","see:Welcome, Sara","click:Book: Dr. Omar","see:Appointment booked","click:Book: Dr. Lina","see:Appointment booked","open:mine","value:Appointments=2","fill:Insurance number=","click:Apply insurance","see:Insurance not found","fill:Insurance number=INS2024","click:Apply insurance","see:Insurance applied: 20% covered","value:Amount due=280 SAR","click:Cancel: Dr. Omar","see:Appointment cancelled","value:Appointments=1","value:Insurance cover=20 SAR","value:Amount due=80 SAR","see:Children","nosee:Skin"],
+   "ar": ["open:signin","fill:رقم الجوال=0500000000","fill:الرمز السري=4321","click:دخول","see:أهلاً بك، سارة","click:احجز: د. عمر","see:تم حجز الموعد","click:احجز: د. لينا","see:تم حجز الموعد","open:mine","value:عدد المواعيد=2","fill:رقم التأمين=","click:تطبيق التأمين","see:التأمين غير موجود","fill:رقم التأمين=INS2024","click:تطبيق التأمين","see:تم تطبيق التأمين: تغطية 20%","value:المبلغ المطلوب=280 ريال","click:إلغاء: د. عمر","see:تم إلغاء الموعد","value:عدد المواعيد=1","value:تغطية التأمين=20 ريال","value:المبلغ المطلوب=80 ريال","see:أطفال","nosee:جلدية"]
+  },
+  "catches": ["B3","B4","B6","B8","B13","B14","B15","B19","N7","N8"]
+ },
+ {
+  "id": "C24", "app": "mawid", "smoke": false,
+  "title": "After signing out, a PIN with one digit too many does not sign in again",
+  "steps": {
+   "en": ["open:signin","fill:Mobile number=0500000000","fill:PIN=4321","click:Sign in","see:Welcome, Sara","click:Sign out","see:My account","open:signin","fill:Mobile number=0500000000","fill:PIN=43210","click:Sign in","see:Wrong mobile number or PIN","nosee:Sign out"],
+   "ar": ["open:signin","fill:رقم الجوال=0500000000","fill:الرمز السري=4321","click:دخول","see:أهلاً بك، سارة","click:تسجيل الخروج","see:حسابي","open:signin","fill:رقم الجوال=0500000000","fill:الرمز السري=43210","click:دخول","see:رقم الجوال أو الرمز غير صحيح","nosee:تسجيل الخروج"]
+  },
+  "catches": ["B10","B11"]
+ }
+]
