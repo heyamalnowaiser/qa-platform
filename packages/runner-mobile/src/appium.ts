@@ -191,7 +191,11 @@ async function send<T>(server: string, method: string, path: string, body: unkno
   if (sensitive) headers['x-appium-is-sensitive'] = 'true';
   const init: RequestInit = { method, headers, signal: AbortSignal.timeout(timeoutMs) };
   if (body !== undefined) init.body = JSON.stringify(body);
-  const response = await fetch(`${server}${path}`, init);
+  // When the tool does not answer, the evidence must say which request it was. The value of a typed text is never named.
+  const asked = `${method} ${path.replace(/^\/session\/[^/]+/, '')} ${typeof body === 'object' && body !== null && 'script' in body ? String(body.script) : ''}`.trim();
+  const response = await fetch(`${server}${path}`, init).catch((error: unknown) => {
+    throw new Error(`${asked}: ${error instanceof Error ? error.message : String(error)}`);
+  });
   const answer = (await response.json()) as { value: T & { error?: string; message?: string } };
   if (!response.ok) throw new WebDriverError(answer.value?.error ?? String(response.status), (answer.value?.message ?? '').split('\n')[0] ?? '');
   return answer.value;
