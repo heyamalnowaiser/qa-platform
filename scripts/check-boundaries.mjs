@@ -37,7 +37,9 @@ for (const [pkg, allowed] of Object.entries(ALLOWED)) {
   for (const file of files(pkgRoot)) {
     const text = readFileSync(file, 'utf8');
     const where = relative(ROOT, file).split(sep).join('/');
-    for (const match of text.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/g)) {
+    // A whole import line inside double quotes is text of a generated script, not an import of this file.
+    const imports = text.replace(/"import [^"\n]*"/g, '""');
+    for (const match of imports.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/g)) {
       const spec = match[1];
       if (spec.startsWith('@qa/')) {
         const name = spec.split('/').slice(0, 2).join('/');
