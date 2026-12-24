@@ -121,7 +121,8 @@ export function androidPage(locale: Locale, base: string): HTMLElement {
         const item = h('li', {}, h('p', { lang: test.locale, dir: 'auto' }, step.source), h('p', { class: good ? 'muted' : 'android-problem', dir: 'auto' }, noteText(locale, step.note)));
         if (step.shot && SAFE_PATH.test(step.shot)) item.append(h('a', { href: `${base}android/${step.shot}` }, h('img', { src: `${base}android/${step.shot}`, alt: tr('anShotAlt', { step: step.source }), loading: 'lazy', class: 'android-shot' })));
         else if (step.pictureLeftOut) item.append(h('p', { class: 'honest' }, tr('anPictureLeftOut')));
-        item.append(fold(tr('anStructure'), step.structure, 'android-structure'));
+        // Arabic names are set apart, so that they do not reorder the numbers beside them.
+        item.append(fold(tr('anStructure'), step.structure.replace(/"([^"\n]*)"/g, '"\u2068$1\u2069"'), 'android-structure'));
         steps.append(item);
       }
       box.append(steps);
