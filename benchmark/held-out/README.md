@@ -14,6 +14,21 @@ npm run benchmark:held-out -- score     # the scored run (refuses when the set i
 npm run benchmark:held-out -- publish   # stored run -> apps/web/public/quality/held-out.json
 ```
 
+### Run 2, "after fixes"
+
+The owner asked to score the same cases once more after the Stage 3X fixes. Scoring again is still refused, except under a
+name listed in `run.mjs`, once per name:
+
+```
+npm run benchmark:held-out -- --named=after-fixes score
+npm run benchmark:held-out -- --named=after-fixes publish   # -> held-out-run-2.json; run 1's file stays
+npm run benchmark:held-out -- --named=after-fixes compare   # every verdict that moved since run 1
+```
+
+Cases, expected answers, targets and counting rules are the ones of commit `34ce94c`. The harness records one more thing,
+which no score reads: how many pictures were left out on purpose in the made-up password cases. A repeat on the same
+cases is weaker evidence than a fresh exam: the fixes were made knowing the totals and categories of run 1.
+
 ## Who wrote the cases, and what they had seen
 
 The cases were written by three separate writers (AI agents of the same project, not outsiders). Each was limited to
