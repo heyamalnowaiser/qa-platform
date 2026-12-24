@@ -193,6 +193,8 @@ export function androidPage(locale: Locale, base: string): HTMLElement {
         const heading: Array<Node | string> = [h('span', { class: 'tag' }, tr('anRoundN', { n: one.round })), h('bdi', {}, one.title ?? one.key), ' '];
         if (one.kind === 'code') heading.push(h('span', { class: 'tag' }, tr('anScriptTag')));
         if (one.result) heading.push(pill(one.result));
+        const bug = one.key.split('+')[1];
+        if (bug && one.kind !== 'job') heading.push(h('span', { class: 'android-kind' }, tr('anWithBug', { bug: BUG[bug]?.[at] ?? bug })));
         const item = h('li', {}, recorded({ locale: one.key.includes('-ar') ? 'ar' : 'en', title: one.title ?? one.key, ...(one.detail ? { detail: one.detail } : {}) }, heading));
         if (one.failedStep) item.append(h('p', { class: 'muted', dir: 'auto' }, one.failedStep));
         if (one.said) item.append(h('p', { class: 'muted', dir: 'ltr' }, one.said));
