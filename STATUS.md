@@ -47,6 +47,8 @@ Without a target: supported sentences misread and run without asking, 1 of 120. 
 
 **Checks on this computer (2026-12-24, final code):** `npm run check` passed (323 tests, 22 skipped because they are benchmark parts that run separately). `npm run e2e` passed: 86 site tests, 8 generated-code tests, Lab and generated code agree on 40 of 40 runs, 18 local-app tests.
 
+**Published and checked live (2026-12-24).** Pull request [#9](https://github.com/heyamalnowaiser/qa-platform/pull/9): its cloud run was green on commit `8e86f44` ([run 51617790011](https://github.com/heyamalnowaiser/qa-platform/actions/runs/51617790011)) before it was merged as `73e0669`. The publishing run on main ([run 51620229314](https://github.com/heyamalnowaiser/qa-platform/actions/runs/51620229314)) needed two tries. In the first, 1 of the 86 live-link tests failed: at phone width the Cloud runs page did not show its commit within 5 seconds. The same test then passed 10 of 10 times against the live link from this computer, and the job passed on its second try with no change to any test or code. A slow answer from the web host is the likely cause, not a proven one. Read-only check of the live Quality page from this computer, in Arabic and English, at 1280 px and 375 px: the held-out section shows 9 met and 7 missed, the served numbers are the same as the repository's file, no console errors, no sideways scroll of the page.
+
 ## Owner's decision (2026-12-24): Stage 2 is accepted with one known gap; Stage 2X comes before Stage 3
 
 - **Stage 2 is accepted with one known gap**: the built-in rules handle only 35% of new everyday sentences on the first try (target 95%). **No more language rules are to be added.** The 35% stays published exactly as it is, marked as missed.
