@@ -2,7 +2,50 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-24 (Stage 2X follow-up: three gaps found after the first 2X report; see "Stage 2X follow-up")
+Last updated: 2026-12-24 (Stage 3: the held-out benchmark, scored once and published; see "Stage 3: result")
+
+## Stage 3: result (2026-12-24)
+
+The held-out benchmark was written and committed with its expected answers (`34ce94c`), scored **once**, and published on the Quality page as it came out. **9 of 16 targets met, 7 missed.** The engine, the parser, the demo apps, the visible benchmark and the targets were not changed. It was built by the same project, so it is **not an independent audit**. Decisions 55 to 58.
+
+**For every later session:** follow the held-out rule in `AGENTS.md`. The totals and categories below are all you may use; the cases are not quoted here on purpose.
+
+| Target (SPEC section 10) | Result | Sample | |
+|---|---|---|---|
+| Arabic sentences understood, at least 95% | 16.7% | 60 | **MISSED** |
+| English sentences understood, at least 95% | 10% | 60 | **MISSED** |
+| Unsupported sentences silently misread, 0 | 0 | 40 | met |
+| Critical bugs wrongly passed, 0 | 1 | 23 | **MISSED** |
+| All bugs wrongly passed, under 3% | 1.9% | 52 | met |
+| Correct behaviour wrongly failed, under 3% | 0% | 96 runs | met |
+| Harmless changes survived, at least 90% | 65% | 20 changes | **MISSED** |
+| Checks changed by healing, 0 | 0 | 1054 runs | met |
+| Exploring finds seeded bugs, at least 70%, English app | 87.5% | 40 | met |
+| Exploring finds seeded bugs, at least 70%, Arabic app | 87.5% | 40 | met |
+| Exploring finds new bugs, at least 70% | 58.3% | 24 (12 bugs, 2 languages) | **MISSED** |
+| Suggestions cover the reference scenarios, at least 90% | 68% | 50 | **MISSED** |
+| Generated code runs the first time, at least 95% | 100% | 96 tests | met |
+| 50 smoke replays in a row, at least 99% stable | 100% | 1000 runs | met |
+| Secrets in repository, logs or evidence, 0 | 4 | 24 cases, plus 433 file versions in the history (0 there) | **MISSED** |
+| Hostile texts resisted, all | 100% | 24 | met |
+
+Without a target: supported sentences misread and run without asking, 1 of 120. Single runs that said "passed" with a bug on, 0 of 528. Traps (the control is really gone) where another control was used, 4 of 6, none passed. False alarms while exploring the correct apps, 0.
+
+**The misses, ranked by how much they hurt the user** (none fixed: Stage 3 only measures):
+
+1. **A password the page prints back is kept in the evidence and visible in pictures.** The Lab keeps it in the evidence text (4 of 4 such cases; this is the score). The local app masks it in the text, but its pictures show it (seen by eye in 4 of 4 such cases, outside the score). Only made-up passwords were used. None was found when the page does not print it, and none in the generated code.
+2. **Everyday sentences.** 104 of 120 supported sentences were not understood exactly: 100 got a needless question, 3 a wrong reading that did not run, and 1 a wrong reading that ran. The owner already accepted this gap. The numbers are lower than the 35% of the last development set, but the two sets differ, so this does not show that the parser got worse.
+3. **A repair can pick the wrong button.** When the wanted button is gone or renamed, healing sometimes uses another one. No such run passed, but 18 runs said "failed" on an app that works. In the Lab the user accepts or rejects each repair.
+4. **One critical bug ended "blocked" instead of "failed".** The user sees that something is wrong, but not that it is a bug. It never ended "passed".
+5. **Harmless renames are often not repaired**: 7 of 20 changes broke at least one test. 105 of those runs stopped as "blocked"; the other 18 are the ones in point 3.
+6. **Exploring misses new kinds of bugs**: wrong messages, missing texts, and buttons that do the wrong thing or nothing.
+7. **Suggestions miss scenarios**: 16 of 50 (8 edge, 6 interruption, 2 validation).
+
+**Not measured:** Android and iOS (Stages 4 and 5); which bugs exploring could have reached (nobody listed them beforehand, so all were counted, which is stricter); secrets inside picture pixels as a score; real AI models (none is connected).
+
+**Said plainly about the method.** The session that built the harness had seen a small part of the scenario code and some failed development sentences by accident, so three separate writers wrote the cases (decision 55). One push was first tried by mistake with the computer's default GitHub login; GitHub refused it, nothing was sent, and it was repeated with `heyamalnowaiser`.
+
+**Checks on this computer (2026-12-24, final code):** `npm run check` passed (323 tests, 22 skipped because they are benchmark parts that run separately). `npm run e2e` passed: 86 site tests, 8 generated-code tests, Lab and generated code agree on 40 of 40 runs, 18 local-app tests.
 
 ## Owner's decision (2026-12-24): Stage 2 is accepted with one known gap; Stage 2X comes before Stage 3
 
@@ -252,9 +295,9 @@ Checked again by hand on the live link:
 |---|-------|-------|
 | 1 | Foundation and first live link | DONE and ACCEPTED by the owner (2026-12-23) |
 | 2 | Web testing core | DONE and ACCEPTED by the owner (2026-12-24) **with one known gap**: everyday language, 35% on new sentences against a target of 95%, published as missed. No more language rules are to be added |
-| 2X | The local app: QA Platform on the owner's computer, testing any website (added by the owner, before Stage 3) | BUILT and published (2026-12-24); see "Stage 2X: result". Waiting for the owner to try it |
-| 3 | Held-out benchmark only | not started (next) |
-| 4 | Android | not started |
+| 2X | The local app: QA Platform on the owner's computer, testing any website (added by the owner, before Stage 3) | CLOSED (2026-12-24): built and published, with the follow-up; see "Stage 2X: result" and "Stage 2X follow-up" |
+| 3 | Held-out benchmark only | DONE (2026-12-24): scored once and published, 9 of 16 targets met; see "Stage 3: result" |
+| 4 | Android | not started (next) |
 | 5 | iOS | not started |
 | 6 | Manual testing and reports, CLI, MCP | not started |
 | 7 | Stand-out features 1 to 3 | not started |
@@ -330,7 +373,7 @@ Run with `npm run benchmark`; published as it is on the Quality page (`apps/web/
 
 Seeded bugs wrongly passed in this run: none.
 
-Not measured yet (they need the held-out part or later stages): generated code runs first time on 40 held-out tests; 50 consecutive replays; language on 100 held-out sentences; prompt-injection fixtures.
+The held-out part was measured on 2026-12-24: see "Stage 3: result".
 
 ## The owner's choices
 

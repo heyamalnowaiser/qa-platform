@@ -1,0 +1,1435 @@
+{
+ "suggested": [
+  {
+   "app": "dukkan",
+   "count": 36,
+   "list": [
+    {
+     "id": "sc-vvy0vd",
+     "category": "happy",
+     "sentence": "Log in, and check that \"Welcome, Demo\" is visible",
+     "actions": [
+      "fill:Email=demo@shop.test",
+      "fill:Password=demo1234",
+      "click:Log in"
+     ],
+     "checks": [
+      "see:Welcome, Demo"
+     ]
+    },
+    {
+     "id": "sc-1rcrbz2",
+     "category": "negative",
+     "sentence": "Log in but with a wrong email, check that \"Wrong email or password\" is visible, and check that \"Welcome, Demo\" is not visible",
+     "actions": [
+      "fill:Email=nobody@example.test",
+      "fill:Password=demo1234",
+      "click:Log in"
+     ],
+     "checks": [
+      "see:Wrong email or password",
+      "nosee:Welcome, Demo"
+     ]
+    },
+    {
+     "id": "sc-1lpvhbb",
+     "category": "negative",
+     "sentence": "Log in but with a wrong password, check that \"Wrong email or password\" is visible, and check that \"Welcome, Demo\" is not visible",
+     "actions": [
+      "fill:Email=demo@shop.test",
+      "fill:Password=wrong-value-123",
+      "click:Log in"
+     ],
+     "checks": [
+      "see:Wrong email or password",
+      "nosee:Welcome, Demo"
+     ]
+    },
+    {
+     "id": "sc-1j9z3ce",
+     "category": "validation",
+     "sentence": "Open the login page, type \"demo@shop.test\" in \"Email\", click \"Log in\", check that \"Wrong email or password\" is visible, and check that \"Welcome, Demo\" is not visible",
+     "actions": [
+      "fill:Email=demo@shop.test",
+      "click:Log in"
+     ],
+     "checks": [
+      "see:Wrong email or password",
+      "nosee:Welcome, Demo"
+     ]
+    },
+    {
+     "id": "sc-13rp9u6",
+     "category": "negative",
+     "sentence": "Apply an expired coupon, and check that \"This coupon has expired\" is visible",
+     "actions": [
+      "fill:Coupon code=OLD2020",
+      "click:Apply"
+     ],
+     "checks": [
+      "see:This coupon has expired"
+     ]
+    },
+    {
+     "id": "sc-19eivz0",
+     "category": "happy",
+     "sentence": "Add two items, open the cart page, check that the Subtotal is 105 SAR, check that the Discount is 0 SAR, and check that the Total is 105 SAR",
+     "actions": [
+      "click:Add to cart: Arabic coffee",
+      "click:Add to cart: Dates box"
+     ],
+     "checks": [
+      "value:Subtotal=105 SAR",
+      "value:Discount=0 SAR",
+      "value:Total=105 SAR"
+     ]
+    },
+    {
+     "id": "sc-1ul6v4f",
+     "category": "edge",
+     "sentence": "Add two items, open the cart page, click \"Remove: Dates box\", check that the Subtotal is 45 SAR, check that the Discount is 0 SAR, and check that the Total is 45 SAR",
+     "actions": [
+      "click:Add to cart: Arabic coffee",
+      "click:Add to cart: Dates box",
+      "click:Remove: Dates box"
+     ],
+     "checks": [
+      "value:Subtotal=45 SAR",
+      "value:Discount=0 SAR",
+      "value:Total=45 SAR"
+     ]
+    },
+    {
+     "id": "sc-15exs4f",
+     "category": "happy",
+     "sentence": "Add two items, open the cart page, type \"SAVE10\" in \"Coupon code\", click \"Apply\", check that \"Coupon applied: 10% off\" is visible, check that the Total is 94.5 SAR, check that the Discount is 10.5 SAR, and check that the Subtotal is 105 SAR",
+     "actions": [
+      "click:Add to cart: Arabic coffee",
+      "click:Add to cart: Dates box",
+      "fill:Coupon code=SAVE10",
+      "click:Apply"
+     ],
+     "checks": [
+      "see:Coupon applied: 10% off",
+      "value:Total=94.5 SAR",
+      "value:Discount=10.5 SAR",
+      "value:Subtotal=105 SAR"
+     ]
+    },
+    {
+     "id": "sc-1rhk9xm",
+     "category": "interruption",
+     "sentence": "Add two items, open the cart page, type \"SAVE10\" in \"Coupon code\", click \"Apply\", type \"SAVE10\" in \"Coupon code\", click \"Apply\", check that the Total is 94.5 SAR, check that the Discount is 10.5 SAR, and check that the Subtotal is 105 SAR",
+     "actions": [
+      "click:Add to cart: Arabic coffee",
+      "click:Add to cart: Dates box",
+      "fill:Coupon code=SAVE10",
+      "click:Apply",
+      "fill:Coupon code=SAVE10",
+      "click:Apply"
+     ],
+     "checks": [
+      "value:Total=94.5 SAR",
+      "value:Discount=10.5 SAR",
+      "value:Subtotal=105 SAR"
+     ]
+    },
+    {
+     "id": "sc-1cz8g4x",
+     "category": "negative",
+     "sentence": "Add two items, open the cart page, type \"OLD2020\" in \"Coupon code\", click \"Apply\", check that \"This coupon has expired\" is visible, check that the Discount is 0 SAR, check that the Total is 105 SAR, and check that the Subtotal is 105 SAR",
+     "actions": [
+      "click:Add to cart: Arabic coffee",
+      "click:Add to cart: Dates box",
+      "fill:Coupon code=OLD2020",
+      "click:Apply"
+     ],
+     "checks": [
+      "see:This coupon has expired",
+      "value:Discount=0 SAR",
+      "value:Total=105 SAR",
+      "value:Subtotal=105 SAR"
+     ]
+    },
+    {
+     "id": "sc-tet6qg",
+     "category": "negative",
+     "sentence": "Add two items, open the cart page, type \"NOPE\" in \"Coupon code\", click \"Apply\", check that \"Coupon not found\" is visible, check that the Discount is 0 SAR, check that the Total is 105 SAR, and check that the Subtotal is 105 SAR",
+     "actions": [
+      "click:Add to cart: Arabic coffee",
+      "click:Add to cart: Dates box",
+      "fill:Coupon code=NOPE",
+      "click:Apply"
+     ],
+     "checks": [
+      "see:Coupon not found",
+      "value:Discount=0 SAR",
+      "value:Total=105 SAR",
+      "value:Subtotal=105 SAR"
+     ]
+    },
+    {
+     "id": "sc-p72z9b",
+     "category": "permission",
+     "sentence": "Log in, click \"Log out\", check that \"Account\" is visible, and check that \"Welcome, Demo\" is not visible",
+     "actions": [
+      "fill:Email=demo@shop.test",
+      "fill:Password=demo1234",
+      "click:Log in",
+      "click:Log out"
+     ],
+     "checks": [
+      "see:Account",
+      "nosee:Welcome, Demo"
+     ]
+    },
+    {
+     "id": "sc-4jppwm",
+     "category": "permission",
+     "sentence": "Add one item, open the cart page, click \"Checkout\", and check that \"Please log in to checkout\" is visible",
+     "actions": [
+      "click:Add to cart: Arabic coffee",
+      "click:Checkout"
+     ],
+     "checks": [
+      "see:Please log in to checkout"
+     ]
+    },
+    {
+     "id": "sc-1196mmy",
+     "category": "permission",
+     "sentence": "Log in, add one item, open the cart page, click \"Checkout\", and check that \"Order placed\" is visible",
+     "actions": [
+      "fill:Email=demo@shop.test",
+      "fill:Password=demo1234",
+      "click:Log in",
+      "click:Add to cart: Arabic coffee",
+      "click:Checkout"
+     ],
+     "checks": [
+      "see:Order placed"
+     ]
+    },
+    {
+     "id": "sc-1g40frp",
+     "category": "validation",
+     "sentence": "Open the login page, type \"demo1234\" in \"Password\", click \"Log in\", check that \"Wrong email or password\" is visible, and check that \"Welcome, Demo\" is not visible",
+     "actions": [
+      "fill:Password=demo1234",
+      "click:Log in"
+     ],
+     "checks": [
+      "see:Wrong email or password",
+      "nosee:Welcome, Demo"
+     ]
+    },
+    {
+     "id": "sc-1klc9uh",
+     "category": "edge",
+     "sentence": "Open the login page, type \"DEMO@SHOP.TEST\" in \"Email\", type \"demo1234\" in \"Password\", click \"Log in\", and check that \"Welcome, Demo\" is visible",
+     "actions": [
+      "fill:Email=DEMO@SHOP.TEST",
+      "fill:Password=demo1234",
+      "click:Log in"
+     ],
+     "checks": [
+      "see:Welcome, Demo"
+     ]
+    },
+    {
+     "id": "sc-c88mor",
+     "category": "edge",
+     "sentence": "Add one item, open the cart page, check that the Subtotal is 45 SAR, check that the Discount is 0 SAR, and check that the Total is 45 SAR",
+     "actions": [
+      "click:Add to cart: Arabic coffee"
+     ],
+     "checks": [
+      "value:Subtotal=45 SAR",
+      "value:Discount=0 SAR",
+      "value:Total=45 SAR"
+     ]
+    },
+    {
+     "id": "sc-10jpy35",
+     "category": "interruption",
+     "sentence": "Add two items, open the login page, open the cart page, and check that the Total is 105 SAR",
+     "actions": [
+      "click:Add to cart: Arabic coffee",
+      "click:Add to cart: Dates box"
+     ],
+     "checks": [
+      "value:Total=105 SAR"
+     ]
+    },
+    {
+     "id": "sc-60e1h4",
+     "category": "edge",
+     "sentence": "Add three items, open the cart page, check that the Subtotal is 225 SAR, check that the Discount is 0 SAR, and check that the Total is 225 SAR",
+     "actions": [
+      "click:Add to cart: Arabic coffee",
+      "click:Add to cart: Dates box",
+      "click:Add to cart: Saffron"
+     ],
+     "checks": [
+      "value:Subtotal=225 SAR",
+      "value:Discount=0 SAR",
+      "value:Total=225 SAR"
+     ]
+    },
+    {
+     "id": "sc-dtjljq",
+     "category": "edge",
+     "sentence": "Add four items, open the cart page, check that the Subtotal is 260 SAR, check that the Discount is 0 SAR, and check that the Total is 260 SAR",
+     "actions": [
+      "click:Add to cart: Arabic coffee",
+      "click:Add to cart: Dates box",
+      "click:Add to cart: Saffron",
+      "click:Add to cart: Cardamom"
+     ],
+     "checks": [
+      "value:Subtotal=260 SAR",
+      "value:Discount=0 SAR",
+      "value:Total=260 SAR"
+     ]
+    },
+    {
+     "id": "sc-omblxv",
+     "category": "happy",
+     "sentence": "Add two items, and check that \"Cart (2)\" is visible",
+     "actions": [
+      "click:Add to cart: Arabic coffee",
+      "click:Add to cart: Dates box"
+     ],
+     "checks": [
+      "see:Cart (2)"
+     ]
+    },
+    {
+     "id": "sc-7dvxfn",
+     "category": "edge",
+     "sentence": "Click \"Add to cart: Arabic coffee\", click \"Add to cart: Arabic coffee\", open the cart page, check that the Subtotal is 90 SAR, check that the Discount is 0 SAR, and check that the Total is 90 SAR",
+     "actions": [
+      "click:Add to cart: Arabic coffee",
+      "click:Add to cart: Arabic coffee"
+     ],
+     "checks": [
+      "value:Subtotal=90 SAR",
+      "value:Discount=0 SAR",
+      "value:Total=90 SAR"
+     ]
+    },
+    {
+     "id": "sc-1ico1kq",
+     "category": "edge",
+     "sentence": "Add two items, open the cart page, type \"save10\" in \"Coupon code\", click \"Apply\", check that \"Coupon applied: 10% off\" is visible, and check that the Total is 94.5 SAR",
+     "actions": [
+      "click:Add to cart: Arabic coffee",
+      "click:Add to cart: Dates box",
+      "fill:Coupon code=save10",
+      "click:Apply"
+     ],
+     "checks": [
+      "see:Coupon applied: 10% off",
+      "value:Total=94.5 SAR"
+     ]
+    },
+    {
+     "id": "sc-1jujf13",
+     "category": "edge",
+     "sentence": "Open the cart page, and check that \"Your cart is empty\" is visible",
+     "actions": [],
+     "checks": [
+      "see:Your cart is empty"
+     ]
+    },
+    {
+     "id": "sc-oujelw",
+     "category": "edge",
+     "sentence": "Click \"Add to cart: Arabic coffee\", and check that \"Added to cart\" is visible",
+     "actions": [
+      "click:Add to cart: Arabic coffee"
+     ],
+     "checks": [
+      "see:Added to cart"
+     ]
+    },
+    {
+     "id": "sc-retsnk",
+     "category": "edge",
+     "sentence": "Open the login page, click \"Log in\", and check that \"Wrong email or password\" is visible",
+     "actions": [
+      "click:Log in"
+     ],
+     "checks": [
+      "see:Wrong email or password"
+     ]
+    },
+    {
+     "id": "sc-hppuj4",
+     "category": "edge",
+     "sentence": "Add one item, open the cart page, click \"Apply\", and check that \"Coupon not found\" is visible",
+     "actions": [
+      "click:Add to cart: Arabic coffee",
+      "click:Apply"
+     ],
+     "checks": [
+      "see:Coupon not found"
+     ]
+    },
+    {
+     "id": "sc-18p68vx",
+     "category": "validation",
+     "sentence": "Add one item, open the cart page, type \"SAVE10\" in \"Coupon code\", click \"Apply\", and check that \"Coupon applied: 10% off\" is visible",
+     "actions": [
+      "click:Add to cart: Arabic coffee",
+      "fill:Coupon code=SAVE10",
+      "click:Apply"
+     ],
+     "checks": [
+      "see:Coupon applied: 10% off"
+     ]
+    },
+    {
+     "id": "sc-12rorqb",
+     "category": "edge",
+     "sentence": "Add one item, open the cart page, type \"save10\" in \"Coupon code\", click \"Apply\", and check that \"Coupon applied: 10% off\" is visible",
+     "actions": [
+      "click:Add to cart: Arabic coffee",
+      "fill:Coupon code=save10",
+      "click:Apply"
+     ],
+     "checks": [
+      "see:Coupon applied: 10% off"
+     ]
+    },
+    {
+     "id": "sc-27sz1n",
+     "category": "validation",
+     "sentence": "Add one item, open the cart page, type \"OLD2020\" in \"Coupon code\", click \"Apply\", and check that \"This coupon has expired\" is visible",
+     "actions": [
+      "click:Add to cart: Arabic coffee",
+      "fill:Coupon code=OLD2020",
+      "click:Apply"
+     ],
+     "checks": [
+      "see:This coupon has expired"
+     ]
+    },
+    {
+     "id": "sc-1nqq3dq",
+     "category": "validation",
+     "sentence": "Add one item, open the cart page, type \"NOPE\" in \"Coupon code\", click \"Apply\", and check that \"Coupon not found\" is visible",
+     "actions": [
+      "click:Add to cart: Arabic coffee",
+      "fill:Coupon code=NOPE",
+      "click:Apply"
+     ],
+     "checks": [
+      "see:Coupon not found"
+     ]
+    },
+    {
+     "id": "sc-1hmdzop",
+     "category": "permission",
+     "sentence": "Open the cart page, and see what happens",
+     "actions": [],
+     "checks": []
+    },
+    {
+     "id": "sc-1jgbe4n",
+     "category": "negative",
+     "sentence": "Apply an expired coupon, and check the message is clear",
+     "actions": [
+      "fill:Coupon code=OLD2020",
+      "click:Apply"
+     ],
+     "checks": []
+    },
+    {
+     "id": "sc-1htxox8",
+     "category": "edge",
+     "sentence": "Open the shop page on a phone and on a desktop, in Arabic and in English, and look for cut text, wrong alignment and overlapping items",
+     "actions": [],
+     "checks": []
+    },
+    {
+     "id": "sc-1socpm1",
+     "category": "edge",
+     "sentence": "Open the login page on a phone and on a desktop, in Arabic and in English, and look for cut text, wrong alignment and overlapping items",
+     "actions": [],
+     "checks": []
+    },
+    {
+     "id": "sc-l3zqmi",
+     "category": "edge",
+     "sentence": "Open the cart page on a phone and on a desktop, in Arabic and in English, and look for cut text, wrong alignment and overlapping items",
+     "actions": [],
+     "checks": []
+    }
+   ]
+  },
+  {
+   "app": "mawid",
+   "count": 36,
+   "list": [
+    {
+     "id": "sc-zrxjq0",
+     "category": "happy",
+     "sentence": "Sign in, and check that \"Welcome, Sara\" is visible",
+     "actions": [
+      "fill:Mobile number=0500000000",
+      "fill:PIN=4321",
+      "click:Sign in"
+     ],
+     "checks": [
+      "see:Welcome, Sara"
+     ]
+    },
+    {
+     "id": "sc-1lotqsl",
+     "category": "negative",
+     "sentence": "Sign in but with a wrong mobile number, check that \"Wrong mobile number or PIN\" is visible, and check that \"Welcome, Sara\" is not visible",
+     "actions": [
+      "fill:Mobile number=wrong-value-123",
+      "fill:PIN=4321",
+      "click:Sign in"
+     ],
+     "checks": [
+      "see:Wrong mobile number or PIN",
+      "nosee:Welcome, Sara"
+     ]
+    },
+    {
+     "id": "sc-1sh2wi1",
+     "category": "negative",
+     "sentence": "Sign in but with a wrong pin, check that \"Wrong mobile number or PIN\" is visible, and check that \"Welcome, Sara\" is not visible",
+     "actions": [
+      "fill:Mobile number=0500000000",
+      "fill:PIN=wrong-value-123",
+      "click:Sign in"
+     ],
+     "checks": [
+      "see:Wrong mobile number or PIN",
+      "nosee:Welcome, Sara"
+     ]
+    },
+    {
+     "id": "sc-1rpa16m",
+     "category": "validation",
+     "sentence": "Open the sign in page, type \"0500000000\" in \"Mobile number\", click \"Sign in\", check that \"Wrong mobile number or PIN\" is visible, and check that \"Welcome, Sara\" is not visible",
+     "actions": [
+      "fill:Mobile number=0500000000",
+      "click:Sign in"
+     ],
+     "checks": [
+      "see:Wrong mobile number or PIN",
+      "nosee:Welcome, Sara"
+     ]
+    },
+    {
+     "id": "sc-hxgbv1",
+     "category": "negative",
+     "sentence": "Use an expired insurance, and check that \"This insurance has expired\" is visible",
+     "actions": [
+      "fill:Insurance number=INS2019",
+      "click:Apply insurance"
+     ],
+     "checks": [
+      "see:This insurance has expired"
+     ]
+    },
+    {
+     "id": "sc-1xs6n45",
+     "category": "happy",
+     "sentence": "Sign in, book two appointments, open the my appointments page, check that the Appointments is 2, check that the Fees is 350 SAR, check that the Insurance cover is 0 SAR, and check that the Amount due is 350 SAR",
+     "actions": [
+      "fill:Mobile number=0500000000",
+      "fill:PIN=4321",
+      "click:Sign in",
+      "click:Book: Dr. Salem",
+      "click:Book: Dr. Huda"
+     ],
+     "checks": [
+      "value:Appointments=2",
+      "value:Fees=350 SAR",
+      "value:Insurance cover=0 SAR",
+      "value:Amount due=350 SAR"
+     ]
+    },
+    {
+     "id": "sc-14sk465",
+     "category": "edge",
+     "sentence": "Sign in, book two appointments, open the my appointments page, click \"Cancel: Dr. Huda\", check that the Appointments is 1, check that the Fees is 150 SAR, check that the Insurance cover is 0 SAR, and check that the Amount due is 150 SAR",
+     "actions": [
+      "fill:Mobile number=0500000000",
+      "fill:PIN=4321",
+      "click:Sign in",
+      "click:Book: Dr. Salem",
+      "click:Book: Dr. Huda",
+      "click:Cancel: Dr. Huda"
+     ],
+     "checks": [
+      "value:Appointments=1",
+      "value:Fees=150 SAR",
+      "value:Insurance cover=0 SAR",
+      "value:Amount due=150 SAR"
+     ]
+    },
+    {
+     "id": "sc-o7of",
+     "category": "happy",
+     "sentence": "Sign in, book two appointments, open the my appointments page, type \"INS2024\" in \"Insurance number\", click \"Apply insurance\", check that \"Insurance applied: 20% covered\" is visible, check that the Amount due is 280 SAR, check that the Insurance cover is 70 SAR, and check that the Fees is 350 SAR",
+     "actions": [
+      "fill:Mobile number=0500000000",
+      "fill:PIN=4321",
+      "click:Sign in",
+      "click:Book: Dr. Salem",
+      "click:Book: Dr. Huda",
+      "fill:Insurance number=INS2024",
+      "click:Apply insurance"
+     ],
+     "checks": [
+      "see:Insurance applied: 20% covered",
+      "value:Amount due=280 SAR",
+      "value:Insurance cover=70 SAR",
+      "value:Fees=350 SAR"
+     ]
+    },
+    {
+     "id": "sc-1bv00ce",
+     "category": "interruption",
+     "sentence": "Sign in, book two appointments, open the my appointments page, type \"INS2024\" in \"Insurance number\", click \"Apply insurance\", type \"INS2024\" in \"Insurance number\", click \"Apply insurance\", check that the Amount due is 280 SAR, check that the Insurance cover is 70 SAR, and check that the Fees is 350 SAR",
+     "actions": [
+      "fill:Mobile number=0500000000",
+      "fill:PIN=4321",
+      "click:Sign in",
+      "click:Book: Dr. Salem",
+      "click:Book: Dr. Huda",
+      "fill:Insurance number=INS2024",
+      "click:Apply insurance",
+      "fill:Insurance number=INS2024",
+      "click:Apply insurance"
+     ],
+     "checks": [
+      "value:Amount due=280 SAR",
+      "value:Insurance cover=70 SAR",
+      "value:Fees=350 SAR"
+     ]
+    },
+    {
+     "id": "sc-epinld",
+     "category": "negative",
+     "sentence": "Sign in, book two appointments, open the my appointments page, type \"INS2019\" in \"Insurance number\", click \"Apply insurance\", check that \"This insurance has expired\" is visible, check that the Insurance cover is 0 SAR, check that the Amount due is 350 SAR, and check that the Fees is 350 SAR",
+     "actions": [
+      "fill:Mobile number=0500000000",
+      "fill:PIN=4321",
+      "click:Sign in",
+      "click:Book: Dr. Salem",
+      "click:Book: Dr. Huda",
+      "fill:Insurance number=INS2019",
+      "click:Apply insurance"
+     ],
+     "checks": [
+      "see:This insurance has expired",
+      "value:Insurance cover=0 SAR",
+      "value:Amount due=350 SAR",
+      "value:Fees=350 SAR"
+     ]
+    },
+    {
+     "id": "sc-oqtwv3",
+     "category": "negative",
+     "sentence": "Sign in, book two appointments, open the my appointments page, type \"NOPE\" in \"Insurance number\", click \"Apply insurance\", check that \"Insurance not found\" is visible, check that the Insurance cover is 0 SAR, check that the Amount due is 350 SAR, and check that the Fees is 350 SAR",
+     "actions": [
+      "fill:Mobile number=0500000000",
+      "fill:PIN=4321",
+      "click:Sign in",
+      "click:Book: Dr. Salem",
+      "click:Book: Dr. Huda",
+      "fill:Insurance number=NOPE",
+      "click:Apply insurance"
+     ],
+     "checks": [
+      "see:Insurance not found",
+      "value:Insurance cover=0 SAR",
+      "value:Amount due=350 SAR",
+      "value:Fees=350 SAR"
+     ]
+    },
+    {
+     "id": "sc-o081an",
+     "category": "permission",
+     "sentence": "Sign in, click \"Sign out\", check that \"My account\" is visible, and check that \"Welcome, Sara\" is not visible",
+     "actions": [
+      "fill:Mobile number=0500000000",
+      "fill:PIN=4321",
+      "click:Sign in",
+      "click:Sign out"
+     ],
+     "checks": [
+      "see:My account",
+      "nosee:Welcome, Sara"
+     ]
+    },
+    {
+     "id": "sc-1rl0dc5",
+     "category": "permission",
+     "sentence": "Click \"Book: Dr. Salem\", and check that \"Sign in to book an appointment\" is visible",
+     "actions": [
+      "click:Book: Dr. Salem"
+     ],
+     "checks": [
+      "see:Sign in to book an appointment"
+     ]
+    },
+    {
+     "id": "sc-2e0m76",
+     "category": "permission",
+     "sentence": "Sign in, click \"Book: Dr. Salem\", and check that \"Appointment booked\" is visible",
+     "actions": [
+      "fill:Mobile number=0500000000",
+      "fill:PIN=4321",
+      "click:Sign in",
+      "click:Book: Dr. Salem"
+     ],
+     "checks": [
+      "see:Appointment booked"
+     ]
+    },
+    {
+     "id": "sc-s6rpxq",
+     "category": "permission",
+     "sentence": "Sign in, open the doctors page, click \"Book: Dr. Salem\", click \"Book: Dr. Salem\", and check that \"You already booked this doctor\" is visible",
+     "actions": [
+      "fill:Mobile number=0500000000",
+      "fill:PIN=4321",
+      "click:Sign in",
+      "click:Book: Dr. Salem",
+      "click:Book: Dr. Salem"
+     ],
+     "checks": [
+      "see:You already booked this doctor"
+     ]
+    },
+    {
+     "id": "sc-17ypm75",
+     "category": "validation",
+     "sentence": "Open the sign in page, type \"4321\" in \"PIN\", click \"Sign in\", check that \"Wrong mobile number or PIN\" is visible, and check that \"Welcome, Sara\" is not visible",
+     "actions": [
+      "fill:PIN=4321",
+      "click:Sign in"
+     ],
+     "checks": [
+      "see:Wrong mobile number or PIN",
+      "nosee:Welcome, Sara"
+     ]
+    },
+    {
+     "id": "sc-99meof",
+     "category": "edge",
+     "sentence": "Open the sign in page, type \"0500 000 000\" in \"Mobile number\", type \"4321\" in \"PIN\", click \"Sign in\", and check that \"Welcome, Sara\" is visible",
+     "actions": [
+      "fill:Mobile number=0500 000 000",
+      "fill:PIN=4321",
+      "click:Sign in"
+     ],
+     "checks": [
+      "see:Welcome, Sara"
+     ]
+    },
+    {
+     "id": "sc-13fbtd7",
+     "category": "edge",
+     "sentence": "Sign in, book one appointment, open the my appointments page, check that the Appointments is 1, check that the Fees is 150 SAR, check that the Insurance cover is 0 SAR, and check that the Amount due is 150 SAR",
+     "actions": [
+      "fill:Mobile number=0500000000",
+      "fill:PIN=4321",
+      "click:Sign in",
+      "click:Book: Dr. Salem"
+     ],
+     "checks": [
+      "value:Appointments=1",
+      "value:Fees=150 SAR",
+      "value:Insurance cover=0 SAR",
+      "value:Amount due=150 SAR"
+     ]
+    },
+    {
+     "id": "sc-nhh966",
+     "category": "interruption",
+     "sentence": "Sign in, book two appointments, open the sign in page, open the my appointments page, and check that the Amount due is 350 SAR",
+     "actions": [
+      "fill:Mobile number=0500000000",
+      "fill:PIN=4321",
+      "click:Sign in",
+      "click:Book: Dr. Salem",
+      "click:Book: Dr. Huda"
+     ],
+     "checks": [
+      "value:Amount due=350 SAR"
+     ]
+    },
+    {
+     "id": "sc-luk9ly",
+     "category": "edge",
+     "sentence": "Sign in, book three appointments, open the my appointments page, check that the Appointments is 3, check that the Fees is 600 SAR, check that the Insurance cover is 0 SAR, and check that the Amount due is 600 SAR",
+     "actions": [
+      "fill:Mobile number=0500000000",
+      "fill:PIN=4321",
+      "click:Sign in",
+      "click:Book: Dr. Salem",
+      "click:Book: Dr. Huda",
+      "click:Book: Dr. Omar"
+     ],
+     "checks": [
+      "value:Appointments=3",
+      "value:Fees=600 SAR",
+      "value:Insurance cover=0 SAR",
+      "value:Amount due=600 SAR"
+     ]
+    },
+    {
+     "id": "sc-wfhgez",
+     "category": "edge",
+     "sentence": "Sign in, book four appointments, open the my appointments page, check that the Appointments is 4, check that the Fees is 700 SAR, check that the Insurance cover is 0 SAR, and check that the Amount due is 700 SAR",
+     "actions": [
+      "fill:Mobile number=0500000000",
+      "fill:PIN=4321",
+      "click:Sign in",
+      "click:Book: Dr. Salem",
+      "click:Book: Dr. Huda",
+      "click:Book: Dr. Omar",
+      "click:Book: Dr. Lina"
+     ],
+     "checks": [
+      "value:Appointments=4",
+      "value:Fees=700 SAR",
+      "value:Insurance cover=0 SAR",
+      "value:Amount due=700 SAR"
+     ]
+    },
+    {
+     "id": "sc-1j9d584",
+     "category": "edge",
+     "sentence": "Sign in, book two appointments, open the my appointments page, type \"ins2024\" in \"Insurance number\", click \"Apply insurance\", check that \"Insurance applied: 20% covered\" is visible, and check that the Amount due is 280 SAR",
+     "actions": [
+      "fill:Mobile number=0500000000",
+      "fill:PIN=4321",
+      "click:Sign in",
+      "click:Book: Dr. Salem",
+      "click:Book: Dr. Huda",
+      "fill:Insurance number=ins2024",
+      "click:Apply insurance"
+     ],
+     "checks": [
+      "see:Insurance applied: 20% covered",
+      "value:Amount due=280 SAR"
+     ]
+    },
+    {
+     "id": "sc-188l5ek",
+     "category": "edge",
+     "sentence": "Open the my appointments page, and check that \"No appointments yet\" is visible",
+     "actions": [],
+     "checks": [
+      "see:No appointments yet"
+     ]
+    },
+    {
+     "id": "sc-1u66hyl",
+     "category": "edge",
+     "sentence": "Open the sign in page, click \"Sign in\", and check that \"Wrong mobile number or PIN\" is visible",
+     "actions": [
+      "click:Sign in"
+     ],
+     "checks": [
+      "see:Wrong mobile number or PIN"
+     ]
+    },
+    {
+     "id": "sc-20tcxp",
+     "category": "edge",
+     "sentence": "Sign in, book one appointment, open the my appointments page, click \"Cancel: Dr. Salem\", and check that \"Appointment cancelled\" is visible",
+     "actions": [
+      "fill:Mobile number=0500000000",
+      "fill:PIN=4321",
+      "click:Sign in",
+      "click:Book: Dr. Salem",
+      "click:Cancel: Dr. Salem"
+     ],
+     "checks": [
+      "see:Appointment cancelled"
+     ]
+    },
+    {
+     "id": "sc-1nx89wo",
+     "category": "edge",
+     "sentence": "Sign in, book one appointment, open the my appointments page, click \"Apply insurance\", and check that \"Insurance not found\" is visible",
+     "actions": [
+      "fill:Mobile number=0500000000",
+      "fill:PIN=4321",
+      "click:Sign in",
+      "click:Book: Dr. Salem",
+      "click:Apply insurance"
+     ],
+     "checks": [
+      "see:Insurance not found"
+     ]
+    },
+    {
+     "id": "sc-1qw24vb",
+     "category": "edge",
+     "sentence": "Sign in, book one appointment, open the my appointments page, click \"Confirm and pay\", and check that \"Payment received\" is visible",
+     "actions": [
+      "fill:Mobile number=0500000000",
+      "fill:PIN=4321",
+      "click:Sign in",
+      "click:Book: Dr. Salem",
+      "click:Confirm and pay"
+     ],
+     "checks": [
+      "see:Payment received"
+     ]
+    },
+    {
+     "id": "sc-ckhat7",
+     "category": "validation",
+     "sentence": "Sign in, book one appointment, open the my appointments page, type \"INS2024\" in \"Insurance number\", click \"Apply insurance\", and check that \"Insurance applied: 20% covered\" is visible",
+     "actions": [
+      "fill:Mobile number=0500000000",
+      "fill:PIN=4321",
+      "click:Sign in",
+      "click:Book: Dr. Salem",
+      "fill:Insurance number=INS2024",
+      "click:Apply insurance"
+     ],
+     "checks": [
+      "see:Insurance applied: 20% covered"
+     ]
+    },
+    {
+     "id": "sc-18zh16h",
+     "category": "edge",
+     "sentence": "Sign in, book one appointment, open the my appointments page, type \"ins2024\" in \"Insurance number\", click \"Apply insurance\", and check that \"Insurance applied: 20% covered\" is visible",
+     "actions": [
+      "fill:Mobile number=0500000000",
+      "fill:PIN=4321",
+      "click:Sign in",
+      "click:Book: Dr. Salem",
+      "fill:Insurance number=ins2024",
+      "click:Apply insurance"
+     ],
+     "checks": [
+      "see:Insurance applied: 20% covered"
+     ]
+    },
+    {
+     "id": "sc-xrkfmw",
+     "category": "validation",
+     "sentence": "Sign in, book one appointment, open the my appointments page, type \"INS2019\" in \"Insurance number\", click \"Apply insurance\", and check that \"This insurance has expired\" is visible",
+     "actions": [
+      "fill:Mobile number=0500000000",
+      "fill:PIN=4321",
+      "click:Sign in",
+      "click:Book: Dr. Salem",
+      "fill:Insurance number=INS2019",
+      "click:Apply insurance"
+     ],
+     "checks": [
+      "see:This insurance has expired"
+     ]
+    },
+    {
+     "id": "sc-7ru93c",
+     "category": "validation",
+     "sentence": "Sign in, book one appointment, open the my appointments page, type \"NOPE\" in \"Insurance number\", click \"Apply insurance\", and check that \"Insurance not found\" is visible",
+     "actions": [
+      "fill:Mobile number=0500000000",
+      "fill:PIN=4321",
+      "click:Sign in",
+      "click:Book: Dr. Salem",
+      "fill:Insurance number=NOPE",
+      "click:Apply insurance"
+     ],
+     "checks": [
+      "see:Insurance not found"
+     ]
+    },
+    {
+     "id": "sc-19ufmvf",
+     "category": "permission",
+     "sentence": "Open the my appointments page, and see what happens",
+     "actions": [],
+     "checks": []
+    },
+    {
+     "id": "sc-n6id3s",
+     "category": "negative",
+     "sentence": "Use an expired insurance, and check the message is clear",
+     "actions": [
+      "fill:Insurance number=INS2019",
+      "click:Apply insurance"
+     ],
+     "checks": []
+    },
+    {
+     "id": "sc-1wr8cbo",
+     "category": "edge",
+     "sentence": "Open the doctors page on a phone and on a desktop, in Arabic and in English, and look for cut text, wrong alignment and overlapping items",
+     "actions": [],
+     "checks": []
+    },
+    {
+     "id": "sc-duzhmg",
+     "category": "edge",
+     "sentence": "Open the sign in page on a phone and on a desktop, in Arabic and in English, and look for cut text, wrong alignment and overlapping items",
+     "actions": [],
+     "checks": []
+    },
+    {
+     "id": "sc-1orv0b8",
+     "category": "edge",
+     "sentence": "Open the my appointments page on a phone and on a desktop, in Arabic and in English, and look for cut text, wrong alignment and overlapping items",
+     "actions": [],
+     "checks": []
+    }
+   ]
+  }
+ ],
+ "references": [
+  {
+   "id": "RS01",
+   "app": "dukkan",
+   "category": "happy",
+   "title": "Log in with the demo account",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Log in, and check that \"Welcome, Demo\" is visible"
+  },
+  {
+   "id": "RS02",
+   "app": "dukkan",
+   "category": "happy",
+   "title": "Add a product to the cart: it is confirmed and the menu count goes up",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Add two items, and check that \"Cart (2)\" is visible"
+  },
+  {
+   "id": "RS03",
+   "app": "dukkan",
+   "category": "happy",
+   "title": "Different products in the cart add up to the right subtotal and total",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Add two items, open the cart page, check that the Subtotal is 105 SAR, check that the Discount is 0 SAR, and check that the Total is 105 SAR"
+  },
+  {
+   "id": "RS04",
+   "app": "dukkan",
+   "category": "happy",
+   "title": "A valid coupon takes 10% off the total",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Add two items, open the cart page, type \"SAVE10\" in \"Coupon code\", click \"Apply\", check that \"Coupon applied: 10% off\" is visible, check that the Total is 94.5 SAR, check that the Discount is 10.5 SAR, and check that the Subtotal is 105 SAR"
+  },
+  {
+   "id": "RS05",
+   "app": "dukkan",
+   "category": "happy",
+   "title": "A logged-in customer places an order",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Log in, add one item, open the cart page, click \"Checkout\", and check that \"Order placed\" is visible"
+  },
+  {
+   "id": "RS06",
+   "app": "dukkan",
+   "category": "happy",
+   "title": "Remove takes out the chosen product and leaves the others",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Add two items, open the cart page, click \"Remove: Dates box\", check that the Subtotal is 45 SAR, check that the Discount is 0 SAR, and check that the Total is 45 SAR"
+  },
+  {
+   "id": "RS07",
+   "app": "dukkan",
+   "category": "negative",
+   "title": "The demo email with a wrong password is refused",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Log in but with a wrong password, check that \"Wrong email or password\" is visible, and check that \"Welcome, Demo\" is not visible"
+  },
+  {
+   "id": "RS08",
+   "app": "dukkan",
+   "category": "negative",
+   "title": "An email that has no account is refused with the same message",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Log in but with a wrong email, check that \"Wrong email or password\" is visible, and check that \"Welcome, Demo\" is not visible"
+  },
+  {
+   "id": "RS09",
+   "app": "dukkan",
+   "category": "negative",
+   "title": "An expired coupon gives a clear message and no discount",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Add two items, open the cart page, type \"OLD2020\" in \"Coupon code\", click \"Apply\", check that \"This coupon has expired\" is visible, check that the Discount is 0 SAR, check that the Total is 105 SAR, and check that the Subtotal is 105 SAR"
+  },
+  {
+   "id": "RS10",
+   "app": "dukkan",
+   "category": "negative",
+   "title": "A coupon that does not exist is refused and gives no discount",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Add two items, open the cart page, type \"NOPE\" in \"Coupon code\", click \"Apply\", check that \"Coupon not found\" is visible, check that the Discount is 0 SAR, check that the Total is 105 SAR, and check that the Subtotal is 105 SAR"
+  },
+  {
+   "id": "RS11",
+   "app": "dukkan",
+   "category": "edge",
+   "title": "The same product added twice counts twice in the amounts",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Click \"Add to cart: Arabic coffee\", click \"Add to cart: Arabic coffee\", open the cart page, check that the Subtotal is 90 SAR, check that the Discount is 0 SAR, and check that the Total is 90 SAR"
+  },
+  {
+   "id": "RS12",
+   "app": "dukkan",
+   "category": "edge",
+   "title": "Applying the same coupon again does not add a second discount",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Add two items, open the cart page, type \"SAVE10\" in \"Coupon code\", click \"Apply\", type \"SAVE10\" in \"Coupon code\", click \"Apply\", check that the Total is 94.5 SAR, check that the Discount is 10.5 SAR, and check that the Subtotal is 105 SAR"
+  },
+  {
+   "id": "RS13",
+   "app": "dukkan",
+   "category": "edge",
+   "title": "The discount follows the cart when a product is added after the coupon",
+   "covered": false,
+   "actionsOnly": false
+  },
+  {
+   "id": "RS14",
+   "app": "dukkan",
+   "category": "edge",
+   "title": "Removing the only product leaves an empty cart with its message",
+   "covered": false,
+   "actionsOnly": true
+  },
+  {
+   "id": "RS15",
+   "app": "dukkan",
+   "category": "edge",
+   "title": "The cart is empty after an order",
+   "covered": false,
+   "actionsOnly": true
+  },
+  {
+   "id": "RS16",
+   "app": "dukkan",
+   "category": "edge",
+   "title": "No order can be placed with an empty cart",
+   "covered": false,
+   "actionsOnly": false
+  },
+  {
+   "id": "RS17",
+   "app": "dukkan",
+   "category": "validation",
+   "title": "Sending the empty login form shows the error",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Open the login page, click \"Log in\", and check that \"Wrong email or password\" is visible"
+  },
+  {
+   "id": "RS18",
+   "app": "dukkan",
+   "category": "validation",
+   "title": "The demo email with an empty password is refused",
+   "covered": false,
+   "actionsOnly": false
+  },
+  {
+   "id": "RS19",
+   "app": "dukkan",
+   "category": "validation",
+   "title": "The email is accepted in capital or mixed letters",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Open the login page, type \"DEMO@SHOP.TEST\" in \"Email\", type \"demo1234\" in \"Password\", click \"Log in\", and check that \"Welcome, Demo\" is visible"
+  },
+  {
+   "id": "RS20",
+   "app": "dukkan",
+   "category": "validation",
+   "title": "The coupon is accepted in small or mixed letters",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Add two items, open the cart page, type \"save10\" in \"Coupon code\", click \"Apply\", check that \"Coupon applied: 10% off\" is visible, and check that the Total is 94.5 SAR"
+  },
+  {
+   "id": "RS21",
+   "app": "dukkan",
+   "category": "permission",
+   "title": "A visitor who is not logged in cannot place an order",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Add one item, open the cart page, click \"Checkout\", and check that \"Please log in to checkout\" is visible"
+  },
+  {
+   "id": "RS22",
+   "app": "dukkan",
+   "category": "permission",
+   "title": "Logging out really ends the session",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Log in, click \"Log out\", check that \"Account\" is visible, and check that \"Welcome, Demo\" is not visible"
+  },
+  {
+   "id": "RS23",
+   "app": "dukkan",
+   "category": "interruption",
+   "title": "A visitor stopped at checkout logs in and finishes the same order",
+   "covered": false,
+   "actionsOnly": false
+  },
+  {
+   "id": "RS24",
+   "app": "dukkan",
+   "category": "interruption",
+   "title": "Reloading the page in the middle of shopping leaves a clean, usable shop",
+   "covered": false,
+   "actionsOnly": false
+  },
+  {
+   "id": "RS25",
+   "app": "dukkan",
+   "category": "interruption",
+   "title": "Pressing Checkout twice quickly places only one order",
+   "covered": false,
+   "actionsOnly": false
+  },
+  {
+   "id": "RC01",
+   "app": "mawid",
+   "category": "happy",
+   "title": "Sign in with the demo patient",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Sign in, and check that \"Welcome, Sara\" is visible"
+  },
+  {
+   "id": "RC02",
+   "app": "mawid",
+   "category": "happy",
+   "title": "A signed-in patient books the chosen doctor",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Sign in, click \"Book: Dr. Salem\", and check that \"Appointment booked\" is visible"
+  },
+  {
+   "id": "RC03",
+   "app": "mawid",
+   "category": "happy",
+   "title": "Several appointments are all counted and their fees added up",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Sign in, book two appointments, open the my appointments page, check that the Appointments is 2, check that the Fees is 350 SAR, check that the Insurance cover is 0 SAR, and check that the Amount due is 350 SAR"
+  },
+  {
+   "id": "RC04",
+   "app": "mawid",
+   "category": "happy",
+   "title": "A valid insurance covers 20% and lowers the amount due",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Sign in, book two appointments, open the my appointments page, type \"INS2024\" in \"Insurance number\", click \"Apply insurance\", check that \"Insurance applied: 20% covered\" is visible, check that the Amount due is 280 SAR, check that the Insurance cover is 70 SAR, and check that the Fees is 350 SAR"
+  },
+  {
+   "id": "RC05",
+   "app": "mawid",
+   "category": "happy",
+   "title": "The patient confirms and pays for a booking",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Sign in, book one appointment, open the my appointments page, click \"Confirm and pay\", and check that \"Payment received\" is visible"
+  },
+  {
+   "id": "RC06",
+   "app": "mawid",
+   "category": "happy",
+   "title": "Cancelling one of several appointments removes that one and updates the count and fees",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Sign in, book two appointments, open the my appointments page, click \"Cancel: Dr. Huda\", check that the Appointments is 1, check that the Fees is 150 SAR, check that the Insurance cover is 0 SAR, and check that the Amount due is 150 SAR"
+  },
+  {
+   "id": "RC07",
+   "app": "mawid",
+   "category": "negative",
+   "title": "A wrong PIN is refused",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Sign in but with a wrong pin, check that \"Wrong mobile number or PIN\" is visible, and check that \"Welcome, Sara\" is not visible"
+  },
+  {
+   "id": "RC08",
+   "app": "mawid",
+   "category": "negative",
+   "title": "A mobile number that is not registered is refused",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Sign in but with a wrong mobile number, check that \"Wrong mobile number or PIN\" is visible, and check that \"Welcome, Sara\" is not visible"
+  },
+  {
+   "id": "RC09",
+   "app": "mawid",
+   "category": "negative",
+   "title": "An expired insurance is refused with a clear message and covers nothing",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Sign in, book two appointments, open the my appointments page, type \"INS2019\" in \"Insurance number\", click \"Apply insurance\", check that \"This insurance has expired\" is visible, check that the Insurance cover is 0 SAR, check that the Amount due is 350 SAR, and check that the Fees is 350 SAR"
+  },
+  {
+   "id": "RC10",
+   "app": "mawid",
+   "category": "negative",
+   "title": "An unknown insurance number is refused with a clear message",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Sign in, book two appointments, open the my appointments page, type \"NOPE\" in \"Insurance number\", click \"Apply insurance\", check that \"Insurance not found\" is visible, check that the Insurance cover is 0 SAR, check that the Amount due is 350 SAR, and check that the Fees is 350 SAR"
+  },
+  {
+   "id": "RC11",
+   "app": "mawid",
+   "category": "negative",
+   "title": "The same doctor cannot be booked twice",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Sign in, open the doctors page, click \"Book: Dr. Salem\", click \"Book: Dr. Salem\", and check that \"You already booked this doctor\" is visible"
+  },
+  {
+   "id": "RC12",
+   "app": "mawid",
+   "category": "edge",
+   "title": "Cancelling the only appointment leaves an empty list with its message",
+   "covered": false,
+   "actionsOnly": true
+  },
+  {
+   "id": "RC13",
+   "app": "mawid",
+   "category": "edge",
+   "title": "A cancelled doctor can be booked again",
+   "covered": false,
+   "actionsOnly": false
+  },
+  {
+   "id": "RC14",
+   "app": "mawid",
+   "category": "edge",
+   "title": "The list is empty after paying, so nothing can be paid twice",
+   "covered": false,
+   "actionsOnly": true
+  },
+  {
+   "id": "RC15",
+   "app": "mawid",
+   "category": "edge",
+   "title": "The cover follows the fees when another doctor is booked after the insurance",
+   "covered": false,
+   "actionsOnly": false
+  },
+  {
+   "id": "RC16",
+   "app": "mawid",
+   "category": "edge",
+   "title": "The clinic works in Arabic: right-to-left layout, translated messages, the same amounts",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Open the doctors page on a phone and on a desktop, in Arabic and in English, and look for cut text, wrong alignment and overlapping items"
+  },
+  {
+   "id": "RC17",
+   "app": "mawid",
+   "category": "validation",
+   "title": "Sending the empty sign-in form shows the error",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Open the sign in page, click \"Sign in\", and check that \"Wrong mobile number or PIN\" is visible"
+  },
+  {
+   "id": "RC18",
+   "app": "mawid",
+   "category": "validation",
+   "title": "The demo mobile number with an empty PIN is refused",
+   "covered": false,
+   "actionsOnly": false
+  },
+  {
+   "id": "RC19",
+   "app": "mawid",
+   "category": "validation",
+   "title": "The mobile number is accepted when typed with spaces",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Open the sign in page, type \"0500 000 000\" in \"Mobile number\", type \"4321\" in \"PIN\", click \"Sign in\", and check that \"Welcome, Sara\" is visible"
+  },
+  {
+   "id": "RC20",
+   "app": "mawid",
+   "category": "validation",
+   "title": "The insurance number is accepted in small or mixed letters",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Sign in, book two appointments, open the my appointments page, type \"ins2024\" in \"Insurance number\", click \"Apply insurance\", check that \"Insurance applied: 20% covered\" is visible, and check that the Amount due is 280 SAR"
+  },
+  {
+   "id": "RC21",
+   "app": "mawid",
+   "category": "permission",
+   "title": "A visitor who is not signed in cannot book",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Click \"Book: Dr. Salem\", and check that \"Sign in to book an appointment\" is visible"
+  },
+  {
+   "id": "RC22",
+   "app": "mawid",
+   "category": "permission",
+   "title": "Signing out really ends the session",
+   "covered": true,
+   "actionsOnly": true,
+   "by": "Sign in, click \"Sign out\", check that \"My account\" is visible, and check that \"Welcome, Sara\" is not visible"
+  },
+  {
+   "id": "RC23",
+   "app": "mawid",
+   "category": "interruption",
+   "title": "Reloading or going back before paying leaves no half-finished booking or payment",
+   "covered": false,
+   "actionsOnly": false
+  },
+  {
+   "id": "RC24",
+   "app": "mawid",
+   "category": "interruption",
+   "title": "Pressing Book or Confirm and pay twice quickly books or pays only once",
+   "covered": false,
+   "actionsOnly": false
+  },
+  {
+   "id": "RC25",
+   "app": "mawid",
+   "category": "interruption",
+   "title": "A slow or lost connection while booking or paying shows a clear state and no duplicate",
+   "covered": false,
+   "actionsOnly": false
+  }
+ ]
+}

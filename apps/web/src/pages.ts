@@ -4,6 +4,7 @@ import { LATER, measureLabel, noteText, resultLabel, t, type StringKey } from '.
 import { labApi } from './lab';
 import { SAMPLES, STARTER_IDS } from './samples';
 import { isLocal } from './local';
+import { heldOutQuality } from './quality-held';
 import { localQuality } from './quality-local';
 import { currentProfile, lexiconFor, workspace } from './session';
 import { h } from './ui';
@@ -409,13 +410,12 @@ function renderQuality(locale: Locale, data: QualityResults): HTMLElement {
           ),
         ]
       : []),
-    h('p', { class: 'muted' }, tr('qHeldOut')),
   );
 }
 
 export function qualityPage(locale: Locale, base: string): HTMLElement {
   const slot = h('div', { 'aria-live': 'polite' }, h('p', { class: 'state' }, t(locale, 'qLoading')));
-  const page = h('section', { class: 'page wide', 'aria-labelledby': 'quality-title' }, h('h1', { id: 'quality-title' }, t(locale, 'qTitle')), h('p', { class: 'lead', 'data-testid': 'quality-disclaimer' }, t(locale, 'qIntro')), slot);
+  const page = h('section', { class: 'page wide', 'aria-labelledby': 'quality-title' }, h('h1', { id: 'quality-title' }, t(locale, 'qTitle')), h('p', { class: 'lead', 'data-testid': 'quality-disclaimer' }, t(locale, 'qIntro')), heldOutQuality(locale, base, (at) => dateText(locale, at)), slot);
   fetch(`${base}quality/results.json`, { cache: 'no-store' })
     .then(async (response) => {
       if (response.status === 404) return null;
