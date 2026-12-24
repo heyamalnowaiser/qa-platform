@@ -12,6 +12,8 @@ export interface AppiumOptions {
 }
 
 const ELEMENT = 'element-6066-11e4-a52e-4f735466cecf';
+/** Longer than Android's own second after wiping an app (seen at 1.04 s). */
+export const WIPE_MS = 1500;
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 /** The item was there a moment ago and is not any more. Everything else that goes wrong is a broken tool. */
 const GONE = ['no such element', 'stale element reference'];
@@ -66,15 +68,16 @@ export class AppiumPhone implements Phone {
 
   async clean(): Promise<void> {
     await this.network(true);
-    // Closed first, then wiped. Wiping an app that is still open leaves Android a one-second timer on the old window, and when it
-    // runs out Android kills whatever carries the app's name: by then that is the app just started for this test.
     await this.mobile('terminateApp', { appId: this.options.app });
     await this.mobile('clearApp', { appId: this.options.app });
     await this.rotate('portrait');
+    // When the old window is still closing while the app is wiped, Android gives it one second and then kills whatever carries the
+    // app's name. An app started before that second is over is killed with it, so the start waits until it has passed.
+    await sleep(WIPE_MS);
   }
 
   async openLink(link: string): Promise<void> {
-    // Android can wait for the launch itself, but when the screen turns meanwhile it may never answer. So we look for the app instead.
+    // Android can wait for the launch itself, but it never answers when the start is lost. So we look for the app, with a time limit.
     await this.mobile('deepLink', { url: link, package: this.options.app, waitForLaunch: false });
     const deadline = Date.now() + 30000;
     while (!(await this.onScreen())) {

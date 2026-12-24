@@ -129,6 +129,8 @@ async function runOne(phone: AppiumPhone, planned: PlannedRun): Promise<{ summar
   const log = clean(adb('logcat', '-d', '-v', 'time', '-s', 'Rihla:*'));
   const detail = { ...summary, steps: test.steps.map((step) => clean(step.source)), tries: run.attempts.map((attempt) => keepAttempt(key, attempt, test.steps)), log };
   writeFileSync(join(OUT, 'runs', `${key}.json`), `${JSON.stringify(detail)}\n`);
+  // The phone's own log says why something was not as expected. Kept with the run in GitHub, not on the site; never after a secret was typed.
+  if (!met && !secret) writeFileSync(join(OUT, 'phone-logs', `${key}.txt`), clean(adb('logcat', '-d', '-v', 'time', '-b', 'main,system,events,crash')));
   return { summary, run };
 }
 
@@ -176,8 +178,10 @@ function leaks(dir: string): string[] {
 }
 
 async function main(): Promise<void> {
+  // Room enough for the whole of a long test.
+  adb('logcat', '-G', '8M');
   for (const dir of [OUT, GENERATED]) rmSync(dir, { recursive: true, force: true });
-  for (const dir of ['shots', 'video', 'runs', 'code']) mkdirSync(join(OUT, dir), { recursive: true });
+  for (const dir of ['shots', 'video', 'runs', 'code', 'phone-logs']) mkdirSync(join(OUT, dir), { recursive: true });
   mkdirSync(GENERATED, { recursive: true });
   const startedAt = Date.now();
   const planned = plan().filter((one) => only === undefined || one.test.locale === only);
@@ -208,17 +212,23 @@ async function main(): Promise<void> {
   const device = await phone.mobile<Record<string, unknown>>('deviceInfo');
   await phone.close();
 
+  const code: Array<Record<string, unknown>> = [];
   for (const one of planned) {
     const run = passing.get(one.purpose === 'bug' ? one.key.split('+')[0] ?? '' : one.key);
-    if (!run || one.purpose === 'rule') continue;
+    if (one.purpose === 'rule') continue;
+    if (!run) {
+      // Counted, so that the sample is the same in every round.
+      code.push({ key: one.key, ...(one.bug ? { bug: one.bug } : {}), expected: one.bug ? 'failed' : 'passed', result: 'blocked', met: false, durationMs: 0, said: 'No script was written, because the test it comes from did not pass.' });
+      console.log(`NOT EXPECTED generated ${one.key}: no script, its test did not pass`);
+      continue;
+    }
     // The script always comes from the passing run. For a bug it is that same script, opened on the app with the bug.
-    const code = generateAndroid(plan().find((p) => p.key === run.testId)?.test ?? one.test, run, APP);
-    const text = one.bug ? code.code.replaceAll('bugs=none', `bugs=${one.bug}`) : code.code;
+    const written = generateAndroid(plan().find((p) => p.key === run.testId)?.test ?? one.test, run, APP);
+    const text = one.bug ? written.code.replaceAll('bugs=none', `bugs=${one.bug}`) : written.code;
     const env = Object.fromEntries(one.test.steps.flatMap((step) => (step.kind === 'fill' && step.secret ? [[`QA_SECRET_${step.id.toUpperCase()}`, step.value]] : [])));
     scripts.push({ key: one.key, file: `${one.key.replace('+', '--')}.test.mjs`, code: text, expected: one.bug ? 'failed' : 'passed', ...(one.bug ? { bug: one.bug } : {}), env });
-    if (!one.bug) writeFileSync(join(OUT, 'code', code.fileName), code.code);
+    if (!one.bug) writeFileSync(join(OUT, 'code', written.fileName), written.code);
   }
-  const code: Array<Record<string, unknown>> = [];
   for (const script of scripts) {
     const result = await runScript(script);
     code.push(result);

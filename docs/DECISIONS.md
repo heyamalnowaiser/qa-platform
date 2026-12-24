@@ -105,4 +105,14 @@ Short records of technical choices and their reasons. Newest last.
 73. **Pictures, video and secrets.** Password fields and every item that shows a typed secret are covered with a black box before the picture is made smaller. After a secret was typed, a picture is only kept when the screen was the same before and after it and the keyboard is closed; otherwise it is left out and the evidence says so. A video cannot be covered frame by frame, so a test that types a secret is not filmed. Generated Android code always reads secrets from the environment, even made-up ones. At the end every kept file is searched for the secrets in several encodings; if one is found, all evidence of that job is deleted and the job fails.
 74. **The generated code is WebdriverIO, run by Node's own test runner.** It is self-contained and uses no part of QA Platform. It is only written from a passing run. The same script is also run against each seeded bug, where it must fail on a check; a script that fails for another reason counts as "broken", not as "failed".
 75. **The site shows recorded results that are kept in the repository** (`apps/web/public/android`), written by `scripts/publish-android.mjs` from the downloaded artifacts of one workflow run. The script takes every round, lists every unexpected result, and counts a job that left no result as a failure. The page shows the date and the commit that was tested.
-76. **The app is closed before it is wiped, between tests.** In the first full round 23 of 58 test runs ended "blocked", most of them because starting the app never finished. Android's own log showed why: wiping an app that is still open leaves a one-second timer on its old window, and when it runs out Android kills the process that carries the app's name, which by then is the newly started one. Measured with the same reset repeated on four emulators: wiped while open, 9 stuck starts in 42; sent to the background first, 2 in 60; two seconds of waiting, 0 in 60; closed first, 0 in 60. Closing first was chosen because it removes the cause. Trying again would have hidden it.
+76. **After wiping the app, the next start waits a second and a half.** In the first full round 23 of 58 test runs ended "blocked", 20 of them because starting the app never finished. Android's own log showed why: when the app's old window is still closing while its data is wiped, Android gives that window one second and then kills the process that carries the app's name. By then that is the newly started one. The same reset, repeated on several emulators:
+
+    | Between two tests | Starts lost |
+    |---|---|
+    | Wiped while open, started at once | 9 of 42 |
+    | Sent to the background, wiped | 2 of 60 |
+    | Closed, wiped, started at once | 0 of 60; with the phone sideways 1 of 200 |
+    | Wiped, two seconds of waiting | 0 of 60 |
+    | **Chosen: closed, wiped, 1.5 seconds of waiting**, phone sideways | @SOAK@ |
+
+    The wait removes the cause. Trying again would have hidden it. The app is also looked for on the screen after a link, because Android's own "wait for the launch" never answers when a start is lost.
