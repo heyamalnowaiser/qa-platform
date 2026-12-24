@@ -109,4 +109,18 @@ describe('judgeRun', () => {
     const verdict = judgeRun(test, [{ number: 1, steps: [], outcome: { result: 'passed', reason: 'all-checks-held' } }]);
     expect(verdict.result).toBe('inconclusive');
   });
+  it('stops at a held step: blocked, no cause, and no second attempt on a real site', async () => {
+    for (const code of ['needs-approval', 'bot-check', 'left-site'] as const) {
+      const driver = fakeDriver([(step) => (step.id === 's2' ? { status: 'held', note: { code, params: { name: 'Go' } } } : ok())]);
+      const run = await runTest(test, driver, noSleep);
+      expect(run.verdict.result).toBe('blocked');
+      expect(run.verdict.reason).toBe(code);
+      expect(run.verdict.cause).toBeNull();
+      expect(run.verdict.failedStepId).toBe('s2');
+      expect(run.attempts).toHaveLength(1);
+      expect(driver.resets).toBe(1);
+      // The check after the held step was never looked at, so it is not evidence of anything.
+      expect(run.verdict.expectations[0]?.outcome).toBe('not-evaluated');
+    }
+  });
 });

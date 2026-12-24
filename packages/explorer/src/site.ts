@@ -1,0 +1,309 @@
+import { addressShape, cleanAddress, isActionAddress, isFileAddress, routeOf, type AppMap, type AppProfile, type Driver, type Locale, type MapState, type MapTransition, type PageDef, type PageLink, type PageSurvey, type SurveyIssue } from '@qa/core';
+import type { Finding } from './explore';
+
+/**
+ * Explores a real website by reading only. It opens a page, reads what is on it, and follows
+ * the links it finds to other pages of the same site. It never presses a button, never fills
+ * a field and never sends a form: on a site that belongs to someone else, exploring must not
+ * change anything. What it draws is the same kind of map the Lab uses, so suggestions, the
+ * sentence engine and the no-typing builder all work from it. Rule-based; no AI.
+ */
+
+export interface SiteTarget {
+  /** The project id; it becomes the profile id. */
+  id: string;
+  name: string;
+  /** The site root, for example "https://example.com/". */
+  origin: string;
+  /** Where the user asked to start, as a path from the root ("" for the root itself). */
+  startPath: string;
+  locale: Locale;
+}
+
+export interface SiteExploreOptions {
+  /** How many pages to open at most. */
+  maxPages?: number;
+  /** How many look-alike pages (same address shape) to open. */
+  perShape?: number;
+  /** A pause between pages, so the site is not hurried. */
+  pauseMs?: number;
+  /** Says whether a path may be visited (the site's robots.txt). The start page the user named is always visited. */
+  allowed?: (path: string) => boolean;
+  /** Called after each page is read; exploring waits for it, so a caller can take a picture of that page. */
+  onProgress?: (progress: { pages: number; queued: number; last: string }) => void | Promise<void>;
+  shouldStop?: () => boolean;
+}
+
+export type SiteStop = 'done' | 'limit' | 'stopped' | 'bot-check';
+
+export interface SiteExploreResult {
+  profile: AppProfile;
+  map: AppMap;
+  findings: Finding[];
+  /** Why exploring ended. "bot-check": the site asked for a human check, so nothing more was opened. */
+  stop: SiteStop;
+  /** Links that were seen and deliberately not followed, counted by reason. */
+  skipped: { otherSite: number; action: number; file: number; robots: number; alike: number; failed: number };
+}
+
+const CAPS = { links: 150, buttons: 80, texts: 80, headings: 40, values: 60, fields: 60, rows: 40, messages: 20 } as const;
+/** The checks that mean the same on any site. Checks about money or flows need the app's own profile. */
+const REPORTED: ReadonlySet<SurveyIssue['code']> = new Set(['unnamed-control', 'unlabelled-field', 'image-without-alt', 'duplicate-id', 'raw-text', 'wrong-direction', 'console-error']);
+const PER_PAGE = 3;
+const PER_CODE = 12;
+
+const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+function hash(text: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(36);
+}
+
+const bare = (host: string): string => host.toLowerCase().replace(/^www\./, '');
+/** Two spellings of one page are one page: a trailing slash, and the root route of a hash router ("#/"). */
+const sameKey = (address: string): string => address.replace(/#!?\/?$/, '').replace(/\/(?=$|[?#])/, '');
+
+/** A link that only jumps to a place inside a page ("#content"), not a route of a hash router ("#/cart"). */
+const isAnchor = (href: string): boolean => /#(?![!/])[^#]+$/.test(href);
+/** What a page shows, for telling that two addresses show the very same page. */
+const lookOf = (survey: PageSurvey): string => JSON.stringify([survey.title, survey.headings, survey.buttons, survey.links, survey.fields.map((field) => field.name), survey.texts.slice(0, 20)]);
+
+function capped(survey: PageSurvey, route: string): PageSurvey {
+  return {
+    ...survey,
+    url: route,
+    buttons: survey.buttons.slice(0, CAPS.buttons),
+    links: survey.links.slice(0, CAPS.links),
+    fields: survey.fields.slice(0, CAPS.fields),
+    headings: survey.headings.slice(0, CAPS.headings),
+    messages: survey.messages.slice(0, CAPS.messages),
+    values: survey.values.slice(0, CAPS.values),
+    texts: survey.texts.slice(0, CAPS.texts),
+    ...(survey.rows ? { rows: survey.rows.slice(0, CAPS.rows) } : {}),
+  };
+}
+
+/** A page title without the site's name hanging off it ("Contact - Example" gives "Contact"). */
+function shortTitle(title: string, siteName: string): string {
+  const parts = title.split(/\s+[|\-\u2013\u2014\u00B7:]\s+/).map((part) => part.trim()).filter(Boolean);
+  if (parts.length <= 1) return title.trim();
+  const own = parts.filter((part) => part.toLowerCase() !== siteName.toLowerCase());
+  return (own[0] ?? parts[0] ?? title).trim();
+}
+
+interface Visit {
+  address: string;
+  route: string;
+  pageId: string;
+  stateId: string;
+  survey: PageSurvey;
+  links: PageLink[];
+  /** What other pages call the link that leads here. */
+  calledBy: string[];
+}
+
+export async function exploreSite(driver: Driver, site: SiteTarget, options: SiteExploreOptions = {}): Promise<SiteExploreResult> {
+  if (!driver.survey || !driver.links) throw new Error('This driver cannot read a page, so it cannot explore');
+  const maxPages = options.maxPages ?? 8;
+  const perShape = options.perShape ?? 2;
+  const origin = new URL(site.origin);
+  const start = cleanAddress(new URL(site.startPath, origin).href);
+  if (!start) throw new Error('The start address is not a web address');
+
+  const skipped = { otherSite: 0, action: 0, file: 0, robots: 0, alike: 0, failed: 0 };
+  const visits: Visit[] = [];
+  const findings: Finding[] = [];
+  const perCode = new Map<string, number>();
+  const queue: Array<{ address: string; name: string }> = [{ address: start, name: '' }];
+  const queued = new Set<string>([sameKey(start)]);
+  const shapes = new Map<string, number>();
+  const names = new Map<string, string[]>();
+  /** Addresses that showed the very same page as one already read, and the page they showed. */
+  const sameAs = new Map<string, Visit>();
+  const looks = new Map<string, Visit>();
+  let stop: SiteStop = 'done';
+  let opened = 0;
+
+  const idOf = (address: string): string => (sameKey(address) === sameKey(start) ? 'home' : `p-${hash(sameKey(address))}`);
+  const report = (code: Finding['code'], detail: string, visit: { stateId: string; pageId: string; route: string }): void => {
+    const count = perCode.get(code) ?? 0;
+    if (count >= PER_CODE) return;
+    perCode.set(code, count + 1);
+    findings.push({ code, detail, stateId: visit.stateId, pageId: visit.pageId, path: [{ kind: 'open', source: '', pageId: visit.pageId, path: visit.route }], evidence: [], basis: 'general' });
+  };
+
+  while (queue.length > 0) {
+    if (options.shouldStop?.()) {
+      stop = 'stopped';
+      break;
+    }
+    if (visits.length >= maxPages) {
+      stop = 'limit';
+      break;
+    }
+    const next = queue.shift();
+    if (!next) break;
+    const route = routeOf(next.address);
+    const pageId = idOf(next.address);
+    const stateId = `s${visits.length + 1}`;
+    if (opened > 0 && options.pauseMs) await sleep(options.pauseMs);
+    try {
+      if (opened === 0) await driver.reset(route);
+      opened++;
+      const observed = await driver.perform({ id: 'open', kind: 'open', source: '', pageId, path: route });
+      if (observed.status === 'held') {
+        // The site wants a person here. Exploring ends; nothing is retried and nothing is worked around.
+        if (observed.note.code === 'bot-check') {
+          stop = 'bot-check';
+          break;
+        }
+        skipped.otherSite++;
+        continue;
+      }
+      if (observed.status !== 'ok') {
+        skipped.failed++;
+        continue;
+      }
+      const survey = capped(await driver.survey(), route);
+      // A second address for a page already read ("/" and "/index.html", or a redirect) is not a second page.
+      const twin = looks.get(lookOf(survey));
+      if (twin) {
+        sameAs.set(sameKey(next.address), twin);
+        skipped.alike++;
+        continue;
+      }
+      const links = await driver.links();
+      const visit: Visit = { address: next.address, route, pageId, stateId, survey, links, calledBy: names.get(sameKey(next.address)) ?? [] };
+      visits.push(visit);
+      looks.set(lookOf(survey), visit);
+      await options.onProgress?.({ pages: visits.length, queued: queue.length, last: survey.title || route || '/' });
+
+      const perPage = new Map<string, number>();
+      for (const issue of survey.issues) {
+        if (!REPORTED.has(issue.code)) continue;
+        const count = perPage.get(issue.code) ?? 0;
+        if (count >= PER_PAGE) continue;
+        perPage.set(issue.code, count + 1);
+        report(issue.code, issue.detail, visit);
+      }
+      if (survey.headings.length + survey.texts.length + survey.buttons.length + survey.links.length + survey.fields.length === 0) report('blank-screen', route || '/', visit);
+
+      for (const link of links) {
+        const address = cleanAddress(link.href);
+        if (!address) continue;
+        const key = sameKey(address);
+        const known = names.get(key) ?? [];
+        if (link.name && !isAnchor(link.href) && !known.includes(link.name) && known.length < 4) names.set(key, [...known, link.name]);
+        if (queued.has(key)) continue;
+        const url = new URL(address);
+        if (bare(url.host) !== bare(origin.host)) {
+          skipped.otherSite++;
+          continue;
+        }
+        if (isActionAddress(address)) {
+          skipped.action++;
+          continue;
+        }
+        if (isFileAddress(address)) {
+          skipped.file++;
+          continue;
+        }
+        if (options.allowed && !options.allowed(`${url.pathname}${url.search}`)) {
+          skipped.robots++;
+          continue;
+        }
+        const shape = addressShape(address);
+        const alike = shapes.get(shape) ?? 0;
+        if (alike >= perShape) {
+          skipped.alike++;
+          continue;
+        }
+        shapes.set(shape, alike + 1);
+        queued.add(key);
+        queue.push({ address, name: link.name });
+      }
+    } catch (error) {
+      if (visits.length === 0) throw error;
+      skipped.failed++;
+      report('page-unreachable', `${route || '/'}: ${String(error instanceof Error ? error.message : error).split('\n')[0] ?? ''}`.slice(0, 200), { stateId: visits[0]?.stateId ?? 's1', pageId: visits[0]?.pageId ?? 'home', route: visits[0]?.route ?? '' });
+    }
+  }
+  if (stop === 'done' && queue.length > 0) stop = 'limit';
+
+  // A title every page shares is the site's name, not the page's: it names a page only when nothing else does.
+  const titles = new Map<string, number>();
+  for (const visit of visits) titles.set(shortTitle(visit.survey.title, site.name), (titles.get(shortTitle(visit.survey.title, site.name)) ?? 0) + 1);
+  const taken = new Set<string>();
+  const pages: PageDef[] = visits.map((visit) => {
+    const title = shortTitle(visit.survey.title, site.name);
+    const others = [...sameAs].filter(([, shown]) => shown === visit).flatMap(([key]) => names.get(key) ?? []);
+    const rest = [visit.survey.headings[0] ?? '', ...(names.get(sameKey(visit.address)) ?? []), ...others];
+    const own = [...((titles.get(title) ?? 0) > 1 && rest.some((name) => name.trim().length > 0) ? [] : [title]), ...rest].map((name) => name.trim()).filter((name) => name.length > 0 && name.length <= 80);
+    const unique = [...new Set(own)].slice(0, 5);
+    let list = unique.length > 0 ? unique : [visit.route || site.name];
+    // Two pages must not answer to the same first name: a name no earlier page took goes first, or the address is added.
+    if (taken.has(list[0] ?? '')) {
+      const free = list.find((name) => !taken.has(name));
+      list = free ? [free, ...list.filter((name) => name !== free)] : [`${list[0] ?? ''} (${visit.route || '/'})`.slice(0, 80), ...list];
+    }
+    taken.add(list[0] ?? '');
+    return { id: visit.pageId, route: visit.route, names: { en: list, ar: list } };
+  });
+  const profile: AppProfile = { id: site.id, names: { en: site.name, ar: site.name }, basePath: '', startPageId: visits[0]?.pageId ?? 'home', pages: pages.length > 0 ? pages : [{ id: 'home', route: routeOf(start), names: { en: [site.name], ar: [site.name] } }], macros: [] };
+
+  const states: MapState[] = visits.map((visit) => ({ id: visit.stateId, pageId: visit.pageId, path: [{ kind: 'open', source: '', pageId: visit.pageId, path: visit.route }], survey: visit.survey }));
+  const byAddress = new Map(visits.map((visit) => [sameKey(visit.address), visit]));
+  const transitions: MapTransition[] = [];
+  for (const visit of visits) {
+    const targets = new Map<string, Set<string>>();
+    for (const link of visit.links) {
+      const address = cleanAddress(link.href);
+      const to = address ? (byAddress.get(sameKey(address)) ?? sameAs.get(sameKey(address))) : undefined;
+      if (!to || isAnchor(link.href) || !visit.survey.links.includes(link.name)) continue;
+      targets.set(link.name, (targets.get(link.name) ?? new Set()).add(to.stateId));
+    }
+    // A name that leads to two different pages from the same screen says nothing certain, so it is left out.
+    for (const [name, to] of targets) if (to.size === 1) transitions.push({ from: visit.stateId, to: [...to][0] ?? visit.stateId, action: { kind: 'click', name }, newMessages: [], changed: true });
+  }
+  const map: AppMap = { appId: site.id, locale: site.locale, states, transitions, actions: opened, truncated: stop !== 'done' };
+  return { profile, map, findings, stop, skipped };
+}
+
+/* ---------- What the local app keeps about a website: shared by its server and its pages ---------- */
+
+/** One website the user named. */
+export interface SiteProject {
+  id: string;
+  name: string;
+  /** The site root, for example "https://example.com/". */
+  origin: string;
+  /** Where exploring and tests start, as a path from the root. */
+  startPath: string;
+  /** "ask": every step that would send data waits for the user's approval. "allow": the user said this site may be changed. */
+  writes: 'ask' | 'allow';
+  createdAt: number;
+}
+
+export interface SiteProjectInfo extends SiteProject {
+  explored: boolean;
+  pages: number;
+  locale: Locale | null;
+  /** A sign-in the user made themselves is kept on this computer for this site. */
+  hasSession: boolean;
+}
+
+/** What the last exploring of a site drew. */
+export interface SiteData {
+  profile: AppProfile;
+  map: AppMap;
+  findings: Finding[];
+  stop: SiteStop;
+  skipped: SiteExploreResult['skipped'];
+  exploredAt: number;
+  /** A picture of the first page, as a data URL. */
+  shot?: string;
+}

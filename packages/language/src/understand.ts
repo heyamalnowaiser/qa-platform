@@ -2155,7 +2155,7 @@ export function understand(text: string, context: UnderstandContext): Understand
   return result;
 }
 
-function stableId(text: string): string {
+export function stableId(text: string): string {
   let hash = 2166136261;
   for (let i = 0; i < text.length; i++) {
     hash ^= text.charCodeAt(i);

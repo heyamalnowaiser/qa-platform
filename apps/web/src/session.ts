@@ -1,14 +1,17 @@
 import { safeVariant, type AppMap, type AppProfile, type Locale } from '@qa/core';
-import type { Finding } from '@qa/explorer';
+import type { Finding, SiteData, SiteProjectInfo } from '@qa/explorer';
 import { lexiconFromMap, type Lexicon } from '@qa/language';
-import { suggestScenarios, type Scenario } from '@qa/scenarios';
+import { suggestScenarios, suggestSiteScenarios, type Scenario } from '@qa/scenarios';
+import { isLocal, localApi, LocalWorkspaceStore } from './local';
 import { PROFILES, profileById, shippedMap } from './profiles';
 import { BrowserStore } from './storage';
 import { WorkspaceStore } from './workspace';
 
 /** One browser session: the user's saved work, the app being tested and what is known about it. */
 export const store = new BrowserStore();
-export const workspace = new WorkspaceStore(store);
+/** In the local app saved work lives in a folder on this computer; on the public site, in the browser. */
+export const localStore = isLocal ? new LocalWorkspaceStore() : null;
+export const workspace = new WorkspaceStore(localStore ?? store);
 
 /**
  * The demo apps have switches for their seeded bugs (?bugs=B4), harmless UI changes (?ui=H2)
@@ -31,7 +34,70 @@ const withVariant = (base: AppProfile): AppProfile => (demoVariant ? { ...base, 
 
 let profile: AppProfile = withVariant(profileById(new URLSearchParams(typeof location === 'undefined' ? '' : location.search).get('app') ?? store.get('app') ?? ''));
 
-export const currentProfile = (): AppProfile => profile;
+/* ---------- Website projects (local app only) ---------- */
+
+export interface OpenProject {
+  info: SiteProjectInfo;
+  site: SiteData | null;
+}
+
+let projects: SiteProjectInfo[] = [];
+let project: OpenProject | null = null;
+
+export const allProjects = (): SiteProjectInfo[] => projects;
+export const currentProject = (): OpenProject | null => project;
+
+/** A project that was never explored still has one page: the address the user gave. */
+function bareProfile(info: SiteProjectInfo): AppProfile {
+  return { id: info.id, names: { en: info.name, ar: info.name }, basePath: '', startPageId: 'home', pages: [{ id: 'home', route: info.startPath, names: { en: [info.name], ar: [info.name] } }], macros: [] };
+}
+
+/** Reads what the local app keeps: the projects and the saved work. Does nothing on the public site. */
+export async function bootLocal(): Promise<void> {
+  if (!isLocal || !localStore) return;
+  const state = await localApi.state();
+  projects = state.projects;
+  localStore.load('workspace', state.demoWorkspace);
+  workspace.open(null);
+  const wanted = store.get('project');
+  if (wanted && projects.some((entry) => entry.id === wanted)) await openProject(wanted);
+}
+
+export async function openProject(id: string): Promise<void> {
+  if (!localStore) return;
+  const data = await localApi.project(id);
+  project = { info: data.project, site: data.site };
+  projects = projects.some((entry) => entry.id === id) ? projects.map((entry) => (entry.id === id ? data.project : entry)) : [...projects, data.project];
+  localStore.load(`workspace:${id}`, data.workspace);
+  workspace.open(id);
+  store.set('project', id);
+}
+
+/** Back to the demo apps. */
+export function closeProject(): void {
+  project = null;
+  store.remove('project');
+  workspace.open(null);
+}
+
+export function forgetProject(id: string): void {
+  projects = projects.filter((entry) => entry.id !== id);
+  if (project?.info.id === id) closeProject();
+}
+
+/** What exploring just drew replaces what was kept for the open project. */
+export function rememberSite(site: SiteData, info?: SiteProjectInfo): void {
+  if (!project) return;
+  project = { info: info ?? { ...project.info, explored: true, pages: site.profile.pages.length, locale: site.map.locale }, site };
+  projects = projects.map((entry) => (entry.id === project?.info.id ? project.info : entry));
+}
+
+export function updateProjectInfo(info: SiteProjectInfo): void {
+  projects = projects.map((entry) => (entry.id === info.id ? info : entry));
+  if (project?.info.id === info.id) project = { ...project, info };
+}
+
+export const currentProfile = (): AppProfile => (project ? (project.site?.profile ?? bareProfile(project.info)) : profile);
 export const allProfiles = (): AppProfile[] => PROFILES;
 
 export function selectProfile(id: string): void {
@@ -48,6 +114,7 @@ interface Explored {
 const explored = new Map<string, Explored>();
 const lexicons = new WeakMap<AppMap, Lexicon>();
 const scenarios = new WeakMap<AppMap, Scenario[]>();
+const siteScenarios = new WeakMap<AppMap, Map<string, Scenario[]>>();
 
 const slot = (appId: string, locale: Locale): string => `${appId}:${locale}`;
 
@@ -60,6 +127,8 @@ export function explorationOf(appId: string, locale: Locale): Explored | undefin
 }
 
 export function mapFor(app: AppProfile, locale: Locale): AppMap | undefined {
+  // A website has one map whatever language the interface is in: the site's words are the site's.
+  if (project && app.id === project.info.id) return project.site?.map;
   return explored.get(slot(app.id, locale))?.map ?? shippedMap(app.id, locale);
 }
 
@@ -77,6 +146,16 @@ export function lexiconFor(app: AppProfile, locale: Locale): Lexicon | undefined
 export function scenariosFor(app: AppProfile, locale: Locale): Scenario[] {
   const map = mapFor(app, locale);
   if (!map) return [];
+  if (project && app.id === project.info.id) {
+    // Worded in the interface language, so one list per language.
+    const key = `${project.info.id}:${locale}`;
+    let mine = siteScenarios.get(map)?.get(key);
+    if (!mine) {
+      mine = suggestSiteScenarios(app, map, locale);
+      siteScenarios.set(map, (siteScenarios.get(map) ?? new Map<string, Scenario[]>()).set(key, mine));
+    }
+    return mine;
+  }
   let list = scenarios.get(map);
   if (!list) {
     list = suggestScenarios(app, map, locale);

@@ -1,4 +1,5 @@
 import {
+  HELD_CODES,
   isCheck,
   type Attempt,
   type CheckStep,
@@ -7,6 +8,7 @@ import {
   type Driver,
   type Evidence,
   type ExpectationResult,
+  type HeldCode,
   type ReasonCode,
   type RunResult,
   type Step,
@@ -46,6 +48,8 @@ export function judgeAttempt(test: TestCase, records: StepRecord[]): AttemptOutc
     if (bad.status === 'not-found') return { result: 'blocked', reason: 'element-not-found', failedStepId: bad.stepId };
     // The check held on a screen the app had not been seen to change: no evidence either way.
     if (bad.status === 'unconfirmed') return { result: 'inconclusive', reason: 'check-unconfirmed', failedStepId: bad.stepId };
+    // The engine stopped on purpose (no approval to change data, a bot check, another site): nobody's bug, and no verdict on the app.
+    if (bad.status === 'held') return { result: 'blocked', reason: heldCode(bad.note.code), failedStepId: bad.stepId };
     return { result: 'blocked', reason: 'driver-error', failedStepId: bad.stepId };
   }
   // No evidence means "inconclusive", never "passed".
@@ -66,7 +70,16 @@ const CAUSE_BY_REASON: Record<ReasonCode, Cause | null> = {
   'attempts-disagree': 'test-problem',
   'needs-judgement': null,
   'check-unconfirmed': null,
+  'needs-approval': null,
+  'bot-check': null,
+  'left-site': null,
 };
+
+function heldCode(code: string): HeldCode {
+  return (HELD_CODES as readonly string[]).includes(code) ? (code as HeldCode) : 'needs-approval';
+}
+
+const isHeld = (reason: ReasonCode): boolean => (HELD_CODES as readonly string[]).includes(reason);
 
 function sameOutcome(a: AttemptOutcome, b: AttemptOutcome): boolean {
   return a.result === b.result && a.reason === b.reason && a.failedStepId === b.failedStepId;
@@ -81,7 +94,7 @@ function expectationsFor(test: TestCase, attempt: Attempt): ExpectationResult[] 
   for (const step of test.steps) {
     if (!isCheck(step)) continue;
     const record = attempt.steps.find((r) => r.stepId === step.id);
-    if (!record || record.status === 'error' || record.status === 'not-found' || record.status === 'unconfirmed') {
+    if (!record || record.status === 'error' || record.status === 'not-found' || record.status === 'unconfirmed' || record.status === 'held') {
       out.push({ stepId: step.id, kind: step.kind, text: checkSubject(step), outcome: 'not-evaluated', evidenceStepIds: [], attempt: attempt.number });
       continue;
     }
@@ -203,14 +216,15 @@ async function runAttempt(test: TestCase, driver: Driver, number: number, option
 /**
  * Run a test on any driver. A non-passing first attempt is re-run once before
  * anything is called a bug; a test with no checks is not re-run because the
- * result cannot change.
+ * result cannot change, and a held step is not tried again: asking a real site
+ * twice for something the user has not approved would be wrong.
  */
 export async function runTest(test: TestCase, driver: Driver, options: RunOptions = {}): Promise<RunResult> {
   const now = options.now ?? Date.now;
   const startedAt = now();
   const attempts: Attempt[] = [await runAttempt(test, driver, 1, options)];
   const first = attempts[0];
-  if (first && first.outcome.result !== 'passed' && first.outcome.reason !== 'no-checks' && first.outcome.reason !== 'needs-judgement') {
+  if (first && first.outcome.result !== 'passed' && first.outcome.reason !== 'no-checks' && first.outcome.reason !== 'needs-judgement' && !isHeld(first.outcome.reason)) {
     attempts.push(await runAttempt(test, driver, 2, options));
   }
   return {

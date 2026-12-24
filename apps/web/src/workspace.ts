@@ -133,9 +133,22 @@ export class WorkspaceStore {
   private data: Workspace;
   private readonly listeners = new Set<Listener>();
 
+  private key = KEY;
+
   constructor(private readonly store: KeyValueStore) {
     const raw = store.get(KEY);
     this.data = (raw ? parseWorkspace(raw) : null) ?? emptyWorkspace();
+  }
+
+  /**
+   * Switches to the saved work of one website project, or back to the demo apps' own (null).
+   * Each project keeps its own tests, runs, issues and glossary; nothing is shared between them.
+   */
+  open(projectId: string | null): void {
+    this.key = projectId ? `${KEY}:${projectId}` : KEY;
+    const raw = this.store.get(this.key);
+    this.data = (raw ? parseWorkspace(raw) : null) ?? emptyWorkspace();
+    for (const listener of [...this.listeners]) listener();
   }
 
   get value(): Workspace {
@@ -148,7 +161,7 @@ export class WorkspaceStore {
   }
 
   private commit(): void {
-    this.store.set(KEY, JSON.stringify(this.data));
+    this.store.set(this.key, JSON.stringify(this.data));
     for (const listener of [...this.listeners]) listener();
   }
 

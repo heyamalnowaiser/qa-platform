@@ -1,0 +1,289 @@
+import { randomBytes } from 'node:crypto';
+import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { extname, join } from 'node:path';
+import { cleanAddress, routeOf } from '@qa/core';
+import { MODELS } from '@qa/provider-openrouter';
+import { approvedIds, Busy, checkTest, Engine, type Send } from './engine';
+import { isSafeId, PING, refusalFor, safeFilePath } from './guard';
+import { dataDir, Store, type Project } from './store';
+
+/**
+ * QA Platform on the user's own computer. One small web server that serves the same
+ * interface as the public site and adds what a public page cannot do: drive a real
+ * browser on any address the user names.
+ *
+ * It listens on 127.0.0.1 only and trusts nobody by default: see ./guard for the rules
+ * every request passes. It never sends CORS headers.
+ */
+
+const HERE = import.meta.dirname;
+const WEB = join(HERE, 'web');
+const TOKEN = randomBytes(32).toString('hex');
+const MAX_BODY = 6 * 1024 * 1024;
+const IDLE_EXIT_MS = 12 * 60 * 60_000;
+const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.map': 'application/json; charset=utf-8' };
+const COMMON = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Cross-Origin-Resource-Policy': 'same-origin', 'Cache-Control': 'no-store' } as const;
+
+const store = new Store();
+const agentSource = readFileSync(join(HERE, 'page-agent.js'), 'utf8');
+const engine = new Engine(store, agentSource);
+let port = 0;
+let lastRequest = Date.now();
+
+class Refused extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+  ) {
+    super(code);
+  }
+}
+
+function json(res: ServerResponse, status: number, body: unknown): void {
+  res.writeHead(status, { ...COMMON, 'Content-Type': 'application/json; charset=utf-8' });
+  res.end(JSON.stringify(body));
+}
+
+async function body(req: IncomingMessage): Promise<Record<string, unknown>> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req as AsyncIterable<Buffer>) {
+    size += chunk.length;
+    if (size > MAX_BODY) throw new Refused(413, 'too-large');
+    chunks.push(chunk);
+  }
+  if (size === 0) return {};
+  try {
+    const value: unknown = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new Error('not an object');
+    return value as Record<string, unknown>;
+  } catch {
+    throw new Refused(400, 'bad-json');
+  }
+}
+
+/** Answers as a stream of JSON lines, so the page can follow a job step by step. */
+function stream(res: ServerResponse): { send: Send; end: () => void } {
+  res.writeHead(200, { ...COMMON, 'Content-Type': 'application/x-ndjson; charset=utf-8' });
+  let open = true;
+  // The page went away (closed, reloaded): the job it was following is stopped with it.
+  res.on('close', () => {
+    if (open) void engine.stop();
+    open = false;
+  });
+  return {
+    send: (event) => {
+      if (open) res.write(`${JSON.stringify(event)}\n`);
+    },
+    end: () => {
+      open = false;
+      res.end();
+    },
+  };
+}
+
+const isLoopback = (hostname: string): boolean => hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]' || hostname.endsWith('.localhost');
+
+function hash(text: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(36);
+}
+
+/** Turns what the user typed into a project. Only web addresses; a name typed without "https://" gets it. */
+function projectFor(typed: unknown): Project {
+  if (typeof typed !== 'string' || typed.trim().length === 0 || typed.length > 500) throw new Refused(400, 'bad-address');
+  const text = typed.trim();
+  const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : `${/^(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(text) ? 'http' : 'https'}://${text}`;
+  const address = cleanAddress(withScheme);
+  if (!address) throw new Refused(400, 'bad-address');
+  const url = new URL(address);
+  if (!url.hostname.includes('.') && !isLoopback(url.hostname)) throw new Refused(400, 'bad-address');
+  // The local app never tests itself: that would be a loop, and its token must not reach a test browser.
+  if (isLoopback(url.hostname) && Number(url.port || 80) === port) throw new Refused(400, 'own-address');
+  const origin = `${url.origin}/`;
+  const startPath = routeOf(address);
+  const existing = store.projects().find((project) => project.origin === origin && project.startPath === startPath);
+  if (existing) return existing;
+  const slug = url.host.toLowerCase().replace(/^www\./, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'site';
+  const project: Project = { id: `${slug}-${hash(origin + startPath)}`, name: `${url.host.replace(/^www\./, '')}${startPath ? `/${startPath}` : ''}`.slice(0, 60), origin, startPath, writes: isLoopback(url.hostname) ? 'allow' : 'ask', createdAt: Date.now() };
+  store.saveProject(project);
+  return project;
+}
+
+function projectOf(id: string | undefined): Project {
+  const project = id && isSafeId(id) ? store.project(id) : null;
+  if (!project) throw new Refused(404, 'no-project');
+  return project;
+}
+
+function state(): Record<string, unknown> {
+  return {
+    projects: store.projects(),
+    busy: engine.busy,
+    demoWorkspace: store.workspace('demo'),
+    dataDir: dataDir(),
+    // AI is prepared and switched off. Nothing here can turn it on.
+    ai: { enabled: false, provider: 'OpenRouter', models: MODELS },
+  };
+}
+
+async function api(req: IncomingMessage, res: ServerResponse, path: string): Promise<void> {
+  const method = req.method ?? 'GET';
+  const parts = path.split('/').filter(Boolean).slice(1);
+  const [head, id, action, extra] = parts;
+
+  if (head === 'ping' && method === 'GET') return json(res, 200, { app: 'qa-platform-local' });
+  if (head === 'state' && method === 'GET') return json(res, 200, state());
+  if (head === 'stop' && method === 'POST') return json(res, 200, { stopped: await engine.stop() });
+  if (head === 'quit' && method === 'POST') {
+    json(res, 200, { bye: true });
+    setTimeout(() => void shutdown(), 100);
+    return;
+  }
+  if (head === 'workspace' && method === 'PUT' && id) {
+    if (id !== 'demo') projectOf(id);
+    const { value } = await body(req);
+    if (typeof value !== 'string') throw new Refused(400, 'bad-workspace');
+    try {
+      JSON.parse(value);
+    } catch {
+      throw new Refused(400, 'bad-workspace');
+    }
+    store.saveWorkspace(id, value);
+    return json(res, 200, { saved: true });
+  }
+  if (head !== 'projects') throw new Refused(404, 'not-found');
+
+  if (!id) {
+    if (method === 'GET') return json(res, 200, { projects: store.projects() });
+    if (method === 'POST') {
+      const project = projectFor((await body(req)).url);
+      return json(res, 200, { project: store.info(project.id) });
+    }
+    throw new Refused(405, 'bad-method');
+  }
+  const project = projectOf(id);
+
+  if (!action) {
+    if (method === 'GET') return json(res, 200, { project: store.info(project.id), site: store.site(project.id), workspace: store.workspace(project.id) });
+    if (method === 'PATCH') {
+      const change = await body(req);
+      if (change.writes === 'ask' || change.writes === 'allow') project.writes = change.writes;
+      if (typeof change.name === 'string' && change.name.trim().length > 0 && change.name.length <= 80) project.name = change.name.trim();
+      store.saveProject(project);
+      return json(res, 200, { project: store.info(project.id) });
+    }
+    if (method === 'DELETE') {
+      if (engine.busy) throw new Refused(409, 'busy');
+      store.removeProject(project.id);
+      return json(res, 200, { removed: true });
+    }
+    throw new Refused(405, 'bad-method');
+  }
+
+  if (action === 'session' && method === 'DELETE') {
+    store.removeSession(project.id);
+    return json(res, 200, { removed: true });
+  }
+  if (action === 'runs' && method === 'GET' && extra) return json(res, 200, { run: store.run(project.id, extra) });
+  if (method !== 'POST') throw new Refused(405, 'bad-method');
+  if (engine.busy) throw new Refused(409, 'busy');
+
+  if (action === 'explore') {
+    const { maxPages } = await body(req);
+    const out = stream(res);
+    await engine.explore(project, typeof maxPages === 'number' ? maxPages : 8, out.send).catch((error: unknown) => out.send({ type: 'error', message: messageOf(error) }));
+    return out.end();
+  }
+  if (action === 'run') {
+    const input = await body(req);
+    const test = checkTest(input.test, project);
+    if (!test) throw new Refused(400, 'bad-test');
+    const out = stream(res);
+    await engine.run(project, test, approvedIds(input.approved, test.steps), input.healing === true, out.send).catch((error: unknown) => out.send({ type: 'error', message: messageOf(error) }));
+    return out.end();
+  }
+  if (action === 'login') {
+    await body(req);
+    const out = stream(res);
+    await engine.login(project, out.send).catch((error: unknown) => out.send({ type: 'error', message: messageOf(error) }));
+    return out.end();
+  }
+  throw new Refused(404, 'not-found');
+}
+
+function messageOf(error: unknown): string {
+  if (error instanceof Busy) return 'busy';
+  return (error instanceof Error ? error.message : String(error)).split('\n')[0]?.slice(0, 300) ?? 'error';
+}
+
+function serveFile(res: ServerResponse, urlPath: string, head: boolean): void {
+  const relative = safeFilePath(urlPath);
+  if (relative === null) throw new Refused(400, 'bad-path');
+  let file = join(WEB, relative);
+  if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
+  if (!existsSync(file) || !statSync(file).isFile()) throw new Refused(404, 'not-found');
+  const type = TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream';
+  let content: Buffer | string = readFileSync(file);
+  // Only the app's own first page is given the token; the demo apps and every other file are not.
+  if (file === join(WEB, 'index.html')) content = content.toString('utf8').replace('<head>', `<head>\n    <meta name="qa-local" content="${TOKEN}" />`);
+  res.writeHead(200, { ...COMMON, 'Content-Type': type, 'X-Frame-Options': 'SAMEORIGIN' });
+  res.end(head ? undefined : content);
+}
+
+const server = createServer((req, res) => {
+  lastRequest = Date.now();
+  const url = new URL(req.url ?? '/', 'http://local.invalid');
+  const header = (name: string): string | undefined => {
+    const value = req.headers[name];
+    return Array.isArray(value) ? value[0] : value;
+  };
+  const refusal = refusalFor({ method: req.method ?? 'GET', path: url.pathname, host: header('host'), origin: header('origin'), fetchSite: header('sec-fetch-site'), token: header('x-qa-token'), contentType: header('content-type') }, { port, token: TOKEN });
+  if (refusal) {
+    req.resume();
+    return json(res, 403, { error: refusal });
+  }
+  const work = url.pathname === PING || url.pathname.startsWith('/api/') ? api(req, res, url.pathname) : Promise.resolve().then(() => serveFile(res, url.pathname, req.method === 'HEAD'));
+  work.catch((error: unknown) => {
+    if (res.headersSent) return res.end();
+    if (error instanceof Refused) return json(res, error.status, { error: error.code });
+    console.error(messageOf(error));
+    json(res, 500, { error: 'server-error' });
+  });
+});
+
+const stateFile = join(dataDir(), 'server.json');
+
+async function shutdown(): Promise<void> {
+  await engine.close();
+  rmSync(stateFile, { force: true });
+  server.close();
+  process.exit(0);
+}
+
+function listen(candidate: number, triesLeft: number): void {
+  server.once('error', (error: NodeJS.ErrnoException) => {
+    if (error.code === 'EADDRINUSE' && triesLeft > 0) return listen(candidate + 1, triesLeft - 1);
+    console.error(`QA Platform could not start: ${error.message}`);
+    process.exit(1);
+  });
+  // 127.0.0.1 only: other computers on the network cannot reach it at all.
+  server.listen(candidate, '127.0.0.1', () => {
+    port = candidate;
+    writeFileSync(stateFile, JSON.stringify({ port, pid: process.pid, startedAt: Date.now() }));
+    console.warn(`QA Platform is running at http://127.0.0.1:${port}/`);
+  });
+}
+
+process.on('SIGINT', () => void shutdown());
+process.on('SIGTERM', () => void shutdown());
+setInterval(() => {
+  if (!engine.busy && Date.now() - lastRequest > IDLE_EXIT_MS) void shutdown();
+}, 60_000).unref();
+
+listen(Number(process.env.QA_PORT) || 4817, 20);

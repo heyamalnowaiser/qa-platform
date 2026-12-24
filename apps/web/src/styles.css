@@ -74,7 +74,7 @@ textarea { font: inherit; width: 100%; resize: vertical; border-radius: 10px; bo
 :lang(ar) .stamp { letter-spacing: 0; }
 .stamp.passed, .pill.passed, .pill.ok { color: var(--passed); }
 .stamp.failed, .pill.failed, .pill.check-failed, .pill.error { color: var(--failed); }
-.stamp.inconclusive, .pill.inconclusive, .pill.not-found { color: var(--inconclusive); }
+.stamp.inconclusive, .pill.inconclusive, .pill.not-found, .pill.held, .pill.unconfirmed { color: var(--inconclusive); }
 .stamp.blocked { color: var(--blocked); }
 .pill { display: inline-block; font-size: 0.78rem; font-weight: 700; border: 1px solid currentColor; border-radius: 999px; padding: 1px 9px; white-space: nowrap; color: var(--muted); }
 .observed { font-weight: 600; }
@@ -202,3 +202,35 @@ textarea.code { width: 100%; max-height: none; white-space: pre; resize: vertica
 .stage-head select { margin-inline-end: auto; }
 .tabs { overflow-x: auto; }
 .tabs [role="tab"] { white-space: nowrap; }
+
+/* ---------- Local app: real websites, the no-typing builder, settings ---------- */
+.site-form { display: grid; gap: 6px; margin-bottom: 16px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.site-form label { font-weight: 700; }
+.site-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.site-row input { flex: 1 1 220px; min-width: 0; text-align: left; }
+.frame-wrap { overflow: auto; }
+.site-shot { display: block; width: 100%; height: auto; }
+.evidence-shot { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+.modes { margin-block: 2px; }
+.composer-write { display: grid; gap: 6px; }
+.builder { display: grid; gap: 8px; }
+.builder-add { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); align-items: end; padding: 10px; border: 1px dashed var(--line); border-radius: 10px; }
+.builder-field { display: grid; gap: 4px; min-width: 0; }
+.builder-field label { font-weight: 700; font-size: 0.88rem; }
+.builder-field select, .builder-field input { width: 100%; }
+.builder-steps li { margin-bottom: 4px; }
+.builder-steps .ghost { min-height: 30px; padding: 2px 10px; font-size: 0.82rem; }
+.builder-start { list-style: none; }
+.approve { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--saffron-mark); border-radius: 10px; background: var(--sunken); }
+.cards { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+/* One column that may shrink: a wide table inside a nested block then scrolls in its own box instead of widening the page. */
+.page, .settings, .stage { grid-template-columns: minmax(0, 1fr); }
+.page > * { min-width: 0; }
+.quality-local { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.quality-local > div { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+.stage-head select { min-width: 0; max-width: 100%; }
+.path { font: 0.8rem var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr); background: var(--bg); min-width: 0; }
+.card h3 { overflow-wrap: anywhere; }
+.card h3 { margin: 0; }
+.card.soon { border-style: dashed; }

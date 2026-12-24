@@ -9,12 +9,15 @@ const ALLOWED = {
   'packages/language': ['@qa/core'],
   'packages/codegen': ['@qa/core'],
   'packages/runner-web': ['@qa/core'],
+  'packages/runner-playwright': ['@qa/core', '@qa/runner-web'],
+  'packages/provider-openrouter': ['@qa/core'],
   'packages/explorer': ['@qa/core', '@qa/language'],
   'packages/scenarios': ['@qa/core', '@qa/language'],
+  'apps/local': ['@qa/core', '@qa/explorer', '@qa/language', '@qa/runner-playwright', '@qa/runner-web', '@qa/provider-openrouter'],
   'apps/web': ['@qa/core', '@qa/language', '@qa/codegen', '@qa/runner-web', '@qa/explorer', '@qa/scenarios'],
 };
 // Engine packages must stay free of browser-only or Node-only runtime imports.
-const NO_PLATFORM = ['packages/core', 'packages/language', 'packages/codegen', 'packages/explorer', 'packages/scenarios'];
+const NO_PLATFORM = ['packages/core', 'packages/language', 'packages/codegen', 'packages/explorer', 'packages/scenarios', 'packages/provider-openrouter'];
 
 function files(dir) {
   const out = [];

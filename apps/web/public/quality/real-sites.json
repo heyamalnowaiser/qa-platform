@@ -1,0 +1,207 @@
+{
+ "generatedAt": "2026-12-23T22:23:36.656Z",
+ "readOnly": true,
+ "sites": [
+  {
+   "site": "ar.wikipedia.org",
+   "note": "Arabic",
+   "interface": "ar",
+   "explore": {
+    "ok": true,
+    "writes": "ask",
+    "siteLanguage": "ar",
+    "stop": "limit",
+    "pages": [
+     "ويكيبيديا، الموسوعة الحرة",
+     "نقاش:الصفحة الرئيسة",
+     "قائمة الخلفاء العباسيين",
+     "بوابة:أدب",
+     "أذربيجان: الفرق بين النسختين",
+     "المحتويات",
+     "أقره البوت",
+     "نقاش:الصفحة الرئيسة: الفرق بين النسختين"
+    ],
+    "buttons": 42,
+    "links": 867,
+    "fields": 3,
+    "findings": 37,
+    "skipped": {
+     "otherSite": 403,
+     "action": 169,
+     "file": 20,
+     "robots": 540,
+     "alike": 2471,
+     "failed": 0
+    },
+    "ms": 52345
+   },
+   "scenario": {
+    "ok": true,
+    "suggested": 25,
+    "sentence": "افتح صفحة ويكيبيديا، الموسوعة الحرة، وشوف وش يصير",
+    "result": "inconclusive",
+    "reason": "needs-judgement",
+    "accepted": true,
+    "ms": 3073
+   },
+   "built": {
+    "ok": true,
+    "steps": [
+     "اضغط \"نقاش\"",
+     "تحقق أن \"المحتويات\" ظاهر"
+    ],
+    "typed": 0,
+    "result": "passed",
+    "reason": "all-checks-held",
+    "evidencePicture": true,
+    "ms": 6521
+   },
+   "saved": {
+    "ok": true,
+    "testsInLibrary": 2,
+    "ms": 77
+   },
+   "replayed": {
+    "ok": true,
+    "result": "passed",
+    "reason": "all-checks-held",
+    "ms": 3610
+   },
+   "interfaceErrors": []
+  },
+  {
+   "site": "books.toscrape.com",
+   "note": "A shop made for practice",
+   "interface": "en",
+   "explore": {
+    "ok": true,
+    "writes": "ask",
+    "siteLanguage": "en",
+    "stop": "limit",
+    "pages": [
+     "All products",
+     "Books",
+     "Travel",
+     "Mystery",
+     "A Light in the Attic",
+     "Tipping the Velvet",
+     "next",
+     "Books (catalogue/category/books_1/page-2.html)"
+    ],
+    "buttons": 1,
+    "links": 123,
+    "fields": 0,
+    "findings": 20,
+    "skipped": {
+     "otherSite": 0,
+     "action": 0,
+     "file": 0,
+     "robots": 0,
+     "alike": 400,
+     "failed": 0
+    },
+    "ms": 15940
+   },
+   "scenario": {
+    "ok": true,
+    "suggested": 21,
+    "sentence": "Open the All products page, and check that \"All products\" is visible",
+    "result": "passed",
+    "reason": "all-checks-held",
+    "accepted": true,
+    "ms": 3037
+   },
+   "built": {
+    "ok": true,
+    "steps": [
+     "Click \"Books\"",
+     "Check that \"Books\" is visible"
+    ],
+    "typed": 0,
+    "result": "passed",
+    "reason": "all-checks-held",
+    "evidencePicture": true,
+    "ms": 5680
+   },
+   "saved": {
+    "ok": true,
+    "testsInLibrary": 2,
+    "ms": 72
+   },
+   "replayed": {
+    "ok": true,
+    "result": "passed",
+    "reason": "all-checks-held",
+    "ms": 5102
+   },
+   "interfaceErrors": []
+  },
+  {
+   "site": "the-internet.herokuapp.com",
+   "note": "A site made for test practice",
+   "interface": "en",
+   "explore": {
+    "ok": true,
+    "writes": "ask",
+    "siteLanguage": "en",
+    "stop": "limit",
+    "pages": [
+     "Welcome to the-internet",
+     "A/B Test Variation 1",
+     "Accessibility Issues",
+     "Add/Remove Elements",
+     "Advanced Iframes",
+     "Advanced Shadow DOM",
+     "Autocomplete",
+     "Basic Auth"
+    ],
+    "buttons": 2,
+    "links": 81,
+    "fields": 3,
+    "findings": 9,
+    "skipped": {
+     "otherSite": 14,
+     "action": 0,
+     "file": 0,
+     "robots": 0,
+     "alike": 0,
+     "failed": 0
+    },
+    "ms": 25176
+   },
+   "scenario": {
+    "ok": true,
+    "suggested": 19,
+    "sentence": "Open the Welcome to the-internet page, and check that \"Welcome to the-internet\" is visible",
+    "result": "passed",
+    "reason": "all-checks-held",
+    "accepted": true,
+    "ms": 3003
+   },
+   "built": {
+    "ok": true,
+    "steps": [
+     "Click \"A/B Testing\"",
+     "Check that \"A/B Test Variation 1\" is visible"
+    ],
+    "typed": 0,
+    "result": "inconclusive",
+    "reason": "attempts-disagree",
+    "evidencePicture": true,
+    "ms": 21838
+   },
+   "saved": {
+    "ok": true,
+    "testsInLibrary": 2,
+    "ms": 87
+   },
+   "replayed": {
+    "ok": true,
+    "result": "passed",
+    "reason": "all-checks-held",
+    "ms": 7142
+   },
+   "interfaceErrors": []
+  }
+ ]
+}

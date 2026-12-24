@@ -82,6 +82,10 @@ test('a typed test runs live, shows each step and masks the password', async ({ 
   const errors = watchErrors(page);
   await openLab(page, 'en');
   await expect(page.getByTestId('honest-note')).toContainText('demo apps');
+  // The public site is the demo: it says where real websites are tested, and offers nothing that only the local app can do.
+  await expect(page.getByTestId('honest-note')).toContainText('local app');
+  await expect(page.getByTestId('site-form')).toHaveCount(0);
+  await expect(page.getByTestId('nav-settings')).toHaveCount(0);
   await say(page, 'Log in then check that "Welcome, Demo" is visible and check that "Error" is not visible');
   await expect(page.getByTestId('run-button')).toBeDisabled();
   await expect(page.getByTestId('lang-switch')).toBeDisabled();
@@ -254,6 +258,8 @@ test('explore, suggested scenarios, the library, the glossary and Home work toge
 });
 
 test('a finding from exploring shows its steps, what the screen showed and where it comes from', async ({ page }) => {
+  // Exploring alone takes about 55 seconds here, so the default minute left no room on a slower computer.
+  test.setTimeout(240_000);
   const errors = watchErrors(page);
   // The clinic with one seeded bug: only the first appointment is counted in the fees.
   await openLab(page, 'en', 'app=mawid&bugs=B3');
@@ -304,6 +310,12 @@ test('language, theme and pages work with the keyboard and without errors', asyn
   await expect(page.getByTestId('quality-fresh').locator('tbody tr')).toHaveCount(4);
   await expect(page.locator('[data-measure="fresh-handled"] [data-met="false"]')).toBeVisible();
   await expect(page.getByTestId('quality-disclaimer')).toBeVisible();
+  // The local engine's comparison with the Lab, and the real-site runs, are published from real files.
+  await expect(page.getByTestId('quality-engine').locator('tbody tr')).toHaveCount(3);
+  await expect(page.getByTestId('quality-engine-missed')).toBeVisible();
+  await expect(page.getByTestId('quality-sites').locator('tbody tr')).toHaveCount(3);
+  // Wide tables scroll inside their own box; the page itself never scrolls sideways, at any width.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   await page.getByTestId('nav-runs').click();
   await expect(page.getByRole('heading', { level: 1, name: 'Cloud runs' })).toBeVisible();
   const expectedCommit = process.env.QA_EXPECT_COMMIT;

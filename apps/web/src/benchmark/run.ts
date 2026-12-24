@@ -12,7 +12,7 @@ import type { BenchmarkApp } from './visible';
 const LOCALES: Locale[] = ['en', 'ar'];
 
 /** Runs jobs a few at a time; jsdom runs spend most of their time waiting on timers. */
-async function pool<T, R>(items: readonly T[], size: number, work: (item: T) => Promise<R>): Promise<R[]> {
+export async function pool<T, R>(items: readonly T[], size: number, work: (item: T) => Promise<R>): Promise<R[]> {
   const out = new Array<R>(items.length);
   let next = 0;
   await Promise.all(
@@ -26,7 +26,7 @@ async function pool<T, R>(items: readonly T[], size: number, work: (item: T) => 
   return out;
 }
 
-interface Built {
+export interface Built {
   id: string;
   locale: Locale;
   sentence: string;
@@ -90,7 +90,7 @@ export interface PartResult {
 
 const SIZE = 4;
 
-function behavioursOf(app: BenchmarkApp): Built[] {
+export function behavioursOf(app: BenchmarkApp): Built[] {
   return LOCALES.flatMap((locale) => app.behaviours.map((b) => build(app.appId, locale, b.id, b[locale])));
 }
 

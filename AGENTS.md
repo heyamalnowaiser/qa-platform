@@ -45,6 +45,7 @@ The held-out part of the benchmark is written only in Stage 3, in its own folder
 ## Engineering rules
 
 - Strict TypeScript. Module boundaries are enforced by `scripts/check-boundaries.mjs`; add a module only when its stage needs it and register it there.
+- The local app (Stage 2X) is the only thing allowed to write outside this folder, and only in two places the owner asked for: its data folder `%USERPROFILE%\.qa-platform-local` and one desktop shortcut made by `npm run desktop-icon`. Tests and trials use their own folder through `QA_LOCAL_HOME`, never the owner's real one. Real websites are only opened read-only, and only ones the owner named or asked to be chosen for a proof.
 - Test-first for core logic. Everything app-specific is configuration (`apps/web/src/profiles/`), never engine code.
 - One shared test model (`packages/core/src/model.ts`) and one `Driver` interface for every platform.
 - Define each function once and reuse it in the UI, CLI and MCP.
