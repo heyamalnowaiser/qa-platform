@@ -59,6 +59,14 @@ Each website is its own project with its own saved tests, runs, issues and gloss
 
 **It only reads unless you say otherwise.** A step that would buy, pay, send, delete, create or sign out is stopped before anything is sent, and the verdict is **Blocked** with the reason. Press **Allow this step and run again** if that is what you want; the approval is for that step, in that test, for this visit. Sites on your own computer may be changed by default. Settings has the switch for each site.
 
+**Testing a login form (for example a wrong password).** In **Build without typing**, choose **Type in a field** and pick the password field. You get two choices: a made-up value that is clearly labelled as made up, or your own value. Your own value shows as dots, is used for that run only, and is never saved: not in the saved test, not in the evidence or the pictures, not in the log, not in the exported code (the code reads it from a setting you give when you run it). When you run the saved test again later, it asks you for the value first. A password you write inside a sentence is treated the same way and is dotted out in the conversation. Pressing the login button sends data, so on a real site the run stops there and waits for your approval, as always.
+
+**Checking a message that only appears after a press.** For both checks ("a text is visible" and "a text is not visible") you can pick a text from the list or type the text you expect, for example the error message a wrong password should give. Exploring only reads pages, so it cannot have seen such a message; typing it is the way.
+
+**Weak checks.** If the text you check was already on the screen before the press, the check proves nothing about the press. The builder marks such a text as "already there before the press: weak" and lists it last, and the verdict shows **Weak check** next to it. The verdict itself is not changed: the text is there. Pick a text that only the new page shows.
+
+**Possible problems found while exploring.** Each cause is listed once, with the element it is about, how many times and on how many pages it was seen, and examples as evidence. They are things the app noticed (a link with no readable name, an image with no text alternative, an error the page logged). They are not confirmed faults: look before you report one.
+
 **Sites that need a login.** In **Settings**, press **Sign in yourself** for that site. A browser window opens; you sign in there with your own hands. The engine types nothing in that window. The sign-in is kept on this computer only, for that site only, and **Delete the saved sign-in** removes it.
 
 **What it will not do.** It never tries to pass a captcha or an "are you human" check: it stops and tells you. It does not follow a site to another website. It does not use AI: Settings shows where real AI will plug in later, switched off.
@@ -70,4 +78,6 @@ Each website is its own project with its own saved tests, runs, issues and gloss
 - The public live site tests the two demo apps only; testing any website works from the local app above.
 - The local app explores only the first pages it reaches (8, or 25 on request) and only what a visitor sees. Page names come from titles and link texts and can be clumsy.
 - A site that sends an action with a plain link (a GET request) is not stopped by the request check, only by the check on the button's name.
+- The **Weak check** mark covers "a text is visible" checks after a press or typing only. It does not cover "not visible" checks or value checks.
+- A password is kept out of a saved test only when the field is a real password field. A secret typed into an ordinary text field is saved like any other value.
 - No command line and no MCP server yet (Stage 6). No real AI (switched off). See the **Coming later** page for the full list.

@@ -1,4 +1,4 @@
-import { amountOf, counterOf, familyOf, moneyRole, rateIn, typedVariants, withAmount, type AppMap, type AppProfile, type Locale, type MacroDef, type MapState } from '@qa/core';
+import { amountOf, counterOf, familyOf, moneyRole, rateIn, typedVariants, withAmount, surveyShows, type AppMap, type AppProfile, type Locale, type MacroDef, type MapState } from '@qa/core';
 import { stepSignature, understand, type DraftStep } from '@qa/language';
 
 /**
@@ -500,7 +500,6 @@ export function suggestSiteScenarios(profile: AppProfile, map: AppMap, locale: L
   const route = (pageId: string): string => profile.pages.find((page) => page.id === pageId)?.route ?? '';
   const open = (pageId: string): DraftStep => ({ kind: 'open', source: w.open(name(pageId)), pageId, path: route(pageId) });
   const see = (text: string): DraftStep => ({ kind: 'expectVisible', source: w.visible(text), text });
-  const everything = (state: MapState): Set<string> => new Set([...state.survey.headings, ...state.survey.texts, ...state.survey.links, ...state.survey.buttons, ...state.survey.messages]);
   const usable = (text: string): boolean => text.length >= 2 && text.length <= 80;
   const byId = new Map(map.states.map((state) => [state.id, state]));
 
@@ -523,8 +522,8 @@ export function suggestSiteScenarios(profile: AppProfile, map: AppMap, locale: L
     const from = byId.get(t.from);
     const to = byId.get(t.to);
     if (!from || !to || (perPage.get(from.id) ?? 0) >= SITE_CAPS.perPage) continue;
-    const before = everything(from);
-    const proof = [...to.survey.headings, ...to.survey.texts.slice(0, 10)].find((text) => usable(text) && !before.has(text));
+    // The proof is a text the page before did not show in any form. A check that already held before the press proves nothing about it.
+    const proof = [...to.survey.headings, ...to.survey.texts.slice(0, 10)].find((text) => usable(text) && !surveyShows(from.survey, text));
     if (!proof) continue;
     links++;
     perPage.set(from.id, (perPage.get(from.id) ?? 0) + 1);

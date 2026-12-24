@@ -49,6 +49,11 @@ export interface Finding {
   /** What the screen showed when the problem was seen: its messages and labelled values. */
   evidence: string[];
   basis: FindingBasis;
+  /** Set when one cause was seen more than once and reported once: how many times in all, and on how many pages. */
+  count?: number;
+  pages?: number;
+  /** The pages that showed it, as paths ("/" for the first page), a few at most. */
+  seenOn?: string[];
 }
 
 export type PathStep = MapState['path'][number];

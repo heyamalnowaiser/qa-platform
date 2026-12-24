@@ -44,13 +44,63 @@ export interface SiteExploreResult {
   stop: SiteStop;
   /** Links that were seen and deliberately not followed, counted by reason. */
   skipped: { otherSite: number; action: number; file: number; robots: number; alike: number; failed: number };
+  /** How many single problems were seen before the same cause on several pages was folded into one finding. */
+  rawFindings: number;
 }
 
 const CAPS = { links: 150, buttons: 80, texts: 80, headings: 40, values: 60, fields: 60, rows: 40, messages: 20 } as const;
 /** The checks that mean the same on any site. Checks about money or flows need the app's own profile. */
 const REPORTED: ReadonlySet<SurveyIssue['code']> = new Set(['unnamed-control', 'unlabelled-field', 'image-without-alt', 'duplicate-id', 'raw-text', 'wrong-direction', 'console-error']);
-const PER_PAGE = 3;
+/** How many different causes of one kind are reported, and how many examples and pages each one lists. */
 const PER_CODE = 12;
+const EXAMPLES = 3;
+const SEEN_ON = 6;
+
+/**
+ * What makes two problems the same cause. A page template that draws forty picture links with no
+ * name is one cause, not forty: the element's shape is compared without where each one leads.
+ * An error message is compared without the changing tail of an address and without numbers.
+ */
+function causeOf(issue: { code: string; detail: string; element?: string }): string {
+  if (issue.code === 'console-error') return issue.detail.replace(/\?[^\s"')]*/g, '').replace(/\d+/g, '#');
+  // Where an element leads and what it is called differ from one to the next; having an id or not is not a different problem either.
+  if (issue.element && (issue.code === 'unnamed-control' || issue.code === 'unlabelled-field' || issue.code === 'image-without-alt')) return issue.element.replace(/\s(href|src|id|name)="[^"]*"/g, '');
+  // Texts that look like leftovers are the same cause when they have the same shape: ten site names in a list of sources are one finding.
+  if (issue.code === 'raw-text') {
+    if (/^\{\{[\s\S]*\}\}$/.test(issue.detail)) return '{{...}}';
+    if (/^[\p{L}\p{N}_-]+(\.[\p{L}\p{N}_-]+)+$/u.test(issue.detail)) return 'name.name';
+  }
+  return issue.detail;
+}
+
+/** A message that names the page it was seen on says "this page" instead: the address is where it was seen, not what went wrong. */
+function withoutOwnAddress(text: string, address: string | undefined): string {
+  if (!address) return text;
+  const escaped = address.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return text.replace(new RegExp(`${escaped}(?=['"\\s)]|$)`, 'g'), '(this page)');
+}
+
+/**
+ * Several different ids repeated on one and the same page are one cause: a block of that page was
+ * drawn twice. An id repeated across pages stays its own finding (a part of the site's frame).
+ */
+function mergeRepeatedIds(findings: Finding[]): Finding[] {
+  const byPage = new Map<string, Finding[]>();
+  for (const finding of findings) {
+    if (finding.code !== 'duplicate-id' || finding.pages !== 1 || !finding.seenOn?.[0]) continue;
+    byPage.set(finding.seenOn[0], [...(byPage.get(finding.seenOn[0]) ?? []), finding]);
+  }
+  const dropped = new Set<Finding>();
+  for (const group of byPage.values()) {
+    const [first, ...rest] = group;
+    if (!first || rest.length === 0) continue;
+    first.count = group.reduce((sum, finding) => sum + (finding.count ?? 1), 0);
+    first.evidence = group.flatMap((finding) => finding.evidence).slice(0, EXAMPLES);
+    first.detail = `${first.detail} and ${rest.length} more ids on the same page`;
+    for (const finding of rest) dropped.add(finding);
+  }
+  return findings.filter((finding) => !dropped.has(finding));
+}
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -118,6 +168,8 @@ export async function exploreSite(driver: Driver, site: SiteTarget, options: Sit
   const visits: Visit[] = [];
   const findings: Finding[] = [];
   const perCode = new Map<string, number>();
+  const groups = new Map<string, { finding: Finding; routes: Set<string>; examples: Set<string> }>();
+  let rawFindings = 0;
   const queue: Array<{ address: string; name: string }> = [{ address: start, name: '' }];
   const queued = new Set<string>([sameKey(start)]);
   const shapes = new Map<string, number>();
@@ -129,11 +181,31 @@ export async function exploreSite(driver: Driver, site: SiteTarget, options: Sit
   let opened = 0;
 
   const idOf = (address: string): string => (sameKey(address) === sameKey(start) ? 'home' : `p-${hash(sameKey(address))}`);
-  const report = (code: Finding['code'], detail: string, visit: { stateId: string; pageId: string; route: string }): void => {
-    const count = perCode.get(code) ?? 0;
+  /** One finding per cause: the first place it was seen, how often, on which pages, and what was seen as evidence. */
+  const report = (issue: SurveyIssue | { code: Finding['code']; detail: string; element?: string }, visit: { stateId: string; pageId: string; route: string; address?: string }): void => {
+    rawFindings++;
+    const detail = issue.code === 'console-error' ? withoutOwnAddress(issue.detail, visit.address) : issue.detail;
+    const shown = issue.element ?? detail;
+    const key = `${issue.code}|${issue.code === 'blank-screen' || issue.code === 'page-unreachable' ? detail : causeOf({ ...issue, detail })}`;
+    const known = groups.get(key);
+    if (known) {
+      known.finding.count = (known.finding.count ?? 1) + 1;
+      known.routes.add(`/${visit.route}`);
+      known.finding.pages = known.routes.size;
+      known.finding.seenOn = [...known.routes].slice(0, SEEN_ON);
+      // Evidence is a few different examples, each with the page it was seen on.
+      if (known.examples.size < EXAMPLES && !known.examples.has(shown)) {
+        known.examples.add(shown);
+        known.finding.evidence.push(`${shown} (on /${visit.route})`);
+      }
+      return;
+    }
+    const count = perCode.get(issue.code) ?? 0;
     if (count >= PER_CODE) return;
-    perCode.set(code, count + 1);
-    findings.push({ code, detail, stateId: visit.stateId, pageId: visit.pageId, path: [{ kind: 'open', source: '', pageId: visit.pageId, path: visit.route }], evidence: [], basis: 'general' });
+    perCode.set(issue.code, count + 1);
+    const finding: Finding = { code: issue.code as Finding['code'], detail: shown, stateId: visit.stateId, pageId: visit.pageId, path: [{ kind: 'open', source: '', pageId: visit.pageId, path: visit.route }], evidence: [`${shown} (on /${visit.route})`], basis: 'general', count: 1, pages: 1, seenOn: [`/${visit.route}`] };
+    groups.set(key, { finding, routes: new Set([`/${visit.route}`]), examples: new Set([shown]) });
+    findings.push(finding);
   };
 
   while (queue.length > 0) {
@@ -182,15 +254,8 @@ export async function exploreSite(driver: Driver, site: SiteTarget, options: Sit
       looks.set(lookOf(survey), visit);
       await options.onProgress?.({ pages: visits.length, queued: queue.length, last: survey.title || route || '/' });
 
-      const perPage = new Map<string, number>();
-      for (const issue of survey.issues) {
-        if (!REPORTED.has(issue.code)) continue;
-        const count = perPage.get(issue.code) ?? 0;
-        if (count >= PER_PAGE) continue;
-        perPage.set(issue.code, count + 1);
-        report(issue.code, issue.detail, visit);
-      }
-      if (survey.headings.length + survey.texts.length + survey.buttons.length + survey.links.length + survey.fields.length === 0) report('blank-screen', route || '/', visit);
+      for (const issue of survey.issues) if (REPORTED.has(issue.code)) report(issue, visit);
+      if (survey.headings.length + survey.texts.length + survey.buttons.length + survey.links.length + survey.fields.length === 0) report({ code: 'blank-screen', detail: route || '/' }, visit);
 
       for (const link of links) {
         const address = cleanAddress(link.href);
@@ -229,7 +294,7 @@ export async function exploreSite(driver: Driver, site: SiteTarget, options: Sit
     } catch (error) {
       if (visits.length === 0) throw error;
       skipped.failed++;
-      report('page-unreachable', `${route || '/'}: ${String(error instanceof Error ? error.message : error).split('\n')[0] ?? ''}`.slice(0, 200), { stateId: visits[0]?.stateId ?? 's1', pageId: visits[0]?.pageId ?? 'home', route: visits[0]?.route ?? '' });
+      report({ code: 'page-unreachable', detail: `${route || '/'}: ${String(error instanceof Error ? error.message : error).split('\n')[0] ?? ''}`.slice(0, 200) }, { stateId: visits[0]?.stateId ?? 's1', pageId: visits[0]?.pageId ?? 'home', route: visits[0]?.route ?? '' });
     }
   }
   if (stop === 'done' && queue.length > 0) stop = 'limit';
@@ -270,7 +335,7 @@ export async function exploreSite(driver: Driver, site: SiteTarget, options: Sit
     for (const [name, to] of targets) if (to.size === 1) transitions.push({ from: visit.stateId, to: [...to][0] ?? visit.stateId, action: { kind: 'click', name }, newMessages: [], changed: true });
   }
   const map: AppMap = { appId: site.id, locale: site.locale, states, transitions, actions: opened, truncated: stop !== 'done' };
-  return { profile, map, findings, stop, skipped };
+  return { profile, map, findings: mergeRepeatedIds(findings), stop, skipped, rawFindings };
 }
 
 /* ---------- What the local app keeps about a website: shared by its server and its pages ---------- */
@@ -303,6 +368,8 @@ export interface SiteData {
   findings: Finding[];
   stop: SiteStop;
   skipped: SiteExploreResult['skipped'];
+  /** How many single problems were seen before grouping. Missing in data saved by an older version. */
+  rawFindings?: number;
   exploredAt: number;
   /** A picture of the first page, as a data URL. */
   shot?: string;

@@ -69,7 +69,39 @@ export function accessibleName(el: Element): string {
     return labelText(el) || clean(el.getAttribute('title')) || clean(el.getAttribute('placeholder'));
   }
   if (tag === 'img') return clean(el.getAttribute('alt'));
-  return clean(el.textContent) || clean(el.getAttribute('title'));
+  return clean(el.textContent) || heldName(el) || clean(el.getAttribute('title'));
+}
+
+/**
+ * The name a control gets from what it holds when it has no text of its own: the description of
+ * a picture inside it, or a label on something inside it. A link around a book cover whose
+ * picture is described has a name; a screen reader reads it.
+ */
+function heldName(el: Element): string {
+  const parts: string[] = [];
+  for (const inside of el.querySelectorAll('img[alt], [aria-label]')) {
+    if (inside.closest('[aria-hidden="true"]')) continue;
+    parts.push(inside.tagName.toLowerCase() === 'img' ? clean(inside.getAttribute('alt')) : clean(inside.getAttribute('aria-label')));
+  }
+  return clean(parts.join(' '));
+}
+
+/**
+ * True when the style sheet itself draws readable text for this element: a counter ("[1]" on a
+ * numbered source link) or plain words. The page code cannot read that text, so such a control
+ * is not called nameless. A lone icon glyph is not text.
+ */
+export function namedByStyle(el: Element): boolean {
+  const view = el.ownerDocument.defaultView;
+  if (!view) return false;
+  return ['::before', '::after'].some((pseudo) => {
+    try {
+      const content = view.getComputedStyle(el, pseudo).content ?? '';
+      return content !== 'none' && content !== 'normal' && /counter\(|[\p{L}\p{N}]/u.test(content);
+    } catch {
+      return false;
+    }
+  });
 }
 
 export function roleOf(el: Element): string {
@@ -310,6 +342,38 @@ function unique(items: string[]): string[] {
   return [...new Set(items.filter((item) => item.length > 0))];
 }
 
+/** The attributes that tell one element from another, in the order they are shown. Never "value": what was typed is not repeated. */
+const TELLING = ['type', 'id', 'name', 'href', 'src', 'class', 'role'] as const;
+
+function tellingValue(name: string, raw: string): string {
+  // An address is shown without what follows "?" or "#": that part can carry tokens and says nothing about which element it is.
+  const plain = name === 'href' || name === 'src' ? (raw.split(/[?#]/)[0] ?? '') : raw;
+  if (name === 'src') {
+    const last = plain.split('/').filter((part) => part.length > 0).pop() ?? plain;
+    return plain.includes('/') ? `.../${last.slice(-60)}` : last.slice(-60);
+  }
+  return plain.length > 60 ? `${plain.slice(0, 57)}...` : plain;
+}
+
+/** A few words of markup that say which element this is: its tag and its telling attributes. */
+export function describeElement(el: Element): string {
+  const parts = [el.tagName.toLowerCase()];
+  for (const name of TELLING) {
+    const raw = clean(el.getAttribute(name));
+    if (raw) parts.push(`${name}="${tellingValue(name, raw)}"`);
+  }
+  const text = `<${parts.join(' ')}>`;
+  return text.length > 200 ? `${text.slice(0, 196)}...>` : text;
+}
+
+/** A control with no name: the element, and what it holds instead of a name. */
+function describeNameless(el: Element): string {
+  const inside = el.querySelector('img, svg, i, span') ?? el.firstElementChild;
+  if (!inside) return `${describeElement(el)} with nothing inside`;
+  const isPicture = inside.tagName.toLowerCase() === 'img';
+  return `${describeElement(el)} holding ${describeElement(inside)} ${isPicture ? (clean(inside.getAttribute('alt')) ? 'and no text' : 'with no alt text') : 'and no text'}`.slice(0, 320);
+}
+
 export function surveyDocument(doc: Document, options: DomOptions): PageSurvey {
   const location = doc.defaultView?.location;
   const cache = new Map<Element, boolean>();
@@ -322,7 +386,8 @@ export function surveyDocument(doc: Document, options: DomOptions): PageSurvey {
   for (const el of clickables) {
     const name = accessibleName(el);
     if (!name) {
-      issues.push({ code: 'unnamed-control', detail: el.tagName.toLowerCase() });
+      // Only a real browser knows what a style sheet draws; there, text drawn by the style sheet is a name the page code cannot read.
+      if (!(options.useLayout && namedByStyle(el))) issues.push({ code: 'unnamed-control', detail: el.tagName.toLowerCase(), element: describeNameless(el) });
       continue;
     }
     (roleOf(el) === 'link' ? links : buttons).push(name);
@@ -332,7 +397,7 @@ export function surveyDocument(doc: Document, options: DomOptions): PageSurvey {
   for (const el of visible<HTMLElement>(FIELDS)) {
     const name = fieldName(el);
     if (!name) {
-      issues.push({ code: 'unlabelled-field', detail: el.getAttribute('name') ?? el.tagName.toLowerCase() });
+      issues.push({ code: 'unlabelled-field', detail: el.getAttribute('name') ?? el.tagName.toLowerCase(), element: describeElement(el) });
       continue;
     }
     const field: SurveyField = { name, secret: isSecretField(el), required: el.hasAttribute('required') || el.getAttribute('aria-required') === 'true' };
@@ -375,7 +440,7 @@ export function surveyDocument(doc: Document, options: DomOptions): PageSurvey {
   const ids = new Map<string, number>();
   for (const el of doc.querySelectorAll('[id]')) ids.set(el.id, (ids.get(el.id) ?? 0) + 1);
   for (const [id, count] of ids) if (id && count > 1) issues.push({ code: 'duplicate-id', detail: id });
-  for (const img of visible<HTMLElement>('img')) if (!img.hasAttribute('alt')) issues.push({ code: 'image-without-alt', detail: img.getAttribute('src') ?? '' });
+  for (const img of visible<HTMLElement>('img')) if (!img.hasAttribute('alt')) issues.push({ code: 'image-without-alt', detail: img.getAttribute('src') ?? '', element: describeElement(img) });
 
   const lang = (doc.documentElement.getAttribute('lang') ?? '').toLowerCase();
   const dir = (doc.documentElement.getAttribute('dir') ?? '').toLowerCase();

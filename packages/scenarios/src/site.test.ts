@@ -61,6 +61,19 @@ describe('suggestSiteScenarios', () => {
     expect(leads[0]?.typeReason).toEqual({ code: 'expected-from-app', params: { value: 'Our story' } });
   });
 
+  it('never suggests a check that already held before the press: the proof is a text the page before did not show in any form', () => {
+    const before = (texts: string[], after: Partial<PageSurvey>): AppMap => ({
+      ...map,
+      states: map.states.map((state) => (state.id === 's1' ? { ...state, survey: { ...state.survey, texts } } : state.id === 's2' ? { ...state, survey: { ...state.survey, ...after } } : state)),
+    });
+    // "Our story" is inside a longer text of the first page, in other letter case: a visible-check for it would hold before the press.
+    const next = suggestSiteScenarios(profile, before(['Read OUR STORY so far'], { texts: ['Founded in 1999'] }), 'en').filter((scenario) => scenario.rule === 'link-leads');
+    expect(next[0]?.typeReason).toEqual({ code: 'expected-from-app', params: { value: 'Founded in 1999' } });
+    // Nothing new to look for: no check is suggested at all, rather than a weak one.
+    const none = suggestSiteScenarios(profile, before(['Read OUR STORY so far', 'founded in 1999!'], { texts: ['Founded in 1999'] }), 'en').filter((scenario) => scenario.rule === 'link-leads');
+    expect(none).toEqual([]);
+  });
+
   it('tries a field only with its own button, never a secret one, and leaves the judgement to a person', () => {
     const fields = rule('field-answers');
     expect(fields).toHaveLength(1);

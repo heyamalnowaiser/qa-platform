@@ -108,14 +108,16 @@ function expectationsFor(test: TestCase, attempt: Attempt): ExpectationResult[] 
         break;
       }
     }
-    out.push({
+    const result: ExpectationResult = {
       stepId: step.id,
       kind: step.kind,
       text: checkSubject(step),
       outcome: record.status === 'ok' ? 'met' : 'not-met',
       evidenceStepIds: cited,
       attempt: attempt.number,
-    });
+    };
+    if (record.status === 'ok' && record.heldBefore) result.weak = true;
+    out.push(result);
   }
   return out;
 }
@@ -171,9 +173,27 @@ async function runAttempt(test: TestCase, driver: Driver, number: number, option
     resetError = errorText(error);
   }
 
+  /** Visible-checks whose text was already on the screen before the press they follow. */
+  const heldBefore = new Set<string>();
+
   for (const [index, step] of test.steps.entries()) {
     options.onEvent?.({ type: 'step-start', attempt: number, step, index });
     const startedAt = now();
+    // Just before a press or typing, look at what the checks right after it will look for. A text that is
+    // already there proves nothing about the press. Opening a page is a fresh load, so it is not looked at.
+    if (resetError === null && driver.seesNow && (step.kind === 'click' || step.kind === 'fill')) {
+      heldBefore.clear();
+      for (let ahead = index + 1; ahead < test.steps.length; ahead++) {
+        const next = test.steps[ahead];
+        if (!next || !isCheck(next)) break;
+        if (next.kind !== 'expectVisible') continue;
+        try {
+          if (await driver.seesNow(next.text)) heldBefore.add(next.id);
+        } catch {
+          // Not knowing is not a mark: the check is judged as usual.
+        }
+      }
+    } else if (!isCheck(step)) heldBefore.clear();
     let observation: StepObservation;
     if (resetError !== null) {
       observation = { status: 'error', note: { code: 'reset-failed', params: { message: resetError } } };
@@ -202,6 +222,7 @@ async function runAttempt(test: TestCase, driver: Driver, number: number, option
     };
     if (observation.locator) record.locator = observation.locator;
     if (observation.observed) record.observed = observation.observed;
+    if (observation.status === 'ok' && heldBefore.has(step.id)) record.heldBefore = true;
     records.push(record);
     options.onEvent?.({ type: 'step-end', attempt: number, record });
     if (observation.status !== 'ok') break;

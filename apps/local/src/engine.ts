@@ -5,6 +5,7 @@ import { detectLocale } from '@qa/language';
 import { PlaywrightDriver, sameSite } from '@qa/runner-playwright';
 import { HealingDriver, type Heal } from '@qa/runner-web';
 import { isRelativePath } from './guard';
+import { hideEverywhere, withSecrets } from './secrets';
 import type { Project, SiteData, Store } from './store';
 
 /**
@@ -40,6 +41,9 @@ export function checkTest(value: unknown, project: Project): TestCase | null {
     if (step.kind === 'open' && (!isRelativePath(step.path) || !short(step.pageId, 80))) return null;
     if ((step.kind === 'click' || step.kind === 'fill') && (typeof target !== 'object' || target === null || !short(target.name, 300))) return null;
     if (step.kind === 'fill' && !short(step.value, 2000)) return null;
+    if (step.kind === 'fill' && step.secret !== undefined && step.secret !== 'ask' && step.secret !== 'dummy') return null;
+    // A value that is asked for at every run travels beside the test, never inside it.
+    if (step.kind === 'fill' && step.secret === 'ask' && step.value !== '') return null;
     if ((step.kind === 'expectVisible' || step.kind === 'expectHidden') && !short(step.text, 500)) return null;
     if (step.kind === 'expectValue' && (!short(step.label, 300) || typeof step.expected !== 'object' || step.expected === null)) return null;
   }
@@ -120,7 +124,7 @@ export class Engine {
       );
       const words = result.map.states.flatMap((state) => [...state.survey.headings, ...state.survey.texts.slice(0, 30), ...state.survey.links.slice(0, 30)]).join(' ');
       result.map.locale = detectLocale(words);
-      const site: SiteData = { profile: result.profile, map: result.map, findings: result.findings, stop: result.stop, skipped: result.skipped, exploredAt: Date.now(), ...(shot ? { shot } : {}) };
+      const site: SiteData = { profile: result.profile, map: result.map, findings: result.findings, stop: result.stop, skipped: result.skipped, rawFindings: result.rawFindings, exploredAt: Date.now(), ...(shot ? { shot } : {}) };
       // A look that found no page (the site asked for a human check on the first one) replaces nothing.
       if (result.map.states.length > 0) this.store.saveSite(project.id, site);
       send({ type: 'done', site, kept: result.map.states.length > 0 });
@@ -130,18 +134,26 @@ export class Engine {
     }
   }
 
-  async run(project: Project, test: TestCase, approved: readonly string[], healing: boolean, send: Send): Promise<void> {
+  /**
+   * `secrets` are this run's never-kept values by step id. They exist in a copy of the test that only the
+   * driver sees; every event sent back and everything saved speaks of the test as it is stored, without them.
+   */
+  async run(project: Project, test: TestCase, approved: readonly string[], healing: boolean, send: Send, secrets: ReadonlyMap<string, string> = new Map()): Promise<void> {
     const job = this.begin('run', project.id);
     const inner = this.driver(project, approved);
     const driver = healing ? new HealingDriver(inner) : inner;
     job.cancel = () => inner.close();
     try {
-      const run: RunResult = await runTest(test, driver, {
+      const result: RunResult = await runTest(withSecrets(test, secrets), driver, {
         onEvent: (event: RunEvent) => {
           // The whole attempt is sent again at the end inside the run; the step events are enough to follow along.
-          if (event.type !== 'attempt-end') send(event as unknown as Record<string, unknown>);
+          if (event.type === 'attempt-end') return;
+          // A step is spoken of as it is stored: the copy the driver holds, with this run's secret values, stays here.
+          if (event.type === 'step-start') send({ ...event, step: test.steps[event.index] ?? null } as unknown as Record<string, unknown>);
+          else send(hideEverywhere(event, secrets.values()) as unknown as Record<string, unknown>);
         },
       });
+      const run = hideEverywhere(result, secrets.values());
       if (job.stopped) {
         send({ type: 'stopped' });
         return;
@@ -149,6 +161,9 @@ export class Engine {
       const heals: Heal[] = driver instanceof HealingDriver ? [...driver.heals] : [];
       if (!healing) this.store.saveRun(project.id, run);
       send({ type: 'done', run, heals });
+    } catch (error) {
+      // An error may quote what was typed. It is reworded before it reaches the page or the log.
+      throw secrets.size > 0 && error instanceof Error && !(error instanceof Busy) ? new Error(hideEverywhere(error.message, secrets.values())) : error;
     } finally {
       await inner.close();
       this.job = null;

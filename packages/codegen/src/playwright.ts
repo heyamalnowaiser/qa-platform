@@ -153,6 +153,11 @@ function fallbackLocator(step: Step): string {
   return 'page';
 }
 
+/** The environment variable a never-saved value is read from in exported code. */
+export function secretName(step: Step): string {
+  return `QA_SECRET_${step.id.replace(/[^a-z0-9]/gi, '_').toUpperCase()}`;
+}
+
 function stepCode(step: Step, record: StepRecord | undefined, afterClick: boolean): string {
   // Before the first click there is nothing to confirm.
   const confirm = afterClick ? `\n${CONFIRM_LINE}` : '';
@@ -162,7 +167,8 @@ function stepCode(step: Step, record: StepRecord | undefined, afterClick: boolea
     case 'click':
       return `await ${record?.locator ? locatorCode(record.locator) : fallbackLocator(step)}.click();\n${SETTLE_LINE}`;
     case 'fill':
-      return `await ${record?.locator ? locatorCode(record.locator) : fallbackLocator(step)}.fill(${quoteJs(step.value)});`;
+      // A value that is asked for at each run is never written down: the script reads it from the environment.
+      return `await ${record?.locator ? locatorCode(record.locator) : fallbackLocator(step)}.fill(${step.secret === 'ask' ? `process.env.${secretName(step)} ?? ''` : quoteJs(step.value)});`;
     case 'expectVisible':
       return `await expect(page.getByText(${quoteJs(step.text)}).filter({ visible: true }).first()).toBeVisible();${confirm}`;
     case 'expectHidden':
@@ -213,6 +219,8 @@ export function generatePlaywright(test: TestCase, run?: RunResult): PlaywrightC
       lines.push(`  // ${comment(step.source)}`);
       lastSource = step.source;
     }
+    if (step.kind === 'fill' && step.secret === 'ask') lines.push(`  // This value is never saved with the test. Set ${secretName(step)} when you run this file.`);
+    if (step.kind === 'fill' && step.secret === 'dummy') lines.push('  // A made-up value, not a real password.');
     const [line = '', ...more] = stepCode(step, passing?.steps.find((r) => r.stepId === step.id), clicked).split('\n');
     if (step.kind === 'click') clicked = true;
     if (step.kind !== 'observe') stepLines.push({ stepId: step.id, line });

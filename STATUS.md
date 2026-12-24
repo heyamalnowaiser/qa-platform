@@ -2,7 +2,7 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-24 (Stage 2X session: the local app; see "Stage 2X: result")
+Last updated: 2026-12-24 (Stage 2X follow-up: three gaps found after the first 2X report; see "Stage 2X follow-up")
 
 ## Owner's decision (2026-12-24): Stage 2 is accepted with one known gap; Stage 2X comes before Stage 3
 
@@ -12,7 +12,91 @@ Last updated: 2026-12-24 (Stage 2X session: the local app; see "Stage 2X: result
 - The CLI and the MCP server stay in Stage 6.
 - `docs/SPEC.md` is not edited; this decision and `docs/DECISIONS.md` (35 onwards) record the change of order.
 
+## Stage 2X follow-up (2026-12-24): three gaps found after the first 2X report
+
+The owner accepted the Stage 2X foundation but did not close it: an independent check of the local app on `the-internet.herokuapp.com/login` and `books.toscrape.com` found three gaps that the first report below had missed. This section is what was found, what changed, and what was run. Stage 3 was not started, no held-out tests were written and no language rule was added. Decisions 48 to 54 in `docs/DECISIONS.md`.
+
+**Gap 1. A login test could not be built without typing.**
+
+- Before: the builder hid password fields on real sites (`apps/web/src/builder.ts`), and a check could only use a text seen while exploring, so an error message that appears after a press could never be chosen.
+- Now: password fields are offered. The value is either a made-up one, labelled as made up (`not-a-real-password`), or the user's own. Her own value shows as dots, travels beside the test for one run, and is never stored: not in the saved test, the runs, the evidence text, the pictures, the server log or the exported code (the code reads it from an environment variable). A replay asks for it again. A password written inside a sentence, or in edited code, is taken out the same way before the test is shown or kept. Both check kinds take a typed expected text. The approval wait before anything is sent is unchanged.
+
+**Gap 2. Possible problems on real sites were inflated, undescribed and had no evidence.**
+
+- Before: one cause was repeated for every page, an unnamed link was described only as "a", and `evidence` was `[]` for every site finding.
+- **Was the evidence missing, or stored elsewhere? Missing.** `packages/explorer/src/site.ts` wrote `evidence: []` for every finding, and nothing else kept evidence for them (the only thing stored beside the map was one picture of the first page).
+- Now: one finding per cause, with how many times and on how many pages it was seen, the element spelled out (tag and its telling attributes, never a typed value), up to three examples each with its page as evidence, and the count before grouping kept beside it.
+- **The review then found a fault in the app's own rule.** "Unnamed link" was decided from the link's text and tooltip only, so a link around a picture that has a description was called nameless. On `books.toscrape.com` every book cover is such a link: those lines were **false alarms made by the app**. The rule is fixed (a control is also named by the described picture or the label it holds); the benchmark was run again after that change.
+
+**Gap 3. The real-site proof used a check that proved nothing.**
+
+- Before: "Click Books, then check Books is visible" passed, but "Books" was on the screen before the click.
+- Now: just before a press or typing, the engine looks whether the text of each "is visible" check that follows is already on the screen. If it is and the check holds, the check is marked **weak** next to the verdict (the verdict itself is not changed). Suggestions for a real site never use such a text; the builder labels it and lists it last; the Quality page shows the mark.
+
+**Proof A: a login test on the practice login page, built in the builder alone** (`node scripts/prove-real-sites.mjs login`, published on the Quality page). On `the-internet.herokuapp.com/login`, once with the interface in Arabic and once in English: a made-up user name, a made-up wrong password typed as the user's own value, press Login, expect the typed text "Your username is invalid!". No real account. The script pressed the on-screen approval for that one Login step, as the owner allowed for this site only.
+
+| Interface | Before approval | After approval on screen | Same test, wrong expected text ("You logged into a secure area!") | Saved, then replayed | Password found anywhere it must not be |
+|-----------|-----------------|--------------------------|--------------------------------------------------------------------|----------------------|----------------------------------------|
+| Arabic | blocked: needs approval, the Login step shown as held | passed | failed (check failed) | asked for the password again first, waited for approval again, then passed | no |
+| English | blocked: needs approval, the Login step shown as held | passed | failed (check failed) | asked for the password again first, waited for approval again, then passed | no |
+
+Where the password was looked for, per language: every file of the project folder (saved test, both run files with their evidence, the map, `server.log`: 7 files), the exported code, and the page itself at 8 points. Not found in any. The made-up user name was found by the same search, which shows the search reads those files. The 13 evidence pictures per language were opened and looked at by the builder: the password box is covered in every one. The password is typed into a real password box on that practice page, as any login test must.
+
+The Login press was approved 3 times per language in one run of this proof (first run, wrong-text run, replay). The proof was run three times in this session while the work was being finished, so 18 presses in all, every one with made-up values on that practice page.
+
+**Proof B: the same three public sites again, read-only, with checks that did not hold before the press** (`node scripts/prove-real-sites.mjs sites`). Nothing was approved on these sites. For the built test the script picks a link that leads to another page and a text that page shows and the page before did not; the test is run twice before it is kept.
+
+| Site | Explore | First suggested scenario | Test built without typing | Weak checks | Saved | Replayed |
+|------|---------|--------------------------|---------------------------|-------------|-------|----------|
+| ar.wikipedia.org (interface: ar) | 8 pages read | 26 suggested; first one: inconclusive (needs-judgement, it is "open the page and see what happens") | اضغط "نقاش" then تحقق أن "المحتويات" ظاهر: passed, and passed again | 0 | worked | passed |
+| books.toscrape.com (interface: en) | 8 pages read | 21 suggested; first one: passed | Click "Travel" then Check that "Full Moon over Noah's ..." is visible: passed, and passed again | 0 | worked | passed |
+| the-internet.herokuapp.com (interface: en) | 8 pages read | 19 suggested; first one: passed | Click "A/B Testing" then Check that "A/B Test Variation 1" is visible: passed, and passed again | 0 | worked | passed |
+
+Said plainly about the third row: that page shows one of two headings at random. All three runs happened to get the expected one. In an earlier run of this proof in the same session the replay ended **inconclusive (the attempts disagree)**, which is the engine being correct about an unstable page. That row shows a check that did not hold before the press; it does not show a stable test.
+
+**The findings, reviewed one by one.** Every finding of that last run was opened on the site in a plain browser, the browser was asked what it calls each element (Playwright's own accessible-name reading, a second opinion independent of the app's rule), and the builder judged it. This is **not an independent review**. "Real" means the page truly has it, not that it is serious. Published on the Quality page from `apps/web/public/quality/findings-review.json`.
+
+| Site | Seen in all (before grouping) | Findings (after grouping) | Real | False | Unclear |
+|------|-------------------------------|---------------------------|------|-------|---------|
+| ar.wikipedia.org | 385 | 7 | 4 | 2 | 1 |
+| books.toscrape.com | 8 | 1 | 1 | 0 | 0 |
+| the-internet.herokuapp.com | 9 | 9 | 5 | 4 | 0 |
+
+- ar.wikipedia.org. Real: picture links with no description and no tooltip (107 times), pictures with no alt attribute (144), the "..." menu button on discussion pages (93), one id used twice on every page (8). False: site names in a list of sources taken for leftover code words (11); wiki source shown on purpose on "difference between versions" pages (19). Unclear: a small link inside a named switch (3).
+- books.toscrape.com. Real: every page asks for a script over an insecure address and the browser blocks it (8 pages). It is the site's fault, not the app's: a plain browser without the app logs the same message. **The "unnamed links" lines of the first report were false** (see Gap 2) and are gone.
+- the-internet.herokuapp.com. Real: the five faults of its "Accessibility Issues" page, which is built with them on purpose. False: two code words quoted inside an explanation; a page that asks for a password and so answers "Not authorized" (reported once as an error and once as a blank screen).
+- **About the first report's numbers (37, 20 and 9).** Those lists were cut at a fixed number per page and made with the wrong naming rule, and they were not kept, so they could not be reviewed line by line. What is known: the 20 on books.toscrape.com were two causes, the false "unnamed links" and the real blocked script (inferred from the owner's check and from this run, not re-measured). The 9 on the-internet.herokuapp.com are very likely the same 9 as now (same pages, same count; inferred). Wikipedia changes between runs because exploring follows its "random page" links.
+
+**The benchmark on the local engine, run again on the final code** (engine code changed: the look before a press, the naming rule). Every verdict still matches the Lab:
+
+| Runs | Compared | Same verdict as the Lab |
+|------|----------|-------------------------|
+| No bug | 80 | 80 |
+| With each of the 40 seeded bugs | 1600 | 1600 |
+| Harmless change, self-repair on | 400 | 400 |
+
+Seeded bugs missed by the local engine: 0 of 40.
+
+**Regression tests added, each written before its fix and seen to fail first:** the runner's weak mark (5), the two drivers' "is it on the screen now" and the element descriptions (4), naming a control by what it holds (5), grouping of site findings (4), suggestions that never use a text already visible (1), secrets in exported code (3), the server's never-kept values and its last sweep (6), sealing a secret out of a test and off the screen (7), and three browser tests on the local app at desktop and phone width (login built in the builder with the password absent from the page, the code and every file on disk; a password written in a sentence; weak checks marked in the builder and the verdict).
+
+**Found while checking the Quality page itself.** At a 375 px wide phone the opened list of reviewed findings widened the page by 32 px, because one finding holds a long address with no space in it. The browser tests did not catch it: their "phone" is 412 px wide. Fixed (the list wraps), and the phone test now also checks 375 px; it was seen to fail before the fix.
+
+**Checks run on the final files, on this computer (2026-12-24):** `npm run check` passed (types, lint, module boundaries, secrets scan, 321 unit tests passed and 22 skipped as before, both builds). `npm run e2e` passed: Lab 86, generated code 8, parity 40 of 40, local app 18 (9 tests at desktop and phone width). `npm run benchmark:local` on the final engine code: 2080 of 2080 the same as the Lab. The cloud run and the live check are recorded below once they have happened.
+
+**What still does not work or is limited (follow-up):**
+
+- **The weak mark covers "is visible" checks after a press or typing only.** Not "is not visible" checks, not value checks, and nothing after opening a page.
+- **A secret is protected only in a real password field.** A secret typed into an ordinary text field is saved like any other value. A password field that exploring never saw is recognised only when the browser reaches it, so its value can show on screen during that first run; it is taken out of the test before the verdict is shown or anything is saved.
+- **Tests saved before this change keep what they held** until they are run again.
+- **False alarms remain** in exploring: a code word or a site name such as `Example.com` reported as leftover raw text, and a page behind a browser password prompt reported as an error and a blank screen. The rules for those were not changed.
+- **The review of the findings is by the builder**, not independent, and Wikipedia's findings change from run to run.
+- **Exported code for a never-saved value needs that value given as an environment variable** when the file is run; the comment in the code says which one.
+- The builder got taller, so on a desktop screen the whole conversation column now scrolls instead of only the messages.
+- Everything listed under "What still does not work or is limited" in the first report below still stands.
+
 ## Stage 2X: result (2026-12-24)
+
+> **Read with the follow-up above.** An independent check after this report found three gaps: a login test could not be built without typing, the "possible problems" on real sites were inflated and unreviewed, and the books.toscrape.com proof below used a check that already held before the click. The text below is kept as it was written.
 
 **Stage 2X is finished.** QA Platform runs on the owner's computer from one desktop icon and tests any website she names in a real browser. Everything below was run and seen in this session; what does not work is listed at the end.
 

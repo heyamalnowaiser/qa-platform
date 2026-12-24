@@ -160,6 +160,10 @@ export class DomDriver implements Driver {
     }
   }
 
+  async seesNow(text: string): Promise<boolean> {
+    return findVisibleText(this.host.document(), text, this.dom) !== null;
+  }
+
   async survey(): Promise<PageSurvey> {
     const survey = surveyDocument(this.host.document(), this.dom);
     for (const message of this.host.takeErrors?.() ?? []) survey.issues.push({ code: 'console-error', detail: message });

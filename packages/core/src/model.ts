@@ -33,6 +33,12 @@ export interface FillStep extends StepBase {
   kind: 'fill';
   target: TargetRef;
   value: string;
+  /**
+   * Set for a value that must be treated as a secret on a real website.
+   *  "ask"    the value is never kept: here it is always "", and whoever runs the test supplies it for that run only.
+   *  "dummy"  the value is a made-up one, said so on screen, and may be kept with the test.
+   */
+  secret?: 'ask' | 'dummy';
 }
 export interface ExpectVisibleStep extends StepBase {
   kind: 'expectVisible';
@@ -167,6 +173,8 @@ export interface StepRecord {
   note: Note;
   locator?: ResolvedLocator;
   observed?: string[];
+  /** A visible-check only: its text was already on the screen before the press it follows. */
+  heldBefore?: boolean;
   startedAt: number;
   durationMs: number;
   evidence: Evidence;
@@ -208,6 +216,11 @@ export interface ExpectationResult {
   evidenceStepIds: string[];
   /** Which attempt the cited records belong to. */
   attempt: number;
+  /**
+   * The check held, but its text was already on the screen before the press it follows, so it
+   * does not show that the press did anything. The verdict is unchanged; the mark is shown with it.
+   */
+  weak?: boolean;
 }
 
 export interface Verdict {
@@ -246,6 +259,8 @@ export interface Driver {
   reload?(): Promise<void>;
   /** The visible links of the current screen with the addresses they lead to. Needed to explore a site by reading only. */
   links?(): Promise<PageLink[]>;
+  /** Is this text on the screen right now, by the same rule a visible-check uses, without waiting? Optional per driver. */
+  seesNow?(text: string): Promise<boolean>;
 }
 
 export interface PageLink {
@@ -264,6 +279,8 @@ export interface SurveyField {
   required: boolean;
 }
 export interface SurveyIssue {
+  /** Which element it is, in a few words of markup (tag, where it leads, what it holds). Optional; secrets never appear in it. */
+  element?: string;
   code: 'unnamed-control' | 'unlabelled-field' | 'duplicate-id' | 'image-without-alt' | 'raw-text' | 'wrong-direction' | 'foreign-text' | 'console-error' | 'sum-mismatch' | 'negative-amount' | 'duplicate-control' | 'percent-mismatch';
   detail: string;
 }
@@ -283,6 +300,18 @@ export interface PageSurvey {
   /** Table rows as their cell texts; a cell with a control holds the control's name. */
   rows?: string[][];
   issues: SurveyIssue[];
+}
+
+/**
+ * Would a visible-check for this text hold on this screen, as far as its survey knows? The same rule
+ * as the check itself: some shown text contains it, whatever the letter case. A survey is capped, so
+ * "false" means "not seen", and the runner still looks at the real screen before a press.
+ */
+export function surveyShows(survey: PageSurvey, text: string): boolean {
+  const wanted = text.replace(/\s+/g, ' ').trim().toLowerCase();
+  if (!wanted) return false;
+  const shown = [...survey.buttons, ...survey.links, ...survey.headings, ...survey.messages, ...survey.texts, ...survey.fields.map((field) => field.name), ...survey.values.flatMap((pair) => [pair.label, pair.value, `${pair.label} ${pair.value}`]), ...(survey.rows ?? []).flat()];
+  return shown.some((item) => item.replace(/\s+/g, ' ').toLowerCase().includes(wanted));
 }
 
 /** One distinct screen state found while exploring, and how to reach it again. */
