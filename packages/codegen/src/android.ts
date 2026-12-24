@@ -89,6 +89,13 @@ const NETWORK = `async function network(driver, online) {
   await driver.waitUntil(async () => (await connected()) === online, { timeout: 40000, timeoutMsg: \`The phone did not go \${online ? 'online' : 'offline'}\` });
 }`;
 
+const OPEN = `/** Opens a link in the app and waits until the app is on the screen. */
+async function open(driver, app, link) {
+  await driver.execute('mobile: deepLink', { url: link, package: app, waitForLaunch: false });
+  const there = async () => (await driver.getPageSource().catch(() => '')).includes(\`package="\${app}"\`);
+  await driver.waitUntil(there, { timeout: 30000, timeoutMsg: \`The app did not come to the screen: \${link}\` });
+}`;
+
 const HIDDEN = `async function staysHidden(driver, text) {
   const until = Date.now() + ${HIDDEN_SETTLE_MS};
   do {
@@ -130,7 +137,7 @@ function stepLines(step: Step, record: StepRecord | undefined, app: string): str
   const seeing = (text: string): string => `await look(driver, async () => has(await screen(driver), ${quoteJs(text)}))`;
   switch (step.kind) {
     case 'open':
-      return [`await driver.execute('mobile: deepLink', { url: ${quoteJs(step.path)}, package: ${quoteJs(app)} });`, 'silent = false;'];
+      return [`await open(driver, ${quoteJs(app)}, ${quoteJs(step.path)});`, 'silent = false;'];
     case 'click':
       return [`await act(driver, ${selector(record?.locator, step)}, (item) => item.click());`];
     case 'longPress':
@@ -204,6 +211,7 @@ export function generateAndroid(test: TestCase, run: RunResult, app: { id: strin
     CONFIRMED,
     '',
     NETWORK,
+    ...(uses('open') ? ['', OPEN] : []),
     ...(uses('expectHidden') ? ['', HIDDEN] : []),
     ...(uses('expectValue') ? ['', VALUE] : []),
     ...(uses('background') ? ['', BACKGROUND] : []),

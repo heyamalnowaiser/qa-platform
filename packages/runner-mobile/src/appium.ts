@@ -74,7 +74,23 @@ export class AppiumPhone implements Phone {
   }
 
   async openLink(link: string): Promise<void> {
-    await this.mobile('deepLink', { url: link, package: this.options.app });
+    // Android can wait for the launch itself, but when the screen turns meanwhile it may never answer. So we look for the app instead.
+    await this.mobile('deepLink', { url: link, package: this.options.app, waitForLaunch: false });
+    const deadline = Date.now() + 30000;
+    while (!(await this.onScreen())) {
+      if (Date.now() > deadline) throw new Error(`The app did not come to the screen within 30 seconds: ${link}`);
+      await sleep(150);
+    }
+  }
+
+  private async onScreen(): Promise<boolean> {
+    try {
+      return (await this.source()).includes(`package="${this.options.app}"`);
+    } catch (error) {
+      // Between two apps there is a moment with no window at all.
+      if (error instanceof WebDriverError && /root AccessibilityNodeInfo/.test(error.message)) return false;
+      throw error;
+    }
   }
 
   async launch(): Promise<void> {
