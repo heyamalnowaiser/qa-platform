@@ -23,10 +23,13 @@ const TARGETS: Record<string, readonly [op: string, value: number, leastSample: 
   injection: ['exactly', 100, 1],
 };
 
-describe('the published held-out numbers', () => {
-  const file = resolve(import.meta.dirname, '..', 'public', 'quality', 'held-out.json');
-  const data = JSON.parse(readFileSync(file, 'utf8')) as { commit: string; totals: { smokeRounds: number }; measures: QualityMeasure[] };
+interface Published { commit: string; run: number; totals: { smokeRounds: number }; measures: QualityMeasure[] }
+interface Moved { verdicts: Array<{ kind: string; before: Record<string, number>; after: Record<string, number>; moved: Array<{ from: string; to: string; count: number }> }> }
+const read = <T>(name: string): T => JSON.parse(readFileSync(resolve(import.meta.dirname, '..', 'public', 'quality', `${name}.json`), 'utf8')) as T;
+const before = read<Published>('held-out');
+const after = read<Published>('held-out-run-2');
 
+describe.each([['run 1, before the fixes', before], ['run 2, after the fixes', after]] as const)('the published held-out numbers: %s', (_name, data) => {
   it('carry every target of the spec, not lowered, on a large enough sample', () => {
     expect(data.commit).toMatch(/^[0-9a-f]{40}$/);
     expect(data.totals.smokeRounds).toBeGreaterThanOrEqual(50);
@@ -45,5 +48,24 @@ describe('the published held-out numbers', () => {
       expect(m.met, m.id).toBe(op === 'at-least' ? m.value >= value : op === 'below' ? m.value < value : m.value === value);
       if (!m.met) expect(m.failures.length, m.id).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('what the page says about the two runs', () => {
+  it('is true of the stored numbers', () => {
+    expect([before.run, after.run]).toEqual([1, 2]);
+    // The first score stays as it was published.
+    expect(before.commit.slice(0, 7)).toBe('34ce94c');
+    expect(after.measures.map((m) => [m.id, m.sample])).toEqual(before.measures.map((m) => [m.id, m.sample]));
+    // "No target changed between met and missed", and the only numbers that moved.
+    expect(after.measures.map((m) => m.met)).toEqual(before.measures.map((m) => m.met));
+    expect(after.measures.filter((m, i) => m.value !== before.measures[i]?.value).map((m) => m.id)).toEqual(['harmless-healed', 'harmless-wrong-repairs']);
+  });
+
+  it('no run that passed before stopped passing', () => {
+    const moved = read<Moved>('held-out-run-2-moved').verdicts;
+    expect(moved.map((v) => v.kind)).toEqual(['clean', 'bug', 'harmless', 'trap']);
+    expect(moved.flatMap((v) => v.moved).filter((m) => m.from === 'passed')).toEqual([]);
+    for (const v of moved) expect(Object.values(v.after).reduce((a, b) => a + b)).toBe(Object.values(v.before).reduce((a, b) => a + b));
   });
 });

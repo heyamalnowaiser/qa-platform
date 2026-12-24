@@ -79,3 +79,6 @@ Short records of technical choices and their reasons. Newest last.
     | The check held but the app never reacted, the attempts disagree, or a repair is not proven | inconclusive | no evidence either way |
 
     A failure still needs two equal attempts. Known cost: when a bug removes a button that the test needs before its check, the verdict stays "blocked", because from the screen alone it looks the same as a wrong name.
+
+66. **The held-out exam may be scored again only under a name** (owner, 2026-12-24). `run.mjs` lists the allowed names with their reason; each is scored once, and a published run is never rewritten. Run 2, "after-fixes", has the cases, answers, targets and counting rules of run 1. It is a repeat on known totals, so it is weaker evidence than a fresh exam, and the Quality page says so. A fresh exam needs new cases.
+67. **The secrets rule was not relaxed after run 2.** The password is gone from everything the user can keep, and the count is still 4 because the rule fixed before run 1 also reads the engine's live view of the page. Changing the rule after seeing the result would make the score meaningless.

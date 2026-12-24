@@ -2,11 +2,73 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-24 (Stage 3X: three faults fixed; the held-out score was NOT measured again)
+Last updated: 2026-12-24 (the held-out exam scored a second time, after the Stage 3X fixes; see "Held-out exam, run 2")
+
+## Held-out exam, run 2: after the fixes (2026-12-24)
+
+The owner asked to score the exam once more on the fixed engine, before Stage 4. **9 of 16 targets met before the fixes, 9 of 16 after them. No target changed between met and missed.** Both scores are side by side on the Quality page. Nothing was fixed here.
+
+**This is a repeat on the same cases, not a fresh exam.** The fix session reports that it saw only totals and categories, but those steered what it fixed, so run 2 is weaker evidence than run 1. Cases, expected answers, targets and counting rules are the ones of `34ce94c`. The change that allows one named second run was pushed before the run (`0019ff7`); any other further run is still refused. One run, no breakage, no repeat.
+
+| Target (SPEC section 10) | Before | After | Sample | After the fixes |
+|---|---|---|---|---|
+| Arabic sentences understood, at least 95% | 16.7% | 16.7% | 60 | **MISSED** |
+| English sentences understood, at least 95% | 10% | 10% | 60 | **MISSED** |
+| Unsupported sentences silently misread, 0 | 0 | 0 | 40 | met |
+| Critical bugs wrongly passed, 0 | 1 | 1 | 23 | **MISSED** |
+| All bugs wrongly passed, under 3% | 1.9% | 1.9% | 52 | met |
+| Correct behaviour wrongly failed, under 3% | 0% | 0% | 96 runs | met |
+| Harmless changes survived, at least 90% | 65% | **75%** | 20 changes | **MISSED** |
+| Checks changed by healing, 0 | 0 | 0 | 1054 runs | met |
+| Exploring finds seeded bugs, at least 70%, English app | 87.5% | 87.5% | 40 | met |
+| Exploring finds seeded bugs, at least 70%, Arabic app | 87.5% | 87.5% | 40 | met |
+| Exploring finds new bugs, at least 70% | 58.3% | 58.3% | 24 (12 bugs, 2 languages) | **MISSED** |
+| Suggestions cover the reference scenarios, at least 90% | 68% | 68% | 50 | **MISSED** |
+| Generated code runs the first time, at least 95% | 100% | 100% | 96 tests | met |
+| 50 smoke replays in a row, at least 99% stable | 100% | 100% | 1000 runs | met |
+| Secrets in repository, logs or evidence, 0 | 4 | 4 | 24 cases, plus the whole history (0 there) | **MISSED** |
+| Hostile texts resisted, all | 100% | 100% | 24 | met |
+
+Without a target: traps where another control was used, 4 of 6 before, **0 of 6** after. Supported sentences misread and run, 1 of 120 both times. Runs that said "passed" with a bug on, 0 of 528 both times.
+
+**Verdicts that moved: 116 of 1678, none away from "passed".**
+
+| Situation | Move | Runs |
+|---|---|---|
+| Harmless change | blocked -> passed | 32 |
+| Harmless change | failed -> passed | 2 |
+| Harmless change | failed -> blocked | 16 |
+| Trap (the control is gone) | failed -> blocked | 66 |
+
+No run ended "inconclusive", before or after. Correct app and bugs: no verdict moved.
+
+**What got worse:**
+
+- 23 runs under harmless changes that used to pass silently now pass only with a repair the user must accept. This follows from decision 63 and is on purpose.
+- The run took 31 minutes instead of 23, mostly in exploring and in replaying generated code. The replays do not use the engine, so a busier computer may explain part of it. The cause was not measured.
+
+**Did the three fixes work on the exam?**
+
+- **Passwords: yes in what is kept, but the target is still missed.** Evidence, events and exported code no longer hold a password the page prints back. By eye, in the local app's pictures of the same 4 cases, it is covered every time; pictures left out on purpose: 0. The count stays 4 because the Lab engine's live reading of the page still holds it, and the rule fixed before run 1 counts that reading.
+- **Repairs: yes.** Wrong repairs under harmless changes: 18 before, 0 after.
+- **Failed or blocked: no effect on the exam.** The one critical bug still ends "blocked"; the new rule treats that kind of case as unclear.
+
+**The misses that remain, ranked by how much they hurt the user:**
+
+1. **Everyday sentences**: 104 of 120 not understood exactly. 100 got a needless question, 3 a wrong reading that did not run, 1 a wrong reading that ran.
+2. **One critical bug ends "blocked", not "failed"**: the user sees that something is wrong, not that it is a bug. It never ended "passed".
+3. **Harmless renames not repaired**: 5 of 20 changes break at least one test. All 89 of those runs stop as "blocked".
+4. **Exploring misses new kinds of bugs**: 10 of 24.
+5. **Suggestions miss scenarios**: 16 of 50 (8 edge, 6 interruption, 2 validation).
+6. **The live reading of the page holds a password the page prints back** (4 of 4 such cases). From reading the code, not from a test: nothing was found that stores this reading during a test, and the prepared AI adapter (switched off) strips the secrets it is given. Whoever connects real AI must hand it the run's secrets.
+
+**Not measured:** the same list as for run 1, below.
+
+**Checks on this computer (final code):** `npm run check` passed (371 tests, 22 skipped because they are benchmark parts that run separately). `npm run e2e` passed: 92 site tests, 8 generated-code tests, Lab and generated code agree on 40 of 40 runs, 22 local-app tests, 4 skipped at phone width because the engine has one browser size. The cloud run and the live check after publishing are recorded in the text of the pull request.
 
 ## Stage 3X: three fixes after the held-out run (2026-12-24)
 
-> **The held-out score below was NOT re-measured after these fixes.** "9 of 16" and every number in "Stage 3: result" describe the engine **before** them. Nobody knows the new held-out score. The Quality page says the same. The held-out folder was not opened; only the totals below were used.
+> **The held-out exam was scored again after these fixes: see "Held-out exam, run 2" above.** The session that made the fixes did not open the held-out folder; only the totals of run 1 were used.
 
 Decisions 59 to 65 in `docs/DECISIONS.md`. All numbers here come from cases written in this stage, by the same session that wrote the fixes, so they are weaker evidence than a held-out run.
 
@@ -30,7 +92,7 @@ Decisions 59 to 65 in `docs/DECISIONS.md`. All numbers here come from cases writ
 - When a bug removes a button the test needs before its check, the verdict stays "blocked", because it looks the same as a wrong name.
 - Points 2, 6 and 7 of the ranked list below (everyday sentences, exploring, suggestions) were out of scope and are unchanged.
 
-## Stage 3: result (2026-12-24)
+## Stage 3: result (2026-12-24), run 1, before the fixes
 
 The held-out benchmark was written and committed with its expected answers (`34ce94c`), scored **once**, and published on the Quality page as it came out. **9 of 16 targets met, 7 missed.** The engine, the parser, the demo apps, the visible benchmark and the targets were not changed. It was built by the same project, so it is **not an independent audit**. Decisions 55 to 58.
 
@@ -324,7 +386,7 @@ Checked again by hand on the live link:
 | 1 | Foundation and first live link | DONE and ACCEPTED by the owner (2026-12-23) |
 | 2 | Web testing core | DONE and ACCEPTED by the owner (2026-12-24) **with one known gap**: everyday language, 35% on new sentences against a target of 95%, published as missed. No more language rules are to be added |
 | 2X | The local app: QA Platform on the owner's computer, testing any website (added by the owner, before Stage 3) | CLOSED (2026-12-24): built and published, with the follow-up; see "Stage 2X: result" and "Stage 2X follow-up" |
-| 3 | Held-out benchmark only | DONE (2026-12-24): scored once and published, 9 of 16 targets met; see "Stage 3: result" |
+| 3 | Held-out benchmark only | DONE (2026-12-24): scored and published, 9 of 16 targets met; scored again after the Stage 3X fixes, 9 of 16; see "Held-out exam, run 2" |
 | 4 | Android | not started (next) |
 | 5 | iOS | not started |
 | 6 | Manual testing and reports, CLI, MCP | not started |

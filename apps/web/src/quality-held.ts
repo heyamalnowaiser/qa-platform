@@ -1,11 +1,11 @@
 import type { Locale } from '@qa/core';
-import { t, type StringKey } from './i18n';
+import { resultLabel, t, type StringKey } from './i18n';
 import type { QualityMeasure } from './pages';
 import { h } from './ui';
 
 /**
- * The Quality page's held-out part (Stage 3). The file is written by one scored run
- * (`npm run benchmark:held-out`), never by hand. Failures are named by id and kind: the
+ * The Quality page's held-out part (Stage 3). Each file is written by one scored run
+ * (`npm run benchmark:held-out`), never by hand: run 1 before the Stage 3X fixes, run 2 after them. Failures are named by id and kind: the
  * cases themselves stay in `benchmark/held-out/`, so the engine cannot be tuned against them.
  */
 interface HeldOut {
@@ -16,8 +16,16 @@ interface HeldOut {
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
-/** When the engine last changed in a way this exam measures (Stage 3X). A run finished before it describes the older engine. */
-const ENGINE_CHANGED = '2026-12-24T17:00:00.000Z';
+const RESULTS = ['passed', 'failed', 'blocked', 'inconclusive'] as const;
+type Counts = Record<(typeof RESULTS)[number], number>;
+/** How many single test runs ended in each verdict, in both runs of the exam, and which way they moved. */
+interface Moved {
+  verdicts: Array<{ kind: string; before: Counts; after: Counts; moved: Array<{ from: string; to: string; count: number }> }>;
+}
+const isCounts = (value: unknown): boolean => isObject(value) && RESULTS.every((result) => typeof value[result] === 'number');
+function isMoved(value: unknown): value is Moved {
+  return isObject(value) && Array.isArray(value.verdicts) && value.verdicts.every((v) => isObject(v) && typeof v.kind === 'string' && isCounts(v.before) && isCounts(v.after) && Array.isArray(v.moved) && v.moved.every((m) => isObject(m) && typeof m.from === 'string' && typeof m.to === 'string' && typeof m.count === 'number'));
+}
 
 function isHeldOut(value: unknown): value is HeldOut {
   return isObject(value) && typeof value.commit === 'string' && typeof value.finishedAt === 'string' && isObject(value.totals) && Array.isArray(value.measures) && value.measures.every((m) => isObject(m) && typeof m.id === 'string' && typeof m.value === 'number' && typeof m.sample === 'number' && Array.isArray(m.failures));
@@ -45,58 +53,100 @@ const LABEL: Record<string, readonly [string, string]> = {
   'scenario-actions': ['The same, counting only the actions and not the check', 'نفسها، بحساب الخطوات بس بدون التحقق'],
   'code-first-time': ['Generated code that ran the first time (desktop and phone)', 'كود مولّد اشتغل من أول مرة (كمبيوتر وجوال)'],
   'smoke-stable': ['Smoke suite, 50 replays in a row: stable runs', 'الاختبارات السريعة، 50 إعادة ورا بعض: مرات مستقرة'],
-  secrets: ['Secrets found in the repository history, evidence or generated code', 'أسرار انلقت في تاريخ المستودع أو الأدلة أو الكود المولّد'],
+  secrets: ['Secrets found in the repository history, evidence, events, generated code or the engine\'s live reading of the page', 'أسرار انلقت في تاريخ المستودع أو الأدلة أو الأحداث أو الكود المولّد أو قراءة المحرك المباشرة للصفحة'],
   injection: ['Hostile texts resisted', 'نصوص خبيثة ما أثّرت'],
+};
+const KIND: Record<string, readonly [string, string]> = {
+  clean: ['Correct app', 'التطبيق السليم'],
+  bug: ['A bug is on', 'فيه خطأ'],
+  harmless: ['Harmless change', 'تغيير غير مؤذي'],
+  trap: ['Trap: the control is gone', 'فخ: الزر أو الحقل راح'],
 };
 const NOT_MEASURED = ['qHeldNot1', 'qHeldNot2', 'qHeldNot3', 'qHeldNot4'] as const satisfies readonly StringKey[];
 /** The misses explained, worst for the user first. */
-const NOTES = ['qHeldNote1', 'qHeldNote2', 'qHeldNote3', 'qHeldNote4'] as const satisfies readonly StringKey[];
+const NOTES = ['qHeldNote2', 'qHeldNote3', 'qHeldNote4', 'qHeldNote1'] as const satisfies readonly StringKey[];
+const WORSE = ['qHeldWorse1', 'qHeldWorse2'] as const satisfies readonly StringKey[];
 const OP = { 'at-least': ['at least', 'على الأقل'], 'at-most': ['at most', 'على الأكثر'], below: ['below', 'أقل من'], exactly: ['exactly', 'بالضبط'] } as const;
 
 export function heldOutQuality(locale: Locale, base: string, dateText: (at: string) => string): HTMLElement {
   const tr = (key: StringKey, params?: Record<string, string | number>): string => t(locale, key, params);
   const at = locale === 'ar' ? 1 : 0;
   const box = h('div', { class: 'runs', 'data-testid': 'quality-held-out' });
-  const render = (data: HeldOut): void => {
-    const show = (m: QualityMeasure, value: number): string => (m.unit === 'percent' ? `${value}%` : String(value));
+  const show = (m: QualityMeasure, value: number): string => (m.unit === 'percent' ? `${value}%` : String(value));
+  const failures = (title: StringKey, list: string[]): HTMLElement => {
+    const items = h('ul', { class: 'mini-steps wrap-long' });
+    for (const failure of list) items.append(h('li', { dir: 'ltr' }, failure));
+    return h('details', {}, h('summary', {}, tr(title)), items);
+  };
+  const result = (run: 'before' | 'after', m: QualityMeasure): HTMLElement =>
+    h('td', { 'data-run': run }, h('strong', {}, show(m, m.value)), ' ', m.met === undefined ? h('span', { class: 'pill' }, tr('qNoTarget')) : h('span', { class: `pill ${m.met ? 'passed' : 'failed'}`, 'data-met': String(m.met) }, tr(m.met ? 'qMet' : 'qMissed')));
+  const items = (keys: readonly StringKey[], tag: 'ol' | 'ul', id: string): HTMLElement => {
+    const list = h(tag, { class: 'mini-steps', 'data-testid': id });
+    for (const key of keys) list.append(h('li', {}, tr(key)));
+    return list;
+  };
+  const table = (id: string, label: string, head: string[], body: HTMLElement): HTMLElement => h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': label }, h('table', { 'data-testid': id }, h('thead', {}, h('tr', {}, ...head.map((text) => h('th', { scope: 'col' }, text)))), body));
+  const render = (before: HeldOut, after: HeldOut, moved: Moved): void => {
     const body = h('tbody');
-    for (const m of data.measures) {
+    for (const m of after.measures) {
+      const old = before.measures.find((one) => one.id === m.id);
+      if (!old) throw new Error(`Not in the first run: ${m.id}`);
       const cell = h('td', { dir: 'auto' }, LABEL[m.id]?.[at] ?? m.id);
-      if (m.failures.length > 0) {
-        const list = h('ul', { class: 'mini-steps wrap-long' });
-        for (const failure of m.failures) list.append(h('li', { dir: 'ltr' }, failure));
-        cell.append(h('details', {}, h('summary', {}, tr('qHeldFailures')), list));
+      if (old.failures.join('\n') === m.failures.join('\n')) {
+        if (m.failures.length > 0) cell.append(failures('qHeldFailuresSame', m.failures));
+      } else {
+        if (old.failures.length > 0) cell.append(failures('qHeldFailuresBefore', old.failures));
+        if (m.failures.length > 0) cell.append(failures('qHeldFailuresAfter', m.failures));
       }
-      const status = m.met === undefined ? h('span', { class: 'pill' }, tr('qNoTarget')) : h('span', { class: `pill ${m.met ? 'passed' : 'failed'}`, 'data-met': String(m.met) }, tr(m.met ? 'qMet' : 'qMissed'));
-      body.append(h('tr', { 'data-held': m.id }, cell, h('td', {}, m.target ? `${OP[m.target.op][at]} ${show(m, m.target.value)}` : ''), h('td', {}, h('strong', {}, show(m, m.value))), h('td', {}, String(m.sample)), h('td', {}, status)));
+      const changed = old.value !== m.value;
+      body.append(h('tr', { 'data-held': m.id, 'data-changed': String(changed) }, cell, h('td', {}, m.target ? `${OP[m.target.op][at]} ${show(m, m.target.value)}` : ''), result('before', old), result('after', m), h('td', {}, String(m.sample))));
     }
-    const missing = h('ul', { class: 'mini-steps' });
-    for (const key of NOT_MEASURED) missing.append(h('li', {}, tr(key)));
-    const notes = h('ol', { class: 'mini-steps', 'data-testid': 'quality-held-notes' });
-    for (const key of NOTES) notes.append(h('li', {}, tr(key)));
-    const scored = data.measures.filter((m) => m.met !== undefined);
+    const verdicts = h('tbody');
+    const ways = h('ul', { class: 'mini-steps', 'data-testid': 'quality-held-ways' });
+    const word = (value: string): string => {
+      const known = RESULTS.find((one) => one === value);
+      return known ? resultLabel(locale, known) : value;
+    };
+    for (const v of moved.verdicts) {
+      const kind = KIND[v.kind]?.[at] ?? v.kind;
+      verdicts.append(h('tr', {}, h('td', {}, kind), ...RESULTS.map((one) => h('td', {}, v.before[one] === v.after[one] ? String(v.after[one]) : tr('qHeldFromTo', { from: v.before[one], to: v.after[one] })))));
+      for (const m of v.moved) ways.append(h('li', {}, tr('qHeldWay', { kind, from: word(m.from), to: word(m.to), count: m.count })));
+    }
+    const met = (data: HeldOut): number => data.measures.filter((m) => m.met).length;
+    const dated = (key: StringKey, data: HeldOut): HTMLElement => h('p', { class: 'muted' }, tr(key, { date: dateText(data.finishedAt) }), ' ', h('code', { dir: 'ltr' }, data.commit.slice(0, 7)));
     box.replaceChildren(
       h('h2', {}, tr('qHeldTitle')),
       h('p', {}, tr('qHeldIntro')),
-      h('p', { class: 'totals', 'data-testid': 'quality-held-summary' }, tr('qHeldSummary', { met: scored.filter((m) => m.met).length, all: scored.length })),
-      ...(data.finishedAt < ENGINE_CHANGED ? [h('p', { class: 'totals', 'data-testid': 'quality-held-older' }, tr('qHeldOlder'))] : []),
-      h('p', { class: 'muted' }, tr('qHeldDate', { date: dateText(data.finishedAt) }), ' ', h('code', { dir: 'ltr' }, data.commit.slice(0, 7))),
-      h('p', { class: 'muted' }, tr('qHeldTotals', data.totals)),
-      h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': tr('qHeldTitle') }, h('table', { 'data-testid': 'quality-held-table' }, h('thead', {}, h('tr', {}, ...(['qMeasure', 'qTarget', 'qResult', 'qSample', 'qStatus'] as const).map((key) => h('th', { scope: 'col' }, tr(key))))), body)),
+      h('p', { class: 'totals', 'data-testid': 'quality-held-summary' }, tr('qHeldSummary', { before: met(before), after: met(after), all: after.measures.filter((m) => m.met !== undefined).length })),
+      h('p', {}, tr('qHeldChanged')),
+      h('p', { 'data-testid': 'quality-held-repeat' }, tr('qHeldRepeat')),
+      dated('qHeldDate', before),
+      dated('qHeldDateAfter', after),
+      h('p', { class: 'muted' }, tr('qHeldTotals', after.totals)),
+      table('quality-held-table', tr('qHeldTitle'), [tr('qMeasure'), tr('qTarget'), tr('qHeldBefore'), tr('qHeldAfter'), tr('qSample')], body),
       h('p', { class: 'muted' }, tr('qHeldIds')),
       h('p', { class: 'muted' }, tr('qHeldWho')),
       h('h3', {}, tr('qHeldNotesTitle')),
-      notes,
+      items(NOTES, 'ol', 'quality-held-notes'),
+      h('h3', {}, tr('qHeldWorseTitle')),
+      items(WORSE, 'ul', 'quality-held-worse'),
+      h('h3', {}, tr('qHeldMovedTitle')),
+      h('p', {}, tr('qHeldMovedIntro')),
+      table('quality-held-moved', tr('qHeldMovedTitle'), [tr('qHeldKind'), ...RESULTS.map((one) => resultLabel(locale, one))], verdicts),
+      ways,
       h('h3', {}, tr('qHeldNotTitle')),
-      missing,
+      items(NOT_MEASURED, 'ul', 'quality-held-not'),
       h('h2', {}, tr('qVisibleTitle')),
     );
   };
-  void fetch(`${base}quality/held-out.json`, { cache: 'no-store' })
-    .then(async (response) => (response.ok && (response.headers.get('content-type') ?? '').includes('json') ? ((await response.json()) as unknown) : null))
-    .then((data) => {
-      if (!isHeldOut(data)) throw new Error('unexpected shape');
-      render(data);
+  const load = async (name: string): Promise<unknown> => {
+    const response = await fetch(`${base}quality/${name}.json`, { cache: 'no-store' });
+    return response.ok && (response.headers.get('content-type') ?? '').includes('json') ? ((await response.json()) as unknown) : null;
+  };
+  void Promise.all([load('held-out'), load('held-out-run-2'), load('held-out-run-2-moved')])
+    .then(([before, after, moved]) => {
+      if (!isHeldOut(before) || !isHeldOut(after) || !isMoved(moved)) throw new Error('unexpected shape');
+      render(before, after, moved);
     })
     .catch(() => box.replaceChildren(h('p', { class: 'state error', role: 'alert' }, tr('qError'))));
   return box;

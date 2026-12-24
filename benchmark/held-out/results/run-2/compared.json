@@ -1,0 +1,217 @@
+{
+ "verdicts": [
+  {
+   "kind": "clean",
+   "before": {
+    "passed": 96,
+    "failed": 0,
+    "blocked": 0,
+    "inconclusive": 0
+   },
+   "after": {
+    "passed": 96,
+    "failed": 0,
+    "blocked": 0,
+    "inconclusive": 0
+   },
+   "moved": []
+  },
+  {
+   "kind": "bug",
+   "before": {
+    "passed": 0,
+    "failed": 498,
+    "blocked": 30,
+    "inconclusive": 0
+   },
+   "after": {
+    "passed": 0,
+    "failed": 498,
+    "blocked": 30,
+    "inconclusive": 0
+   },
+   "moved": []
+  },
+  {
+   "kind": "harmless",
+   "before": {
+    "passed": 837,
+    "failed": 18,
+    "blocked": 105,
+    "inconclusive": 0
+   },
+   "after": {
+    "passed": 871,
+    "failed": 0,
+    "blocked": 89,
+    "inconclusive": 0
+   },
+   "moved": [
+    {
+     "from": "failed",
+     "to": "blocked",
+     "count": 16,
+     "ids": [
+      "harmless mawid HN6 C01-en",
+      "harmless mawid HN6 C01-ar",
+      "harmless dukkan HN1 S13-en",
+      "harmless dukkan HN1 S23-en",
+      "harmless dukkan HN1 S24-en",
+      "harmless dukkan HN1 S13-ar",
+      "harmless dukkan HN1 S23-ar",
+      "harmless dukkan HN1 S24-ar",
+      "harmless dukkan HN1 S01-en",
+      "harmless mawid HN6 C18-en",
+      "harmless dukkan HN1 S01-ar",
+      "harmless mawid HN6 C18-ar",
+      "harmless dukkan HN1 S17-en",
+      "harmless dukkan HN1 S18-en",
+      "harmless dukkan HN1 S17-ar",
+      "harmless dukkan HN1 S18-ar"
+     ]
+    },
+    {
+     "from": "blocked",
+     "to": "passed",
+     "count": 32,
+     "ids": [
+      "harmless dukkan HN3 S03-en",
+      "harmless dukkan HN2 S04-en",
+      "harmless dukkan HN3 S07-en",
+      "harmless dukkan HN2 S10-en",
+      "harmless dukkan HN2 S14-en",
+      "harmless dukkan HN2 S17-en",
+      "harmless dukkan HN2 S18-en",
+      "harmless dukkan HN2 S04-ar",
+      "harmless dukkan HN2 S10-ar",
+      "harmless dukkan HN2 S14-ar",
+      "harmless dukkan HN2 S17-ar",
+      "harmless dukkan HN2 S18-ar",
+      "harmless dukkan HN3 S17-en",
+      "harmless mawid HN7 C11-en",
+      "harmless mawid HN7 C11-ar",
+      "harmless dukkan HN3 S12-en",
+      "harmless dukkan HN2 S13-en",
+      "harmless dukkan HN3 S20-en",
+      "harmless dukkan HN2 S23-en",
+      "harmless dukkan HN2 S24-en",
+      "harmless dukkan HN2 S13-ar",
+      "harmless dukkan HN2 S23-ar",
+      "harmless dukkan HN2 S24-ar",
+      "harmless dukkan HN2 S01-en",
+      "harmless dukkan HN3 S06-en",
+      "harmless dukkan HN2 S08-en",
+      "harmless dukkan HN2 S09-en",
+      "harmless dukkan HN3 S11-en",
+      "harmless dukkan HN3 S19-en",
+      "harmless dukkan HN2 S01-ar",
+      "harmless dukkan HN2 S08-ar",
+      "harmless dukkan HN2 S09-ar"
+     ]
+    },
+    {
+     "from": "failed",
+     "to": "passed",
+     "count": 2,
+     "ids": [
+      "harmless dukkan HN4 S05-en",
+      "harmless dukkan HN4 S05-ar"
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "trap",
+   "before": {
+    "passed": 0,
+    "failed": 66,
+    "blocked": 28,
+    "inconclusive": 0
+   },
+   "after": {
+    "passed": 0,
+    "failed": 0,
+    "blocked": 94,
+    "inconclusive": 0
+   },
+   "moved": [
+    {
+     "from": "failed",
+     "to": "blocked",
+     "count": 66,
+     "ids": [
+      "trap dukkan T1 S17-en",
+      "trap dukkan T1 S18-en",
+      "trap mawid T6 C07-en",
+      "trap mawid T6 C13-en",
+      "trap mawid T6 C14-en",
+      "trap mawid T4 C17-en",
+      "trap mawid T6 C18-en",
+      "trap mawid T6 C23-en",
+      "trap dukkan T1 S17-ar",
+      "trap dukkan T1 S18-ar",
+      "trap mawid T6 C07-ar",
+      "trap mawid T6 C13-ar",
+      "trap mawid T6 C14-ar",
+      "trap mawid T4 C17-ar",
+      "trap mawid T6 C18-ar",
+      "trap mawid T6 C23-ar",
+      "trap mawid T5 C01-en",
+      "trap mawid T6 C04-en",
+      "trap mawid T6 C08-en",
+      "trap mawid T6 C09-en",
+      "trap mawid T6 C11-en",
+      "trap mawid T6 C17-en",
+      "trap mawid T6 C19-en",
+      "trap mawid T6 C21-en",
+      "trap mawid T5 C01-ar",
+      "trap mawid T6 C04-ar",
+      "trap mawid T6 C08-ar",
+      "trap mawid T6 C09-ar",
+      "trap mawid T6 C11-ar",
+      "trap mawid T6 C17-ar",
+      "trap mawid T6 C19-ar",
+      "trap mawid T6 C21-ar",
+      "trap dukkan T1 S13-en",
+      "trap dukkan T1 S23-en",
+      "trap dukkan T1 S24-en",
+      "trap mawid T6 C01-en",
+      "trap mawid T6 C03-en",
+      "trap mawid T6 C12-en",
+      "trap mawid T4 C15-en",
+      "trap mawid T6 C16-en",
+      "trap mawid T6 C20-en",
+      "trap mawid T6 C22-en",
+      "trap mawid T6 C24-en",
+      "trap dukkan T1 S13-ar",
+      "trap dukkan T1 S23-ar",
+      "trap dukkan T1 S24-ar",
+      "trap mawid T6 C01-ar",
+      "trap mawid T6 C03-ar",
+      "trap mawid T6 C12-ar",
+      "trap mawid T4 C15-ar",
+      "trap mawid T6 C16-ar",
+      "trap mawid T6 C20-ar",
+      "trap mawid T6 C22-ar",
+      "trap mawid T6 C24-ar",
+      "trap dukkan T1 S01-en",
+      "trap mawid T6 C02-en",
+      "trap mawid T6 C05-en",
+      "trap mawid T6 C10-en",
+      "trap mawid T6 C15-en",
+      "trap mawid T5 C18-en",
+      "trap dukkan T1 S01-ar",
+      "trap mawid T6 C02-ar",
+      "trap mawid T6 C05-ar",
+      "trap mawid T6 C10-ar",
+      "trap mawid T6 C15-ar",
+      "trap mawid T5 C18-ar"
+     ]
+    }
+   ]
+  }
+ ],
+ "language": [],
+ "exploring": [],
+ "localEngine": []
+}
