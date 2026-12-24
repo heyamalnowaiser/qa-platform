@@ -113,6 +113,6 @@ Short records of technical choices and their reasons. Newest last.
     | Sent to the background, wiped | 2 of 60 |
     | Closed, wiped, started at once | 0 of 60; with the phone sideways 1 of 200 |
     | Wiped, two seconds of waiting | 0 of 60 |
-    | **Chosen: closed, wiped, 1.5 seconds of waiting**, phone sideways | @SOAK@ |
+    | **Chosen: closed, wiped, 1.5 seconds of waiting**, phone sideways | **0 of 200** |
 
     The wait removes the cause. Trying again would have hidden it. The app is also looked for on the screen after a link, because Android's own "wait for the launch" never answers when a start is lost.
