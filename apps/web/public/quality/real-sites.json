@@ -1,6 +1,8 @@
 {
- "generatedAt": "2026-12-23T22:23:36.656Z",
- "readOnly": true,
+ "generatedAt": "2026-12-24T12:02:19.713Z",
+ "sitesRunAt": "2026-12-24T12:02:19.713Z",
+ "loginRunAt": "2026-12-24T12:20:21.732Z",
+ "sitesReadOnly": true,
  "sites": [
   {
    "site": "ar.wikipedia.org",
@@ -13,36 +15,39 @@
     "stop": "limit",
     "pages": [
      "ويكيبيديا، الموسوعة الحرة",
+     "ويكيبيديا",
      "نقاش:الصفحة الرئيسة",
-     "قائمة الخلفاء العباسيين",
-     "بوابة:أدب",
+     "قائمة متاحف سوريا",
+     "بوابة:مراكش",
      "أذربيجان: الفرق بين النسختين",
      "المحتويات",
-     "أقره البوت",
-     "نقاش:الصفحة الرئيسة: الفرق بين النسختين"
+     "أقره البوت"
     ],
-    "buttons": 42,
-    "links": 867,
+    "buttons": 41,
+    "links": 843,
     "fields": 3,
-    "findings": 37,
+    "findings": 7,
+    "findingsBeforeGrouping": 385,
+    "findingsWithEvidence": 7,
     "skipped": {
-     "otherSite": 403,
-     "action": 169,
-     "file": 20,
-     "robots": 540,
-     "alike": 2471,
+     "otherSite": 484,
+     "action": 174,
+     "file": 36,
+     "robots": 526,
+     "alike": 2348,
      "failed": 0
     },
-    "ms": 52345
+    "ms": 33425
    },
    "scenario": {
     "ok": true,
-    "suggested": 25,
+    "suggested": 26,
     "sentence": "افتح صفحة ويكيبيديا، الموسوعة الحرة، وشوف وش يصير",
     "result": "inconclusive",
     "reason": "needs-judgement",
+    "weakChecks": 0,
     "accepted": true,
-    "ms": 3073
+    "ms": 2565
    },
    "built": {
     "ok": true,
@@ -50,22 +55,38 @@
      "اضغط \"نقاش\"",
      "تحقق أن \"المحتويات\" ظاهر"
     ],
-    "typed": 0,
+    "markedWeakInBuilder": 0,
     "result": "passed",
     "reason": "all-checks-held",
+    "weakChecks": 0,
+    "secondRun": "passed",
+    "typed": 0,
+    "tries": [
+     {
+      "steps": [
+       "اضغط \"نقاش\"",
+       "تحقق أن \"المحتويات\" ظاهر"
+      ],
+      "result": "passed",
+      "reason": "all-checks-held",
+      "weakChecks": 0,
+      "secondRun": "passed"
+     }
+    ],
     "evidencePicture": true,
-    "ms": 6521
+    "ms": 8941
    },
    "saved": {
     "ok": true,
     "testsInLibrary": 2,
-    "ms": 77
+    "ms": 68
    },
    "replayed": {
     "ok": true,
     "result": "passed",
     "reason": "all-checks-held",
-    "ms": 3610
+    "weakChecks": 0,
+    "ms": 3520
    },
    "interfaceErrors": []
   },
@@ -89,18 +110,20 @@
      "Books (catalogue/category/books_1/page-2.html)"
     ],
     "buttons": 1,
-    "links": 123,
+    "links": 165,
     "fields": 0,
-    "findings": 20,
+    "findings": 1,
+    "findingsBeforeGrouping": 8,
+    "findingsWithEvidence": 1,
     "skipped": {
      "otherSite": 0,
      "action": 0,
      "file": 0,
      "robots": 0,
-     "alike": 400,
+     "alike": 463,
      "failed": 0
     },
-    "ms": 15940
+    "ms": 11367
    },
    "scenario": {
     "ok": true,
@@ -108,31 +131,48 @@
     "sentence": "Open the All products page, and check that \"All products\" is visible",
     "result": "passed",
     "reason": "all-checks-held",
+    "weakChecks": 0,
     "accepted": true,
-    "ms": 3037
+    "ms": 1991
    },
    "built": {
     "ok": true,
     "steps": [
-     "Click \"Books\"",
-     "Check that \"Books\" is visible"
+     "Click \"Travel\"",
+     "Check that \"Full Moon over Noah’s ...\" is visible"
     ],
-    "typed": 0,
+    "markedWeakInBuilder": 0,
     "result": "passed",
     "reason": "all-checks-held",
+    "weakChecks": 0,
+    "secondRun": "passed",
+    "typed": 0,
+    "tries": [
+     {
+      "steps": [
+       "Click \"Travel\"",
+       "Check that \"Full Moon over Noah’s ...\" is visible"
+      ],
+      "result": "passed",
+      "reason": "all-checks-held",
+      "weakChecks": 0,
+      "secondRun": "passed"
+     }
+    ],
     "evidencePicture": true,
-    "ms": 5680
+    "ms": 6762
    },
    "saved": {
     "ok": true,
     "testsInLibrary": 2,
-    "ms": 72
+    "ms": 83
    },
    "replayed": {
     "ok": true,
     "result": "passed",
     "reason": "all-checks-held",
-    "ms": 5102
+    "weakChecks": 0,
+    "ms": 3007
    },
    "interfaceErrors": []
   },
@@ -159,6 +199,8 @@
     "links": 81,
     "fields": 3,
     "findings": 9,
+    "findingsBeforeGrouping": 9,
+    "findingsWithEvidence": 9,
     "skipped": {
      "otherSite": 14,
      "action": 0,
@@ -167,7 +209,7 @@
      "alike": 0,
      "failed": 0
     },
-    "ms": 25176
+    "ms": 13415
    },
    "scenario": {
     "ok": true,
@@ -175,8 +217,9 @@
     "sentence": "Open the Welcome to the-internet page, and check that \"Welcome to the-internet\" is visible",
     "result": "passed",
     "reason": "all-checks-held",
+    "weakChecks": 0,
     "accepted": true,
-    "ms": 3003
+    "ms": 3514
    },
    "built": {
     "ok": true,
@@ -184,23 +227,255 @@
      "Click \"A/B Testing\"",
      "Check that \"A/B Test Variation 1\" is visible"
     ],
+    "markedWeakInBuilder": 0,
+    "result": "passed",
+    "reason": "all-checks-held",
+    "weakChecks": 0,
+    "secondRun": "passed",
     "typed": 0,
-    "result": "inconclusive",
-    "reason": "attempts-disagree",
+    "tries": [
+     {
+      "steps": [
+       "Click \"A/B Testing\"",
+       "Check that \"A/B Test Variation 1\" is visible"
+      ],
+      "result": "passed",
+      "reason": "all-checks-held",
+      "weakChecks": 0,
+      "secondRun": "passed"
+     }
+    ],
     "evidencePicture": true,
-    "ms": 21838
+    "ms": 17224
    },
    "saved": {
     "ok": true,
     "testsInLibrary": 2,
-    "ms": 87
+    "ms": 81
    },
    "replayed": {
     "ok": true,
     "result": "passed",
     "reason": "all-checks-held",
-    "ms": 7142
+    "weakChecks": 0,
+    "ms": 4598
    },
+   "interfaceErrors": []
+  }
+ ],
+ "login": [
+  {
+   "site": "the-internet.herokuapp.com/login",
+   "interface": "ar",
+   "madeUpValuesOnly": true,
+   "explore": {
+    "ok": true,
+    "writes": "ask",
+    "siteLanguage": "en",
+    "stop": "limit",
+    "pages": [
+     "Login Page",
+     "Welcome to the-internet",
+     "A/B Test Control",
+     "Accessibility Issues",
+     "Add/Remove Elements",
+     "Advanced Iframes",
+     "Advanced Shadow DOM",
+     "Autocomplete"
+    ],
+    "buttons": 3,
+    "links": 81,
+    "fields": 5,
+    "findings": 7,
+    "findingsBeforeGrouping": 7,
+    "findingsWithEvidence": 7,
+    "skipped": {
+     "otherSite": 16,
+     "action": 0,
+     "file": 0,
+     "robots": 0,
+     "alike": 0,
+     "failed": 0
+    },
+    "ms": 23133
+   },
+   "built": {
+    "ok": true,
+    "steps": [
+     "اكتب \"made-up-user-7391\" في \"Username\"",
+     "اكتب \"••••••\" في \"Password\"",
+     "اضغط \"Login\"",
+     "تحقق أن \"Your username is invalid!\" ظاهر"
+    ],
+    "passwordBoxShowsDots": true,
+    "passwordMarkedNeverSaved": true,
+    "expectedTextTyped": "Your username is invalid!",
+    "markedWeakInBuilder": 0,
+    "ms": 360
+   },
+   "run": {
+    "ok": true,
+    "waitedForApproval": {
+     "result": "blocked",
+     "reason": "needs-approval",
+     "weakChecks": 0,
+     "approvalShown": true,
+     "heldStep": "وقّفت هذي الخطوة: اضغط \"Login\""
+    },
+    "afterApproval": {
+     "result": "passed",
+     "reason": "all-checks-held",
+     "weakChecks": 0
+    },
+    "ms": 9107
+   },
+   "code": {
+    "ok": true,
+    "readsPasswordFromEnvironment": true,
+    "holdsPassword": false,
+    "ms": 77
+   },
+   "saved": {
+    "ok": true,
+    "ms": 51
+   },
+   "wrongExpectedText": {
+    "ok": true,
+    "expectedTextTyped": "You logged into a secure area!",
+    "waitedForApproval": true,
+    "result": "failed",
+    "reason": "check-failed",
+    "weakChecks": 0,
+    "ms": 23110
+   },
+   "replayed": {
+    "ok": true,
+    "askedForPasswordAgain": true,
+    "ranBeforeAsking": false,
+    "waitedForApprovalAgain": true,
+    "result": "passed",
+    "reason": "all-checks-held",
+    "weakChecks": 0,
+    "ms": 9394
+   },
+   "password": {
+    "filesRead": 7,
+    "inProjectFolder": false,
+    "inServerLog": false,
+    "serverLogExists": true,
+    "onScreenAtAnyPoint": false,
+    "screenLooks": 8,
+    "evidencePictures": 13,
+    "searchFindsTheUserName": true
+   },
+   "loginPressesApproved": 3,
+   "interfaceErrors": []
+  },
+  {
+   "site": "the-internet.herokuapp.com/login",
+   "interface": "en",
+   "madeUpValuesOnly": true,
+   "explore": {
+    "ok": true,
+    "writes": "ask",
+    "siteLanguage": "en",
+    "stop": "limit",
+    "pages": [
+     "Login Page",
+     "Welcome to the-internet",
+     "A/B Test Control",
+     "Accessibility Issues",
+     "Add/Remove Elements",
+     "Advanced Iframes",
+     "Advanced Shadow DOM",
+     "Autocomplete"
+    ],
+    "buttons": 3,
+    "links": 81,
+    "fields": 5,
+    "findings": 7,
+    "findingsBeforeGrouping": 7,
+    "findingsWithEvidence": 7,
+    "skipped": {
+     "otherSite": 16,
+     "action": 0,
+     "file": 0,
+     "robots": 0,
+     "alike": 0,
+     "failed": 0
+    },
+    "ms": 14811
+   },
+   "built": {
+    "ok": true,
+    "steps": [
+     "Type \"made-up-user-7391\" in \"Username\"",
+     "Type \"••••••\" in \"Password\"",
+     "Click \"Login\"",
+     "Check that \"Your username is invalid!\" is visible"
+    ],
+    "passwordBoxShowsDots": true,
+    "passwordMarkedNeverSaved": true,
+    "expectedTextTyped": "Your username is invalid!",
+    "markedWeakInBuilder": 0,
+    "ms": 335
+   },
+   "run": {
+    "ok": true,
+    "waitedForApproval": {
+     "result": "blocked",
+     "reason": "needs-approval",
+     "weakChecks": 0,
+     "approvalShown": true,
+     "heldStep": "I held this step: Click \"Login\""
+    },
+    "afterApproval": {
+     "result": "passed",
+     "reason": "all-checks-held",
+     "weakChecks": 0
+    },
+    "ms": 8625
+   },
+   "code": {
+    "ok": true,
+    "readsPasswordFromEnvironment": true,
+    "holdsPassword": false,
+    "ms": 64
+   },
+   "saved": {
+    "ok": true,
+    "ms": 36
+   },
+   "wrongExpectedText": {
+    "ok": true,
+    "expectedTextTyped": "You logged into a secure area!",
+    "waitedForApproval": true,
+    "result": "failed",
+    "reason": "check-failed",
+    "weakChecks": 0,
+    "ms": 23614
+   },
+   "replayed": {
+    "ok": true,
+    "askedForPasswordAgain": true,
+    "ranBeforeAsking": false,
+    "waitedForApprovalAgain": true,
+    "result": "passed",
+    "reason": "all-checks-held",
+    "weakChecks": 0,
+    "ms": 8837
+   },
+   "password": {
+    "filesRead": 7,
+    "inProjectFolder": false,
+    "inServerLog": false,
+    "serverLogExists": true,
+    "onScreenAtAnyPoint": false,
+    "screenLooks": 8,
+    "evidencePictures": 13,
+    "searchFindsTheUserName": true
+   },
+   "loginPressesApproved": 3,
    "interfaceErrors": []
   }
  ]

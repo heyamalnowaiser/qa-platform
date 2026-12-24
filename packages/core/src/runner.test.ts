@@ -124,3 +124,72 @@ describe('judgeRun', () => {
     }
   });
 });
+
+describe('a check that already held before the action', () => {
+  /** A driver that can also say what is on the screen right now, and remembers when it was asked. */
+  function seeingDriver(already: string[]): Driver & { asked: string[] } {
+    const asked: string[] = [];
+    return {
+      kind: 'in-page',
+      asked,
+      async reset() {},
+      async perform() {
+        return ok();
+      },
+      async capture() {
+        return evidence();
+      },
+      async seesNow(text) {
+        asked.push(text);
+        return already.includes(text);
+      },
+    };
+  }
+
+  it('is marked weak when its text was on the screen before the press, and the verdict stays as it is', async () => {
+    const run = await runTest(test, seeingDriver(['Done']), noSleep);
+    expect(run.verdict.result).toBe('passed');
+    expect(run.verdict.expectations[0]?.weak).toBe(true);
+    expect(run.attempts[0]?.steps[2]?.heldBefore).toBe(true);
+  });
+
+  it('is not marked when the text appeared only after the press', async () => {
+    const driver = seeingDriver([]);
+    const run = await runTest(test, driver, noSleep);
+    expect(driver.asked).toEqual(['Done']);
+    expect(run.verdict.expectations[0]).not.toHaveProperty('weak');
+    expect(run.attempts[0]?.steps[2]).not.toHaveProperty('heldBefore');
+  });
+
+  it('looks before the last press only: opening a page is a fresh load, never a weak check', async () => {
+    const opened: TestCase = { ...test, steps: [steps[0] as Step, { id: 's2', kind: 'expectVisible', source: 'check', text: 'Done' }] };
+    const driver = seeingDriver(['Done']);
+    const run = await runTest(opened, driver, noSleep);
+    expect(driver.asked).toEqual([]);
+    expect(run.verdict.expectations[0]).not.toHaveProperty('weak');
+  });
+
+  it('covers every visible-check that follows the press, and no other kind of check', async () => {
+    const many: TestCase = {
+      ...test,
+      steps: [
+        steps[1] as Step,
+        { id: 's2', kind: 'expectVisible', source: '', text: 'Old' },
+        { id: 's3', kind: 'expectHidden', source: '', text: 'Error' },
+        { id: 's4', kind: 'expectVisible', source: '', text: 'New' },
+      ],
+    };
+    const driver = seeingDriver(['Old']);
+    const run = await runTest(many, driver, noSleep);
+    expect(driver.asked).toEqual(['Old', 'New']);
+    expect(run.verdict.expectations.map((e) => e.weak ?? false)).toEqual([true, false, false]);
+  });
+
+  it('a failed check is never called weak', async () => {
+    const driver = seeingDriver(['Done']);
+    driver.perform = async (step) => (step.id === 's3' ? { status: 'check-failed', note: { code: 'text-not-seen', params: {} } } : ok());
+    const run = await runTest(test, driver, noSleep);
+    expect(run.verdict.result).toBe('failed');
+    expect(run.verdict.expectations[0]).not.toHaveProperty('weak');
+  });
+});

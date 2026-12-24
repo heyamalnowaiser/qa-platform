@@ -76,7 +76,8 @@ export const localApi = {
   removeProject: (id: string): Promise<unknown> => call('DELETE', `/api/projects/${id}`),
   removeSession: (id: string): Promise<unknown> => call('DELETE', `/api/projects/${id}/session`),
   explore: (id: string, maxPages: number, onEvent: (event: ExploreEvent) => void): Promise<void> => follow(`/api/projects/${id}/explore`, { maxPages }, onEvent),
-  run: (id: string, test: TestCase, approved: string[], healing: boolean, onEvent: (event: RunStreamEvent) => void): Promise<void> => follow(`/api/projects/${id}/run`, { test, approved, healing }, onEvent),
+  /** `secrets`: values that are never saved, by step id, for this run only. */
+  run: (id: string, test: TestCase, approved: string[], healing: boolean, secrets: Record<string, string>, onEvent: (event: RunStreamEvent) => void): Promise<void> => follow(`/api/projects/${id}/run`, { test, approved, healing, secrets }, onEvent),
   login: (id: string, onEvent: (event: LoginEvent) => void): Promise<void> => follow(`/api/projects/${id}/login`, {}, onEvent),
   stop: (): Promise<unknown> => call('POST', '/api/stop', {}),
   quit: (): Promise<unknown> => call('POST', '/api/quit', {}),

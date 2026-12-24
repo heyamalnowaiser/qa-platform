@@ -1,0 +1,188 @@
+{
+ "reviewedAt": "2026-12-24T12:03:43.000Z",
+ "sites": [
+  {
+   "site": "ar.wikipedia.org",
+   "beforeGrouping": 385,
+   "findings": 7,
+   "real": 4,
+   "false": 2,
+   "unclear": 1,
+   "notes": [
+    {
+     "finding": "unnamed-control: <a class=\"mw-file-description\"> holding <img> with no alt text",
+     "seen": 107,
+     "verdict": "real",
+     "why": {
+      "en": "A link around a picture that has no description and no tooltip. The browser itself gives this link no name, so a screen reader has nothing to read.",
+      "ar": "رابط حول صورة ما لها وصف ولا تلميح. المتصفح نفسه ما يعطي هذا الرابط اسم، فقارئ الشاشة ما عنده شيء يقراه."
+     }
+    },
+    {
+     "finding": "duplicate-id: didyoumean0",
+     "seen": 8,
+     "verdict": "real",
+     "why": {
+      "en": "Two boxes on every page carry the same id. True, and small: nothing visible breaks.",
+      "ar": "صندوقين في كل صفحة لهم نفس المعرّف. صحيح، وبسيط: ما ينكسر شيء ظاهر."
+     }
+    },
+    {
+     "finding": "image-without-alt: <img class=\"mw-file-element\">",
+     "seen": 144,
+     "verdict": "real",
+     "why": {
+      "en": "Pictures with no alt attribute at all (many are small icons). The browser reports them as pictures with no name.",
+      "ar": "صور بدون خاصية الوصف نهائياً (كثير منها أيقونات صغيرة). المتصفح يعتبرها صور بدون اسم."
+     }
+    },
+    {
+     "finding": "unnamed-control: <a role=\"button\"> holding an ellipsis icon",
+     "seen": 93,
+     "verdict": "real",
+     "why": {
+      "en": "The \"...\" menu button next to each reply on a discussion page has an icon and an empty label. The browser gives it no name.",
+      "ar": "زر القائمة \"...\" جنب كل رد في صفحة النقاش فيه أيقونة وعنوان فاضي. المتصفح ما يعطيه اسم."
+     }
+    },
+    {
+     "finding": "unnamed-control: <a> holding a switch grip",
+     "seen": 3,
+     "verdict": "unclear",
+     "why": {
+      "en": "The small link sits inside a switch that does have a name and a tooltip. Whether anyone can reach the inner link on its own was not checked.",
+      "ar": "الرابط الصغير داخل مفتاح تبديل له اسم وتلميح. ما تحققنا هل أحد يقدر يوصل للرابط الداخلي لحاله."
+     }
+    },
+    {
+     "finding": "raw-text: CIA.gov, NationalGeographic.com, NEWS.bbc.co.uk ...",
+     "seen": 11,
+     "verdict": "false",
+     "why": {
+      "en": "These are the names of sources in a list of references. The app mistook a site name for a leftover code word.",
+      "ar": "هذي أسماء مصادر في قائمة المراجع. التطبيق غلط وحسب اسم الموقع كلمة برمجية منسية."
+     }
+    },
+    {
+     "finding": "raw-text: {{...}}",
+     "seen": 19,
+     "verdict": "false",
+     "why": {
+      "en": "Seen on \"difference between two versions\" pages, which show the page's source text on purpose.",
+      "ar": "انشافت في صفحات \"الفرق بين نسختين\"، وهذي تعرض النص المصدري للصفحة عن قصد."
+     }
+    }
+   ]
+  },
+  {
+   "site": "books.toscrape.com",
+   "beforeGrouping": 8,
+   "findings": 1,
+   "real": 1,
+   "false": 0,
+   "unclear": 0,
+   "notes": [
+    {
+     "finding": "console-error: Mixed Content ... insecure script http://ajax.googleapis.com/.../jquery.min.js ... blocked",
+     "seen": 8,
+     "verdict": "real",
+     "why": {
+      "en": "Every page asks for a script over an insecure address and the browser refuses it. It is the site's own fault, not the app's: the same message appears in a plain browser without the app.",
+      "ar": "كل صفحة تطلب سكربت من عنوان غير آمن والمتصفح يرفضه. العيب من الموقع نفسه مو من التطبيق: نفس الرسالة تطلع في متصفح عادي بدون التطبيق."
+     }
+    }
+   ]
+  },
+  {
+   "site": "the-internet.herokuapp.com",
+   "beforeGrouping": 9,
+   "findings": 9,
+   "real": 5,
+   "false": 4,
+   "unclear": 0,
+   "notes": [
+    {
+     "finding": "unnamed-control: <button id=\"icon-button\"> holding an icon",
+     "seen": 1,
+     "verdict": "real",
+     "why": {
+      "en": "On the site's \"Accessibility Issues\" page, which is built with these faults on purpose. The browser gives the button an empty name.",
+      "ar": "في صفحة \"Accessibility Issues\" في الموقع، وهي مبنية بهذي العيوب عن قصد. المتصفح يعطي الزر اسم فاضي."
+     }
+    },
+    {
+     "finding": "unnamed-control: <a id=\"icon-link\"> holding an icon",
+     "seen": 1,
+     "verdict": "real",
+     "why": {
+      "en": "Same page. The browser gives the link an empty name.",
+      "ar": "نفس الصفحة. المتصفح يعطي الرابط اسم فاضي."
+     }
+    },
+    {
+     "finding": "unlabelled-field: <input type=\"text\" id=\"search-input\">",
+     "seen": 1,
+     "verdict": "real",
+     "why": {
+      "en": "Same page. The text box has no label of any kind.",
+      "ar": "نفس الصفحة. مربع النص ما له عنوان من أي نوع."
+     }
+    },
+    {
+     "finding": "unlabelled-field: <select id=\"size-select\">",
+     "seen": 1,
+     "verdict": "real",
+     "why": {
+      "en": "Same page. The list has no label.",
+      "ar": "نفس الصفحة. القائمة ما لها عنوان."
+     }
+    },
+    {
+     "finding": "image-without-alt: <img id=\"profile-image\">",
+     "seen": 1,
+     "verdict": "real",
+     "why": {
+      "en": "Same page. The picture has no alt attribute.",
+      "ar": "نفس الصفحة. الصورة بدون خاصية الوصف."
+     }
+    },
+    {
+     "finding": "raw-text: element.shadowRoot",
+     "seen": 1,
+     "verdict": "false",
+     "why": {
+      "en": "A code word quoted inside an explanation on the page. It is meant to be there.",
+      "ar": "كلمة برمجية مقتبسة داخل شرح في الصفحة. موجودة عن قصد."
+     }
+    },
+    {
+     "finding": "raw-text: null",
+     "seen": 1,
+     "verdict": "false",
+     "why": {
+      "en": "The same explanation quotes the word \"null\". It is meant to be there.",
+      "ar": "نفس الشرح يقتبس كلمة \"null\". موجودة عن قصد."
+     }
+    },
+    {
+     "finding": "console-error: ... status of 401",
+     "seen": 1,
+     "verdict": "false",
+     "why": {
+      "en": "The page asks for a user name and password before it shows anything. The refusal is what it is made to do.",
+      "ar": "الصفحة تطلب اسم مستخدم وكلمة مرور قبل ما تعرض شيء. الرفض هو المطلوب منها."
+     }
+    },
+    {
+     "finding": "blank-screen: basic_auth",
+     "seen": 1,
+     "verdict": "false",
+     "why": {
+      "en": "The same page: it shows \"Not authorized\" to a visitor who has not signed in. It is not a broken page.",
+      "ar": "نفس الصفحة: تعرض \"Not authorized\" للزائر اللي ما سجّل دخول. مو صفحة خربانة."
+     }
+    }
+   ]
+  }
+ ]
+}

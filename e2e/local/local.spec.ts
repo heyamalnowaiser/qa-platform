@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { watchErrors } from '../lab/helpers';
 
@@ -118,6 +120,139 @@ test('Arabic: a step that would change data waits for approval on screen', async
   await page.getByTestId('approve-step').click();
   await expect(page.getByTestId('verdict').last()).toHaveAttribute('data-reason', 'needs-judgement', WAIT);
   await expect(page.getByTestId('verdict').last()).toContainText('Added to cart');
+  await noSideScroll(page);
+  expect(errors).toEqual([]);
+});
+
+/** Every file the local app wrote for this test run, read as text: the place a leaked secret would be. */
+function everythingOnDisk(): string {
+  const read = (dir: string): string =>
+    readdirSync(dir, { withFileTypes: true })
+      .map((entry) => (entry.isDirectory() ? read(join(dir, entry.name)) : readFileSync(join(dir, entry.name), 'latin1')))
+      .join('\n');
+  return read(resolve(import.meta.dirname, '..', '.results', 'local-home'));
+}
+
+test('a login test is built in the builder alone: the password is never shown, saved or exported, and is asked for again at replay', async ({ page }, info) => {
+  const errors = watchErrors(page);
+  const secret = `Wrong-Pass-${info.project.name}-7391`;
+  await openLocal(page, 'en');
+  await exploreShop(page, `login-${info.project.name}`);
+  await page.getByTestId('site-build').click();
+
+  await addStep(page, 'open', 'Log in');
+  await page.getByTestId('builder-kind').selectOption('fill');
+  await page.getByTestId('builder-target').selectOption('Email');
+  await page.getByTestId('builder-own').fill('nobody@example.com');
+  await page.getByTestId('builder-add').click();
+
+  // The secret field is offered. What is typed shows as dots, and the step says it is never saved.
+  await page.getByTestId('builder-target').selectOption('Password');
+  await expect(page.getByTestId('builder-own')).toHaveAttribute('type', 'password');
+  await expect(page.getByTestId('builder-secret-note')).toBeVisible();
+  await expect(page.getByTestId('builder-value')).toContainText('not a real password');
+  await page.getByTestId('builder-own').fill(secret);
+  await page.getByTestId('builder-add').click();
+  await expect(page.getByTestId('builder-secret')).toHaveAttribute('data-secret', 'ask');
+  await addStep(page, 'click', 'Log in');
+
+  // The expected text is typed: exploring only read pages, so it never saw a message that follows a press.
+  const expectText = async (text: string): Promise<void> => {
+    await page.getByTestId('builder-kind').selectOption('see');
+    await page.getByTestId('builder-text').fill(text);
+    await page.getByTestId('builder-add').click();
+  };
+  // A wrong expected text first: the same test must fail, not pass.
+  await expectText('Welcome back, nobody');
+  await page.getByTestId('builder-run').click();
+  await expect(page.getByTestId('verdict').last()).toHaveAttribute('data-result', 'failed', WAIT);
+
+  await page.getByTestId('builder-remove').last().click();
+  await expectText('Wrong email or password');
+  await expect(page.getByTestId('builder-weak')).toHaveCount(0);
+  await page.getByTestId('builder-run').click();
+  const verdict = page.getByTestId('verdict').last();
+  await expect(verdict).toHaveAttribute('data-result', 'passed', WAIT);
+  await expect(verdict.getByTestId('weak-check')).toHaveCount(0);
+
+  // Nowhere on the page: not in the chat, the steps, the evidence text or any box.
+  const onScreen = async (): Promise<string> => page.evaluate(() => `${document.body.innerText}\n${[...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea')].map((box) => box.value).join('\n')}`);
+  await page.getByRole('tab', { name: 'Steps' }).click();
+  expect(await onScreen()).not.toContain(secret);
+  await page.getByRole('tab', { name: 'Evidence' }).click();
+  expect(await onScreen()).not.toContain(secret);
+  // The exported code reads the value from the environment instead of holding it.
+  await page.getByRole('tab', { name: 'Code' }).click();
+  const code = await onScreen();
+  expect(code).toContain('process.env.QA_SECRET_S3');
+  expect(code).not.toContain(secret);
+
+  // Saved, and after a fresh page the replay asks for the value again.
+  await page.getByTestId('save-test').last().click();
+  await expect(page.getByTestId('saved').last()).toBeVisible();
+  await page.reload();
+  await page.goto('./#/library');
+  await page.getByTestId('library-run').first().click();
+  await expect(page.getByTestId('secret-ask')).toBeVisible(WAIT);
+  await expect(page.getByTestId('verdict')).toHaveCount(0);
+  await page.getByTestId('secret-input').fill(secret);
+  await page.getByTestId('secret-run').click();
+  await expect(page.getByTestId('verdict').last()).toHaveAttribute('data-result', 'passed', WAIT);
+  expect(await onScreen()).not.toContain(secret);
+
+  // On disk: the saved test, the runs with their evidence and pictures, the map. None of it holds the value.
+  const disk = everythingOnDisk();
+  expect(disk).toContain('nobody@example.com');
+  expect(disk).not.toContain(secret);
+  await noSideScroll(page);
+  expect(errors).toEqual([]);
+});
+
+test('a password written in a sentence is taken out of the test before it is shown or kept', async ({ page }, info) => {
+  const errors = watchErrors(page);
+  const secret = `Sentence-Pass-${info.project.name}-5528`;
+  await openLocal(page, 'en');
+  await exploreShop(page, `sentence-${info.project.name}`);
+  await page.getByTestId('test-input').fill(`Open the Log in page, type "nobody@example.com" in "Email", type "${secret}" in "Password", click "Log in", check that "Wrong email or password" is visible`);
+  await page.getByTestId('run-button').click();
+  await expect(page.getByTestId('verdict').last()).toHaveAttribute('data-result', 'passed', WAIT);
+  // Not in the chat (her own sentence is dotted out), not in the steps, not in the code.
+  for (const tab of ['Steps', 'Code']) {
+    await page.getByRole('tab', { name: tab }).click();
+    expect(await page.evaluate(() => `${document.body.innerText}\n${[...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea')].map((box) => box.value).join('\n')}`)).not.toContain(secret);
+  }
+  await page.getByTestId('save-test').last().click();
+  await expect(page.getByTestId('saved').last()).toBeVisible();
+  await page.reload();
+  expect(everythingOnDisk()).not.toContain(secret);
+  expect(errors).toEqual([]);
+});
+
+test('a check that already held before the press is marked weak, in the builder and in the verdict', async ({ page }, info) => {
+  const errors = watchErrors(page);
+  await openLocal(page, 'en');
+  await exploreShop(page, `weak-${info.project.name}`);
+  await page.getByTestId('site-build').click();
+  await addStep(page, 'click', 'Cart');
+
+  // The lists say which texts were already on the page before the press, and put them last.
+  await page.getByTestId('builder-kind').selectOption('see');
+  const options = page.getByTestId('builder-target').locator('option');
+  await expect(options.first()).not.toHaveAttribute('data-weak', 'true');
+  await expect(page.getByTestId('builder-target').locator('option[data-weak="true"]').first()).toContainText('weak');
+  await expect(page.getByTestId('builder-target').locator('option[value="Your cart"]')).not.toHaveAttribute('data-weak', 'true');
+
+  // The footer is on every page: checking it after the press proves nothing, and the app says so twice.
+  await page.getByTestId('builder-text').fill('Demo app for testing');
+  await page.getByTestId('builder-add').click();
+  await expect(page.getByTestId('builder-weak')).toHaveCount(1);
+  await addStep(page, 'see', 'Your cart');
+  await expect(page.getByTestId('builder-weak')).toHaveCount(1);
+  await page.getByTestId('builder-run').click();
+  const verdict = page.getByTestId('verdict').last();
+  await expect(verdict).toHaveAttribute('data-result', 'passed', WAIT);
+  await expect(verdict.getByTestId('weak-check')).toHaveCount(1);
+  await expect(verdict.locator('li', { has: page.getByTestId('weak-check') })).toContainText('Demo app for testing');
   await noSideScroll(page);
   expect(errors).toEqual([]);
 });

@@ -284,7 +284,7 @@ test('the second demo app is tested by the same engine, in Arabic', async ({ pag
   expect(errors).toEqual([]);
 });
 
-test('language, theme and pages work with the keyboard and without errors', async ({ page }) => {
+test('language, theme and pages work with the keyboard and without errors', async ({ page }, info) => {
   const errors = watchErrors(page);
   await openLab(page, 'en');
   await page.getByTestId('lang-switch').click();
@@ -314,8 +314,26 @@ test('language, theme and pages work with the keyboard and without errors', asyn
   await expect(page.getByTestId('quality-engine').locator('tbody tr')).toHaveCount(3);
   await expect(page.getByTestId('quality-engine-missed')).toBeVisible();
   await expect(page.getByTestId('quality-sites').locator('tbody tr')).toHaveCount(3);
+  // The real-site proof uses checks that did not already hold before the press: none is marked weak.
+  await expect(page.getByTestId('quality-check-new')).toHaveCount(3);
+  await expect(page.getByTestId('quality-weak')).toHaveCount(0);
+  // The login test on the practice page, in Arabic and in English: the password was found nowhere it must not be.
+  await expect(page.getByTestId('quality-login').locator('tbody tr')).toHaveCount(2);
+  await expect(page.locator('[data-testid="quality-password"][data-found="false"]')).toHaveCount(2);
+  // Every possible problem on the three sites was reviewed, and the gaps found after the first report are listed.
+  await expect(page.getByTestId('quality-findings').locator('tbody tr')).toHaveCount(3);
+  await expect(page.getByTestId('quality-gaps').locator('li')).toHaveCount(3);
+  // Each site's findings open in place; their long code-like names wrap instead of widening the page.
+  for (const each of await page.getByTestId('quality-findings').locator('details summary').all()) await each.click();
+  await expect(page.getByTestId('quality-findings').locator('details[open] li')).toHaveCount(17);
   // Wide tables scroll inside their own box; the page itself never scrolls sideways, at any width.
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  const sideways = (): Promise<number> => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(await sideways()).toBeLessThanOrEqual(1);
+  // The phone project is 412 px wide; a small phone is 375 px, and a long address in a finding must wrap there too.
+  if (info.project.name === 'phone') {
+    await page.setViewportSize({ width: 375, height: 812 });
+    expect(await sideways()).toBeLessThanOrEqual(1);
+  }
   await page.getByTestId('nav-runs').click();
   await expect(page.getByRole('heading', { level: 1, name: 'Cloud runs' })).toBeVisible();
   const expectedCommit = process.env.QA_EXPECT_COMMIT;

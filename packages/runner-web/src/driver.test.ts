@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { runTest, type Step, type TestCase } from '@qa/core';
-import { accessibleName, findClickable, findField, findVisibleText, snapshotHtml } from './dom';
+import { accessibleName, describeElement, findClickable, findField, findVisibleText, namedByStyle, snapshotHtml, surveyDocument } from './dom';
 import { DomDriver, type PageHost } from './driver';
 
 const PAGE = `
@@ -226,5 +226,85 @@ describe('snapshotHtml', () => {
   it('drops inline handlers', () => {
     document.body.innerHTML = '<button onclick="alert(1)">Go</button>';
     expect(snapshotHtml(document)).not.toContain('onclick');
+  });
+});
+
+describe('the name of a control that holds no text of its own', () => {
+  it('a link is named by the description of the picture inside it', () => {
+    document.body.innerHTML = '<a href="/book/1"><img src="a.jpg" alt="A Light in the Attic" class="thumbnail"></a><a href="/"><img src="icon.png" alt="" aria-hidden="true"><span><img src="word.svg" alt="Wikipedia"></span></a>';
+    const survey = surveyDocument(document, dom);
+    expect(survey.links).toEqual(['A Light in the Attic', 'Wikipedia']);
+    expect(survey.issues.filter((issue) => issue.code === 'unnamed-control')).toEqual([]);
+  });
+
+  it('a button is named by a label on what it holds', () => {
+    document.body.innerHTML = '<button><svg aria-label="Close"></svg></button><button><span aria-label="Next page" class="arrow"></span></button>';
+    const survey = surveyDocument(document, dom);
+    expect(survey.buttons).toEqual(['Close', 'Next page']);
+    expect(survey.issues.filter((issue) => issue.code === 'unnamed-control')).toEqual([]);
+  });
+
+  it('is still nameless when the picture says nothing and nothing else does', () => {
+    document.body.innerHTML = '<a href="/x"><img src="a.jpg" alt=""></a><a href="/y"><img src="b.jpg"></a><button><i class="fa fa-cog"></i></button>';
+    expect(surveyDocument(document, dom).issues.filter((issue) => issue.code === 'unnamed-control')).toHaveLength(3);
+  });
+
+  it('text still comes first, and a tooltip last, as before', () => {
+    document.body.innerHTML = '<a href="/x"><img src="cart.png" alt="cart"> Buy</a><a href="/y" title="Tooltip"><img src="c.png" alt="Picture"></a><a href="/z" title="Only a tooltip"><i></i></a>';
+    expect(surveyDocument(document, dom).links).toEqual(['Buy', 'Picture', 'Only a tooltip']);
+    expect(accessibleName(document.querySelector('a') as Element)).toBe('Buy');
+  });
+
+  it('knows when the style sheet draws the text of a control, such as a numbered source link', () => {
+    document.body.innerHTML = '<a href="http://example.org/" class="autonumber"></a><a href="/home" class="icon"></a>';
+    const numbered = document.querySelector('a.autonumber') as Element;
+    const icon = document.querySelector('a.icon') as Element;
+    const real = window.getComputedStyle.bind(window);
+    const spy = vi.spyOn(window, 'getComputedStyle').mockImplementation((el: Element, pseudo?: string | null) => {
+      if (!pseudo) return real(el);
+      // What a real browser answers: the numbered link is drawn as "[1]" by a counter; the icon is one private-use glyph.
+      const content = pseudo === '::after' && el === numbered ? '"[" counter(mw-numbered-ext-link) "]"' : pseudo === '::before' && el === icon ? '"\uf015"' : 'none';
+      return { content } as CSSStyleDeclaration;
+    });
+    expect(namedByStyle(numbered)).toBe(true);
+    expect(namedByStyle(icon)).toBe(false);
+    spy.mockRestore();
+  });
+});
+
+describe('saying which element a problem is about', () => {
+  it('describes a link with no name by where it leads and what it holds', () => {
+    document.body.innerHTML = '<a href="/catalogue/a-light_1000/index.html?token=abc123abc123abc123"><img src="/media/cache/2c/da/light.jpg" class="thumbnail"></a><a href="/next" class="arrow"><i class="icon-chevron"></i></a>';
+    const issues = surveyDocument(document, dom).issues.filter((issue) => issue.code === 'unnamed-control');
+    // The old one-letter detail stays as it was, for everything that already reads it.
+    expect(issues.map((issue) => issue.detail)).toEqual(['a', 'a']);
+    expect(issues[0]?.element).toBe('<a href="/catalogue/a-light_1000/index.html"> holding <img src=".../light.jpg" class="thumbnail"> with no alt text');
+    expect(issues[1]?.element).toBe('<a href="/next" class="arrow"> holding <i class="icon-chevron"> and no text');
+  });
+
+  it('describes a field with no label, and a picture with no description', () => {
+    document.body.innerHTML = '<input type="text" name="q" id="search"><img src="https://cdn.example/a/b/logo.png?v=3">';
+    const issues = surveyDocument(document, dom).issues;
+    expect(issues.find((issue) => issue.code === 'unlabelled-field')?.element).toBe('<input type="text" id="search" name="q">');
+    expect(issues.find((issue) => issue.code === 'image-without-alt')?.element).toBe('<img src=".../logo.png">');
+  });
+
+  it('never carries a typed value or a long attribute', () => {
+    document.body.innerHTML = `<input type="password" value="hunter2-secret" class="${'x'.repeat(300)}">`;
+    const text = describeElement(document.querySelector('input') as Element);
+    expect(text).not.toContain('hunter2');
+    expect(text.length).toBeLessThanOrEqual(200);
+  });
+});
+
+describe('what is on the screen right now', () => {
+  it('answers by the same rule as a visible-check, without waiting', async () => {
+    const driver = new DomDriver(host(), { ...dom, timeoutMs: 5000 });
+    expect(await driver.seesNow('Cart (2)')).toBe(true);
+    expect(await driver.seesNow('cart')).toBe(true);
+    const started = Date.now();
+    expect(await driver.seesNow('Welcome back')).toBe(false);
+    expect(await driver.seesNow('Ghost text')).toBe(false);
+    expect(Date.now() - started).toBeLessThan(500);
   });
 });

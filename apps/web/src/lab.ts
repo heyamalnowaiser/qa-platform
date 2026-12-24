@@ -5,6 +5,7 @@ import { buildTestCase, closestChoices, stepSignature, testFromSteps, understand
 import { DomDriver, HealingDriver, type Heal } from '@qa/runner-web';
 import { scenariosFor as scenariosForTopic, type Scenario, type ScenarioCategory } from '@qa/scenarios';
 import { createBuilder, type BuilderKind } from './builder';
+import { DUMMY_SECRET, sealSecrets, veilText } from './seal';
 import { IframeHost } from './host';
 import { causeLabel, noteText, questionText, reasonText, resultLabel, scenarioTypeReason, scenarioWhy, t, type StringKey } from './i18n';
 import { isLocal, localApi, LocalError } from './local';
@@ -56,8 +57,10 @@ type Message =
   | { role: 'explore-ask'; done: boolean }
   | { role: 'explore-done'; actions: number; states: number; truncated: boolean; findings: number; kept: boolean }
   | { role: 'bug-form'; done: boolean }
-  | { role: 'site-done'; pages: string[]; buttonNames: string[]; fieldNames: string[]; buttons: number; links: number; fields: number; scenarios: number; findings: number; stop: 'done' | 'limit' | 'stopped' | 'bot-check'; skipped: number; kept: boolean }
-  | { role: 'problem'; text: string };
+  | { role: 'site-done'; pages: string[]; buttonNames: string[]; fieldNames: string[]; buttons: number; links: number; fields: number; scenarios: number; findings: number; raw: number; stop: 'done' | 'limit' | 'stopped' | 'bot-check'; skipped: number; kept: boolean }
+  | { role: 'problem'; text: string }
+  /** A test that needs a value which is never saved: asked for before the run, every time. */
+  | { role: 'secret-ask'; test: TestCase; vague: boolean; done: boolean };
 
 interface Proposal {
   kind: 'steps' | 'code';
@@ -96,6 +99,10 @@ const state = {
   mode: 'write' as 'write' | 'pick',
   /** Steps the user allowed on screen to send data to a real site, per test. Kept for this visit only: a new visit asks again. */
   approved: new Map<string, Set<string>>(),
+  /** Values the user typed for "ask every run" steps, per test and step. In memory for this visit only; never saved, never shown. */
+  secrets: new Map<string, Map<string, string>>(),
+  /** Secret values seen in a sentence before its test exists. Memory only; used to keep them off the screen. */
+  veiled: new Set<string>(),
   /** The last picture of a real site under test, and its address. */
   shot: null as { src: string; address: string } | null,
 };
@@ -108,6 +115,8 @@ export function resetLab(): void {
   state.exploring = null;
   state.shot = null;
   state.tab = 'steps';
+  state.secrets.clear();
+  state.veiled.clear();
 }
 
 export const isRunning = (): boolean => state.running;
@@ -160,7 +169,9 @@ export function createLab(options: LabOptions): HTMLElement {
     return { profile, locale, glossary: workspace.value.glossary, ...(lexicon ? { lexicon } : {}) };
   };
   const isSecret = (field: string): boolean => lexiconFor(profile, locale)?.fields.some((f) => f.name === field && f.secret) ?? /pass|كلمة المرور|سري/i.test(field);
-  const say = (step: Step | DraftStep, forLocale: Locale = locale): string => sayStep(profile, forLocale, { id: '', ...step } as Step, step.kind === 'fill' && isSecret(step.target.name));
+  const say = (step: Step | DraftStep, forLocale: Locale = locale): string => sayStep(profile, forLocale, { id: '', ...step } as Step, step.kind === 'fill' && (step.secret !== undefined || isSecret(step.target.name)));
+  /** The steps of a test whose value is asked for at every run and has not been typed in this visit. */
+  const missingSecrets = (test: TestCase): Step[] => test.steps.filter((step) => step.kind === 'fill' && step.secret === 'ask' && !state.secrets.get(test.id)?.has(step.id));
 
   /* ---------- App under test ---------- */
   const frame = h('iframe', { title: tr('appFrameTitle'), src: site ? 'about:blank' : base + pagePath(profile, profile.startPageId, locale), 'data-testid': 'app-frame', hidden: !!site });
@@ -371,6 +382,8 @@ export function createLab(options: LabOptions): HTMLElement {
         const step = test.steps.find((s) => s.id === expectation.stepId);
         const outcomeKey = expectation.outcome === 'met' ? 'expMet' : expectation.outcome === 'not-met' ? 'expNotMet' : 'expNotEvaluated';
         const item = h('li', {}, h('span', { class: `pill ${expectation.outcome === 'met' ? 'passed' : expectation.outcome === 'not-met' ? 'failed' : 'inconclusive'}` }, tr(outcomeKey)), ' ', h('span', { dir: 'auto' }, step ? say(step, test.locale) : expectation.text), ' ');
+        // The check held, but its text was on the screen before the press: said next to it, never hidden behind the green pill.
+        if (expectation.weak) item.append(h('span', { class: 'tag weak', 'data-testid': 'weak-check' }, tr('weakCheck')), ' ', h('span', { class: 'muted' }, tr('weakCheckWhy')), ' ');
         if (expectation.evidenceStepIds.length === 0) item.append(h('span', { class: 'muted' }, `(${tr('noEvidence')})`));
         for (const stepId of expectation.evidenceStepIds) {
           const number = test.steps.findIndex((s) => s.id === stepId) + 1;
@@ -580,6 +593,37 @@ export function createLab(options: LabOptions): HTMLElement {
         case 'problem':
           nodes.push(bubble('assistant', h('p', { 'data-testid': 'problem', dir: 'auto' }, message.text)));
           break;
+        case 'secret-ask': {
+          const box = bubble('assistant');
+          box.setAttribute('data-testid', 'secret-ask');
+          const asked = message.test.steps.filter((step) => step.kind === 'fill' && step.secret === 'ask');
+          const inputs: Array<{ id: string; box: HTMLInputElement }> = [];
+          const fields = h('div', { class: 'builder-add' });
+          asked.forEach((step, index) => {
+            if (step.kind !== 'fill') return;
+            const id = `secret-${message.test.id}-${index}`;
+            const field = h('input', { type: 'password', id, autocomplete: 'off', 'data-testid': 'secret-input', disabled: message.done });
+            inputs.push({ id: step.id, box: field });
+            fields.append(h('div', { class: 'builder-field' }, h('label', { for: id, dir: 'auto' }, step.target.name), field));
+          });
+          const go = button(tr('secretRun'), 'primary', () => {
+            if (inputs.some((entry) => entry.box.value === '')) return;
+            state.secrets.set(message.test.id, new Map(inputs.map((entry) => [entry.id, entry.box.value])));
+            message.done = true;
+            void runTestCase(message.test, message.vague);
+          }, { 'data-testid': 'secret-run' });
+          go.disabled = message.done || state.running;
+          for (const entry of inputs) {
+            entry.box.addEventListener('keydown', (event) => {
+              if (event.key !== 'Enter') return;
+              event.preventDefault();
+              go.click();
+            });
+          }
+          box.append(h('p', {}, h('strong', {}, tr('secretAskTitle'))), h('p', { class: 'muted' }, tr('secretAskWhy')), fields, go);
+          nodes.push(box);
+          break;
+        }
         case 'site-done': {
           const box = bubble('assistant');
           box.setAttribute('data-testid', 'site-done');
@@ -600,7 +644,8 @@ export function createLab(options: LabOptions): HTMLElement {
             named(tr('siteFields', { n: message.fields }), message.fieldNames, 'site-fields');
             if (message.stop === 'limit') box.append(h('p', { class: 'muted' }, tr('siteLimit')));
             if (message.skipped > 0) box.append(h('p', { class: 'muted' }, tr('siteSkipped', { n: message.skipped })));
-            box.append(h('p', {}, message.findings > 0 ? tr('exploreFindings', { n: message.findings }) : tr('exploreNoFindings')), h('p', { class: 'muted' }, tr('siteReadOnly')));
+            // One line per cause, and how many times those causes were seen in all: the bigger number is not the number of problems.
+            box.append(h('p', { 'data-testid': 'site-findings' }, message.findings > 0 ? tr('siteFindings', { n: message.findings, raw: Math.max(message.raw, message.findings) }) : tr('exploreNoFindings')), h('p', { class: 'muted' }, tr('siteReadOnly')));
             box.append(
               h(
                 'div',
@@ -632,6 +677,7 @@ export function createLab(options: LabOptions): HTMLElement {
       nodes.push(bubble('assistant', h('p', { 'data-testid': 'explore-progress' }, tr('exploreRunning', progressOf(state.exploring))), stop));
     }
     log.replaceChildren(...nodes);
+    veil(log);
     log.scrollTop = log.scrollHeight;
     renderQuick();
   };
@@ -1052,6 +1098,7 @@ export function createLab(options: LabOptions): HTMLElement {
     panel.setAttribute('aria-labelledby', `tab-${state.tab}`);
     const view = state.tab === 'scenarios' ? scenariosPanel() : state.tab === 'steps' ? stepsPanel() : state.tab === 'code' ? codePanel() : state.tab === 'evidence' ? evidencePanel() : issuesPanel();
     panel.replaceChildren(view);
+    veil(panel);
   }
 
   /* ---------- Running ---------- */
@@ -1078,7 +1125,7 @@ export function createLab(options: LabOptions): HTMLElement {
     const current = state.current;
     let result: { run: RunResult; heals: Heal[] } | null = null;
     let problem = '';
-    await localApi.run(projectId, test, [...(state.approved.get(test.id) ?? [])], healing, (event) => {
+    await localApi.run(projectId, test, [...(state.approved.get(test.id) ?? [])], healing, Object.fromEntries(state.secrets.get(test.id) ?? []), (event) => {
       if (event.type === 'done') result = { run: event.run, heals: event.heals };
       else if (event.type === 'error') problem = event.message;
       else if (event.type === 'stopped') problem = 'stopped';
@@ -1144,8 +1191,46 @@ export function createLab(options: LabOptions): HTMLElement {
     return message;
   };
 
-  async function runTestCase(test: TestCase, vague: boolean): Promise<void> {
+  /** Every value typed for a secret field in this visit. Whatever is drawn on the page has them dotted out first. */
+  const outOfSight = (): Set<string> => new Set([...state.veiled, ...[...state.secrets.values()].flatMap((held) => [...held.values()])]);
+  function veil(root: HTMLElement): void {
+    const values = outOfSight();
+    if (values.size === 0) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.nodeValue ?? '';
+      const clean = veilText(text, values);
+      if (clean !== text) node.nodeValue = clean;
+    }
+    for (const box of root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('textarea, input[type="text"]')) {
+      const clean = veilText(box.value, values);
+      if (clean !== box.value) box.value = clean;
+    }
+  }
+
+  /**
+   * On a real website, a value typed for a secret field leaves the test before anything is shown or kept,
+   * however the test was made. It waits in memory for the run, and the words in the chat are dotted out.
+   */
+  const seal = (test: TestCase, secretField: (name: string) => boolean = isSecret): TestCase => {
+    if (!site) return test;
+    const sealed = sealSecrets(test, secretField);
+    if (sealed.values.size === 0) return sealed.test;
+    const held = state.secrets.get(test.id) ?? new Map<string, string>();
+    for (const [stepId, value] of sealed.values) held.set(stepId, value);
+    state.secrets.set(test.id, held);
+    return sealed.test;
+  };
+
+  async function runTestCase(given: TestCase, vague: boolean): Promise<void> {
     if (state.running) return;
+    let test = seal(given);
+    // A value that is never saved has to be typed again before the run: a replay after a new visit lands here.
+    if (site && missingSecrets(test).length > 0) {
+      state.messages.push({ role: 'secret-ask', test, vague, done: false });
+      renderChat();
+      return;
+    }
     stopPlaying();
     input.value = '';
     state.draft = '';
@@ -1157,6 +1242,10 @@ export function createLab(options: LabOptions): HTMLElement {
     renderTabs();
     try {
       const { run } = await execute(test, true, false);
+      // A secret field that exploring never saw is known once the real browser has typed into it: sealed now, before the test is shown or kept.
+      const found = new Set(run.attempts.flatMap((attempt) => attempt.steps.filter((record) => record.note.code === 'filled-secret').map((record) => record.stepId)));
+      const ran = test;
+      test = seal(ran, (name) => ran.steps.some((step) => step.kind === 'fill' && step.target.name === name && found.has(step.id)));
       showRun(test, run, vague);
       // An element that is gone may only have been renamed. Look for its replacement, but change nothing yet.
       if (run.verdict.reason === 'element-not-found') {
@@ -1209,14 +1298,16 @@ export function createLab(options: LabOptions): HTMLElement {
         profile = currentProfile();
         scenarioSteps.clear();
         for (const finding of data.findings) {
-          workspace.reportIssue({ fingerprint: `${profile.id}|finding|${finding.code}|${finding.detail}`, kind: 'finding', appId: profile.id, locale, what: { code: `finding-${finding.code}`, params: { detail: finding.detail } }, steps: finding.path.map((step) => say(step)), evidence: finding.evidence, basis: finding.basis, testIds: [] });
+          // One cause is one issue: which element, a few examples as evidence, and on how many pages it was seen.
+          const where = finding.seenOn && finding.seenOn.length > 0 ? [tr('isSeenOn', { count: finding.count ?? 1, pages: finding.pages ?? 1, list: finding.seenOn.join('  ') })] : [];
+          workspace.reportIssue({ fingerprint: `${profile.id}|finding|${finding.code}|${finding.detail}`, kind: 'finding', appId: profile.id, locale, what: { code: `finding-${finding.code}`, params: { detail: finding.detail } }, steps: finding.path.map((step) => say(step)), evidence: [...finding.evidence, ...where], basis: finding.basis, testIds: [] });
         }
       }
       const surveys = data.map.states.map((entry) => entry.survey);
       const count = (pick: (survey: (typeof surveys)[number]) => string[]): number => new Set(surveys.flatMap(pick)).size;
       const skipped = Object.values(data.skipped).reduce((sum, n) => sum + n, 0);
       const some = (pick: (survey: (typeof surveys)[number]) => string[]): string[] => [...new Set(surveys.flatMap(pick))].slice(0, 15);
-      state.messages.push({ role: 'site-done', pages: result.kept ? data.profile.pages.map((page) => page.names[locale][0] ?? page.id) : [], buttonNames: some((survey) => survey.buttons), fieldNames: some((survey) => survey.fields.map((field) => field.name)), buttons: count((survey) => survey.buttons), links: count((survey) => survey.links), fields: count((survey) => survey.fields.map((field) => field.name)), scenarios: result.kept ? scenariosFor(profile, locale).length : 0, findings: data.findings.length, stop: data.stop, skipped, kept: result.kept });
+      state.messages.push({ role: 'site-done', pages: result.kept ? data.profile.pages.map((page) => page.names[locale][0] ?? page.id) : [], buttonNames: some((survey) => survey.buttons), fieldNames: some((survey) => survey.fields.map((field) => field.name)), buttons: count((survey) => survey.buttons), links: count((survey) => survey.links), fields: count((survey) => survey.fields.map((field) => field.name)), scenarios: result.kept ? scenariosFor(profile, locale).length : 0, findings: data.findings.length, raw: data.rawFindings ?? data.findings.length, stop: data.stop, skipped, kept: result.kept });
       if (result.kept) state.tab = 'scenarios';
     } catch (error) {
       state.messages.push({ role: 'problem', text: problemText(error) });
@@ -1276,6 +1367,13 @@ export function createLab(options: LabOptions): HTMLElement {
       state.draft = '';
       renderChat();
       return;
+    }
+    // A sentence may spell out a value for a secret field of a real site. From here on it is never drawn, even while a question about another part is still open.
+    if (site && u.kind === 'test') {
+      for (const part of u.parts) {
+        if (part.status !== 'ok') continue;
+        for (const step of part.steps) if (step.kind === 'fill' && step.value !== '' && step.secret === undefined && isSecret(step.target.name) && step.value !== DUMMY_SECRET) state.veiled.add(step.value);
+      }
     }
     const card: Card = { u, confirmed: false, done: u.kind === 'empty' };
     state.messages.push({ role: 'card', card });
@@ -1380,10 +1478,12 @@ export function createLab(options: LabOptions): HTMLElement {
     realSite: !!site,
     say: (step) => say(step),
     busy: () => state.running,
-    onRun: (drafts) => {
+    onRun: (drafts, secrets) => {
       const sentence = drafts.map((step) => say(step)).join(locale === 'ar' ? '، ' : ', ');
       const test = testFromSteps(profile, locale, drafts, sentence);
       if (!test) return;
+      // What was typed for a secret field stays in memory beside the test (step ids follow the order of the steps).
+      if (secrets.size > 0) state.secrets.set(test.id, new Map([...secrets].map(([index, value]) => [test.steps[index]?.id ?? '', value])));
       state.messages.push({ role: 'user', text: sentence });
       void runTestCase(test, false);
     },

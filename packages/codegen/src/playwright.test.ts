@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIRM_MS, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, QUIET_MS, SETTLE_CAP_MS, type RunResult, type StepRecord, type TestCase } from '@qa/core';
+import { parsePlaywright } from './parse';
 import { generatePlaywright, locatorCode, quoteJs } from './playwright';
 
 const test: TestCase = {
@@ -98,5 +99,36 @@ describe('generatePlaywright', () => {
     expect(evil.code).toContain("test('x\\'); process.exit(1); (\\'', async");
     expect(evil.code).toContain('//   require("fs")');
     expect(locatorCode({ strategy: 'placeholder', text: 'Search', exact: true })).toBe("page.getByPlaceholder('Search', { exact: true })");
+  });
+});
+
+describe('a secret value in exported code', () => {
+  const secretTest: TestCase = {
+    ...test,
+    steps: [
+      { id: 's1', kind: 'fill', source: 'type "......" in "Password"', target: { name: 'Password' }, value: '', secret: 'ask' },
+      { id: 's2', kind: 'fill', source: 'type "......" in "PIN"', target: { name: 'PIN' }, value: 'not-a-real-password', secret: 'dummy' },
+      { id: 's3', kind: 'click', source: 'click "Log in"', target: { name: 'Log in' } },
+    ],
+  };
+
+  it('never writes a value that is asked for at each run: the code reads it from the environment', () => {
+    const { code, stepLines } = generatePlaywright(secretTest);
+    expect(code).toContain("await page.getByLabel('Password').fill(process.env.QA_SECRET_S1 ?? '');");
+    expect(code).toContain('// This value is never saved with the test. Set QA_SECRET_S1 when you run this file.');
+    expect(stepLines[0]).toEqual({ stepId: 's1', line: "await page.getByLabel('Password').fill(process.env.QA_SECRET_S1 ?? '');" });
+  });
+
+  it('says so when a value is made up', () => {
+    const { code } = generatePlaywright(secretTest);
+    expect(code).toContain('// A made-up value, not a real password.');
+    expect(code).toContain("await page.getByLabel('PIN').fill('not-a-real-password');");
+  });
+
+  it('an unchanged secret line is read back as the same step, still without a value', () => {
+    const { code } = generatePlaywright(secretTest);
+    const parsed = parsePlaywright(code, secretTest, code);
+    expect(parsed.problems).toEqual([]);
+    expect(parsed.unchanged).toBe(true);
   });
 });

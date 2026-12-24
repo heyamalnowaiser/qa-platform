@@ -365,7 +365,8 @@ export class PlaywrightDriver implements Driver {
         if (!probe) return { status: 'not-found', note: { code: 'field-not-found', params: { name: step.target.name } } };
         const handle = await this.element();
         if (!handle) return { status: 'not-found', note: { code: 'field-not-found', params: { name: step.target.name } } };
-        if (probe.secret && step.value) this.typed.add(step.value);
+        // A value the user marked as secret is masked everywhere, whatever kind of field it goes into.
+        if ((probe.secret || step.secret) && step.value) this.typed.add(step.value);
         const approved = this.mayWrite(step.id);
         // Typing changes nothing by itself. A field that sends what is typed as it is typed is stopped unless approved.
         this.gate = approved ? 'open' : 'closed';
@@ -377,12 +378,12 @@ export class PlaywrightDriver implements Driver {
           } else await handle.fill(step.value, { timeout: this.timeoutMs });
         } catch (error) {
           this.gate = 'open';
-          return { status: 'not-found', locator: probe.locator, note: { code: 'field-not-editable', params: { name: step.target.name, message: String(error instanceof Error ? error.message : error).split('\n')[0] ?? '' } } };
+          return { status: 'not-found', locator: probe.locator, note: { code: 'field-not-editable', params: { name: step.target.name, message: maskSecrets(String(error instanceof Error ? error.message : error).split('\n')[0] ?? '', this.typed) } } };
         }
         await sleep(this.quietMs);
         this.gate = 'open';
         if (this.blocked.length > 0) return { ...this.writeNote(step.target.name), locator: probe.locator };
-        return { status: 'ok', locator: probe.locator, note: { code: probe.secret ? 'filled-secret' : 'filled', params: probe.secret ? { name: step.target.name } : { name: step.target.name, value: step.value } } };
+        return { status: 'ok', locator: probe.locator, note: { code: probe.secret || step.secret ? 'filled-secret' : 'filled', params: probe.secret || step.secret ? { name: step.target.name } : { name: step.target.name, value: step.value } } };
       }
       case 'expectVisible': {
         const seen = await this.waitFor<true>(async () => ((await this.ask<boolean>('seesText', step.text)) ? true : null));
@@ -421,6 +422,10 @@ export class PlaywrightDriver implements Driver {
         return { status: 'ok', observed, note: { code: 'observed', params: { text: observed.join(' | ') } } };
       }
     }
+  }
+
+  async seesNow(text: string): Promise<boolean> {
+    return (await this.ask<boolean>('seesText', text)) === true;
   }
 
   async capture(): Promise<Evidence> {

@@ -174,4 +174,72 @@ describe('exploreSite', () => {
     const first = result.profile.pages.map((page) => page.names.en[0]);
     expect(new Set(first).size).toBe(2);
   });
+
+  it('reports one cause once, however many pages show it, with the page count, the element and evidence', async () => {
+    const thumb = (n: number): PageSurvey['issues'][number] => ({ code: 'unnamed-control', detail: 'a', element: `<a href="/book/${n}"> holding <img src=".../cover${n}.jpg" class="thumbnail"> with no alt text` });
+    const script: PageSurvey['issues'][number] = { code: 'console-error', detail: 'Failed to load resource: net::ERR_BLOCKED at http://cdn.test/jquery.min.js?v=1' };
+    const site = pages();
+    (site[''] as FakePage).issues = [thumb(1), thumb(2), thumb(3), thumb(4), script];
+    (site['about'] as FakePage).issues = [thumb(5), script];
+    (site['books'] as FakePage).issues = [thumb(6), thumb(7), { ...script, detail: script.detail.replace('?v=1', '?v=2') }, { code: 'unnamed-control', detail: 'button', element: '<button class="close"> with nothing inside' }];
+    const result = await exploreSite(new FakeSite(site), SITE, { maxPages: 20 });
+    expect(result.findings.map((finding) => [finding.code, finding.count, finding.pages])).toEqual([
+      ['unnamed-control', 7, 3],
+      ['console-error', 3, 3],
+      ['unnamed-control', 1, 1],
+    ]);
+    const links = result.findings[0];
+    // The finding says which element it is, not just "a".
+    expect(links?.detail).toBe('<a href="/book/1"> holding <img src=".../cover1.jpg" class="thumbnail"> with no alt text');
+    // Evidence: a few examples, each with the page it was seen on.
+    expect(links?.evidence).toEqual([1, 2, 3].map((n) => `<a href="/book/${n}"> holding <img src=".../cover${n}.jpg" class="thumbnail"> with no alt text (on /)`));
+    expect(links?.seenOn).toEqual(['/', '/about', '/books']);
+    expect(result.findings.every((finding) => finding.evidence.length > 0 && finding.evidence.every((line) => line.trim().length > 0))).toBe(true);
+    expect(result.rawFindings).toBe(11);
+  });
+
+  it('counts several ids repeated on one page as one cause, and an id repeated on every page as another', async () => {
+    const twice = (id: string): PageSurvey['issues'][number] => ({ code: 'duplicate-id', detail: id });
+    const site = pages();
+    (site[''] as FakePage).issues = [twice('menu')];
+    (site['about'] as FakePage).issues = [twice('menu'), twice('mwMA'), twice('mwMQ'), twice('mwMg'), twice('mwMw')];
+    const result = await exploreSite(new FakeSite(site), SITE, { maxPages: 20 });
+    expect(result.findings.map((finding) => [finding.code, finding.detail, finding.count, finding.pages])).toEqual([
+      ['duplicate-id', 'menu', 2, 2],
+      ['duplicate-id', 'mwMA and 3 more ids on the same page', 4, 1],
+    ]);
+    expect(result.findings[1]?.evidence).toEqual(['mwMA (on /about)', 'mwMQ (on /about)', 'mwMg (on /about)']);
+    expect(result.rawFindings).toBe(6);
+  });
+
+  it('keeps evidence for a finding that has no element: what was seen and where', async () => {
+    const result = await exploreSite(new FakeSite(pages()), SITE, { maxPages: 20 });
+    expect(result.findings[0]).toMatchObject({ code: 'image-without-alt', detail: 'logo.png', evidence: ['logo.png (on /about)'], seenOn: ['/about'], pages: 1, count: 1 });
+  });
+
+  it('groups what real sites showed to be one cause: a message naming its own page, an element with or without an id, look-alike raw texts', async () => {
+    const blocked = (path: string): PageSurvey['issues'][number] => ({ code: 'console-error', detail: `Mixed Content: The page at 'https://shop.test/${path}' was loaded over HTTPS, but requested an insecure script 'http://cdn.test/lib.js'. This request has been blocked.` });
+    const site = pages();
+    (site[''] as FakePage).issues = [
+      blocked(''),
+      { code: 'image-without-alt', detail: 'a.png', element: '<img src=".../a.png" class="pic">' },
+      { code: 'raw-text', detail: 'Example.com' },
+      { code: 'raw-text', detail: 'news.example.co.uk' },
+      { code: 'raw-text', detail: '{{refs|2}}' },
+    ];
+    (site['about'] as FakePage).issues = [blocked('about'), { code: 'image-without-alt', detail: 'b.png', element: '<img id="x7" src=".../b.png" class="pic">' }, { code: 'raw-text', detail: 'Other.org' }, { code: 'raw-text', detail: '{{links|a|b}}' }, { code: 'raw-text', detail: 'undefined' }];
+    const result = await exploreSite(new FakeSite(site), SITE, { maxPages: 20 });
+    expect(result.findings.map((finding) => [finding.code, finding.count, finding.pages])).toEqual([
+      ['console-error', 2, 2],
+      ['image-without-alt', 2, 2],
+      ['raw-text', 3, 2],
+      ['raw-text', 2, 2],
+      ['raw-text', 1, 1],
+    ]);
+    // The page's own address is not part of the cause, and is not printed as if it were.
+    expect(result.findings[0]?.detail).toBe("Mixed Content: The page at '(this page)' was loaded over HTTPS, but requested an insecure script 'http://cdn.test/lib.js'. This request has been blocked.");
+    expect(result.findings[0]?.seenOn).toEqual(['/', '/about']);
+    expect(result.findings[2]?.evidence).toEqual(['Example.com (on /)', 'news.example.co.uk (on /)', 'Other.org (on /about)']);
+    expect(result.rawFindings).toBe(10);
+  });
 });

@@ -5,6 +5,7 @@ import { extname, join } from 'node:path';
 import { cleanAddress, routeOf } from '@qa/core';
 import { MODELS } from '@qa/provider-openrouter';
 import { approvedIds, Busy, checkTest, Engine, type Send } from './engine';
+import { runSecrets, scrubStored } from './secrets';
 import { isSafeId, PING, refusalFor, safeFilePath } from './guard';
 import { dataDir, Store, type Project } from './store';
 
@@ -149,12 +150,14 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string): Pro
     if (id !== 'demo') projectOf(id);
     const { value } = await body(req);
     if (typeof value !== 'string') throw new Refused(400, 'bad-workspace');
+    let parsed: unknown;
     try {
-      JSON.parse(value);
+      parsed = JSON.parse(value);
     } catch {
       throw new Refused(400, 'bad-workspace');
     }
-    store.saveWorkspace(id, value);
+    // A value that is asked for at every run is never written to disk, whatever the page sent.
+    store.saveWorkspace(id, JSON.stringify(scrubStored(parsed)));
     return json(res, 200, { saved: true });
   }
   if (head !== 'projects') throw new Refused(404, 'not-found');
@@ -204,8 +207,10 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string): Pro
     const input = await body(req);
     const test = checkTest(input.test, project);
     if (!test) throw new Refused(400, 'bad-test');
+    const secrets = runSecrets(input.secrets, test.steps);
+    if (!secrets.ok) throw new Refused(400, 'needs-secret');
     const out = stream(res);
-    await engine.run(project, test, approvedIds(input.approved, test.steps), input.healing === true, out.send).catch((error: unknown) => out.send({ type: 'error', message: messageOf(error) }));
+    await engine.run(project, test, approvedIds(input.approved, test.steps), input.healing === true, out.send, secrets.values).catch((error: unknown) => out.send({ type: 'error', message: messageOf(error) }));
     return out.end();
   }
   if (action === 'login') {
