@@ -17,6 +17,7 @@ import {
   type TestCase,
   type Verdict,
 } from './model';
+import { hideInRecord, hideSecrets, holdsSecret, secretsIn } from './secrets';
 
 export type RunEvent =
   | { type: 'attempt-start'; attempt: number }
@@ -44,6 +45,8 @@ function errorText(error: unknown): string {
 export function judgeAttempt(test: TestCase, records: StepRecord[]): AttemptOutcome {
   const bad = records.find((r) => r.status !== 'ok');
   if (bad) {
+    // A check that fails after a control was replaced may only show that the replacement was the wrong one. The user decides on the repair first.
+    if (bad.status === 'check-failed' && records.some((r) => r.note.code === 'healed')) return { result: 'inconclusive', reason: 'repair-unproven', failedStepId: bad.stepId };
     if (bad.status === 'check-failed') return { result: 'failed', reason: 'check-failed', failedStepId: bad.stepId };
     if (bad.status === 'not-found') return { result: 'blocked', reason: 'element-not-found', failedStepId: bad.stepId };
     // The check held on a screen the app had not been seen to change: no evidence either way.
@@ -70,6 +73,7 @@ const CAUSE_BY_REASON: Record<ReasonCode, Cause | null> = {
   'attempts-disagree': 'test-problem',
   'needs-judgement': null,
   'check-unconfirmed': null,
+  'repair-unproven': 'test-problem',
   'needs-approval': null,
   'bot-check': null,
   'left-site': null,
@@ -160,7 +164,57 @@ export function judgeRun(test: TestCase, attempts: Attempt[]): Verdict {
   return verdict;
 }
 
-async function runAttempt(test: TestCase, driver: Driver, number: number, options: RunOptions): Promise<Attempt> {
+/** The secrets of one run, and what has to be cleaned when a new one turns up late. */
+class Secrets {
+  readonly values: string[];
+  constructor(
+    test: TestCase,
+    private readonly driver: Driver,
+  ) {
+    this.values = secretsIn(test.steps);
+    driver.protect?.(this.values);
+  }
+
+  /** Records taken before this value was known to be a secret are cleaned again. A picture that showed it is left out. */
+  add(value: string, attempts: ReadonlyArray<{ steps: StepRecord[] }>, raw: ReadonlyMap<StepRecord, Evidence>): void {
+    if (value === '' || this.values.includes(value)) return;
+    this.values.push(value);
+    this.driver.protect?.(this.values);
+    for (const { steps } of attempts) {
+      for (const [i, record] of steps.entries()) {
+        const taken = raw.get(record) ?? record.evidence;
+        const shown = this.driver.showed?.(taken, value) ?? holdsSecret([taken.url, taken.title, taken.visibleText].join('\n'), [value]);
+        const clean = hideInRecord(record, this.values, shown);
+        Object.assign(record, clean);
+        if (!clean.locator) delete record.locator;
+        steps[i] = record;
+      }
+    }
+  }
+}
+
+/** A step as events speak of it: what is typed is never repeated, because only the driver learns whether the field is a secret one. */
+function spokenOf(step: Step, secrets: readonly string[]): Step {
+  const hide = (text: string): string => hideSecrets(text, step.kind === 'fill' ? [...secrets, step.value] : secrets);
+  const source = hide(step.source);
+  switch (step.kind) {
+    case 'open':
+      return { ...step, source, path: hide(step.path) };
+    case 'click':
+      return { ...step, source, target: { name: hide(step.target.name) } };
+    case 'fill':
+      return { ...step, source, target: { name: hideSecrets(step.target.name, secrets) }, value: '' };
+    case 'expectVisible':
+    case 'expectHidden':
+      return { ...step, source, text: hide(step.text) };
+    case 'expectValue':
+      return { ...step, source, label: hide(step.label), expected: step.expected.text === undefined ? step.expected : { ...step.expected, text: hide(step.expected.text) } };
+    case 'observe':
+      return { ...step, source };
+  }
+}
+
+async function runAttempt(test: TestCase, driver: Driver, number: number, options: RunOptions, secrets: Secrets, earlier: readonly Attempt[], raw: Map<StepRecord, Evidence>): Promise<Attempt> {
   const now = options.now ?? Date.now;
   const sleep = options.sleep ?? defaultSleep;
   const records: StepRecord[] = [];
@@ -177,7 +231,7 @@ async function runAttempt(test: TestCase, driver: Driver, number: number, option
   const heldBefore = new Set<string>();
 
   for (const [index, step] of test.steps.entries()) {
-    options.onEvent?.({ type: 'step-start', attempt: number, step, index });
+    options.onEvent?.({ type: 'step-start', attempt: number, step: spokenOf(step, secrets.values), index });
     const startedAt = now();
     // Just before a press or typing, look at what the checks right after it will look for. A text that is
     // already there proves nothing about the press. Opening a page is a fresh load, so it is not looked at.
@@ -201,16 +255,19 @@ async function runAttempt(test: TestCase, driver: Driver, number: number, option
       try {
         observation = await driver.perform(step);
       } catch (error) {
-        observation = { status: 'error', note: { code: 'driver-threw', params: { message: errorText(error) } } };
+        // The error may quote what was being typed, and nobody knows yet whether that is a secret.
+        const message = step.kind === 'fill' ? hideSecrets(errorText(error), [step.value]) : errorText(error);
+        observation = { status: 'error', note: { code: 'driver-threw', params: { message } } };
       }
     }
+    if (step.kind === 'fill' && (step.secret !== undefined || observation.note.code === 'filled-secret')) secrets.add(step.value, [...earlier, { steps: records }], raw);
     let evidence: Evidence;
     try {
       evidence = await driver.capture();
     } catch {
       evidence = EMPTY_EVIDENCE(now());
     }
-    const record: StepRecord = {
+    const taken: StepRecord = {
       stepId: step.id,
       index,
       kind: step.kind,
@@ -220,9 +277,12 @@ async function runAttempt(test: TestCase, driver: Driver, number: number, option
       durationMs: Math.max(0, now() - startedAt),
       evidence,
     };
-    if (observation.locator) record.locator = observation.locator;
-    if (observation.observed) record.observed = observation.observed;
-    if (observation.status === 'ok' && heldBefore.has(step.id)) record.heldBefore = true;
+    if (observation.locator) taken.locator = observation.locator;
+    if (observation.observed) taken.observed = observation.observed;
+    if (observation.status === 'ok' && heldBefore.has(step.id)) taken.heldBefore = true;
+    // The driver hides what it gathers; this is the same rule once more over everything that is kept.
+    const record = hideInRecord(taken, secrets.values);
+    raw.set(record, evidence);
     records.push(record);
     options.onEvent?.({ type: 'step-end', attempt: number, record });
     if (observation.status !== 'ok') break;
@@ -243,17 +303,16 @@ async function runAttempt(test: TestCase, driver: Driver, number: number, option
 export async function runTest(test: TestCase, driver: Driver, options: RunOptions = {}): Promise<RunResult> {
   const now = options.now ?? Date.now;
   const startedAt = now();
-  const attempts: Attempt[] = [await runAttempt(test, driver, 1, options)];
+  const secrets = new Secrets(test, driver);
+  /** The evidence as the driver gave it, so a driver can be asked about it again. Never leaves this function. */
+  const raw = new Map<StepRecord, Evidence>();
+  const attempts: Attempt[] = [await runAttempt(test, driver, 1, options, secrets, [], raw)];
   const first = attempts[0];
   if (first && first.outcome.result !== 'passed' && first.outcome.reason !== 'no-checks' && first.outcome.reason !== 'needs-judgement' && !isHeld(first.outcome.reason)) {
-    attempts.push(await runAttempt(test, driver, 2, options));
+    attempts.push(await runAttempt(test, driver, 2, options, secrets, attempts, raw));
   }
-  return {
-    testId: test.id,
-    driver: driver.kind,
-    startedAt,
-    finishedAt: now(),
-    attempts,
-    verdict: judgeRun(test, attempts),
-  };
+  const verdict = judgeRun(test, attempts);
+  // A check may be worded with the secret itself ("Hello <password>"): judged as written, kept without it.
+  for (const expectation of verdict.expectations) expectation.text = hideSecrets(expectation.text, secrets.values);
+  return { testId: test.id, driver: driver.kind, startedAt, finishedAt: now(), attempts, verdict };
 }

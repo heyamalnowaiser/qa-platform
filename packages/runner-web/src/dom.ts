@@ -1,4 +1,5 @@
-import type { PageSurvey, ResolvedLocator, SurveyField, SurveyIssue } from '@qa/core';
+import { hideAcross, hideSecrets, holdsSecret, type PageSurvey, type ResolvedLocator, type SurveyField, type SurveyIssue } from '@qa/core';
+import { onlyDecorated, sameField } from './meaning';
 
 /** DOM queries by meaning (role, accessible name, label, visible text). No app-specific selectors. */
 
@@ -130,13 +131,17 @@ export interface Found {
   locator: ResolvedLocator;
 }
 
-/** Best tier wins: exact, then exact ignoring case, then contains ignoring case. */
-function bestTier<T>(items: T[], nameOf: (item: T) => string, wanted: string): T[] {
+/**
+ * Best tier wins: exact, then exact ignoring case, then the same name with a count, a hint or a filler
+ * word around it. A name that merely contains the wanted one ("Delete account" for "Delete") may be
+ * another control, so it is not used: healing looks at it and the user decides.
+ */
+function bestTier<T>(items: T[], nameOf: (item: T) => string, wanted: string, sameName: (wanted: string, name: string) => boolean): T[] {
   const lower = wanted.toLowerCase();
   const tiers: Array<(name: string) => boolean> = [
     (name) => name === wanted,
     (name) => name.toLowerCase() === lower,
-    (name) => name.toLowerCase().includes(lower),
+    (name) => sameName(wanted, name),
   ];
   for (const tier of tiers) {
     const hits = items.filter((item) => {
@@ -152,7 +157,7 @@ export function findClickable(doc: Document, name: string, options: DomOptions):
   const wanted = clean(name);
   if (!wanted) return null;
   const all = [...doc.querySelectorAll<HTMLElement>(CLICKABLE)].filter((el) => isVisible(el, options));
-  const element = bestTier(all, accessibleName, wanted)[0];
+  const element = bestTier(all, accessibleName, wanted, onlyDecorated)[0];
   if (!element) return null;
   const role = roleOf(element);
   const exactName = accessibleName(element);
@@ -163,16 +168,19 @@ export function findClickable(doc: Document, name: string, options: DomOptions):
   return { element, locator };
 }
 
+/** A label may carry a hint after the name ("Email *", "Password (8 letters or more)"); it still holds the whole name. */
+const fieldNameHolds = (wanted: string, name: string): boolean => name.toLowerCase().includes(wanted.toLowerCase()) && (onlyDecorated(wanted, name) || sameField(wanted, name));
+
 export function findField(doc: Document, name: string, options: DomOptions): Found | null {
   const wanted = clean(name);
   if (!wanted) return null;
   const all = [...doc.querySelectorAll<HTMLElement>(FIELDS)].filter((el) => isVisible(el, options));
-  const byLabel = bestTier(all, (el) => clean(el.getAttribute('aria-label')) || labelText(el), wanted)[0];
+  const byLabel = bestTier(all, (el) => clean(el.getAttribute('aria-label')) || labelText(el), wanted, fieldNameHolds)[0];
   if (byLabel) {
     const label = clean(byLabel.getAttribute('aria-label')) || labelText(byLabel);
     return { element: byLabel, locator: { strategy: 'label', label, exact: true } };
   }
-  const byPlaceholder = bestTier(all, (el) => clean(el.getAttribute('placeholder')), wanted)[0];
+  const byPlaceholder = bestTier(all, (el) => clean(el.getAttribute('placeholder')), wanted, fieldNameHolds)[0];
   if (byPlaceholder) {
     return { element: byPlaceholder, locator: { strategy: 'placeholder', text: clean(byPlaceholder.getAttribute('placeholder')), exact: true } };
   }
@@ -223,11 +231,60 @@ export function isSecretField(el: Element): boolean {
   return el.tagName.toLowerCase() === 'input' && (el.getAttribute('type') ?? '').toLowerCase() === 'password';
 }
 
+/** The text nodes of a tree, in reading order. */
+function textNodes(root: Node): Text[] {
+  const doc = root.ownerDocument ?? (root as Document);
+  const walker = doc.createTreeWalker(root, 4 /* NodeFilter.SHOW_TEXT */);
+  const out: Text[] = [];
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) out.push(node as Text);
+  return out;
+}
+
+/** Style sheets can draw text too (content: "..."). Only what is between quotes is text. */
+const hideInCss = (css: string, secrets: readonly string[]): string => css.replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g, (quoted) => `${quoted[0]}${hideSecrets(quoted.slice(1, -1), secrets)}${quoted[0]}`);
+
+/** A picture written inside the page itself as base64 markup can hold readable text. */
+function embeddedHolds(address: string, secrets: readonly string[]): boolean {
+  const body = /^data:[^,]*;base64,(.*)$/is.exec(address)?.[1];
+  if (!body) return false;
+  try {
+    return holdsSecret(new TextDecoder().decode(Uint8Array.from(atob(body), (char) => char.charCodeAt(0))), secrets);
+  } catch {
+    return false;
+  }
+}
+
+/** Takes the secrets out of a copy of a page: its texts (also one split over several elements), its attributes, its style texts. */
+function hideInCopy(root: HTMLElement, secrets: readonly string[]): void {
+  const doc = root.ownerDocument;
+  const comments = doc.createTreeWalker(root, 128 /* NodeFilter.SHOW_COMMENT */);
+  const drop: Node[] = [];
+  for (let node = comments.nextNode(); node; node = comments.nextNode()) drop.push(node);
+  for (const node of [...drop, ...root.querySelectorAll('template, noscript')]) node.parentNode?.removeChild(node);
+  for (const style of root.querySelectorAll('style')) style.textContent = hideInCss(style.textContent ?? '', secrets);
+  const nodes = textNodes(root).filter((node) => node.parentElement?.tagName.toLowerCase() !== 'style');
+  hideAcross(nodes.map((node) => node.data), secrets).forEach((text, i) => {
+    const node = nodes[i];
+    if (node && node.data !== text) node.data = text;
+  });
+  for (const el of [root, ...root.querySelectorAll('*')]) {
+    for (const attr of [...el.attributes]) {
+      if (embeddedHolds(attr.value, secrets)) el.removeAttribute(attr.name);
+      else {
+        const clean = hideSecrets(attr.value, secrets);
+        if (clean !== attr.value) attr.value = clean;
+      }
+    }
+  }
+}
+
 /**
  * A self-contained, script-free copy of the page for evidence replay.
- * Field values are written into the copy; password values are masked.
+ * Field values are written into the copy; password values are masked, and so is every place where the
+ * page shows one of `secrets`. The page itself is not touched. What sits in a frame or a shadow tree is
+ * not part of the copy. 'unsafe' means a secret could still be read in the copy, so there is none.
  */
-export function snapshotHtml(doc: Document, maxBytes = 300_000): string | undefined {
+export function pictureOf(doc: Document, secrets: readonly string[] = [], maxBytes = 300_000): { html?: string; unsafe?: true } {
   const root = doc.documentElement.cloneNode(true) as HTMLElement;
   const liveFields = doc.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea');
   const copyFields = root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea');
@@ -261,15 +318,23 @@ export function snapshotHtml(doc: Document, maxBytes = 300_000): string | undefi
     style.textContent = css;
     head.appendChild(style);
   }
+  if (secrets.length > 0) hideInCopy(root, secrets);
   const html = `<!doctype html>${root.outerHTML}`;
-  return html.length > maxBytes ? undefined : html;
+  // The last look. Very short values are in any markup by chance, and each place that shows one was cleaned above.
+  if (holdsSecret(html, secrets.filter((value) => value.trim().length >= 4))) return { unsafe: true };
+  return html.length > maxBytes ? {} : { html };
 }
 
-export function visibleText(doc: Document, limit = 4000): string {
+export function snapshotHtml(doc: Document, maxBytes = 300_000): string | undefined {
+  return pictureOf(doc, [], maxBytes).html;
+}
+
+export function visibleText(doc: Document, limit = 4000, secrets: readonly string[] = []): string {
   if (!doc.body) return '';
   const copy = doc.body.cloneNode(true) as HTMLElement;
   copy.querySelectorAll('script, style, noscript, template, [hidden]').forEach((n) => n.remove());
-  const text = clean(copy.textContent);
+  // Hidden before the text is cut, so the cut never leaves half a secret behind.
+  const text = clean(hideSecrets(copy.textContent ?? '', secrets));
   return text.length > limit ? `${text.slice(0, limit)}...` : text;
 }
 

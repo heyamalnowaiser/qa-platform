@@ -1,5 +1,5 @@
-import { accessibleName, clean, findClickable, findField, findVisibleText, isSecretField, isVisible, labelledText, leafTexts, surveyDocument, visibleText, type DomOptions } from '@qa/runner-web';
-import type { PageLink, PageSurvey, ResolvedLocator } from '@qa/core';
+import { accessibleName, clean, coverage, findClickable, findField, findVisibleText, isSecretField, isVisible, labelledText, leafTexts, missingLabel, surveyDocument, visibleText, type Coverage, type DomOptions, type MissingLabel } from '@qa/runner-web';
+import type { PageLink, PageSurvey, ResolvedLocator, ValueSpec } from '@qa/core';
 import { AGENT_GLOBAL } from './agent-name';
 import type { BotSample, ClickInfo } from './safety';
 
@@ -86,6 +86,12 @@ const agent = {
     return labelledText(document, label, DOM);
   },
 
+  /** Is the value next to this label really not on the page? Takes [label, expected value] as JSON. */
+  missing(asked: string): MissingLabel {
+    const [label, expected] = JSON.parse(asked) as [string, ValueSpec];
+    return missingLabel(document, label, expected, DOM);
+  },
+
   survey(): PageSurvey {
     return surveyDocument(document, DOM);
   },
@@ -94,8 +100,14 @@ const agent = {
     return leafTexts(document, DOM);
   },
 
-  text(): string {
-    return visibleText(document);
+  /** The page's text with the secrets (a JSON list) out of it. */
+  text(secrets?: string): string {
+    return visibleText(document, undefined, JSON.parse(secrets ?? '[]') as string[]);
+  },
+
+  /** Where this frame shows one of the secrets (a JSON list). Only reads and measures. */
+  cover(secrets?: string): Coverage {
+    return coverage(document, JSON.parse(secrets ?? '[]') as string[]);
   },
 
   /** Visible links and where they lead. A link without a readable name is of no use to a tester and is left out. */

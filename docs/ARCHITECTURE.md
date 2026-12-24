@@ -57,6 +57,8 @@ desktop icon -> apps/local/start.mjs -> apps/local/dist/server.mjs (127.0.0.1 on
 2. A test with no checks -> **inconclusive** (cause: test problem).
 3. A check does not hold -> the attempt is re-run once from a clean state. Same outcome twice -> **failed** (cause: product bug). Different outcomes -> **inconclusive**, unless one attempt shows a driver error, which makes it **blocked** (cause: environment problem).
 4. An element needed for an action is not found -> **blocked** (cause: test problem; the note says the element may truly be missing).
+5. A checked label that is nowhere, with its value nowhere either -> a check that does not hold (rule 3). If the value could be there under another name -> **blocked** (`missing.ts`; the whole table is decision 65).
+6. A check that does not hold after a control was replaced -> **inconclusive** until the user accepts the repair.
 
 ## Flow of one Lab run
 
@@ -79,7 +81,7 @@ The same engine reads the macro sentences in an app profile, the scenario senten
 - **Findings while exploring** come from general checks only (sums, percentages, counts, the chosen item, empty or made-up values, a repeated send, a press that tells nothing, state after a reload), from what the profile says about a flow, or from a comparison with a known-good map when the caller passes one. Each finding has a basis (`general`, `profile`, `known-good`), the steps to see it again and what the screen showed. The shared reading of figures lives in `packages/core/src/figures.ts`.
 - **Scenarios** (`packages/scenarios`): rules over the profile and the map. Every scenario carries a sentence the engine understands, so it runs with one click.
 - **Sync** (`apps/web/src/sync.ts`, `packages/codegen/src/parse.ts`): steps to sentences, steps to code lines, and both back. Differences are computed with a longest-common-subsequence diff.
-- **Healing** (`packages/runner-web/src/heal.ts`): a `Driver` wrapper that, when a click or field target is missing, looks at the real screen for a clearly similar name or for the submit button of the field just filled.
+- **Healing** (`packages/runner-web/src/heal.ts`): a `Driver` wrapper that, when a click or field target is missing, looks at the real screen for the same control by meaning (`meaning.ts`), with the form just filled as evidence of place. When none is clearly the same it presses nothing and lists the candidates.
 - **Workspace** (`apps/web/src/workspace.ts`): glossary, saved tests with their last run, issues and scenario decisions behind `KeyValueStore`.
 
 ## Benchmark (`apps/web/src/benchmark`)
@@ -101,7 +103,7 @@ Understanding, exploring, scenario suggestions and healing are all rules over th
 - **Bot checks.** A captcha or human check stops the run (`bot-check`). Nothing tries to pass it; the browser does not hide what it is.
 - **The local server** listens on 127.0.0.1 only, checks Host, Origin and Sec-Fetch-Site, requires a per-launch token on every API call, accepts JSON only and sends no CORS headers (`apps/local/src/guard.ts`, unit-tested).
 - **Sign-in on a real site** happens in a visible window where the user types. The session is stored for that site only, on this computer, outside git, with a delete button.
-- **Secrets.** Only demo accounts made for the demo apps are accepted. Password fields are masked in notes and snapshots. A secret scan runs in `npm run check`; GitHub secret scanning and push protection are enabled.
+- **Secrets.** Only demo accounts made for the demo apps are accepted. What is typed into a password field is hidden in every text and picture of the evidence (`core/secrets.ts`, `runner-web/cover.ts`, `runner-playwright/picture.ts`; decisions 59 to 61). A secret scan runs in `npm run check`; GitHub secret scanning and push protection are enabled.
 - **Page content is data.** Text read from a page is only ever compared, displayed as text, or quoted through an escaping function in generated code. It is never executed or interpreted as an instruction. Evidence snapshots have scripts and event handlers removed and are shown in an iframe with `sandbox=""`.
 - **Generated code.** Every user or page string passes through `quoteJs`; a test proves a hostile title cannot break out of the string.
 - **Site.** A Content-Security-Policy allows only same-origin scripts, frames and requests. There are no third-party requests.

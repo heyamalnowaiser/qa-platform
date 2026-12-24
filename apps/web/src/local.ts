@@ -1,6 +1,6 @@
 import type { RunEvent, RunResult, TestCase } from '@qa/core';
 import type { SiteData, SiteProjectInfo } from '@qa/explorer';
-import type { Heal } from '@qa/runner-web';
+import type { Heal, HealStop } from '@qa/runner-web';
 import type { KeyValueStore } from './storage';
 
 /**
@@ -65,7 +65,7 @@ async function follow<E>(path: string, body: unknown, onEvent: (event: E) => voi
 }
 
 export type ExploreEvent = { type: 'progress'; pages: number; queued: number; last: string; shot?: string } | { type: 'done'; site: SiteData; kept: boolean } | { type: 'error'; message: string };
-export type RunStreamEvent = Exclude<RunEvent, { type: 'attempt-end' }> | { type: 'done'; run: RunResult; heals: Heal[] } | { type: 'stopped' } | { type: 'error'; message: string };
+export type RunStreamEvent = Exclude<RunEvent, { type: 'attempt-end' }> | { type: 'done'; run: RunResult; heals: Heal[]; stops?: HealStop[] } | { type: 'stopped' } | { type: 'error'; message: string };
 export type LoginEvent = { type: 'opened' } | { type: 'done'; saved: boolean } | { type: 'error'; message: string };
 
 export const localApi = {

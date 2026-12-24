@@ -76,6 +76,16 @@ export function valueMatches(wholeText: string, label: string, expected: ValueSp
   return new RegExp(valuePattern(label, expected), 'i').test(wholeText);
 }
 
+/** Does this value stand anywhere in the text, under whatever name? A number counts only as a whole number: 105 is not in 1050. */
+export function valueShows(text: string, expected: ValueSpec): boolean {
+  if (expected.number !== undefined) {
+    const digits = `\\d${AR_DIGITS}`;
+    return new RegExp(`(?<![${digits}])(?<![${digits}][.,\u066B\u066C])${numberPattern(expected.number)}(?![${digits}])(?![.,\u066B\u066C][${digits}])`, 'i').test(text);
+  }
+  const wanted = (expected.text ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+  return wanted !== '' && text.replace(/\s+/g, ' ').toLowerCase().includes(wanted);
+}
+
 export function describeValue(expected: ValueSpec): string {
   if (expected.number !== undefined) return expected.unit ? `${expected.number} ${expected.unit}` : String(expected.number);
   return expected.text ?? '';

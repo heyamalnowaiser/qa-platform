@@ -30,7 +30,7 @@ The engine works with rules and the app's real vocabulary. It is not AI and neve
 - **Steps**: edit the test in plain language; the change is shown as a code difference before you apply it.
 - **Code**: edit the code; the change is shown as a plain-language difference before you apply it. A line that cannot be converted is reported and your code is kept.
 - **Issues**: product bugs found by failed checks, by exploring, or reported by you, each with steps to reproduce and a re-run button. A finding from exploring also shows what the screen showed and where it comes from: a general rule (sums, counts, the item you chose, an empty or made-up value accepted, the same value sent twice, a change with no message, state lost after a reload), the app profile (a known flow did not end the way the profile says), or a comparison with a known-good version. The Lab never compares: it has no known-good map of the demo apps.
-- **Healing**: when a button or field was renamed, the Lab proposes the repair and shows that no check changes. Nothing is repaired until you accept.
+- **Healing**: when a button or field was renamed and the new name clearly means the same, the Lab proposes the repair and shows that no check changes. Nothing is repaired until you accept. When it is not clear, or the button is really gone, nothing is pressed in its place and you see the closest names on the screen.
 - **Home**: what is broken, what needs you, and whether the saved tests say you can release. With no saved runs it says there is not enough evidence.
 - **Library**: saved tests, run all, export, import, reset, and the **project glossary**, where you teach the platform your own words ("the green one" = the Checkout button).
 - **Quality**: the benchmark numbers, with sample sizes and every failure.
@@ -38,9 +38,11 @@ The engine works with rules and the app's real vocabulary. It is not AI and neve
 ## Reading a verdict
 
 - **Passed**: every check held and cites recorded steps.
-- **Failed**: a check did not hold in two attempts. Likely cause: product bug.
-- **Inconclusive**: there was nothing to judge, the attempts disagreed, or the check needs your judgement.
-- **Blocked**: the test could not continue (an element was not found, or the page did not load).
+- **Failed**: a check did not hold in two attempts. Likely cause: product bug. A value the app does not show at all (no such label, and the value nowhere on the screen) is a failure too.
+- **Inconclusive**: there was nothing to judge, the attempts disagreed, a repair was not accepted yet, or the check needs your judgement.
+- **Blocked**: the test could not continue (a button or field was not found or is switched off, or the page did not load), or the value may be there under another name. The verdict then says which name it saw.
+
+**Passwords in the evidence.** A value typed into a password field is hidden in the evidence, the pictures, the issue reports and the exported code, even when the page prints it back. If the app cannot be sure a picture hides it, there is no picture for that step and the evidence says so. Limits: a value the page changes (reversed, scrambled, only a part of it) or that the site draws inside its own image is not recognised. In the Lab on the public site, the test itself and your own sentence keep what you typed, so use made-up passwords there.
 
 ## QA Platform on your own computer: test any website
 

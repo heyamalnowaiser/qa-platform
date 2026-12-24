@@ -11,7 +11,7 @@
  *     page that looks like a key, a token or a card number.
  */
 
-import { isActionAddress } from '@qa/core';
+import { HIDDEN, hideSecrets, isActionAddress } from '@qa/core';
 
 /** What the page reports about the element a step is about to press. Collected in the page, judged here. */
 export interface ClickInfo {
@@ -148,7 +148,7 @@ export function botCheckIn(sample: BotSample): 'page' | 'widget' | null {
 
 /* ---------- Secrets stay out of evidence ---------- */
 
-export const MASK = '[hidden]';
+export const MASK = HIDDEN;
 
 const SECRET_PATTERNS: RegExp[] = [
   /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g,
@@ -177,8 +177,7 @@ function luhn(digits: string): boolean {
 
 /** Removes what was typed into secret fields, and anything that looks like a key, a token or a card number. */
 export function maskSecrets(text: string, typed: Iterable<string> = []): string {
-  let out = text;
-  for (const secret of typed) if (secret.length >= 3) out = out.split(secret).join(MASK);
+  let out = hideSecrets(text, typed);
   for (const pattern of SECRET_PATTERNS) out = out.replace(pattern, MASK);
   return out.replace(/\b\d(?:[ -]?\d){12,18}\b/g, (match) => {
     const digits = match.replace(/\D/g, '');
