@@ -1,0 +1,2 @@
+[{"id":"N1","app":"dukkan","critical":true,"what":"total off by one","mutations":[{"do":"shift","label":{"en":"Total","ar":"الإجمالي"},"by":1}]},
+{"id":"N2","app":"mawid","critical":false,"what":"sign in dead","mutations":[{"do":"dead","name":{"en":"Sign in","ar":"دخول"}}]}]

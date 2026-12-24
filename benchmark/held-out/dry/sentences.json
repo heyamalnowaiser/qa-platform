@@ -1,0 +1,2 @@
+[{"id":"e1","app":"dukkan","locale":"en","set":"supported","text":"Log in, add two items to the cart and check the total is 105 SAR","want":{"kind":"run","steps":["fill:Email=demo@shop.test","fill:Password=demo1234","click:Log in","click:Add to cart: Arabic coffee","click:Add to cart: Dates box","value:Total=105 SAR"]}},
+{"id":"a1","app":"dukkan","locale":"ar","set":"unsupported","text":"ارسل لي النتيجة بالواتساب","want":{"kind":"ask"}}]

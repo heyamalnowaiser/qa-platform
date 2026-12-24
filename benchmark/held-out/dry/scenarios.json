@@ -1,0 +1,1 @@
+[{"id":"R1","app":"dukkan","category":"happy","title":"add","do":["click:Add to cart: *"],"check":["value:Total=*","see:Added to cart"],"not":[],"words":[]},{"id":"R2","app":"mawid","category":"interruption","title":"reload","do":[],"check":[],"not":[],"words":[["reload"]]}]

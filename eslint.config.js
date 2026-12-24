@@ -2,7 +2,7 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/node_modules/**', 'e2e/generated/**', 'e2e/parity/**', 'e2e/.results/**', 'playwright-report/**', 'test-results/**'] },
+  { ignores: ['**/dist/**', '**/node_modules/**', 'e2e/generated/**', 'e2e/parity/**', 'e2e/.results/**', 'benchmark/held-out/.out/**', 'playwright-report/**', 'test-results/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -17,7 +17,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['scripts/**/*.mjs', 'apps/local/*.mjs', 'e2e/**/*.mjs', 'e2e/**/*.ts'],
+    files: ['scripts/**/*.mjs', 'benchmark/**/*.mjs', 'apps/local/*.mjs', 'e2e/**/*.mjs', 'e2e/**/*.ts'],
     languageOptions: { globals: { process: 'readonly', console: 'readonly', URL: 'readonly', Buffer: 'readonly', fetch: 'readonly', AbortSignal: 'readonly', setTimeout: 'readonly', window: 'readonly', document: 'readonly' } },
     rules: { 'no-console': 'off' },
   },

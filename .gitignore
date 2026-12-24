@@ -11,3 +11,4 @@ test-results/
 .DS_Store
 .claude/
 apps/web/src/benchmark/.parts/
+benchmark/held-out/.out/

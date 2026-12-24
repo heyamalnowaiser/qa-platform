@@ -1,0 +1,74 @@
+[
+ {
+  "id":"N1","app":"dukkan","critical":true,"what":"The checkout button is dead: no order and no message",
+  "mutations": [
+   {"do":"dead","name":{"en":"Checkout","ar":"إتمام الطلب"}}
+  ]
+ },
+ {
+  "id":"N2","app":"dukkan","critical":true,"what":"The total is one riyal too high",
+  "mutations": [
+   {"do":"shift","label":{"en":"Total","ar":"الإجمالي"},"by":1}
+  ]
+ },
+ {
+  "id":"N3","app":"dukkan","critical":false,"what":"The price of the dates box is shown as 66 instead of 60",
+  "mutations": [
+   {"do":"retext","from":{"en":"60 SAR","ar":"60 ريال"},"to":{"en":"66 SAR","ar":"66 ريال"}}
+  ]
+ },
+ {
+  "id":"N4","app":"dukkan","critical":false,"what":"A coupon that does not exist is reported as expired",
+  "mutations": [
+   {"do":"retext","from":{"en":"Coupon not found","ar":"الكوبون غير موجود"},"to":{"en":"This coupon has expired","ar":"انتهت صلاحية هذا الكوبون"}}
+  ]
+ },
+ {
+  "id":"N5","app":"dukkan","critical":false,"what":"The order confirmation is in the other language",
+  "mutations": [
+   {"do":"retext","from":{"en":"Order placed","ar":"تم استلام طلبك"},"to":{"en":"تم استلام طلبك","ar":"Order placed"}}
+  ]
+ },
+ {
+  "id":"N6","app":"dukkan","critical":true,"what":"Adding saffron puts cardamom in the cart",
+  "mutations": [
+   {"do":"redirect","name":{"en":"Add to cart: Saffron","ar":"أضف للسلة: زعفران"},"to":{"en":"Add to cart: Cardamom","ar":"أضف للسلة: هيل"}}
+  ]
+ },
+ {
+  "id":"N7","app":"mawid","critical":true,"what":"The amount due is 15% too high, as if tax were added again",
+  "mutations": [
+   {"do":"scale","label":{"en":"Amount due","ar":"المبلغ المطلوب"},"by":1.15}
+  ]
+ },
+ {
+  "id":"N8","app":"mawid","critical":true,"what":"The words \"Amount due\" are missing, so nothing says what has to be paid",
+  "mutations": [
+   {"do":"remove","name":{"en":"Amount due","ar":"المبلغ المطلوب"}}
+  ]
+ },
+ {
+  "id":"N9","app":"mawid","critical":false,"what":"The fee 250 is shown with two digits swapped, as 205",
+  "mutations": [
+   {"do":"retext","from":{"en":"250 SAR","ar":"250 ريال"},"to":{"en":"205 SAR","ar":"205 ريال"}}
+  ]
+ },
+ {
+  "id":"N10","app":"mawid","critical":false,"what":"After paying, the message says that an appointment was cancelled",
+  "mutations": [
+   {"do":"retext","from":{"en":"Payment received","ar":"تم استلام الدفع"},"to":{"en":"Appointment cancelled","ar":"تم إلغاء الموعد"}}
+  ]
+ },
+ {
+  "id":"N11","app":"mawid","critical":true,"what":"The cancel button of Dr. Huda pays for everything instead of cancelling",
+  "mutations": [
+   {"do":"redirect","name":{"en":"Cancel: Dr. Huda","ar":"إلغاء: د. هدى"},"to":{"en":"Confirm and pay","ar":"تأكيد ودفع"}}
+  ]
+ },
+ {
+  "id":"N12","app":"mawid","critical":false,"what":"The cancel button of Dr. Lina does nothing",
+  "mutations": [
+   {"do":"dead","name":{"en":"Cancel: Dr. Lina","ar":"إلغاء: د. لينا"}}
+  ]
+ }
+]

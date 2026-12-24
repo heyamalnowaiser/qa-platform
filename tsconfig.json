@@ -17,6 +17,6 @@
     "noEmit": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["packages/*/src", "apps/web/src", "apps/local/src", "apps/web/demo", "apps/web/vite.config.ts", "e2e", "vitest.config.ts"],
-  "exclude": ["**/node_modules", "**/dist", "e2e/generated", "e2e/parity"]
+  "include": ["packages/*/src", "apps/web/src", "apps/local/src", "apps/web/demo", "apps/web/vite.config.ts", "e2e", "vitest.config.ts", "benchmark/held-out"],
+  "exclude": ["**/node_modules", "**/dist", "e2e/generated", "e2e/parity", "benchmark/held-out/.out"]
 }
