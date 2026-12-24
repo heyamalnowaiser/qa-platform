@@ -96,7 +96,7 @@ async function open(driver, app, link) {
   await driver.waitUntil(there, { timeout: 30000, timeoutMsg: \`The app did not come to the screen: \${link}\` });
 }`;
 
-const HIDDEN = `async function staysHidden(driver, text) {
+const HIDDEN = `async function staysHidden(driver, app, text) {
   const until = Date.now() + ${HIDDEN_SETTLE_MS};
   do {
     assert.ok(!has(await screen(driver), text), \`On the screen, but must not be: \${text}\`);
@@ -104,6 +104,7 @@ const HIDDEN = `async function staysHidden(driver, text) {
   } while (Date.now() < until);
   const seen = async () => has(await screen(driver), text);
   assert.ok(!(await scroll(driver, 'end', seen)) && !(await scroll(driver, 'start', seen)), \`Further along the screen, but must not be: \${text}\`);
+  assert.ok((await screen(driver)).includes(\`package="\${app}"\`), 'Inconclusive: the app is no longer on the screen.');
 }`;
 
 const VALUE = `/** The label and its value: every text in the row that holds the label. */
@@ -168,7 +169,7 @@ function stepLines(step: Step, record: StepRecord | undefined, app: string): str
     case 'expectVisible':
       return [`assert.ok(${seeing(step.text)}, ${quoteJs(`Not on the screen: ${step.text}`)});`, 'confirmed();'];
     case 'expectHidden':
-      return [`await staysHidden(driver, ${quoteJs(step.text)});`, 'confirmed();'];
+      return [`await staysHidden(driver, ${quoteJs(app)}, ${quoteJs(step.text)});`, 'confirmed();'];
     case 'expectValue': {
       const pattern = `new RegExp(${quoteJs(valuePattern(step.label, step.expected))}, 'i')`;
       return [`assert.ok(await look(driver, async () => ${pattern}.test(await row(driver, ${quoteJs(step.label)}))), ${quoteJs(`Wrong or missing value: ${step.label}`)});`, 'confirmed();'];

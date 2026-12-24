@@ -18,13 +18,13 @@ export interface Item {
 
 const xml = (text: string): string => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-export function draw(items: Item[]): string {
+export function draw(items: Item[], app = 'demo.app'): string {
   let row = 0;
   const one = (item: Item): string => {
     row += 1;
     const type = item.type ?? (item.tap ? 'android.widget.Button' : 'android.widget.TextView');
     const [l, t, r, b] = item.box ?? [0, row * 10, 1000, row * 10 + 10];
-    return `<${type} class="${type}" text="${xml(item.text ?? '')}" content-desc="${xml(item.says ?? '')}" hint="${xml(item.hint ?? '')}" clickable="${item.tap ?? false}" long-clickable="${item.long ?? false}" scrollable="${item.scroll ?? false}" enabled="${!item.off}" password="${item.password ?? false}" bounds="[${l},${t}][${r},${b}]">${(item.items ?? []).map(one).join('')}</${type}>`;
+    return `<${type} package="${app}" class="${type}" text="${xml(item.text ?? '')}" content-desc="${xml(item.says ?? '')}" hint="${xml(item.hint ?? '')}" clickable="${item.tap ?? false}" long-clickable="${item.long ?? false}" scrollable="${item.scroll ?? false}" enabled="${!item.off}" password="${item.password ?? false}" bounds="[${l},${t}][${r},${b}]">${(item.items ?? []).map(one).join('')}</${type}>`;
   };
   return `<?xml version='1.0' ?><hierarchy rotation="0">${one({ type: 'android.widget.FrameLayout', box: [0, 0, 1000, 2000], items })}</hierarchy>`;
 }
@@ -38,6 +38,8 @@ export class FakePhone implements Phone {
   turned: 'landscape' | 'portrait' | null = null;
   switches = true;
   leaves = true;
+  /** The app whose screen is shown. */
+  front = 'demo.app';
 
   private act(what: string): Promise<boolean> {
     if (this.broken) return Promise.reject(new Error('the phone does not answer'));
@@ -55,7 +57,7 @@ export class FakePhone implements Phone {
     await this.act('launch');
   }
   source(): Promise<string> {
-    return this.broken ? Promise.reject(new Error('the phone does not answer')) : Promise.resolve(draw(this.screen()));
+    return this.broken ? Promise.reject(new Error('the phone does not answer')) : Promise.resolve(draw(this.screen(), this.front));
   }
   tap(locator: NativeLocator): Promise<boolean> {
     return this.act(`tap ${locator.value}`);

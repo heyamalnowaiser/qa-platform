@@ -180,6 +180,8 @@ function leaks(dir: string): string[] {
 async function main(): Promise<void> {
   // Room enough for the whole of a long test.
   adb('logcat', '-G', '8M');
+  // No "keeps stopping" window of the system over the app under test: a crash is read from the screen itself.
+  adb('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1');
   for (const dir of [OUT, GENERATED]) rmSync(dir, { recursive: true, force: true });
   for (const dir of ['shots', 'video', 'runs', 'code', 'phone-logs']) mkdirSync(join(OUT, dir), { recursive: true });
   mkdirSync(GENERATED, { recursive: true });

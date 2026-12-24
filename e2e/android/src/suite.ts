@@ -230,7 +230,7 @@ function build(scenario: Pick<Scenario, 'id' | 'title' | 'start' | 'steps'>, loc
 const ONLY_ARABIC = ['arabic-shows-english', 'arabic-not-mirrored'];
 
 /** Not about the app: these show that the verdict rules hold on Android as well. */
-const RULES: Array<{ scenario: Pick<Scenario, 'id' | 'title' | 'start' | 'steps'>; expected: Result; reason: string; breakAt?: string }> = [
+const RULES: Array<{ scenario: Pick<Scenario, 'id' | 'title' | 'start' | 'steps'>; expected: Result; reason: string; breakAt?: string; bug?: string }> = [
   {
     scenario: { id: 'rule-missing-control', title: ['A control that is not there is never replaced by another', 'زر غير موجود ما ينستبدل بزر ثاني'], start: 'trip/1', steps: [open('trip/1', 'Open the trip to Jeddah', 'افتح رحلة جدة'), click('Book now', 'احجز الآن'), see('Booking confirmed', 'تم تأكيد الحجز')] },
     expected: 'blocked',
@@ -252,6 +252,12 @@ const RULES: Array<{ scenario: Pick<Scenario, 'id' | 'title' | 'start' | 'steps'
     reason: 'driver-error',
     breakAt: 's2',
   },
+  {
+    scenario: { id: 'rule-app-crashes', title: ['When the app crashes, "not visible" is not a pass', 'إذا انهار التطبيق، "غير ظاهر" ما ينحسب نجاح'], start: 'trip/1', steps: [open('trip/1', 'Open the trip to Jeddah', 'افتح رحلة جدة'), click('Book', 'احجز'), notSee('No bookings yet', 'ما فيه حجوزات')] },
+    expected: 'inconclusive',
+    reason: 'app-not-in-front',
+    bug: 'crash-on-book',
+  },
 ];
 
 export function plan(): PlannedRun[] {
@@ -265,8 +271,8 @@ export function plan(): PlannedRun[] {
         out.push({ key: `${test.id}+${bug}`, test: build(scenario, locale, bug), skill: scenario.skill, purpose: 'bug', bug, expected: 'failed' });
       }
     }
-    for (const { scenario, expected, reason, breakAt } of RULES) {
-      const test = build(scenario, locale, 'none');
+    for (const { scenario, expected, reason, breakAt, bug } of RULES) {
+      const test = build(scenario, locale, bug ?? 'none');
       out.push({ key: test.id, test, skill: 'rules', purpose: 'rule', expected, reason, ...(breakAt ? { breakAt } : {}) });
     }
   }

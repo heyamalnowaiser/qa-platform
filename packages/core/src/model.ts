@@ -255,6 +255,7 @@ export type ReasonCode =
   | 'attempts-disagree'
   | 'needs-judgement'
   | 'check-unconfirmed'
+  | 'app-not-in-front'
   | 'repair-unproven'
   | 'step-unsupported'
   | HeldCode;

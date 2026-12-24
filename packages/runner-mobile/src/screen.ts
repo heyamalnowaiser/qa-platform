@@ -10,6 +10,8 @@ export interface Box {
 }
 
 export interface ScreenNode {
+  /** The app that shows it, e.g. "demo.rihla". */
+  app: string;
   /** Android class, e.g. "android.widget.Button". */
   type: string;
   text: string;
@@ -66,6 +68,7 @@ export function parseScreen(xml: string): ScreenNode[] {
     const parent = stack.at(-1) ?? null;
     const is = (key: string): boolean => attr.get(key) === 'true';
     const node: ScreenNode = {
+      app: attr.get('package') ?? '',
       type: attr.get('class') ?? name,
       text: attr.get('text') ?? '',
       description: attr.get('content-desc') ?? '',

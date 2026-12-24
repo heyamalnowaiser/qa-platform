@@ -50,6 +50,8 @@ export function judgeAttempt(test: TestCase, records: StepRecord[]): AttemptOutc
     if (bad.status === 'check-failed') return { result: 'failed', reason: 'check-failed', failedStepId: bad.stepId };
     if (bad.status === 'not-found') return { result: 'blocked', reason: 'element-not-found', failedStepId: bad.stepId };
     // The check held on a screen the app had not been seen to change: no evidence either way.
+    // Or the app itself was gone, as after a crash: what is not on the screen of another app says nothing.
+    if (bad.status === 'unconfirmed' && bad.note.code === 'app-not-in-front') return { result: 'inconclusive', reason: 'app-not-in-front', failedStepId: bad.stepId };
     if (bad.status === 'unconfirmed') return { result: 'inconclusive', reason: 'check-unconfirmed', failedStepId: bad.stepId };
     // The engine stopped on purpose (no approval to change data, a bot check, another site): nobody's bug, and no verdict on the app.
     if (bad.status === 'held') return { result: 'blocked', reason: heldCode(bad.note.code), failedStepId: bad.stepId };
@@ -75,6 +77,7 @@ const CAUSE_BY_REASON: Record<ReasonCode, Cause | null> = {
   'attempts-disagree': 'test-problem',
   'needs-judgement': null,
   'check-unconfirmed': null,
+  'app-not-in-front': null,
   'repair-unproven': 'test-problem',
   'step-unsupported': 'test-problem',
   'needs-approval': null,

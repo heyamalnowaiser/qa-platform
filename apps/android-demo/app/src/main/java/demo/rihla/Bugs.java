@@ -19,6 +19,9 @@ final class Bugs {
   static final String ARABIC_NOT_MIRRORED = "arabic-not-mirrored";
   static final String ARABIC_SHOWS_ENGLISH = "arabic-shows-english";
 
+  /** Not one of the bugs the tests must catch: it shows what a verdict says when the app is gone. */
+  static final String CRASH_ON_BOOK = "crash-on-book";
+
   private static Set<String> on = new HashSet<>();
 
   private Bugs() {}

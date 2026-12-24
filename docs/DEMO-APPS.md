@@ -144,7 +144,7 @@ Seeded bugs:
 | `arabic-not-mirrored` | Normal | The Arabic screen is laid out left to right | Arabic |
 | `arabic-shows-english` | Normal | The Arabic app confirms in English | Arabic |
 
-The tests are in `e2e/android/src/suite.ts`: 14 per language on the correct app, each seeded bug with the test that targets it (12 in Arabic, 10 in English), and 4 per language that show the verdict rules (a missing button, no check, a website's test, a broken tool). To run them, push to a branch named `android-runs/<name>`: 10 rounds, or 1 round when the name starts with `try`.
+The tests are in `e2e/android/src/suite.ts`: 14 per language on the correct app, each seeded bug with the test that targets it (12 in Arabic, 10 in English), and 5 per language that show the verdict rules (a missing button, no check, a website's test, a broken tool, a crashed app). The crash is a thirteenth switch, `crash-on-book`; it is not counted as a bug to catch. To run them, push to a branch named `android-runs/<name>`: 10 rounds, or 1 round when the name starts with `try`.
 
 ## The visible benchmark
 

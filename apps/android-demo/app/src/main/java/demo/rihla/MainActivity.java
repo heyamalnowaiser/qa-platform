@@ -293,6 +293,7 @@ public class MainActivity extends Activity {
 
     body.addView(button(Words.book(), true, v -> {
       hideKeyboard(v);
+      if (Bugs.on(Bugs.CRASH_ON_BOOK)) throw new IllegalStateException("seeded crash");
       boolean waiting = !online();
       State.BOOKINGS.add(new State.Booking(trip, waiting && !Bugs.on(Bugs.OFFLINE_SAYS_CONFIRMED)));
       Log.i(TAG, "booked trip/" + trip.id + (waiting ? " while offline" : ""));

@@ -74,6 +74,19 @@ describe('verdicts on Android follow the same rules', () => {
     expect((await run([click('Add a seat'), see('Seats')])).verdict).toMatchObject({ result: 'inconclusive', reason: 'check-unconfirmed' });
   });
 
+  it('does not take a crashed app for one that hides a text', async () => {
+    phone.screen = () => (phone.front === 'demo.app' ? [{ text: 'Book', tap: true }] : [{ text: 'Home screen' }]);
+    phone.onTouch = (what) => {
+      if (what === 'clean') phone.front = 'demo.app';
+      if (what.startsWith('tap')) phone.front = 'com.launcher';
+    };
+    for (const check of [{ kind: 'expectHidden', text: 'Booking confirmed' }, { kind: 'expectKeyboard', shown: false }] satisfies Loose[]) {
+      const result = await run([click('Book'), check]);
+      expect(result.verdict).toMatchObject({ result: 'inconclusive', reason: 'app-not-in-front', cause: null, attempts: 2 });
+    }
+    expect((await run([click('Book'), see('Booking confirmed')])).verdict).toMatchObject({ result: 'failed' });
+  });
+
   it('is inconclusive without checks', async () => {
     counter();
     expect((await run([click('Add a seat')])).verdict).toMatchObject({ result: 'inconclusive', reason: 'no-checks' });

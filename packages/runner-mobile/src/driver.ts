@@ -184,6 +184,12 @@ export class AndroidDriver implements Driver {
     return { ...observation, status: 'unconfirmed', note: { code: 'check-unconfirmed', params: observation.note.params } };
   }
 
+  /** "It is not there" is only worth something while the app itself is on the screen: after a crash nothing of it is. */
+  private absent(nodes: ScreenNode[], observation: StepObservation): StepObservation {
+    if (nodes.some((node) => node.app === this.options.app)) return this.confirmed(observation);
+    return { ...observation, status: 'unconfirmed', note: { code: 'app-not-in-front', params: {} } };
+  }
+
   /** Finds a control by its exact name and touches it. When it vanishes between the look and the touch, it is looked for again. */
   private async touch(name: string, find: (nodes: ScreenNode[]) => Match, act: (locator: NativeLocator, node: ScreenNode) => Promise<boolean>, done: Note, missing: string): Promise<StepObservation> {
     let problem: 'missing' | 'disabled' | 'ambiguous' = 'missing';
@@ -256,7 +262,7 @@ export class AndroidDriver implements Driver {
           const down = await this.scroll(nodes, 'end', (now) => findText(now, step.text));
           if (down.value || (await this.scroll(down.nodes, 'start', (now) => findText(now, step.text))).value) return seen;
         }
-        return this.confirmed({ status: 'ok', locator: { strategy: 'text', text: step.text }, note: { code: 'text-absent', params: { text: step.text } } });
+        return this.absent(await this.screen(), { status: 'ok', locator: { strategy: 'text', text: step.text }, note: { code: 'text-absent', params: { text: step.text } } });
       }
       case 'expectValue': {
         const expected = describeValue(step.expected);
@@ -337,7 +343,7 @@ export class AndroidDriver implements Driver {
           shown = await this.phone.keyboardShown();
         }
         const note: Note = { code: shown ? 'keyboard-shown' : 'keyboard-hidden', params: {} };
-        return shown === step.shown ? this.confirmed({ status: 'ok', note }) : { status: 'check-failed', note };
+        return shown === step.shown ? this.absent(await this.screen(), { status: 'ok', note }) : { status: 'check-failed', note };
       }
       case 'expectOrder': {
         const { value } = await this.look((nodes) => {
