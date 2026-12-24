@@ -2211,6 +2211,8 @@ export function stepSignature(step: DraftStep | Step): string {
       return `value:${step.label}=${describeValue(step.expected)}`;
     case 'observe':
       return 'observe';
+    default:
+      return step.kind;
   }
 }
 

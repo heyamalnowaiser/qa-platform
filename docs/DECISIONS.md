@@ -82,3 +82,37 @@ Short records of technical choices and their reasons. Newest last.
 
 66. **The held-out exam may be scored again only under a name** (owner, 2026-12-24). `run.mjs` lists the allowed names with their reason; each is scored once, and a published run is never rewritten. Run 2, "after-fixes", has the cases, answers, targets and counting rules of run 1. It is a repeat on known totals, so it is weaker evidence than a fresh exam, and the Quality page says so. A fresh exam needs new cases.
 67. **The secrets rule was not relaxed after run 2.** The password is gone from everything the user can keep, and the count is still 4 because the rule fixed before run 1 also reads the engine's live view of the page. Changing the rule after seeing the result would make the score meaningless.
+
+## Stage 4: Android (2026-12-24)
+
+68. **Appium with its UiAutomator2 driver, not Maestro.** Maestro's documents were read on 2026-12-24; Appium was tried on the emulator in this stage. Both are free and open source.
+
+    | Need | Maestro | Appium | |
+    |---|---|---|---|
+    | One step at a time from our own runner, so that the shared verdict rules and evidence are reused | runs whole flows; no documented way to drive single steps, except as flows sent through its MCP server | a standard protocol (W3C WebDriver), one request per action | **decides it** |
+    | Keep a typed secret out of the tool's log | nothing documented | a request can be marked as sensitive | decides it too |
+    | The screen as a tree after each step | yes, through its MCP server | yes | |
+    | The keyboard's Search key | Enter only is documented | yes, any editor action | |
+    | Leave the app and come back | no command for it found | yes | |
+    | Taps, long press, swipe, turning, links, no network, Arabic typing | yes (Arabic typing since 2.7.0) | yes | |
+    | Ease of writing a test by hand | **better**: short YAML | longer code | not needed: we generate the code |
+
+    Reversible: everything Appium-specific is in `packages/runner-mobile/src/appium.ts`, behind the small `Phone` interface. Appium is also the usual way to drive iOS, which Stage 5 can reuse.
+69. **Nothing new is installed on a normal computer.** Appium, WebdriverIO and sharp are listed in `e2e/android/package.json`, outside the npm workspaces. Only the Android job installs them. `npm audit` reports weaknesses in packages Appium brings along (documents made to overload a parser). They only ever read our own app on a throwaway machine, so they are accepted there; the site and the local app do not contain them.
+70. **A separate workflow.** `android.yml` runs on its own, so it cannot slow or hide the web checks, and it does not block publishing the site. It builds the app once, then uses one fresh emulator per language. The npm and Gradle downloads are cached. The emulator image is not: fetching and starting it takes under a minute, and a cold start is cleaner than a stored state. There is no automatic retry.
+71. **Steps only a phone knows are part of the shared model** (`DeviceStep`): long press, swipe, scroll, keyboard key, turn, background, network, "keyboard is shown" and "comes before" (reading order). A driver that cannot do a step answers `unsupported`; the verdict is "blocked: step-unsupported", it is not tried again, and nothing after it runs. The web drivers do this for all nine; Android does it for a website's address.
+72. **What Android does the same as the web, and what not.** Same: exact names only, the rule about a touch the app ignored, two equal attempts for a failure, a broken tool is "blocked". Different: "visible" on a phone means on the screen, or found by scrolling there. Before a text is called missing or absent, the driver scrolls to both ends. Two controls with the same name are never guessed between (blocked). There is no healing on Android yet. A check that something is absent only counts while the app itself is on the screen; after a crash it is "inconclusive: app-not-in-front".
+73. **Pictures, video and secrets.** Password fields and every item that shows a typed secret are covered with a black box before the picture is made smaller. After a secret was typed, a picture is only kept when the screen was the same before and after it and the keyboard is closed; otherwise it is left out and the evidence says so. A video cannot be covered frame by frame, so a test that types a secret is not filmed. Generated Android code always reads secrets from the environment, even made-up ones. At the end every kept file is searched for the secrets in several encodings; if one is found, all evidence of that job is deleted and the job fails.
+74. **The generated code is WebdriverIO, run by Node's own test runner.** It is self-contained and uses no part of QA Platform. It is only written from a passing run. The same script is also run against each seeded bug, where it must fail on a check; a script that fails for another reason counts as "broken", not as "failed".
+75. **The site shows recorded results that are kept in the repository** (`apps/web/public/android`), written by `scripts/publish-android.mjs` from the downloaded artifacts of one workflow run. The script takes every round, lists every unexpected result, and counts a job that left no result as a failure. The page shows the date and the commit that was tested.
+76. **After wiping the app, the next start waits a second and a half.** In the first full round 23 of 58 test runs ended "blocked", 20 of them because starting the app never finished. Android's own log showed why: when the app's old window is still closing while its data is wiped, Android gives that window one second and then kills the process that carries the app's name. By then that is the newly started one. The same reset, repeated on several emulators:
+
+    | Between two tests | Starts lost |
+    |---|---|
+    | Wiped while open, started at once | 9 of 42 |
+    | Sent to the background, wiped | 2 of 60 |
+    | Closed, wiped, started at once | 0 of 60; with the phone sideways 1 of 200 |
+    | Wiped, two seconds of waiting | 0 of 60 |
+    | **Chosen: closed, wiped, 1.5 seconds of waiting**, phone sideways | **0 of 200** |
+
+    The wait removes the cause. Trying again would have hidden it. The app is also looked for on the screen after a link, because Android's own "wait for the launch" never answers when a start is lost.

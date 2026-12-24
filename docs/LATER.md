@@ -6,7 +6,9 @@ Nothing here is needed for the product to work today. Each item sits behind an i
 |------|---------------|-------------------|
 | Real AI models | The owner has no AI account; nothing asks for one | `ModelProvider` in `packages/core/src/provider.ts`, completed for OpenRouter in `packages/provider-openrouter` (Stage 2X, switched off, tested only against a fake server). See "Switching real AI on" below |
 | Testing real sites from the hosted site | GitHub Pages serves static files only: no server and no remote browser | Works today from the local app on your own computer (Stage 2X, `docs/USER-GUIDE.md`). The CLI and the MCP server on the same engine are Stage 6 |
-| Real mobile devices | Needs a device farm (paid) | `Driver` implementations for Android and iOS; emulators and simulators are used instead (Stages 4 and 5) |
+| Real mobile devices | Needs a device farm (paid) | `Driver` implementations for Android and iOS; an emulator is used for Android (Stage 4) and a simulator will be for iOS (Stage 5) |
+| Testing the user's own Android app, and writing Android tests in the chat | It needs an emulator on the user's computer or a cloud run they start, and a map of the app for the language rules | `AndroidDriver` in `packages/runner-mobile` already takes any app id; missing are a way to hand over an app, exploring through `survey()`, and healing |
+| Two-finger gestures, permission questions, web pages inside an app | Not needed by the demo app, so not proven | New `DeviceStep` kinds in `packages/core/src/model.ts` and methods on `Phone` |
 | Push notifications on mobile | Needs signing and store accounts | Mobile driver |
 | Server database, sign-in, teams, billing | Not in this release | `KeyValueStore` in `apps/web/src/storage.ts`; see "Adding a server later" in `docs/ARCHITECTURE.md` |
 | A dedicated secret scanner in CI (for example gitleaks) | The built-in pattern scan plus GitHub secret scanning cover this release | `scripts/scan-secrets.mjs` and the CI workflow |

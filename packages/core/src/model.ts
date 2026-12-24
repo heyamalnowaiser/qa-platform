@@ -65,15 +65,71 @@ export interface ObserveStep extends StepBase {
   kind: 'observe';
 }
 
-export type Step = OpenStep | ClickStep | FillStep | ExpectVisibleStep | ExpectHiddenStep | ExpectValueStep | ObserveStep;
+/* ---------- Steps only a phone knows. A web driver reports them as unsupported. ---------- */
+
+export interface LongPressStep extends StepBase {
+  kind: 'longPress';
+  target: TargetRef;
+}
+/** Pull the finger across the screen, starting at the named item. Directions are the finger's, never mirrored. */
+export interface SwipeStep extends StepBase {
+  kind: 'swipe';
+  target: TargetRef;
+  direction: 'left' | 'right' | 'up' | 'down';
+}
+/** Scroll the screen as far as it goes. */
+export interface ScrollStep extends StepBase {
+  kind: 'scroll';
+  to: 'start' | 'end';
+}
+/** A key of the on-screen keyboard ("search", "done"), or the phone's Back. */
+export interface PressKeyStep extends StepBase {
+  kind: 'pressKey';
+  key: 'search' | 'done' | 'back';
+}
+export interface RotateStep extends StepBase {
+  kind: 'rotate';
+  to: 'landscape' | 'portrait';
+}
+/** Leave the app for the phone's home screen, wait, and come back. */
+export interface BackgroundStep extends StepBase {
+  kind: 'background';
+  seconds: number;
+}
+export interface NetworkStep extends StepBase {
+  kind: 'network';
+  online: boolean;
+}
+export interface ExpectKeyboardStep extends StepBase {
+  kind: 'expectKeyboard';
+  shown: boolean;
+}
+/** Two texts in one row: the first must come before the second in reading order. Shows whether a screen is mirrored. */
+export interface ExpectOrderStep extends StepBase {
+  kind: 'expectOrder';
+  first: string;
+  second: string;
+  direction: 'ltr' | 'rtl';
+}
+
+export type DeviceStep = LongPressStep | SwipeStep | ScrollStep | PressKeyStep | RotateStep | BackgroundStep | NetworkStep | ExpectKeyboardStep | ExpectOrderStep;
+/** Steps every platform is meant to know. */
+export type SharedStep = OpenStep | ClickStep | FillStep | ExpectVisibleStep | ExpectHiddenStep | ExpectValueStep | ObserveStep;
+export type Step = SharedStep | DeviceStep;
 export type StepKind = Step['kind'];
-export type CheckStep = ExpectVisibleStep | ExpectHiddenStep | ExpectValueStep;
+export type CheckStep = ExpectVisibleStep | ExpectHiddenStep | ExpectValueStep | ExpectKeyboardStep | ExpectOrderStep;
 export type CheckKind = CheckStep['kind'];
 
-export const CHECK_KINDS: readonly StepKind[] = ['expectVisible', 'expectHidden', 'expectValue'];
+export const CHECK_KINDS: readonly StepKind[] = ['expectVisible', 'expectHidden', 'expectValue', 'expectKeyboard', 'expectOrder'];
 
 export function isCheck(step: Step): step is CheckStep {
   return CHECK_KINDS.includes(step.kind);
+}
+
+const DEVICE_KINDS: readonly StepKind[] = ['longPress', 'swipe', 'scroll', 'pressKey', 'rotate', 'background', 'network', 'expectKeyboard', 'expectOrder'];
+
+export function isDeviceStep(step: { kind: StepKind }): step is DeviceStep {
+  return DEVICE_KINDS.includes(step.kind);
 }
 
 /** How long a "not visible" check keeps watching. The Lab and generated code share this number. */
@@ -119,7 +175,9 @@ export type ResolvedLocator =
   | { strategy: 'label'; label: string; exact: boolean }
   | { strategy: 'placeholder'; text: string; exact: boolean }
   | { strategy: 'text'; text: string }
-  | { strategy: 'labelled-value'; label: string };
+  | { strategy: 'labelled-value'; label: string }
+  /** How a phone's own tools find it. "using" is a W3C WebDriver location strategy that Appium knows. */
+  | { strategy: 'native'; using: '-android uiautomator' | 'xpath'; value: string };
 
 /**
  * ok           the action happened / the check held
@@ -131,8 +189,9 @@ export type ResolvedLocator =
  * held         the engine stopped before or during the step on purpose: it would change data on a
  *              real site without the user's approval, the site asked for a bot check, or the step
  *              left the site the user named. The note's code says which (see HELD_CODES).
+ * unsupported  this platform cannot do this step at all. It is never skipped: the test stops here.
  */
-export type StepStatus = 'ok' | 'check-failed' | 'not-found' | 'error' | 'unconfirmed' | 'held';
+export type StepStatus = 'ok' | 'check-failed' | 'not-found' | 'error' | 'unconfirmed' | 'held' | 'unsupported';
 
 /** Why a step was held. Each is also the verdict's reason. */
 export const HELD_CODES = ['needs-approval', 'bot-check', 'left-site'] as const;
@@ -163,6 +222,8 @@ export interface Evidence {
   html?: string;
   /** A picture of the page as a data URL, from drivers that can take one. Secret fields are masked by the driver. */
   screenshot?: string;
+  /** The screen as a tree of its items, one per line, from drivers of phones. Secrets are masked by the driver. */
+  structure?: string;
   /** Set when there is no picture because the driver could not be sure it hides the secret that was typed. */
   pictureLeftOut?: 'secret';
 }
@@ -194,7 +255,9 @@ export type ReasonCode =
   | 'attempts-disagree'
   | 'needs-judgement'
   | 'check-unconfirmed'
+  | 'app-not-in-front'
   | 'repair-unproven'
+  | 'step-unsupported'
   | HeldCode;
 
 export interface AttemptOutcome {
@@ -247,6 +310,11 @@ export interface RunResult {
   finishedAt: number;
   attempts: Attempt[];
   verdict: Verdict;
+}
+
+/** What a driver answers to a step its platform cannot do. Reported, never skipped. */
+export function unsupportedStep(step: { kind: StepKind }, platform: string): StepObservation {
+  return { status: 'unsupported', note: { code: 'step-unsupported', params: { kind: step.kind, platform } } };
 }
 
 /** One driver interface for every platform. */

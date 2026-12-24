@@ -1,0 +1,2435 @@
+{
+ "recordedAt": "2026-12-24T22:25:21.850Z",
+ "commit": "7ed3a2b4a793d2f360313befcb44f5a23abcc4ab",
+ "runUrl": "https://github.com/heyamalnowaiser/qa-platform/actions/runs/51677643856",
+ "device": {
+  "api": "34",
+  "android": "14",
+  "model": "Android SDK built for x86_64",
+  "screen": "1080x2400"
+ },
+ "measures": {
+  "correct": {
+   "met": 280,
+   "of": 280,
+   "kinds": 28
+  },
+  "bugs": {
+   "met": 220,
+   "of": 220,
+   "kinds": 22
+  },
+  "rules": {
+   "met": 100,
+   "of": 100,
+   "kinds": 10
+  },
+  "code": {
+   "met": 280,
+   "of": 280,
+   "kinds": 28
+  },
+  "codeBugs": {
+   "met": 220,
+   "of": 220,
+   "kinds": 22
+  }
+ },
+ "rounds": [
+  {
+   "round": 1,
+   "jobs": 2,
+   "met": 110,
+   "of": 110,
+   "minutes": 17.5,
+   "restarts": [
+    "rule-broken-tool-ar",
+    "rule-broken-tool-en"
+   ]
+  },
+  {
+   "round": 2,
+   "jobs": 2,
+   "met": 110,
+   "of": 110,
+   "minutes": 15,
+   "restarts": [
+    "rule-broken-tool-ar",
+    "rule-broken-tool-en"
+   ]
+  },
+  {
+   "round": 3,
+   "jobs": 2,
+   "met": 110,
+   "of": 110,
+   "minutes": 15.1,
+   "restarts": [
+    "rule-broken-tool-ar",
+    "rule-broken-tool-en"
+   ]
+  },
+  {
+   "round": 4,
+   "jobs": 2,
+   "met": 110,
+   "of": 110,
+   "minutes": 17.6,
+   "restarts": [
+    "rule-broken-tool-ar",
+    "rule-broken-tool-en"
+   ]
+  },
+  {
+   "round": 5,
+   "jobs": 2,
+   "met": 110,
+   "of": 110,
+   "minutes": 15.1,
+   "restarts": [
+    "rule-broken-tool-ar",
+    "rule-broken-tool-en"
+   ]
+  },
+  {
+   "round": 6,
+   "jobs": 2,
+   "met": 110,
+   "of": 110,
+   "minutes": 15.3,
+   "restarts": [
+    "rule-broken-tool-ar",
+    "rule-broken-tool-en"
+   ]
+  },
+  {
+   "round": 7,
+   "jobs": 2,
+   "met": 110,
+   "of": 110,
+   "minutes": 17.7,
+   "restarts": [
+    "rule-broken-tool-ar",
+    "rule-broken-tool-en"
+   ]
+  },
+  {
+   "round": 8,
+   "jobs": 2,
+   "met": 110,
+   "of": 110,
+   "minutes": 15.1,
+   "restarts": [
+    "rule-broken-tool-ar",
+    "rule-broken-tool-en"
+   ]
+  },
+  {
+   "round": 9,
+   "jobs": 2,
+   "met": 110,
+   "of": 110,
+   "minutes": 16.6,
+   "restarts": [
+    "rule-broken-tool-ar",
+    "rule-broken-tool-en"
+   ]
+  },
+  {
+   "round": 10,
+   "jobs": 2,
+   "met": 110,
+   "of": 110,
+   "minutes": 15.4,
+   "restarts": [
+    "rule-broken-tool-ar",
+    "rule-broken-tool-en"
+   ]
+  }
+ ],
+ "unexpected": [],
+ "tests": [
+  {
+   "key": "seats-total-ar",
+   "locale": "ar",
+   "title": "زيادة المقاعد ترفع الإجمالي",
+   "skill": "taps",
+   "purpose": "correct",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10,
+   "longestMs": 13610,
+   "detail": "r1/runs/seats-total-ar.json"
+  },
+  {
+   "key": "seats-total-ar+total-ignores-seats",
+   "locale": "ar",
+   "title": "زيادة المقاعد ترفع الإجمالي",
+   "skill": "taps",
+   "purpose": "bug",
+   "bug": "total-ignores-seats",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10,
+   "longestMs": 37434,
+   "detail": "r1/runs/seats-total-ar+total-ignores-seats.json"
+  },
+  {
+   "key": "book-online-ar",
+   "locale": "ar",
+   "title": "الحجز يقول تم التأكيد بلغة التطبيق",
+   "skill": "arabic-rtl",
+   "purpose": "correct",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10,
+   "longestMs": 7808,
+   "detail": "r1/runs/book-online-ar.json"
+  },
+  {
+   "key": "book-online-ar+arabic-shows-english",
+   "locale": "ar",
+   "title": "الحجز يقول تم التأكيد بلغة التطبيق",
+   "skill": "arabic-rtl",
+   "purpose": "bug",
+   "bug": "arabic-shows-english",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10,
+   "longestMs": 27961,
+   "detail": "r1/runs/book-online-ar+arabic-shows-english.json"
+  },
+  {
+   "key": "reading-order-ar",
+   "locale": "ar",
+   "title": "العناوين تبدأ من جهة القراءة",
+   "skill": "arabic-rtl",
+   "purpose": "correct",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10,
+   "longestMs": 8385,
+   "detail": "r1/runs/reading-order-ar.json"
+  },
+  {
+   "key": "reading-order-ar+arabic-not-mirrored",
+   "locale": "ar",
+   "title": "العناوين تبدأ من جهة القراءة",
+   "skill": "arabic-rtl",
+   "purpose": "bug",
+   "bug": "arabic-not-mirrored",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10,
+   "longestMs": 15258,
+   "detail": "r1/runs/reading-order-ar+arabic-not-mirrored.json"
+  },
+  {
+   "key": "keyboard-search-ar",
+   "locale": "ar",
+   "title": "زر البحث في لوحة المفاتيح يلقى المدينة",
+   "skill": "keyboard",
+   "purpose": "correct",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10,
+   "longestMs": 14495,
+   "detail": "r1/runs/keyboard-search-ar.json"
+  },
+  {
+   "key": "keyboard-search-ar+search-key-ignored",
+   "locale": "ar",
+   "title": "زر البحث في لوحة المفاتيح يلقى المدينة",
+   "skill": "keyboard",
+   "purpose": "bug",
+   "bug": "search-key-ignored",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10,
+   "longestMs": 33805,
+   "detail": "r1/runs/keyboard-search-ar+search-key-ignored.json"
+  },
+  {
+   "key": "long-press-favourite-ar",
+   "locale": "ar",
+   "title": "الضغط المطوّل يحفظ الرحلة في المفضلة",
+   "skill": "gestures",
+   "purpose": "correct",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10,
+   "longestMs": 9733,
+   "detail": "r1/runs/long-press-favourite-ar.json"
+  },
+  {
+   "key": "long-press-favourite-ar+long-press-silent",
+   "locale": "ar",
+   "title": "الضغط المطوّل يحفظ الرحلة في المفضلة",
+   "skill": "gestures",
+   "purpose": "bug",
+   "bug": "long-press-silent",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10,
+   "longestMs": 49593,
+   "detail": "r1/runs/long-press-favourite-ar+long-press-silent.json"
+  },
+  {
+   "key": "swipe-cancel-ar",
+   "locale": "ar",
+   "title": "سحب الحجز يلغي هذا الحجز بس",
+   "skill": "gestures",
+   "purpose": "correct",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10,
+   "longestMs": 14804,
+   "detail": "r1/runs/swipe-cancel-ar.json"
+  },
+  {
+   "key": "swipe-cancel-ar+swipe-cancels-other",
+   "locale": "ar",
+   "title": "سحب الحجز يلغي هذا الحجز بس",
+   "skill": "gestures",
+   "purpose": "bug",
+   "bug": "swipe-cancels-other",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10,
+   "longestMs": 28695,
+   "detail": "r1/runs/swipe-cancel-ar+swipe-cancels-other.json"
+  },
+  {
+   "key": "scroll-to-last-ar",
+   "locale": "ar",
+   "title": "التمرير يوصل لآخر رحلة",
+   "skill": "gestures",
+   "purpose": "correct",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10,
+   "longestMs": 11654,
+   "detail": "r1/runs/scroll-to-last-ar.json"
+  },
+  {
+   "key": "scroll-to-last-ar+list-cut-short",
+   "locale": "ar",
+   "title": "التمرير يوصل لآخر رحلة",
+   "skill": "gestures",
+   "purpose": "bug",
+   "bug": "list-cut-short",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10,
+   "longestMs": 26182,
+   "detail": "r1/runs/scroll-to-last-ar+list-cut-short.json"
+  },
+  {
+   "key": "rotate-keeps-name-ar",
+   "locale": "ar",
+   "title": "تدوير الجوال ما يضيّع اللي انكتب",
+   "skill": "rotation",
+   "purpose": "correct",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10,
+   "longestMs": 17084,
+   "detail": "r1/runs/rotate-keeps-name-ar.json"
+  },
+  {
+   "key": "rotate-keeps-name-ar+rotate-loses-name",
+   "locale": "ar",
+   "title": "تدوير الجوال ما يضيّع اللي انكتب",
+   "skill": "rotation",
+   "purpose": "bug",
+   "bug": "rotate-loses-name",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10,
+   "longestMs": 53934,
+   "detail": "r1/runs/rotate-keeps-name-ar+rotate-loses-name.json"
+  },
+  {
+   "key": "resume-keeps-seats-ar",
+   "locale": "ar",
+   "title": "الخروج من التطبيق والرجوع له يبقي المقاعد",
+   "skill": "background",
+   "purpose": "correct",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10,
+   "longestMs": 15460,
+   "detail": "r1/runs/resume-keeps-seats-ar.json"
+  },
+  {
+   "key": "resume-keeps-seats-ar+resume-resets-seats",
+   "locale": "ar",
+   "title": "الخروج من التطبيق والرجوع له يبقي المقاعد",
+   "skill": "background",
+   "purpose": "bug",
+   "bug": "resume-resets-seats",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10,
+   "longestMs": 39082,
+   "detail": "r1/runs/resume-keeps-seats-ar+resume-resets-seats.json"
+  },
+  {
+   "key": "link-opens-trip-ar",
+   "locale": "ar",
+   "title": "الرابط يفتح الرحلة اللي فيه",
+   "skill": "deep-links",
+   "purpose": "correct",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10,
+   "longestMs": 9430,
+   "detail": "r1/runs/link-opens-trip-ar.json"
+  },
+  {
+   "key": "link-opens-trip-ar+link-opens-list",
+   "locale": "ar",
+   "title": "الرابط يفتح الرحلة اللي فيه",
+   "skill": "deep-links",
+   "purpose": "bug",
+   "bug": "link-opens-list",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10,
+   "longestMs": 36991,
+   "detail": "r1/runs/link-opens-trip-ar+link-opens-list.json"
+  },
+  {
+   "key": "book-offline-ar",
+   "locale": "ar",
+   "title": "الحجز بدون شبكة ينحفظ وما يقول تم التأكيد",
+   "skill": "offline",
+   "purpose": "correct",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10,
+   "longestMs": 10342,
+   "detail": "r1/runs/book-offline-ar.json"
+  },
+  {
+   "key": "book-offline-ar+offline-says-confirmed",
+   "locale": "ar",
+   "title": "الحجز بدون شبكة ينحفظ وما يقول تم التأكيد",
+   "skill": "offline",
+   "purpose": "bug",
+   "bug": "offline-says-confirmed",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10,
+   "longestMs": 21242,
+   "detail": "r1/runs/book-offline-ar+offline-says-confirmed.json"
+  },
+  {
+   "key": "offline-then-online-ar",
+   "locale": "ar",
+   "title": "الحجز بدون شبكة ينرسل لما ترجع الشبكة",
+   "skill": "offline",
+   "purpose": "correct",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10,
+   "longestMs": 19164,
+   "detail": "r1/runs/offline-then-online-ar.json"
+  },
+  {
+   "key": "wrong-password-ar",
+   "locale": "ar",
+   "title": "كلمة المرور الغلط تنرفض",
+   "skill": "secrets",
+   "purpose": "correct",
+   "expected": "passed",
+   "videoLeftOut": true,
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10,
+   "longestMs": 15386,
+   "detail": "r1/runs/wrong-password-ar.json"
+  },
+  {
+   "key": "wrong-password-ar+wrong-password-accepted",
+   "locale": "ar",
+   "title": "كلمة المرور الغلط تنرفض",
+   "skill": "secrets",
+   "purpose": "bug",
+   "bug": "wrong-password-accepted",
+   "expected": "failed",
+   "videoLeftOut": true,
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10,
+   "longestMs": 57104,
+   "detail": "r1/runs/wrong-password-ar+wrong-password-accepted.json"
+  },
+  {
+   "key": "shown-password-ar",
+   "locale": "ar",
+   "title": "الدخول يشتغل، وكلمة المرور اللي يعرضها التطبيق تبقى مخفية في الأدلة",
+   "skill": "secrets",
+   "purpose": "correct",
+   "expected": "passed",
+   "videoLeftOut": true,
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10,
+   "longestMs": 16890,
+   "detail": "r1/runs/shown-password-ar.json"
+  },
+  {
+   "key": "rule-missing-control-ar",
+   "locale": "ar",
+   "title": "زر غير موجود ما ينستبدل بزر ثاني",
+   "skill": "rules",
+   "purpose": "rule",
+   "expected": "blocked",
+   "results": [
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked"
+   ],
+   "met": 10,
+   "longestMs": 24071,
+   "detail": "r1/runs/rule-missing-control-ar.json"
+  },
+  {
+   "key": "rule-no-checks-ar",
+   "locale": "ar",
+   "title": "اختبار ما يتحقق من شيء ما ينجح",
+   "skill": "rules",
+   "purpose": "rule",
+   "expected": "inconclusive",
+   "results": [
+    "inconclusive",
+    "inconclusive",
+    "inconclusive",
+    "inconclusive",
+    "inconclusive",
+    "inconclusive",
+    "inconclusive",
+    "inconclusive",
+    "inconclusive",
+    "inconclusive"
+   ],
+   "met": 10,
+   "longestMs": 6492,
+   "detail": "r1/runs/rule-no-checks-ar.json"
+  },
+  {
+   "key": "rule-web-test-ar",
+   "locale": "ar",
+   "title": "اختبار موقع ويب ينكتب إنه غير مدعوم على أندرويد",
+   "skill": "rules",
+   "purpose": "rule",
+   "expected": "blocked",
+   "results": [
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked"
+   ],
+   "met": 10,
+   "longestMs": 3600,
+   "detail": "r1/runs/rule-web-test-ar.json"
+  },
+  {
+   "key": "rule-broken-tool-ar",
+   "locale": "ar",
+   "title": "إذا خربت أداة الاختبار ما ينلام التطبيق",
+   "skill": "rules",
+   "purpose": "rule",
+   "expected": "blocked",
+   "results": [
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked"
+   ],
+   "met": 10,
+   "longestMs": 5361,
+   "detail": "r1/runs/rule-broken-tool-ar.json"
+  },
+  {
+   "key": "rule-app-crashes-ar",
+   "locale": "ar",
+   "title": "إذا انهار التطبيق، \"غير ظاهر\" ما ينحسب نجاح",
+   "skill": "rules",
+   "purpose": "rule",
+   "expected": "inconclusive",
+   "results": [
+    "inconclusive",
+    "inconclusive",
+    "inconclusive",
+    "inconclusive",
+    "inconclusive",
+    "inconclusive",
+    "inconclusive",
+    "inconclusive",
+    "inconclusive",
+    "inconclusive"
+   ],
+   "met": 10,
+   "longestMs": 27508,
+   "detail": "r1/runs/rule-app-crashes-ar.json"
+  },
+  {
+   "key": "seats-total-en",
+   "locale": "en",
+   "title": "Adding seats raises the total",
+   "skill": "taps",
+   "purpose": "correct",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10,
+   "longestMs": 12190,
+   "detail": "r1/runs/seats-total-en.json"
+  },
+  {
+   "key": "seats-total-en+total-ignores-seats",
+   "locale": "en",
+   "title": "Adding seats raises the total",
+   "skill": "taps",
+   "purpose": "bug",
+   "bug": "total-ignores-seats",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10,
+   "longestMs": 36329,
+   "detail": "r1/runs/seats-total-en+total-ignores-seats.json"
+  },
+  {
+   "key": "book-online-en",
+   "locale": "en",
+   "title": "Booking says it is confirmed, in the language of the app",
+   "skill": "arabic-rtl",
+   "purpose": "correct",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10,
+   "longestMs": 7499,
+   "detail": "r1/runs/book-online-en.json"
+  },
+  {
+   "key": "reading-order-en",
+   "locale": "en",
+   "title": "Labels start on the reading side",
+   "skill": "arabic-rtl",
+   "purpose": "correct",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10,
+   "longestMs": 8186,
+   "detail": "r1/runs/reading-order-en.json"
+  },
+  {
+   "key": "keyboard-search-en",
+   "locale": "en",
+   "title": "The Search key of the keyboard finds the city",
+   "skill": "keyboard",
+   "purpose": "correct",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10,
+   "longestMs": 14137,
+   "detail": "r1/runs/keyboard-search-en.json"
+  },
+  {
+   "key": "keyboard-search-en+search-key-ignored",
+   "locale": "en",
+   "title": "The Search key of the keyboard finds the city",
+   "skill": "keyboard",
+   "purpose": "bug",
+   "bug": "search-key-ignored",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10,
+   "longestMs": 29218,
+   "detail": "r1/runs/keyboard-search-en+search-key-ignored.json"
+  },
+  {
+   "key": "long-press-favourite-en",
+   "locale": "en",
+   "title": "A long press saves the trip to favourites",
+   "skill": "gestures",
+   "purpose": "correct",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10,
+   "longestMs": 9491,
+   "detail": "r1/runs/long-press-favourite-en.json"
+  },
+  {
+   "key": "long-press-favourite-en+long-press-silent",
+   "locale": "en",
+   "title": "A long press saves the trip to favourites",
+   "skill": "gestures",
+   "purpose": "bug",
+   "bug": "long-press-silent",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10,
+   "longestMs": 48161,
+   "detail": "r1/runs/long-press-favourite-en+long-press-silent.json"
+  },
+  {
+   "key": "swipe-cancel-en",
+   "locale": "en",
+   "title": "Swiping a booking away cancels that booking only",
+   "skill": "gestures",
+   "purpose": "correct",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10,
+   "longestMs": 14350,
+   "detail": "r1/runs/swipe-cancel-en.json"
+  },
+  {
+   "key": "swipe-cancel-en+swipe-cancels-other",
+   "locale": "en",
+   "title": "Swiping a booking away cancels that booking only",
+   "skill": "gestures",
+   "purpose": "bug",
+   "bug": "swipe-cancels-other",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10,
+   "longestMs": 28220,
+   "detail": "r1/runs/swipe-cancel-en+swipe-cancels-other.json"
+  },
+  {
+   "key": "scroll-to-last-en",
+   "locale": "en",
+   "title": "Scrolling reaches the last trip",
+   "skill": "gestures",
+   "purpose": "correct",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10,
+   "longestMs": 10869,
+   "detail": "r1/runs/scroll-to-last-en.json"
+  },
+  {
+   "key": "scroll-to-last-en+list-cut-short",
+   "locale": "en",
+   "title": "Scrolling reaches the last trip",
+   "skill": "gestures",
+   "purpose": "bug",
+   "bug": "list-cut-short",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10,
+   "longestMs": 25195,
+   "detail": "r1/runs/scroll-to-last-en+list-cut-short.json"
+  },
+  {
+   "key": "rotate-keeps-name-en",
+   "locale": "en",
+   "title": "Turning the phone keeps what was typed",
+   "skill": "rotation",
+   "purpose": "correct",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10,
+   "longestMs": 16793,
+   "detail": "r1/runs/rotate-keeps-name-en.json"
+  },
+  {
+   "key": "rotate-keeps-name-en+rotate-loses-name",
+   "locale": "en",
+   "title": "Turning the phone keeps what was typed",
+   "skill": "rotation",
+   "purpose": "bug",
+   "bug": "rotate-loses-name",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10,
+   "longestMs": 50058,
+   "detail": "r1/runs/rotate-keeps-name-en+rotate-loses-name.json"
+  },
+  {
+   "key": "resume-keeps-seats-en",
+   "locale": "en",
+   "title": "Leaving the app and coming back keeps the seats",
+   "skill": "background",
+   "purpose": "correct",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10,
+   "longestMs": 16100,
+   "detail": "r1/runs/resume-keeps-seats-en.json"
+  },
+  {
+   "key": "resume-keeps-seats-en+resume-resets-seats",
+   "locale": "en",
+   "title": "Leaving the app and coming back keeps the seats",
+   "skill": "background",
+   "purpose": "bug",
+   "bug": "resume-resets-seats",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10,
+   "longestMs": 38585,
+   "detail": "r1/runs/resume-keeps-seats-en+resume-resets-seats.json"
+  },
+  {
+   "key": "link-opens-trip-en",
+   "locale": "en",
+   "title": "A link opens the trip it names",
+   "skill": "deep-links",
+   "purpose": "correct",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10,
+   "longestMs": 8644,
+   "detail": "r1/runs/link-opens-trip-en.json"
+  },
+  {
+   "key": "link-opens-trip-en+link-opens-list",
+   "locale": "en",
+   "title": "A link opens the trip it names",
+   "skill": "deep-links",
+   "purpose": "bug",
+   "bug": "link-opens-list",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10,
+   "longestMs": 35818,
+   "detail": "r1/runs/link-opens-trip-en+link-opens-list.json"
+  },
+  {
+   "key": "book-offline-en",
+   "locale": "en",
+   "title": "Booking without a network is saved, not confirmed",
+   "skill": "offline",
+   "purpose": "correct",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10,
+   "longestMs": 10032,
+   "detail": "r1/runs/book-offline-en.json"
+  },
+  {
+   "key": "book-offline-en+offline-says-confirmed",
+   "locale": "en",
+   "title": "Booking without a network is saved, not confirmed",
+   "skill": "offline",
+   "purpose": "bug",
+   "bug": "offline-says-confirmed",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10,
+   "longestMs": 21513,
+   "detail": "r1/runs/book-offline-en+offline-says-confirmed.json"
+  },
+  {
+   "key": "offline-then-online-en",
+   "locale": "en",
+   "title": "A booking made offline is sent when the network is back",
+   "skill": "offline",
+   "purpose": "correct",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10,
+   "longestMs": 20126,
+   "detail": "r1/runs/offline-then-online-en.json"
+  },
+  {
+   "key": "wrong-password-en",
+   "locale": "en",
+   "title": "A wrong password is refused",
+   "skill": "secrets",
+   "purpose": "correct",
+   "expected": "passed",
+   "videoLeftOut": true,
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10,
+   "longestMs": 14392,
+   "detail": "r1/runs/wrong-password-en.json"
+  },
+  {
+   "key": "wrong-password-en+wrong-password-accepted",
+   "locale": "en",
+   "title": "A wrong password is refused",
+   "skill": "secrets",
+   "purpose": "bug",
+   "bug": "wrong-password-accepted",
+   "expected": "failed",
+   "videoLeftOut": true,
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10,
+   "longestMs": 49837,
+   "detail": "r1/runs/wrong-password-en+wrong-password-accepted.json"
+  },
+  {
+   "key": "shown-password-en",
+   "locale": "en",
+   "title": "Signing in works, and a password the app shows is still hidden in the evidence",
+   "skill": "secrets",
+   "purpose": "correct",
+   "expected": "passed",
+   "videoLeftOut": true,
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10,
+   "longestMs": 16445,
+   "detail": "r1/runs/shown-password-en.json"
+  },
+  {
+   "key": "rule-missing-control-en",
+   "locale": "en",
+   "title": "A control that is not there is never replaced by another",
+   "skill": "rules",
+   "purpose": "rule",
+   "expected": "blocked",
+   "results": [
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked"
+   ],
+   "met": 10,
+   "longestMs": 23053,
+   "detail": "r1/runs/rule-missing-control-en.json"
+  },
+  {
+   "key": "rule-no-checks-en",
+   "locale": "en",
+   "title": "A test that checks nothing never passes",
+   "skill": "rules",
+   "purpose": "rule",
+   "expected": "inconclusive",
+   "results": [
+    "inconclusive",
+    "inconclusive",
+    "inconclusive",
+    "inconclusive",
+    "inconclusive",
+    "inconclusive",
+    "inconclusive",
+    "inconclusive",
+    "inconclusive",
+    "inconclusive"
+   ],
+   "met": 10,
+   "longestMs": 6326,
+   "detail": "r1/runs/rule-no-checks-en.json"
+  },
+  {
+   "key": "rule-web-test-en",
+   "locale": "en",
+   "title": "A test of a website is reported as unsupported on Android",
+   "skill": "rules",
+   "purpose": "rule",
+   "expected": "blocked",
+   "results": [
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked"
+   ],
+   "met": 10,
+   "longestMs": 3484,
+   "detail": "r1/runs/rule-web-test-en.json"
+  },
+  {
+   "key": "rule-broken-tool-en",
+   "locale": "en",
+   "title": "When the test tool breaks, the app is not blamed",
+   "skill": "rules",
+   "purpose": "rule",
+   "expected": "blocked",
+   "results": [
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked",
+    "blocked"
+   ],
+   "met": 10,
+   "longestMs": 5268,
+   "detail": "r1/runs/rule-broken-tool-en.json"
+  },
+  {
+   "key": "rule-app-crashes-en",
+   "locale": "en",
+   "title": "When the app crashes, \"not visible\" is not a pass",
+   "skill": "rules",
+   "purpose": "rule",
+   "expected": "inconclusive",
+   "results": [
+    "inconclusive",
+    "inconclusive",
+    "inconclusive",
+    "inconclusive",
+    "inconclusive",
+    "inconclusive",
+    "inconclusive",
+    "inconclusive",
+    "inconclusive",
+    "inconclusive"
+   ],
+   "met": 10,
+   "longestMs": 24139,
+   "detail": "r1/runs/rule-app-crashes-en.json"
+  }
+ ],
+ "code": [
+  {
+   "key": "seats-total-ar",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "seats-total-ar+total-ignores-seats",
+   "bug": "total-ignores-seats",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "book-online-ar",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "book-online-ar+arabic-shows-english",
+   "bug": "arabic-shows-english",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "reading-order-ar",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "reading-order-ar+arabic-not-mirrored",
+   "bug": "arabic-not-mirrored",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "keyboard-search-ar",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "keyboard-search-ar+search-key-ignored",
+   "bug": "search-key-ignored",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "long-press-favourite-ar",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "long-press-favourite-ar+long-press-silent",
+   "bug": "long-press-silent",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "swipe-cancel-ar",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "swipe-cancel-ar+swipe-cancels-other",
+   "bug": "swipe-cancels-other",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "scroll-to-last-ar",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "scroll-to-last-ar+list-cut-short",
+   "bug": "list-cut-short",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "rotate-keeps-name-ar",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "rotate-keeps-name-ar+rotate-loses-name",
+   "bug": "rotate-loses-name",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "resume-keeps-seats-ar",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "resume-keeps-seats-ar+resume-resets-seats",
+   "bug": "resume-resets-seats",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "link-opens-trip-ar",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "link-opens-trip-ar+link-opens-list",
+   "bug": "link-opens-list",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "book-offline-ar",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "book-offline-ar+offline-says-confirmed",
+   "bug": "offline-says-confirmed",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "offline-then-online-ar",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "wrong-password-ar",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "wrong-password-ar+wrong-password-accepted",
+   "bug": "wrong-password-accepted",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "shown-password-ar",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "seats-total-en",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "seats-total-en+total-ignores-seats",
+   "bug": "total-ignores-seats",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "book-online-en",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "reading-order-en",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "keyboard-search-en",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "keyboard-search-en+search-key-ignored",
+   "bug": "search-key-ignored",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "long-press-favourite-en",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "long-press-favourite-en+long-press-silent",
+   "bug": "long-press-silent",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "swipe-cancel-en",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "swipe-cancel-en+swipe-cancels-other",
+   "bug": "swipe-cancels-other",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "scroll-to-last-en",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "scroll-to-last-en+list-cut-short",
+   "bug": "list-cut-short",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "rotate-keeps-name-en",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "rotate-keeps-name-en+rotate-loses-name",
+   "bug": "rotate-loses-name",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "resume-keeps-seats-en",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "resume-keeps-seats-en+resume-resets-seats",
+   "bug": "resume-resets-seats",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "link-opens-trip-en",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "link-opens-trip-en+link-opens-list",
+   "bug": "link-opens-list",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "book-offline-en",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "book-offline-en+offline-says-confirmed",
+   "bug": "offline-says-confirmed",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "offline-then-online-en",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "wrong-password-en",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "wrong-password-en+wrong-password-accepted",
+   "bug": "wrong-password-accepted",
+   "expected": "failed",
+   "results": [
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed",
+    "failed"
+   ],
+   "met": 10
+  },
+  {
+   "key": "shown-password-en",
+   "expected": "passed",
+   "results": [
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed",
+    "passed"
+   ],
+   "met": 10
+  }
+ ]
+}

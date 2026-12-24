@@ -50,9 +50,13 @@ export function judgeAttempt(test: TestCase, records: StepRecord[]): AttemptOutc
     if (bad.status === 'check-failed') return { result: 'failed', reason: 'check-failed', failedStepId: bad.stepId };
     if (bad.status === 'not-found') return { result: 'blocked', reason: 'element-not-found', failedStepId: bad.stepId };
     // The check held on a screen the app had not been seen to change: no evidence either way.
+    // Or the app itself was gone, as after a crash: what is not on the screen of another app says nothing.
+    if (bad.status === 'unconfirmed' && bad.note.code === 'app-not-in-front') return { result: 'inconclusive', reason: 'app-not-in-front', failedStepId: bad.stepId };
     if (bad.status === 'unconfirmed') return { result: 'inconclusive', reason: 'check-unconfirmed', failedStepId: bad.stepId };
     // The engine stopped on purpose (no approval to change data, a bot check, another site): nobody's bug, and no verdict on the app.
     if (bad.status === 'held') return { result: 'blocked', reason: heldCode(bad.note.code), failedStepId: bad.stepId };
+    // The platform cannot do this step. Nothing after it ran, so nothing is known about the app.
+    if (bad.status === 'unsupported') return { result: 'blocked', reason: 'step-unsupported', failedStepId: bad.stepId };
     return { result: 'blocked', reason: 'driver-error', failedStepId: bad.stepId };
   }
   // No evidence means "inconclusive", never "passed".
@@ -73,7 +77,9 @@ const CAUSE_BY_REASON: Record<ReasonCode, Cause | null> = {
   'attempts-disagree': 'test-problem',
   'needs-judgement': null,
   'check-unconfirmed': null,
+  'app-not-in-front': null,
   'repair-unproven': 'test-problem',
+  'step-unsupported': 'test-problem',
   'needs-approval': null,
   'bot-check': null,
   'left-site': null,
@@ -90,7 +96,16 @@ function sameOutcome(a: AttemptOutcome, b: AttemptOutcome): boolean {
 }
 
 function checkSubject(step: CheckStep): string {
-  return step.kind === 'expectValue' ? step.label : step.text;
+  switch (step.kind) {
+    case 'expectValue':
+      return step.label;
+    case 'expectKeyboard':
+      return 'keyboard';
+    case 'expectOrder':
+      return `${step.first}, ${step.second}`;
+    default:
+      return step.text;
+  }
 }
 
 function expectationsFor(test: TestCase, attempt: Attempt): ExpectationResult[] {
@@ -98,7 +113,7 @@ function expectationsFor(test: TestCase, attempt: Attempt): ExpectationResult[] 
   for (const step of test.steps) {
     if (!isCheck(step)) continue;
     const record = attempt.steps.find((r) => r.stepId === step.id);
-    if (!record || record.status === 'error' || record.status === 'not-found' || record.status === 'unconfirmed' || record.status === 'held') {
+    if (!record || record.status === 'error' || record.status === 'not-found' || record.status === 'unconfirmed' || record.status === 'held' || record.status === 'unsupported') {
       out.push({ stepId: step.id, kind: step.kind, text: checkSubject(step), outcome: 'not-evaluated', evidenceStepIds: [], attempt: attempt.number });
       continue;
     }
@@ -209,10 +224,24 @@ function spokenOf(step: Step, secrets: readonly string[]): Step {
       return { ...step, source, text: hide(step.text) };
     case 'expectValue':
       return { ...step, source, label: hide(step.label), expected: step.expected.text === undefined ? step.expected : { ...step.expected, text: hide(step.expected.text) } };
+    case 'longPress':
+    case 'swipe':
+      return { ...step, source, target: { name: hide(step.target.name) } };
+    case 'expectOrder':
+      return { ...step, source, first: hide(step.first), second: hide(step.second) };
     case 'observe':
+    case 'scroll':
+    case 'pressKey':
+    case 'rotate':
+    case 'background':
+    case 'network':
+    case 'expectKeyboard':
       return { ...step, source };
   }
 }
+
+/** Actions a visible-check right after them is meant to show the effect of. */
+const TOUCHES: ReadonlyArray<Step['kind']> = ['click', 'fill', 'longPress', 'swipe', 'pressKey'];
 
 async function runAttempt(test: TestCase, driver: Driver, number: number, options: RunOptions, secrets: Secrets, earlier: readonly Attempt[], raw: Map<StepRecord, Evidence>): Promise<Attempt> {
   const now = options.now ?? Date.now;
@@ -235,7 +264,7 @@ async function runAttempt(test: TestCase, driver: Driver, number: number, option
     const startedAt = now();
     // Just before a press or typing, look at what the checks right after it will look for. A text that is
     // already there proves nothing about the press. Opening a page is a fresh load, so it is not looked at.
-    if (resetError === null && driver.seesNow && (step.kind === 'click' || step.kind === 'fill')) {
+    if (resetError === null && driver.seesNow && TOUCHES.includes(step.kind)) {
       heldBefore.clear();
       for (let ahead = index + 1; ahead < test.steps.length; ahead++) {
         const next = test.steps[ahead];
@@ -308,7 +337,7 @@ export async function runTest(test: TestCase, driver: Driver, options: RunOption
   const raw = new Map<StepRecord, Evidence>();
   const attempts: Attempt[] = [await runAttempt(test, driver, 1, options, secrets, [], raw)];
   const first = attempts[0];
-  if (first && first.outcome.result !== 'passed' && first.outcome.reason !== 'no-checks' && first.outcome.reason !== 'needs-judgement' && !isHeld(first.outcome.reason)) {
+  if (first && first.outcome.result !== 'passed' && first.outcome.reason !== 'no-checks' && first.outcome.reason !== 'needs-judgement' && first.outcome.reason !== 'step-unsupported' && !isHeld(first.outcome.reason)) {
     attempts.push(await runAttempt(test, driver, 2, options, secrets, attempts, raw));
   }
   const verdict = judgeRun(test, attempts);

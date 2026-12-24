@@ -4,7 +4,7 @@ A chat-first QA teammate for web and mobile. Describe a test in plain Arabic or 
 
 **Live:** https://heyamalnowaiser.github.io/qa-platform/
 
-## What works today (Stages 1, 2 and 2X)
+## What works today (Stages 1 to 4)
 
 - A live lab in the browser that understands everyday Arabic and English with rules (no AI): it matches your words to the app's real buttons, fields, pages and texts, shows what it understood, asks one short question about an unclear part, and never runs a guess.
 - A real in-page runner on two demo apps (a shop and a clinic) with seeded bugs, step-by-step evidence, replay, and verdicts (passed, failed, inconclusive, blocked) with the likely cause shown separately.
@@ -14,6 +14,8 @@ A chat-first QA teammate for web and mobile. Describe a test in plain Arabic or 
 - Cloud runs: GitHub Actions drives the Lab, runs the code the Lab generated, and publishes the real results, screenshots, run date and commit to the site.
 
 - **The local app (Stage 2X): the same interface on your own computer, testing any website in a real browser.** Explore a site by reading only, get suggested scenarios, write a test or build it without typing from the site's real buttons and fields, run it, see evidence and screenshots, save, replay and export Playwright code. Read-only by default on real sites; each website is its own project.
+
+- **Android (Stage 4):** the same test model and verdict rules on an Android emulator in GitHub Actions, with a small Arabic and English demo app, its seeded bugs, and generated WebdriverIO code that is run on the emulator too. The site shows the recorded results, pictures, videos, screen structure and logs apart from the web results.
 
 What does not exist yet is listed on the site's "Coming later" page and in `STATUS.md`. The public live site is the demo and tests the demo apps only; testing any website works from the local app.
 
@@ -29,6 +31,7 @@ npm run benchmark  # run the visible benchmark and rewrite the Quality numbers
 npm run dev        # http://localhost:5173/qa-platform/
 npm run local      # the local app: opens QA Platform in your browser from this computer
 npm run desktop-icon     # Windows: puts a "QA Platform" icon on the desktop
+node scripts/publish-android.mjs <folder>  # puts downloaded Android rounds on the site
 npm run benchmark:local  # the seeded-bug benchmark on the local engine, compared with the Lab
 ```
 

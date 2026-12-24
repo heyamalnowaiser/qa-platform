@@ -157,6 +157,7 @@ const locatorHolds = (locator: ResolvedLocator, values: readonly string[]): bool
 /** Evidence with the values out of every text. A picture made of markup that still shows one is left out, and that is said. */
 export function hideInEvidence(evidence: Evidence, values: readonly string[], pictureShows = false): Evidence {
   const out: Evidence = { ...evidence, url: hideSecrets(evidence.url, values), title: hideSecrets(evidence.title, values), visibleText: hideSecrets(evidence.visibleText, values) };
+  if (out.structure !== undefined) out.structure = hideSecrets(out.structure, values);
   // The markup of a page holds short values by chance (a "1" in a style); a driver has already cleaned those one by one.
   const telling = values.filter((value) => value.trim().length >= SPREAD);
   if (pictureShows || (out.html !== undefined && holdsSecret(out.html, telling))) {

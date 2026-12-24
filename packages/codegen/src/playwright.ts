@@ -30,6 +30,8 @@ export function locatorCode(locator: ResolvedLocator): string {
       return `page.getByText(${quoteJs(locator.text)})`;
     case 'labelled-value':
       return labelHolder(locator.label);
+    case 'native':
+      throw new Error('This locator belongs to a phone app and has no Playwright form');
   }
 }
 
@@ -177,6 +179,9 @@ function stepCode(step: Step, record: StepRecord | undefined, afterClick: boolea
       return `await expect(${labelHolder(step.label)}).toHaveText(new RegExp(${quoteJs(valuePattern(step.label, step.expected))}, 'i'));${confirm}`;
     case 'observe':
       return '// (This step only showed a person what the app said; it checks nothing.)';
+    default:
+      // Never skipped: the script stops here, as the Lab does.
+      return `throw new Error(${quoteJs(`Only a phone can do this step: ${step.kind}`)});`;
   }
 }
 

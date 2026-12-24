@@ -1,4 +1,5 @@
 import type { Locale } from '@qa/core';
+import { androidPage } from './android';
 import { applyTheme, brand, type Theme } from './brand';
 import { t } from './i18n';
 import { createLab, isRunning } from './lab';
@@ -8,7 +9,7 @@ import { bootLocal, localStore, store, workspace } from './session';
 import { settingsPage } from './settings';
 import { h, trustedSvg } from './ui';
 
-type Route = 'lab' | 'home' | 'library' | 'quality' | 'runs' | 'later' | 'settings';
+type Route = 'lab' | 'home' | 'library' | 'quality' | 'runs' | 'android' | 'later' | 'settings';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -25,7 +26,7 @@ function initialTheme(): Theme {
 function routeFromHash(): Route {
   const hash = window.location.hash.replace(/^#\//, '');
   if (hash === 'settings') return isLocal ? 'settings' : 'lab';
-  return hash === 'home' || hash === 'library' || hash === 'quality' || hash === 'runs' || hash === 'later' ? hash : 'lab';
+  return hash === 'home' || hash === 'library' || hash === 'quality' || hash === 'runs' || hash === 'android' || hash === 'later' ? hash : 'lab';
 }
 
 let locale = initialLocale();
@@ -61,6 +62,7 @@ function mount(): void {
     ['library', '#/library', t(locale, 'navLibrary')],
     ['quality', '#/quality', t(locale, 'navQuality')],
     ['runs', '#/runs', t(locale, 'navRuns')],
+    ['android', '#/android', t(locale, 'navAndroid')],
     ['later', '#/later', t(locale, 'navLater')],
   ];
   // Settings exist only in the local app: the public site has nothing to set.
@@ -98,7 +100,7 @@ function mount(): void {
     // The lab stays mounted so a run and the app under test survive navigation.
     lab.hidden = route !== 'lab';
     other.hidden = route === 'lab';
-    const page = route === 'home' ? homePage(locale) : route === 'library' ? libraryPage(locale, showRoute) : route === 'quality' ? qualityPage(locale, BASE) : route === 'runs' ? runsPage(locale, BASE) : route === 'later' ? laterPage(locale) : route === 'settings' ? settingsPage(locale, mount) : '';
+    const page = route === 'home' ? homePage(locale) : route === 'library' ? libraryPage(locale, showRoute) : route === 'quality' ? qualityPage(locale, BASE) : route === 'runs' ? runsPage(locale, BASE) : route === 'android' ? androidPage(locale, BASE) : route === 'later' ? laterPage(locale) : route === 'settings' ? settingsPage(locale, mount) : '';
     other.replaceChildren(page);
   };
   // Home and Library show saved work, so they follow it as it changes (a run finishing, an import).
