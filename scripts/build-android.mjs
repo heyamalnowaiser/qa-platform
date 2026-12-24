@@ -14,7 +14,7 @@ await build({
     emptyOutDir: true,
     target: 'node22',
     minify: false,
-    ssr: resolve(ROOT, 'e2e/android/src/run.ts'),
+    ssr: resolve(ROOT, 'e2e/android/src/soak.ts'),
     rollupOptions: { external: ['sharp', /^node:/], output: { format: 'esm', entryFileNames: 'run.mjs' } },
   },
 });
