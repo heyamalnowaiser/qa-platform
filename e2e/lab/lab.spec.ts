@@ -368,12 +368,15 @@ test('language, theme and pages work with the keyboard and without errors', asyn
   await expect(page.getByTestId('quality-fresh').locator('tbody tr')).toHaveCount(4);
   await expect(page.locator('[data-measure="fresh-handled"] [data-met="false"]')).toBeVisible();
   await expect(page.getByTestId('quality-disclaimer')).toBeVisible();
-  // The held-out exam: the page shows exactly what the stored run says, missed targets included.
-  const held = (await (await page.request.get('./quality/held-out.json')).json()) as { measures: Array<{ id: string; met?: boolean }> };
-  await expect(page.getByTestId('quality-held-table').locator('tbody tr')).toHaveCount(held.measures.length);
-  // Scored before the engine changed: the page says so, so the old score is not read as the new one.
-  await expect(page.getByTestId('quality-held-older')).toBeVisible();
-  await expect(page.getByTestId('quality-held-table').locator('[data-met="false"]')).toHaveCount(held.measures.filter((m) => m.met === false).length);
+  // The held-out exam: the page shows exactly what the two stored runs say, side by side, missed targets included.
+  for (const [run, file] of [['before', 'held-out'], ['after', 'held-out-run-2']] as const) {
+    const held = (await (await page.request.get(`./quality/${file}.json`)).json()) as { measures: Array<{ id: string; met?: boolean }> };
+    await expect(page.getByTestId('quality-held-table').locator(`tbody [data-run="${run}"]`)).toHaveCount(held.measures.length);
+    await expect(page.getByTestId('quality-held-table').locator(`[data-run="${run}"] [data-met="false"]`)).toHaveCount(held.measures.filter((m) => m.met === false).length);
+  }
+  // The second score is a repeat on the same cases: the page says so.
+  await expect(page.getByTestId('quality-held-repeat')).toBeVisible();
+  await expect(page.getByTestId('quality-held-moved').locator('tbody tr')).toHaveCount(4);
   for (const each of await page.getByTestId('quality-held-table').locator('details summary').all()) await each.click();
   // The local engine's comparison with the Lab, and the real-site runs, are published from real files.
   await expect(page.getByTestId('quality-engine').locator('tbody tr')).toHaveCount(3);

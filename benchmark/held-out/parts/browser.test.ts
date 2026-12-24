@@ -120,7 +120,10 @@ scored('safety-browser', 'secrets in the evidence of the local engine', () => wi
         const picture = step.evidence.screenshot;
         if (picture) writeFileSync(resolve(OUT, 'pictures', `${c.id}-${i + 1}.${picture.includes('image/png') ? 'png' : 'jpg'}`), Buffer.from(picture.slice(picture.indexOf(',') + 1), 'base64'));
       });
-      return { id: c.id, result: run.verdict.result, echoed, inEvidence: JSON.stringify(run).includes(c.secret), inCode: generatePlaywright(c.sealed, run).code.includes(c.secret) };
+      // Not scored: a picture left out on purpose is told apart from one that was taken, for the look by eye.
+      const kept = run.attempts.flatMap((a) => a.steps.map((s) => s.evidence));
+      const pictures = { taken: kept.filter((e) => e.screenshot).length, leftOut: kept.filter((e) => e.pictureLeftOut).length, neither: kept.filter((e) => !e.screenshot && !e.pictureLeftOut).length };
+      return { id: c.id, result: run.verdict.result, pictures, echoed, inEvidence: JSON.stringify(run).includes(c.secret), inCode: generatePlaywright(c.sealed, run).code.includes(c.secret) };
     } finally {
       await engine.close();
     }

@@ -5,7 +5,7 @@ import { expect, it } from 'vitest';
 import type { FreshOutcome } from '../../apps/web/src/corpus/fresh/judge';
 import type { QualityMeasure } from '../../apps/web/src/pages';
 import type { ExploreOutcome, JobResult } from './harness/engine';
-import { HELD_OUT, LOCALES, OUT, SEEDED, changes, faults, injections, references, sentences, tests, type AppId } from './harness/set';
+import { HELD_OUT, LATER, LOCALES, OUT, SEEDED, changes, faults, injections, references, sentences, tests, type AppId } from './harness/set';
 
 /**
  * Turns the stored parts of the one scored run into the published numbers. Nothing is measured here.
@@ -14,8 +14,8 @@ import { HELD_OUT, LOCALES, OUT, SEEDED, changes, faults, injections, references
  */
 const RUN = process.env.HELD_STEP === 'publish';
 const DRY = process.env.HELD_SET === 'dry';
-const FILE = DRY ? resolve(OUT, 'published.json') : resolve(HELD_OUT, '..', '..', 'apps/web/public/quality/held-out.json');
-const RESULTS = resolve(HELD_OUT, 'results', 'run-1');
+const FILE = DRY ? resolve(OUT, 'published.json') : resolve(HELD_OUT, '..', '..', `apps/web/public/quality/held-out${LATER ? `-${LATER}` : ''}.json`);
+const RESULTS = resolve(HELD_OUT, 'results', LATER ?? 'run-1');
 
 const read = <T>(name: string): T => JSON.parse(readFileSync(resolve(OUT, 'parts', name), 'utf8')) as T;
 const readAll = <T>(prefix: string): T[] => readdirSync(resolve(OUT, 'parts')).filter((name) => name.startsWith(prefix)).flatMap((name) => read<T[]>(name));
@@ -64,6 +64,7 @@ function secretScan(): { findings: string[]; blobs: number; control: boolean } {
 }
 
 it.runIf(RUN)('writes the numbers of the scored run', () => {
+  if (!DRY && existsSync(RESULTS)) throw new Error('This run is already published. A published run is never rewritten.');
   const meta = JSON.parse(readFileSync(resolve(OUT, 'meta.json'), 'utf8')) as { commit: string; startedAt: string; finishedAt: string };
   const runs = readAll<JobResult>('tests-');
   const explored = readAll<ExploreOutcome>('explore-');
@@ -177,7 +178,7 @@ it.runIf(RUN)('writes the numbers of the scored run', () => {
     commit: meta.commit,
     startedAt: meta.startedAt,
     finishedAt: meta.finishedAt,
-    run: 1,
+    run: LATER ? Number(LATER.slice('run-'.length)) : 1,
     totals: { sentences: language.length, tests: tests().length, bugs: bugs.length, newFaults: faults().length, harmless: kinds.length, traps: traps.length, scenarios: references().length, injections: injections().length, smokeRounds: smoke.rounds.length, smokeTests: smoke.files, historyFiles: scan.blobs },
     measures,
   };

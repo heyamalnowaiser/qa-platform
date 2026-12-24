@@ -15,7 +15,9 @@ export const HELD_OUT = resolve(import.meta.dirname, '..');
 /** HELD_SET=dry runs the harness on a few throw-away cases, to test the harness without touching the held-out set. */
 const DRY = process.env.HELD_SET === 'dry';
 export const SET = DRY ? resolve(HELD_OUT, 'dry') : HELD_OUT;
-export const OUT = resolve(HELD_OUT, '.out', DRY ? 'dry' : 'run');
+/** The folder of a named later run (see run.mjs), or nothing for the first run. */
+export const LATER = process.env.HELD_RUN;
+export const OUT = resolve(HELD_OUT, '.out', DRY ? 'dry' : (LATER ?? 'run'));
 export const LOCALES: Locale[] = ['en', 'ar'];
 export type AppId = 'dukkan' | 'mawid';
 
