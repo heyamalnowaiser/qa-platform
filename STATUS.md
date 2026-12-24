@@ -2,7 +2,43 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-24 (the held-out exam scored a second time, after the Stage 3X fixes; see "Held-out exam, run 2")
+Last updated: 2026-12-25 (Stage 4, Android, is done; see "Stage 4: Android, result")
+
+## Stage 4: Android, result (2026-12-25)
+
+**Real tests of a real Android app on an emulator are published on the site, on their own page, "Android".** The page says that they are recordings from an emulator, not something running in the browser. No real phone was used.
+
+**The whole suite ran 10 times on the final code, each time on fresh emulators: 1100 of 1100 results were as expected.** There are 110 different results, each repeated 10 times; repeating shows that they are steady, it does not make them 1100 independent proofs.
+
+| Measure | As expected | Sample |
+|---|---|---|
+| Tests pass on the correct app | 280 of 280 | 28 tests x 10 rounds |
+| Tests fail when the bug they target is on | 220 of 220 | 22 (12 bugs in Arabic, 10 in English) x 10 |
+| The verdict rules hold | 100 of 100 | 10 (5 rules, 2 languages) x 10 |
+| Generated code passes on the correct app | 280 of 280 | 28 scripts x 10 |
+| The same generated code fails when the bug is on | 220 of 220 | 22 x 10 |
+
+**Unexpected results in these 10 rounds: none.** The test tool was restarted once per job, on purpose, by the test that breaks it. The trial rounds before the final code did have failures; they are described below.
+
+- **Tested commit:** `7ed3a2b`. **Run:** [GitHub Actions 51677643856](https://github.com/heyamalnowaiser/qa-platform/actions/runs/51677643856), 2026-12-24 22:25 UTC, 20 emulators. The site shows the pictures, videos, screen structure, logs and code of round 1, plus those of every unexpected test.
+- **Time:** 15 to 20 minutes for one language on its own machine. The 10 rounds ran side by side and took 21 minutes in all. A pull request that touches Android runs one round; other pull requests do not start it. The web checks do not wait for it.
+- **Covered:** taps, long press, swipe, scroll, keyboard and its Search key, turning the phone, leaving and coming back, links into the app, no network, Arabic right to left, and signing in with a hidden password.
+- **Verdict rules, shown on the emulator:** a missing button is "blocked" and nothing else is tapped; a test without a check is "inconclusive"; a website test is "blocked: not supported on Android"; a broken tool is "blocked", never "failed"; after a crash, "this text is not visible" is "inconclusive", never "passed".
+
+**The app and its bugs were written by this project.** The numbers show that the engine works and is steady. They do not say how many unknown bugs it would find in another app.
+
+**What had to be fixed on the way:**
+
+- In the [first full round](https://github.com/heyamalnowaiser/qa-platform/actions/runs/51664238604) 23 of 58 test runs ended "blocked". Two test designs were weak (3 runs). The other 20 were starts of the app that Android itself killed. A first fix left 1 of 106 results in the [second round](https://github.com/heyamalnowaiser/qa-platform/actions/runs/51670278386). Android's own log showed the cause, and it was removed, not hidden by trying again (decision 76): 0 lost starts in 200 after it.
+- While reading the driver again, one unsafe case was found: after a crash, a check that a text is *not* visible would have held on the phone's home screen. It is now "inconclusive", and a test that really crashes the app proves it on the emulator.
+
+**What does not work on Android:**
+
+- Writing an Android test in the chat or testing your own app: tests are written as steps in the repository, for our demo app only.
+- Exploring, suggested scenarios and repairing renamed buttons.
+- Not tried: a real phone, other Android versions and screen sizes, two-finger gestures, notifications, camera, location, permission questions, web pages inside an app, apps that draw their own screen (games).
+- "No network" is real on the phone, but the demo app has no server: sending the saved booking is imitated by the app.
+- A test that types a password has no video, and pictures taken while the keyboard is open are left out, because they could not be proven safe.
 
 ## Held-out exam, run 2: after the fixes (2026-12-24)
 
@@ -387,8 +423,8 @@ Checked again by hand on the live link:
 | 2 | Web testing core | DONE and ACCEPTED by the owner (2026-12-24) **with one known gap**: everyday language, 35% on new sentences against a target of 95%, published as missed. No more language rules are to be added |
 | 2X | The local app: QA Platform on the owner's computer, testing any website (added by the owner, before Stage 3) | CLOSED (2026-12-24): built and published, with the follow-up; see "Stage 2X: result" and "Stage 2X follow-up" |
 | 3 | Held-out benchmark only | DONE (2026-12-24): scored and published, 9 of 16 targets met; scored again after the Stage 3X fixes, 9 of 16; see "Held-out exam, run 2" |
-| 4 | Android | not started (next) |
-| 5 | iOS | not started |
+| 4 | Android | DONE (2026-12-25): recorded emulator runs published, 1100 of 1100 results as expected in 10 rounds, on our own demo app only; see "Stage 4: Android, result" |
+| 5 | iOS | not started (next) |
 | 6 | Manual testing and reports, CLI, MCP | not started |
 | 7 | Stand-out features 1 to 3 | not started |
 | 8 | Stand-out features 4 to 6 | not started |
