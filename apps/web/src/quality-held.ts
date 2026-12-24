@@ -16,6 +16,9 @@ interface HeldOut {
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
+/** When the engine last changed in a way this exam measures (Stage 3X). A run finished before it describes the older engine. */
+const ENGINE_CHANGED = '2026-12-24T17:00:00.000Z';
+
 function isHeldOut(value: unknown): value is HeldOut {
   return isObject(value) && typeof value.commit === 'string' && typeof value.finishedAt === 'string' && isObject(value.totals) && Array.isArray(value.measures) && value.measures.every((m) => isObject(m) && typeof m.id === 'string' && typeof m.value === 'number' && typeof m.sample === 'number' && Array.isArray(m.failures));
 }
@@ -76,6 +79,7 @@ export function heldOutQuality(locale: Locale, base: string, dateText: (at: stri
       h('h2', {}, tr('qHeldTitle')),
       h('p', {}, tr('qHeldIntro')),
       h('p', { class: 'totals', 'data-testid': 'quality-held-summary' }, tr('qHeldSummary', { met: scored.filter((m) => m.met).length, all: scored.length })),
+      ...(data.finishedAt < ENGINE_CHANGED ? [h('p', { class: 'totals', 'data-testid': 'quality-held-older' }, tr('qHeldOlder'))] : []),
       h('p', { class: 'muted' }, tr('qHeldDate', { date: dateText(data.finishedAt) }), ' ', h('code', { dir: 'ltr' }, data.commit.slice(0, 7))),
       h('p', { class: 'muted' }, tr('qHeldTotals', data.totals)),
       h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': tr('qHeldTitle') }, h('table', { 'data-testid': 'quality-held-table' }, h('thead', {}, h('tr', {}, ...(['qMeasure', 'qTarget', 'qResult', 'qSample', 'qStatus'] as const).map((key) => h('th', { scope: 'col' }, tr(key))))), body)),

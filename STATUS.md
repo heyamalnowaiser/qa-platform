@@ -2,7 +2,33 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-24 (Stage 3: the held-out benchmark, scored once and published; see "Stage 3: result")
+Last updated: 2026-12-24 (Stage 3X: three faults fixed; the held-out score was NOT measured again)
+
+## Stage 3X: three fixes after the held-out run (2026-12-24)
+
+> **The held-out score below was NOT re-measured after these fixes.** "9 of 16" and every number in "Stage 3: result" describe the engine **before** them. Nobody knows the new held-out score. The Quality page says the same. The held-out folder was not opened; only the totals below were used.
+
+Decisions 59 to 65 in `docs/DECISIONS.md`. All numbers here come from cases written in this stage, by the same session that wrote the fixes, so they are weaker evidence than a held-out run.
+
+| Fix | Before | After |
+|---|---|---|
+| 1. A password the page prints back | kept in the Lab's evidence text; readable in the local app's pictures | hidden in evidence, events, stored runs, address, title, console, log, reports, exported code and pictures, in both apps. If a picture cannot be made safe it is left out and the evidence says so |
+| 2. Repairs, 52 own cases (26 real renames) | 16 of 26 repaired, **17 wrong repairs** | 26 of 26 repaired, **0 wrong** |
+| 2. Repairs, 36 fresh cases written after the fix and scored once (16 real renames) | not measured | 13 of 16 repaired, **0 wrong** |
+| 3. The app drops a checked value completely | blocked | failed, with evidence. Unclear cases stay blocked and say what was seen |
+
+**Visible benchmark, compared with the published one.** No measure got worse. One number changed: harmless repairs 73 -> 87. All 14 are the renamed coupon button in Dukkan: the finder used to press "Apply coupon" for "Apply" silently; now it is a repair the user sees. Of 2080 single verdicts compared before and after, **0 changed**, so the benchmark has no case of fix 3; that fix is proven by its own tests only. Lab and local engine agree as before.
+
+**Checks on this computer:** `npm run check` passed (367 tests, 22 skipped because they are benchmark parts that run separately). `npm run e2e` passed: 92 site tests, 8 generated-code tests, Lab and generated code agree on 40 of 40 runs, 22 local-app tests, 4 skipped at phone width because the engine has one browser size. Pictures were also looked at by eye in the Lab and in the local app on the demo shop, with a made-up password, in both languages.
+
+**What still does not work:**
+
+- A password the page changes (reversed, scrambled, only a part of it, other characters put in between), or that the site draws inside its own image, is not recognised.
+- In the Lab on the public site, the user's own sentence and a saved test keep the value they replay, in that browser only. Use made-up passwords there.
+- A very short secret hides ordinary text that happens to be the same.
+- Healing knows only the words in its lists, in English and Arabic. An unknown rename is not repaired: the test is blocked and shows the closest names (3 of the 16 fresh renames).
+- When a bug removes a button the test needs before its check, the verdict stays "blocked", because it looks the same as a wrong name.
+- Points 2, 6 and 7 of the ranked list below (everyday sentences, exploring, suggestions) were out of scope and are unchanged.
 
 ## Stage 3: result (2026-12-24)
 

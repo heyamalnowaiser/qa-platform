@@ -103,18 +103,18 @@ for (const [locale, sentence] of [
   ['ar', (v: string) => `افتح صفحة تسجيل الدخول، اكتب "${v}" في "البريد الإلكتروني"، اكتب "${v}" في "كلمة المرور"، اضغط "دخول"، تحقق أن "أهلاً يا أحد" ظاهر`],
 ] as const) {
   test(`a made-up password the page also shows elsewhere is in no evidence, picture, code or report (${locale})`, async ({ page }) => {
-    const secret = 'Zx9-made-up!';
+    const madeUp = 'Zx9-made-up!';
     await openLab(page, locale);
-    await say(page, sentence(secret));
+    await say(page, sentence(madeUp));
     await expect(page.getByTestId('verdict').last()).toHaveAttribute('data-result', 'failed', VERDICT_WAIT);
     // Every recorded step: its words, and the picture with the ordinary field that shows the same value.
     await page.getByTestId('tab-evidence').click();
     let previous = page.getByTestId('replay-prev');
     for (let step = 0; step < 6; step++) {
-      expect(await page.getByTestId('evidence').innerText()).not.toContain(secret);
+      expect(await page.getByTestId('evidence').innerText()).not.toContain(madeUp);
       const picture = await page.getByTestId('snapshot').getAttribute('srcdoc');
       expect(picture).toBeTruthy();
-      expect(picture).not.toContain(secret);
+      expect(picture).not.toContain(madeUp);
       if (process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/lab-${locale}-${step}.png`, fullPage: true });
       if (await previous.isDisabled()) break;
       await previous.click();
@@ -124,12 +124,12 @@ for (const [locale, sentence] of [
     await page.getByTestId('failing-code-box').locator('summary').click();
     const code = await page.getByTestId('failing-code').inputValue();
     expect(code).toContain('process.env.QA_SECRET_S3');
-    expect(code).not.toContain(secret);
+    expect(code).not.toContain(madeUp);
     await page.getByTestId('tab-issues').click();
     await expect(page.getByTestId('issues').locator('li.issue')).toHaveCount(1);
-    expect(await page.getByTestId('issues').textContent()).not.toContain(secret);
+    expect(await page.getByTestId('issues').textContent()).not.toContain(madeUp);
     // Nothing the browser keeps holds it either: the test was not saved, the report was.
-    expect(await page.evaluate(() => JSON.stringify(window.localStorage))).not.toContain(secret);
+    expect(await page.evaluate(() => JSON.stringify(window.localStorage))).not.toContain(madeUp);
     // The report can still be run again, with the value the test itself holds.
     await page.getByTestId('issues').locator('summary').first().click();
     await page.getByTestId('issue-rerun').click();
@@ -371,6 +371,8 @@ test('language, theme and pages work with the keyboard and without errors', asyn
   // The held-out exam: the page shows exactly what the stored run says, missed targets included.
   const held = (await (await page.request.get('./quality/held-out.json')).json()) as { measures: Array<{ id: string; met?: boolean }> };
   await expect(page.getByTestId('quality-held-table').locator('tbody tr')).toHaveCount(held.measures.length);
+  // Scored before the engine changed: the page says so, so the old score is not read as the new one.
+  await expect(page.getByTestId('quality-held-older')).toBeVisible();
   await expect(page.getByTestId('quality-held-table').locator('[data-met="false"]')).toHaveCount(held.measures.filter((m) => m.met === false).length);
   for (const each of await page.getByTestId('quality-held-table').locator('details summary').all()) await each.click();
   // The local engine's comparison with the Lab, and the real-site runs, are published from real files.

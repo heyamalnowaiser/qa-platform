@@ -28,7 +28,7 @@ function run(value: string, react: (typed: string, out: HTMLElement) => void, op
 }
 
 const lastHtml = (result: RunResult): Document => new DOMParser().parseFromString(result.attempts[0]?.steps.at(-1)?.evidence.html ?? '', 'text/html');
-const PASSWORD = 'Zx9-made-up!';
+const MADE_UP = 'Zx9-made-up!';
 const ARABIC = 'سر-تجريبي٧٨';
 
 beforeEach(() => {
@@ -36,8 +36,8 @@ beforeEach(() => {
 });
 
 describe('a secret the page prints back never reaches the evidence', () => {
-  for (const value of [PASSWORD, ARABIC]) {
-    it(`"${value === PASSWORD ? 'English' : 'Arabic'}" value: in a sentence, a field, an attribute, the address and the title`, async () => {
+  for (const value of [MADE_UP, ARABIC]) {
+    it(`"${value === MADE_UP ? 'English' : 'Arabic'}" value: in a sentence, a field, an attribute, the address and the title`, async () => {
       const { run: result, events } = await run(value, (typed, out) => {
         out.innerHTML = '<p>Done. You typed <b></b></p><input id="echo" type="text"><textarea></textarea><a title="" href="#">again</a>';
         (out.querySelector('b') as HTMLElement).textContent = typed;
@@ -61,13 +61,13 @@ describe('a secret the page prints back never reaches the evidence', () => {
   }
 
   it('split across elements, also with line breaks between them', async () => {
-    const { run: result } = await run(PASSWORD, (_typed, out) => {
+    const { run: result } = await run(MADE_UP, (_typed, out) => {
       out.innerHTML = '<p>Done</p><p><span>Zx9</span><span>-made</span>\n   <em>-up!</em></p>';
     });
     expect(result.verdict.result).toBe('passed');
     const evidence = result.attempts[0]?.steps.at(-1)?.evidence;
-    expect(evidence?.visibleText.replace(/\s/g, '')).not.toContain(PASSWORD);
-    expect((lastHtml(result).body.textContent ?? '').replace(/\s/g, '')).not.toContain(PASSWORD);
+    expect(evidence?.visibleText.replace(/\s/g, '')).not.toContain(MADE_UP);
+    expect((lastHtml(result).body.textContent ?? '').replace(/\s/g, '')).not.toContain(MADE_UP);
     expect(evidence?.html).toBeDefined();
   });
 
@@ -100,7 +100,7 @@ describe('a secret the page prints back never reaches the evidence', () => {
   });
 
   it('cut at the end of a long page: no half of it is left behind', async () => {
-    const { run: result } = await run(PASSWORD, (typed, out) => {
+    const { run: result } = await run(MADE_UP, (typed, out) => {
       out.innerHTML = '<p id="long"></p><p>Done</p>';
       (out.querySelector('#long') as HTMLElement).textContent = `${'x'.repeat(3975)} ${typed}`;
     });
@@ -112,17 +112,17 @@ describe('a secret the page prints back never reaches the evidence', () => {
     const field = '<p>Demo: use Zx9-made-up!</p><button type="button">Send</button><label>Entry <input id="pw" type="password"></label><div id="out"></div>';
     const steps: Step[] = [
       { id: 's1', kind: 'expectVisible', source: '', text: 'Demo' },
-      { id: 's2', kind: 'fill', source: '', target: { name: 'Entry' }, value: PASSWORD },
+      { id: 's2', kind: 'fill', source: '', target: { name: 'Entry' }, value: MADE_UP },
       { id: 's3', kind: 'expectVisible', source: '', text: 'Demo' },
     ];
-    const { run: result } = await run(PASSWORD, () => undefined, { field, steps });
+    const { run: result } = await run(MADE_UP, () => undefined, { field, steps });
     expect(result.verdict.result).toBe('passed');
-    expect(JSON.stringify(result)).not.toContain(PASSWORD);
+    expect(JSON.stringify(result)).not.toContain(MADE_UP);
   });
 
   it('in a check, a message, a failed check and the words of the page', async () => {
     const steps = (last: Step): Step[] => [
-      { id: 's1', kind: 'fill', source: '', target: { name: 'Password' }, value: PASSWORD },
+      { id: 's1', kind: 'fill', source: '', target: { name: 'Password' }, value: MADE_UP },
       { id: 's2', kind: 'click', source: '', target: { name: 'Send' } },
       last,
     ];
@@ -130,34 +130,34 @@ describe('a secret the page prints back never reaches the evidence', () => {
       out.innerHTML = `<p role="status">Hello ${typed}</p><div><span>Name</span><span>${typed}</span></div>`;
     };
     for (const last of [
-      { id: 's3', kind: 'expectVisible', source: '', text: `Hello ${PASSWORD}` },
-      { id: 's3', kind: 'expectHidden', source: '', text: `Hello ${PASSWORD}` },
+      { id: 's3', kind: 'expectVisible', source: '', text: `Hello ${MADE_UP}` },
+      { id: 's3', kind: 'expectHidden', source: '', text: `Hello ${MADE_UP}` },
       { id: 's3', kind: 'expectValue', source: '', label: 'Name', expected: { text: 'Sara' } },
       { id: 's3', kind: 'observe', source: '' },
     ] satisfies Step[]) {
-      const { run: result, events } = await run(PASSWORD, react, { steps: steps(last) });
+      const { run: result, events } = await run(MADE_UP, react, { steps: steps(last) });
       // The check still ran on the real page: seen, seen though it should not be, and a different value.
       expect(result.verdict.result).toBe(last.kind === 'expectVisible' ? 'passed' : last.kind === 'observe' ? 'inconclusive' : 'failed');
-      expect(JSON.stringify([result, events])).not.toContain(PASSWORD);
+      expect(JSON.stringify([result, events])).not.toContain(MADE_UP);
     }
   });
 
   it('typed into an ordinary field but marked as a secret by the test', async () => {
     const field = '<label>Code <input id="pw" type="text"></label><button type="button">Send</button><div id="out"></div>';
     const steps: Step[] = [
-      { id: 's1', kind: 'fill', source: '', target: { name: 'Code' }, value: PASSWORD, secret: 'ask' },
+      { id: 's1', kind: 'fill', source: '', target: { name: 'Code' }, value: MADE_UP, secret: 'ask' },
       { id: 's2', kind: 'expectVisible', source: '', text: 'Send' },
     ];
-    const { run: result } = await run(PASSWORD, () => undefined, { field, steps });
-    expect(JSON.stringify(result)).not.toContain(PASSWORD);
-    expect((document.querySelector('#pw') as HTMLInputElement).value).toBe(PASSWORD);
+    const { run: result } = await run(MADE_UP, () => undefined, { field, steps });
+    expect(JSON.stringify(result)).not.toContain(MADE_UP);
+    expect((document.querySelector('#pw') as HTMLInputElement).value).toBe(MADE_UP);
   });
 
   it('in an error the page logged', async () => {
-    const errors = [`TypeError: bad password ${PASSWORD}`];
+    const errors = [`TypeError: bad password ${MADE_UP}`];
     document.body.innerHTML = FORM;
     const driver = new DomDriver({ hardLoad: async () => undefined, navigate: async () => undefined, document: () => document, takeErrors: () => errors }, { useLayout: false });
-    await driver.perform({ id: 's1', kind: 'fill', source: '', target: { name: 'Password' }, value: PASSWORD });
-    expect(JSON.stringify((await driver.survey()).issues)).not.toContain(PASSWORD);
+    await driver.perform({ id: 's1', kind: 'fill', source: '', target: { name: 'Password' }, value: MADE_UP });
+    expect(JSON.stringify((await driver.survey()).issues)).not.toContain(MADE_UP);
   });
 });
