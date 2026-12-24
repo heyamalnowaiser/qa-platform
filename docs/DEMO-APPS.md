@@ -110,6 +110,42 @@ Harmless UI changes:
 | CLINIC-H4 | Doctors are listed in reverse order inside an extra box |
 | CLINIC-H5 | "Insurance number" is renamed "Insurance card number" |
 
+## Rihla demo app for Android (`apps/android-demo/`)
+
+A small trip-booking app in Arabic (right to left) and English, written for this project in plain Java with no libraries. There is only a debug build: no signing key of ours and no store account. It has no internet permission and no server; it only asks the phone whether there is a network. Everything is in memory. Its only account is a demo account that opens nothing real: `sara` / `demo1234`.
+
+It is opened by a link, which also sets the language and the seeded bugs: `rihla://app/trips?lang=ar&bugs=none`. Pages: `trips`, `trip/1` to `trip/12`, `bookings`, `login`. Without `bugs=` it has none.
+
+Intended behaviour:
+
+- A trip shows price, seats and total (price times seats). Pressing "Add a seat" or "Remove a seat" changes both.
+- The keyboard's Search key filters the trips by city. A long press on a trip saves it to favourites and says so.
+- Booking with a network says "Booking confirmed". Without one it says "You are offline...", and the booking waits under "My trips" until the network is back.
+- Swiping a booking to either side cancels that booking only.
+- Turning the phone, and leaving the app and coming back, keep what was typed and chosen.
+- A link opens exactly the page it names, also while the app is open.
+- The Arabic app is mirrored: labels start on the right.
+- Signing in needs the right password; anything else says "Wrong user name or password".
+
+Seeded bugs:
+
+| ID | Severity | Bug | Caught by |
+|----|----------|-----|-----------|
+| `total-ignores-seats` | Critical | The total stays the price of one seat | taps |
+| `wrong-password-accepted` | Critical | Any password signs in | signing in |
+| `offline-says-confirmed` | Critical | Says "Booking confirmed" without a network | no network |
+| `swipe-cancels-other` | Critical | The swipe cancels the next booking, not the chosen one | swipe |
+| `rotate-loses-name` | Normal | Turning the phone loses the typed name | turning |
+| `resume-resets-seats` | Normal | Coming back to the app resets the seats to 1 | background |
+| `link-opens-list` | Normal | A link to a trip opens the list | links |
+| `search-key-ignored` | Normal | The keyboard's Search key does nothing | keyboard |
+| `long-press-silent` | Normal | The long press does nothing | long press |
+| `list-cut-short` | Normal | The last four trips are missing | scrolling |
+| `arabic-not-mirrored` | Normal | The Arabic screen is laid out left to right | Arabic |
+| `arabic-shows-english` | Normal | The Arabic app confirms in English | Arabic |
+
+The tests are in `e2e/android/src/suite.ts`: 14 per language on the correct app, each seeded bug with the test that targets it (12 in Arabic, 10 in English), and 4 per language that show the verdict rules (a missing button, no check, a website's test, a broken tool). To run them, push to a branch named `android-runs/<name>`: 10 rounds, or 1 round when the name starts with `try`.
+
 ## The visible benchmark
 
 `apps/web/src/benchmark/visible.ts` lists the 40 seeded bugs, the 40 correct behaviours (20 per app, each written as a plain-language test in English and Arabic) and the 10 harmless changes. `npm run benchmark` runs all of it and rewrites `apps/web/public/quality/results.json`, which the site's Quality page shows as it is, failures included.

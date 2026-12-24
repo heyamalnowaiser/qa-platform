@@ -9,22 +9,26 @@ packages/core        test model, Driver interface, runner, verdict rules, value 
                      model-provider interface (off)                        (imports nothing)
 packages/language    Arabic/English rule-based understanding               (imports core)
 packages/runner-web  in-page Driver for a same-origin page, healing        (imports core)
-packages/codegen     Playwright TypeScript generator and reader            (imports core)
+packages/codegen     Playwright TypeScript generator and reader; Android code   (imports core)
 packages/explorer    walks an app through a Driver and draws its map       (imports core, language)
 packages/scenarios   scenario suggestions from a profile and a map         (imports core, language)
 packages/runner-playwright  the local engine: the Lab's page code inside a real browser,
                      a Node Driver around it, and the safety rules         (imports core, runner-web)
+packages/runner-mobile  the Android Driver: reads a screen, finds by exact name,
+                     speaks to a phone through Appium                     (imports core)
 packages/provider-openrouter  AI adapter, switched off, fake-server tests  (imports core)
 apps/web             the site: Lab, Home, Library, Quality, demo apps      (imports the packages above)
 apps/local           the local app: a 127.0.0.1 server that serves apps/web
                      and runs the local engine                             (imports the packages above)
+apps/android-demo    "Rihla", the Android demo app (Java, debug build only)
+e2e/android          the Android suite and the tools only its cloud job installs
 e2e                  Playwright suites: drive the Lab, run its generated code, check parity,
                      drive the local app; e2e/engine compares the two engines
 scripts              boundary check, secret scan, cloud-results builder, parity check,
                      local build, desktop icon, real-site proof
 ```
 
-Planned modules, added in their stage: `evidence`, `reports`, `runner-mobile`, `cli`, `mcp`.
+Planned modules, added in their stage: `evidence`, `reports`, `cli`, `mcp`.
 
 ## The local app (Stage 2X)
 
@@ -42,10 +46,25 @@ desktop icon -> apps/local/start.mjs -> apps/local/dist/server.mjs (127.0.0.1 on
 
 `scripts/check-boundaries.mjs` enforces the import rules above and keeps `core`, `language` and `codegen` free of browser and Node APIs, so the same code runs in the site, the CLI and the MCP server.
 
+## Android (Stage 4)
+
+```
+android.yml: build the app once -> per round and language: fresh emulator -> e2e/android/dist/run.mjs
+  suite.ts (tests as steps) -> core.runTest -> AndroidDriver -> Phone (Appium client) -> UiAutomator2 -> the app
+                                   |                \- screen.ts: XML -> items -> find, compare, describe, cover
+                                   \- verdict and evidence -> codegen.generateAndroid -> node --test on the same emulator
+  out/ -> artifact -> scripts/publish-android.mjs -> apps/web/public/android -> the Android page
+```
+
+- The runner, the verdict rules and the secret hiding are the web's own code (`packages/core`). The driver adds only what a phone needs.
+- `Phone` is the seam to the tool: `AppiumPhone` in the cloud, `FakePhone` in unit tests.
+- `Evidence.structure` is the screen as an indented tree, with secrets hidden.
+- Decisions 68 to 75 hold the reasons.
+
 ## Test model (`packages/core/src/model.ts`)
 
 - `TestCase`: id, title, locale, app id, start path, the plain-language source, and `Step[]`.
-- `Step`: `open`, `click`, `fill`, `expectVisible`, `expectHidden`. Each keeps the clause it came from. Targets are named the way a user names them (`{ name: "Apply" }`), never by CSS selector.
+- `Step`: `open`, `click`, `fill`, `expectVisible`, `expectHidden`, `expectValue`, `observe`, and nine steps only a phone knows (`DeviceStep`). Each keeps the clause it came from. Targets are named the way a user names them (`{ name: "Apply" }`), never by CSS selector.
 - `Driver`: `reset(startPath)`, `perform(step)`, `capture()`. One interface for in-page, Playwright, Android and iOS. A step kind a platform cannot do must be reported as such, never skipped silently.
 - `StepObservation` -> `StepRecord`: status (`ok`, `check-failed`, `not-found`, `error`), a machine-readable note, how the element was found (`ResolvedLocator`), timing, and `Evidence` (address, visible text, page snapshot).
 - `Verdict`: result (`passed`, `failed`, `inconclusive`, `blocked`), the cause shown separately (`product-bug`, `test-problem`, `environment-problem`, `test-data-problem`), and for every expectation the recorded steps it cites.
@@ -56,7 +75,8 @@ desktop icon -> apps/local/start.mjs -> apps/local/dist/server.mjs (127.0.0.1 on
 1. Every check held and each cites recorded steps -> **passed**. A pass without cited evidence is impossible; the code downgrades it to inconclusive.
 2. A test with no checks -> **inconclusive** (cause: test problem).
 3. A check does not hold -> the attempt is re-run once from a clean state. Same outcome twice -> **failed** (cause: product bug). Different outcomes -> **inconclusive**, unless one attempt shows a driver error, which makes it **blocked** (cause: environment problem).
-4. An element needed for an action is not found -> **blocked** (cause: test problem; the note says the element may truly be missing).
+4. A step the platform cannot do -> **blocked** (`step-unsupported`), not tried again, never skipped.
+   An element needed for an action is not found -> **blocked** (cause: test problem; the note says the element may truly be missing).
 5. A checked label that is nowhere, with its value nowhere either -> a check that does not hold (rule 3). If the value could be there under another name -> **blocked** (`missing.ts`; the whole table is decision 65).
 6. A check that does not hold after a control was replaced -> **inconclusive** until the user accepts the repair.
 
