@@ -1,4 +1,4 @@
-import { amountOf as amount, counterOf, familyOf, moneyRole as roleOf, pagePath, rateIn, toWesternDigits, typedVariants, type AppMap, type AppProfile, type Driver, type Locale, type MapState, type PageSurvey, type MacroDef, type Step, type SurveyIssue } from '@qa/core';
+import { amountOf as amount, counterOf, familyOf, hideSecrets, moneyRole as roleOf, pagePath, rateIn, toWesternDigits, typedVariants, type AppMap, type AppProfile, type Driver, type Locale, type MapState, type PageSurvey, type MacroDef, type Step, type SurveyIssue } from '@qa/core';
 import { understand, type DraftStep } from '@qa/language';
 
 /**
@@ -589,6 +589,12 @@ export async function explore(driver: Driver, profile: AppProfile, locale: Local
       if (was.newMessages.join('|') !== transition.newMessages.join('|')) report('differs-from-good', `${label}: "${was.newMessages.join(' / ')}" > "${transition.newMessages.join(' / ')}"`, to, path, to.survey, 'known-good');
       else if (shape(wasTo.survey) !== shape(to.survey)) report('differs-from-good', `${label}: ${wasTo.survey.headings[0] ?? wasTo.pageId}`, to, path, to.survey, 'known-good');
     }
+  }
+  // What was typed for a secret field never goes into a report. Done last: while exploring, screens are compared as they are.
+  const typedSecrets = map.states.flatMap((state) => state.path.flatMap((step) => (step.kind === 'fill' && secret.has(step.target.name) ? [step.value] : [])));
+  for (const finding of findings) {
+    finding.detail = hideSecrets(finding.detail, typedSecrets);
+    finding.evidence = finding.evidence.map((line) => hideSecrets(line, typedSecrets));
   }
   return { map, findings };
 }

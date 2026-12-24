@@ -1,4 +1,4 @@
-import type { Step, TestCase } from '@qa/core';
+import { hideSecrets, type Step, type TestCase } from '@qa/core';
 
 /**
  * A value the user marked "ask every run" is never kept. It arrives beside the test for one run,
@@ -36,21 +36,23 @@ export function scrubStored<T>(value: T): T {
   return out as T;
 }
 
-const HIDDEN = '[hidden]';
+/** Words the platform itself wrote: a verdict, a status, a code, an id. A secret like "passed" must not rewrite them. */
+const OWN_WORDS = new Set(['type', 'kind', 'status', 'code', 'result', 'reason', 'cause', 'outcome', 'id', 'stepId', 'testId', 'appId', 'pageId', 'failedStepId', 'evidenceStepIds', 'strategy', 'role', 'driver', 'locale', 'secret', 'pictureLeftOut']);
 
 /**
  * The last sweep before a run's result is sent or saved: a run-only value is hidden in every text,
- * wherever it sits (an error message that quotes what was typed, a page that printed it back).
+ * wherever it sits (an error message that quotes what was typed, a page that printed it back) and
+ * in whatever form (see hideSecrets in @qa/core).
  * The driver already masks what it gathers; this is the net under it. Pictures are left as they are.
  */
 export function hideEverywhere<T>(value: T, secrets: Iterable<string>): T {
   const hide = [...secrets].filter((secret) => secret !== '');
   if (hide.length === 0) return value;
   const walk = (item: unknown): unknown => {
-    if (typeof item === 'string') return item.startsWith('data:') ? item : hide.reduce((text, secret) => text.split(secret).join(HIDDEN), item);
+    if (typeof item === 'string') return item.startsWith('data:image/') ? item : hideSecrets(item, hide);
     if (Array.isArray(item)) return item.map(walk);
     if (typeof item !== 'object' || item === null) return item;
-    return Object.fromEntries(Object.entries(item).map(([key, inner]) => [key, walk(inner)]));
+    return Object.fromEntries(Object.entries(item).map(([key, inner]) => [key, OWN_WORDS.has(key) ? inner : walk(inner)]));
   };
   return walk(value) as T;
 }

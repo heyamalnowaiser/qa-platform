@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { TestCase } from '@qa/core';
-import { DUMMY_SECRET, sealSecrets, veilText } from './seal';
+import { generatePlaywright, parsePlaywright } from '@qa/codegen';
+import { shopProfile } from './profiles/shop';
+import { DUMMY_SECRET, exportable, privateValues, reportLines, restoreSteps, sealSecrets, veilText } from './seal';
+import { stepsFromCode } from './sync';
 
 const test: TestCase = {
   id: 't1',
@@ -66,3 +69,45 @@ describe('never printing a value that is being kept out of sight', () => {
   });
 });
 
+describe('what leaves the Lab: exported code and issue reports', () => {
+  const demo: TestCase = { ...test, appId: 'dukkan', startPath: 'demo/shop/', steps: [...test.steps, { id: 's4', kind: 'expectVisible', source: 'check that "Hello Hunter-22" is visible', text: 'Hello Hunter-22' }] };
+  const values = privateValues(demo, shopProfile, secretField);
+
+  it('counts every value typed for a secret field as private, except the account the demo publishes itself', () => {
+    expect(values).toEqual(['Hunter-22']);
+    const published: TestCase = { ...test, steps: [{ id: 's1', kind: 'fill', source: '', target: { name: 'Password' }, value: 'demo1234' }] };
+    expect(privateValues(published, shopProfile, secretField)).toEqual([]);
+    expect(exportable(published, [])).toBe(published);
+    // Only the whole published value counts: a part of it is someone's own value.
+    expect(privateValues({ ...published, steps: [{ id: 's1', kind: 'fill', source: '', target: { name: 'Password' }, value: '1234' }] }, shopProfile, secretField)).toEqual(['1234']);
+  });
+
+  it('writes the code without the value: the script reads it from the environment', () => {
+    const { code } = generatePlaywright(exportable(demo, values));
+    expect(code).not.toContain('Hunter-22');
+    expect(code).toContain('process.env.QA_SECRET_S2');
+    // The test itself is not changed: it still runs with the value.
+    expect(demo.steps[1]).toMatchObject({ value: 'Hunter-22' });
+  });
+
+  it('an edit of that code keeps the value of the untouched step', () => {
+    const shown = exportable(demo, values);
+    const { code } = generatePlaywright(shown);
+    const parsed = parsePlaywright(code.replace("fill('tom')", "fill('sam')"), shown, code);
+    const { steps, problems } = stepsFromCode(restoreSteps(parsed, demo), demo, shopProfile);
+    expect(problems).toEqual([]);
+    expect(steps[0]).toMatchObject({ kind: 'fill', value: 'sam' });
+    expect(steps[1]).toMatchObject({ kind: 'fill', value: 'Hunter-22' });
+    expect(steps[1]).not.toHaveProperty('secret');
+    expect(steps[3]).toMatchObject({ text: 'Hello Hunter-22' });
+  });
+
+  it('an issue report tells the steps without the value, in both languages', () => {
+    for (const locale of ['en', 'ar'] as const) {
+      const lines = reportLines({ ...demo, locale }, shopProfile, values);
+      expect(lines).toHaveLength(4);
+      expect(lines.join('\n')).not.toContain('Hunter-22');
+      expect(lines[1]).toContain('Password');
+    }
+  });
+});

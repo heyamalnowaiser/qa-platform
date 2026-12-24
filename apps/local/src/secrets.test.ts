@@ -64,5 +64,17 @@ describe('a last sweep over what a run reports', () => {
     expect(hideEverywhere(run, [])).toBe(run);
     expect(hideEverywhere(run, [''])).toBe(run);
   });
-});
 
+  it('hides the forms a page gives the value, and never a word the verdict is made of', () => {
+    const value = 'passed';
+    const run = {
+      verdict: { result: 'passed', cause: null, reason: 'all-passed' },
+      attempts: [{ outcome: 'passed', steps: [{ stepId: 'passed', status: 'ok', locator: { strategy: 'text', text: 'You typed PASSED' }, note: { code: 'passed', params: { text: 'you wrote p&#97;ssed' } }, evidence: { driver: 'passed', url: '/#q=%70assed', visibleText: 'passed' } }] }],
+    };
+    const clean = hideEverywhere(run, [value]);
+    expect(clean.verdict).toEqual(run.verdict);
+    const step = clean.attempts[0]?.steps[0];
+    expect(step).toMatchObject({ stepId: 'passed', status: 'ok', note: { code: 'passed', params: { text: 'you wrote [hidden]' } }, evidence: { url: '/#q=[hidden]', visibleText: '[hidden]' } });
+    expect(step?.locator).toMatchObject({ strategy: 'text', text: 'You typed [hidden]' });
+  });
+});

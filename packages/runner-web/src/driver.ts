@@ -1,5 +1,5 @@
-import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, QUIET_MS, SETTLE_CAP_MS, valueMatches, type Driver, type Evidence, type PageSurvey, type Step, type StepObservation } from '@qa/core';
-import { clean, findClickable, findField, findVisibleText, isSecretField, labelledText, leafTexts, setFieldValue, snapshotHtml, surveyDocument, visibleText, type DomOptions, type Found } from './dom';
+import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, hideAcross, hideSecrets, holdsSecret, QUIET_MS, SETTLE_CAP_MS, valueMatches, type Driver, type Evidence, type PageSurvey, type Step, type StepObservation } from '@qa/core';
+import { clean, findClickable, findField, findVisibleText, isSecretField, labelledText, leafTexts, pictureOf, setFieldValue, surveyDocument, visibleText, type DomOptions, type Found } from './dom';
 
 /** Where the page under test lives. The web app backs this with an iframe. */
 export interface PageHost {
@@ -43,6 +43,8 @@ export class DomDriver implements Driver {
   private silent = false;
   /** Visible texts just before the last action, so "observe" can tell what the action changed. */
   private before = new Set<string>();
+  /** Values typed into secret fields, or named as secrets beforehand. They never reach evidence. */
+  private readonly secrets = new Set<string>();
 
   constructor(
     private readonly host: PageHost,
@@ -160,13 +162,28 @@ export class DomDriver implements Driver {
     }
   }
 
+  protect(values: readonly string[]): void {
+    for (const value of values) if (value !== '') this.secrets.add(value);
+  }
+
+  /** The recorded copy of the page holds everything the picture can show, so it answers for the picture. */
+  showed(evidence: Evidence, value: string): boolean {
+    const doc = evidence.html === undefined ? null : new (this.host.document().defaultView?.DOMParser ?? DOMParser)().parseFromString(evidence.html, 'text/html');
+    const attributes = doc ? [...doc.querySelectorAll('*')].flatMap((el) => [...el.attributes].map((attr) => attr.value)) : [];
+    return [evidence.url, evidence.title, evidence.visibleText, doc?.documentElement.textContent ?? '', ...attributes].some((text) => holdsSecret(text, [value]));
+  }
+
+  private hide(text: string): string {
+    return hideSecrets(text, this.secrets);
+  }
+
   async seesNow(text: string): Promise<boolean> {
     return findVisibleText(this.host.document(), text, this.dom) !== null;
   }
 
   async survey(): Promise<PageSurvey> {
     const survey = surveyDocument(this.host.document(), this.dom);
-    for (const message of this.host.takeErrors?.() ?? []) survey.issues.push({ code: 'console-error', detail: message });
+    for (const message of this.host.takeErrors?.() ?? []) survey.issues.push({ code: 'console-error', detail: this.hide(message) });
     return survey;
   }
 
@@ -196,8 +213,10 @@ export class DomDriver implements Driver {
         if (!found) return { status: 'not-found', note: { code: 'field-not-found', params: { name: step.target.name } } };
         this.options.onTarget?.(found.element);
         found.element.scrollIntoView?.({ block: 'nearest' });
+        const secret = isSecretField(found.element) || step.secret !== undefined;
+        // Remembered before it is typed: the page may print it back at once.
+        if (secret) this.protect([step.value]);
         setFieldValue(found.element, step.value);
-        const secret = isSecretField(found.element);
         return {
           status: 'ok',
           locator: found.locator,
@@ -236,14 +255,18 @@ export class DomDriver implements Driver {
         if (ok) return this.held({ status: 'ok', locator: { strategy: 'labelled-value', label: step.label }, note: { code: 'value-matched', params: { label: step.label, expected } } });
         if (seen === null) return { status: 'not-found', note: { code: 'label-not-found', params: { label: step.label } } };
         const actual = clean(seen).replace(clean(step.label), '').replace(/^[\s:\uFF1A]+/, '').trim();
-        return { status: 'check-failed', locator: { strategy: 'labelled-value', label: step.label }, note: { code: 'value-mismatch', params: { label: step.label, expected, actual } } };
+        return { status: 'check-failed', locator: { strategy: 'labelled-value', label: step.label }, note: { code: 'value-mismatch', params: { label: step.label, expected, actual: this.hide(actual) } } };
       }
       case 'observe': {
         // Let the app finish reacting, then record what it is telling the user.
         await sleep(this.settleMs);
         const doc = this.host.document();
         let observed = surveyDocument(doc, this.dom).messages;
-        if (observed.length === 0) observed = [...new Set(leafTexts(doc, this.dom).filter((text) => !this.before.has(text)))].slice(0, 5);
+        if (observed.length === 0) {
+          const shown = leafTexts(doc, this.dom);
+          const clean = hideAcross(shown, this.secrets);
+          observed = [...new Set(clean.filter((text, i) => text !== '' && !this.before.has(shown[i] ?? '')))].slice(0, 5);
+        } else observed = observed.map((text) => this.hide(text));
         if (observed.length === 0) return { status: 'ok', observed, note: { code: 'observed-nothing', params: {} } };
         return { status: 'ok', observed, note: { code: 'observed', params: { text: observed.join(' | ') } } };
       }
@@ -255,12 +278,13 @@ export class DomDriver implements Driver {
     const location = doc.defaultView?.location;
     const evidence: Evidence = {
       takenAt: Date.now(),
-      url: location ? `${location.pathname}${location.search}${location.hash}` : '',
-      title: doc.title,
-      visibleText: visibleText(doc),
+      url: this.hide(location ? `${location.pathname}${location.search}${location.hash}` : ''),
+      title: this.hide(doc.title),
+      visibleText: visibleText(doc, undefined, [...this.secrets]),
     };
-    const html = snapshotHtml(doc);
-    if (html) evidence.html = html;
+    const picture = pictureOf(doc, [...this.secrets]);
+    if (picture.html) evidence.html = picture.html;
+    else if (picture.unsafe) evidence.pictureLeftOut = 'secret';
     return evidence;
   }
 }

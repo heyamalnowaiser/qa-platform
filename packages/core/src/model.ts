@@ -163,6 +163,8 @@ export interface Evidence {
   html?: string;
   /** A picture of the page as a data URL, from drivers that can take one. Secret fields are masked by the driver. */
   screenshot?: string;
+  /** Set when there is no picture because the driver could not be sure it hides the secret that was typed. */
+  pictureLeftOut?: 'secret';
 }
 
 export interface StepRecord {
@@ -261,6 +263,10 @@ export interface Driver {
   links?(): Promise<PageLink[]>;
   /** Is this text on the screen right now, by the same rule a visible-check uses, without waiting? Optional per driver. */
   seesNow?(text: string): Promise<boolean>;
+  /** Values that must never reach evidence, given before they are typed. A driver adds what it types into secret fields itself. */
+  protect?(values: readonly string[]): void;
+  /** Did the page show this value, anywhere the driver can read, when this evidence was taken? Asked when a value turns out to be a secret later on. */
+  showed?(evidence: Evidence, value: string): boolean;
 }
 
 export interface PageLink {

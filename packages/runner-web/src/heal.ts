@@ -69,6 +69,15 @@ export class HealingDriver implements Driver {
     await this.inner.reset(startPath);
   }
 
+  protect(values: readonly string[]): void {
+    this.inner.protect?.(values);
+  }
+
+  showed(evidence: Evidence, value: string): boolean {
+    // Not knowing counts as shown: a picture nobody can vouch for is left out.
+    return this.inner.showed?.(evidence, value) ?? true;
+  }
+
   capture(): Promise<Evidence> {
     return this.inner.capture();
   }

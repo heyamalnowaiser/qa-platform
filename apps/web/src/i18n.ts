@@ -170,6 +170,7 @@ const S = {
   evFound: ['Found by', 'طريقة الإيجاد'],
   evDuration: ['Took', 'المدة'],
   evSnapshot: ['Page snapshot right after this step', 'لقطة الصفحة مباشرة بعد هذه الخطوة'],
+  evPictureSecret: ['The picture was left out: the page may have shown the secret value in a place that could not be covered for certain.', 'ما حفظت صورة هذي الخطوة: ممكن الصفحة عرضت القيمة السرية في مكان ما أقدر أتأكد إنه تغطّى.'],
   evSnapshotNone: ['No snapshot was recorded for this step.', 'ما تسجّلت لقطة لهذه الخطوة.'],
   evText: ['Visible text recorded', 'النص الظاهر المسجّل'],
   evNote: ['Screenshots and video come from cloud runs; in the browser the evidence is a page snapshot.', 'الصور والفيديو تجي من تشغيل السحابة؛ داخل المتصفح الدليل هو لقطة للصفحة.'],

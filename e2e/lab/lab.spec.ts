@@ -98,6 +98,46 @@ test('a typed test runs live, shows each step and masks the password', async ({ 
   expect(errors).toEqual([]);
 });
 
+for (const [locale, sentence] of [
+  ['en', (v: string) => `Open the login page, type "${v}" in "Email", type "${v}" in "Password", click "Log in", check that "Welcome, nobody" is visible`],
+  ['ar', (v: string) => `افتح صفحة تسجيل الدخول، اكتب "${v}" في "البريد الإلكتروني"، اكتب "${v}" في "كلمة المرور"، اضغط "دخول"، تحقق أن "أهلاً يا أحد" ظاهر`],
+] as const) {
+  test(`a made-up password the page also shows elsewhere is in no evidence, picture, code or report (${locale})`, async ({ page }) => {
+    const secret = 'Zx9-made-up!';
+    await openLab(page, locale);
+    await say(page, sentence(secret));
+    await expect(page.getByTestId('verdict').last()).toHaveAttribute('data-result', 'failed', VERDICT_WAIT);
+    // Every recorded step: its words, and the picture with the ordinary field that shows the same value.
+    await page.getByTestId('tab-evidence').click();
+    let previous = page.getByTestId('replay-prev');
+    for (let step = 0; step < 6; step++) {
+      expect(await page.getByTestId('evidence').innerText()).not.toContain(secret);
+      const picture = await page.getByTestId('snapshot').getAttribute('srcdoc');
+      expect(picture).toBeTruthy();
+      expect(picture).not.toContain(secret);
+      if (process.env.QA_SHOTS) await page.screenshot({ path: `${process.env.QA_SHOTS}/lab-${locale}-${step}.png`, fullPage: true });
+      if (await previous.isDisabled()) break;
+      await previous.click();
+      previous = page.getByTestId('replay-prev');
+    }
+    await page.getByTestId('tab-code').click();
+    await page.getByTestId('failing-code-box').locator('summary').click();
+    const code = await page.getByTestId('failing-code').inputValue();
+    expect(code).toContain('process.env.QA_SECRET_S3');
+    expect(code).not.toContain(secret);
+    await page.getByTestId('tab-issues').click();
+    await expect(page.getByTestId('issues').locator('li.issue')).toHaveCount(1);
+    expect(await page.getByTestId('issues').textContent()).not.toContain(secret);
+    // Nothing the browser keeps holds it either: the test was not saved, the report was.
+    expect(await page.evaluate(() => JSON.stringify(window.localStorage))).not.toContain(secret);
+    // The report can still be run again, with the value the test itself holds.
+    await page.getByTestId('issues').locator('summary').first().click();
+    await page.getByTestId('issue-rerun').click();
+    await expect(page.getByTestId('verdict')).toHaveCount(2, VERDICT_WAIT);
+    await expect(page.getByTestId('verdict').last()).toHaveAttribute('data-result', 'failed', VERDICT_WAIT);
+  });
+}
+
 test('one unclear word gets one short question and the rest is kept', async ({ page }) => {
   const errors = watchErrors(page);
   await openLab(page, 'en');

@@ -1,7 +1,8 @@
-import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, QUIET_MS, SETTLE_CAP_MS, valueMatches, type Driver, type Evidence, type PageLink, type PageSurvey, type Step, type StepObservation } from '@qa/core';
+import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, hideAcross, holdsSecret, QUIET_MS, SETTLE_CAP_MS, valueMatches, type Driver, type Evidence, type PageLink, type PageSurvey, type Step, type StepObservation } from '@qa/core';
 import type { BrowserContext, ElementHandle, Page, Route } from '@playwright/test';
 import type { ClickProbe, FieldProbe, PageAgent } from './agent';
 import { AGENT_GLOBAL } from './agent-name';
+import { PictureTaker } from './picture';
 import { botCheckIn, isAllowedHost, isRead, maskSecrets, maskUrl, riskOfClick, sameSite, type BotSample, type ClickRisk } from './safety';
 
 /**
@@ -41,7 +42,6 @@ export interface PlaywrightDriverOptions {
 type Agent = PageAgent;
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
-const SECRET_INPUTS = 'input[type=password], input[autocomplete^="cc-" i], input[name*="card" i], input[name*="cvv" i], input[name*="cvc" i], input[name*="iban" i]';
 const RISK_NOTE: Record<ClickRisk, string> = { 'changes-data': 'needs-approval', 'sends-form': 'needs-approval', 'sends-secret': 'needs-approval', 'bot-check': 'bot-check' };
 
 export class PlaywrightDriver implements Driver {
@@ -58,8 +58,11 @@ export class PlaywrightDriver implements Driver {
   /** The last press showed no reaction at all: a check that holds now only describes the screen from before it. */
   private silent = false;
   private before = new Set<string>();
-  /** Values typed into secret fields in this attempt; they never reach evidence. */
+  /** Values typed into secret fields, or named as secrets beforehand; they never reach evidence. */
   private readonly typed = new Set<string>();
+  private pictures: PictureTaker | null = null;
+  /** What each page showed when its evidence was taken. In memory only, for `showed`. */
+  private readonly shown = new WeakMap<Evidence, string | null>();
   /** While closed, a request that is not a plain read is stopped: the step in hand was not approved to send anything. */
   private gate: 'open' | 'closed' = 'open';
   private blocked: string[] = [];
@@ -129,7 +132,6 @@ export class PlaywrightDriver implements Driver {
   async reset(startPath: string): Promise<void> {
     await this.close();
     this.silent = false;
-    this.typed.clear();
     this.gate = 'open';
     this.blocked = [];
     this.dropped = 0;
@@ -138,6 +140,7 @@ export class PlaywrightDriver implements Driver {
     this.popups = [];
     const context = await this.options.newContext();
     this.context = context;
+    this.pictures = new PictureTaker(context);
     await context.addInitScript({ content: this.options.agentSource });
     await context.route('**/*', (route) => this.guard(route));
     const page = await context.newPage();
@@ -164,6 +167,9 @@ export class PlaywrightDriver implements Driver {
     const context = this.context;
     this.context = null;
     this.current = null;
+    const pictures = this.pictures;
+    this.pictures = null;
+    await pictures?.close();
     await context?.close().catch(() => undefined);
   }
 
@@ -416,12 +422,27 @@ export class PlaywrightDriver implements Driver {
       case 'observe': {
         await sleep(this.settleMs);
         let observed = (await this.ask<PageSurvey>('survey')).messages;
-        if (observed.length === 0) observed = [...new Set((await this.ask<string[]>('leaf')).filter((text) => !this.before.has(text)))].slice(0, 5);
+        if (observed.length === 0) {
+          const shown = await this.ask<string[]>('leaf');
+          const clean = hideAcross(shown, this.typed);
+          observed = [...new Set(clean.filter((text, i) => text !== '' && !this.before.has(shown[i] ?? '')))].slice(0, 5);
+        }
         observed = observed.map((text) => maskSecrets(text, this.typed));
         if (observed.length === 0) return { status: 'ok', observed, note: { code: 'observed-nothing', params: {} } };
         return { status: 'ok', observed, note: { code: 'observed', params: { text: observed.join(' | ') } } };
       }
     }
+  }
+
+  protect(values: readonly string[]): void {
+    for (const value of values) if (value !== '') this.typed.add(value);
+  }
+
+  showed(evidence: Evidence, value: string): boolean {
+    const text = this.shown.get(evidence);
+    // Not knowing counts as shown: a picture nobody can vouch for is left out.
+    if (text === null) return true;
+    return holdsSecret([evidence.url, evidence.title, evidence.visibleText, text ?? ''].join('\n'), [value]);
   }
 
   async seesNow(text: string): Promise<boolean> {
@@ -435,15 +456,13 @@ export class PlaywrightDriver implements Driver {
       takenAt: Date.now(),
       url: maskUrl(`${address.pathname}${address.search}${address.hash}`, this.typed),
       title: maskSecrets(await page.title().catch(() => ''), this.typed),
-      visibleText: maskSecrets(await this.ask<string>('text').catch(() => ''), this.typed),
+      visibleText: maskSecrets(await this.ask<string>('text', JSON.stringify([...this.typed])).catch(() => ''), this.typed),
     };
-    if (this.options.screenshots !== false) {
-      try {
-        const shot = await page.screenshot({ type: 'jpeg', quality: 60, mask: [page.locator(SECRET_INPUTS)], caret: 'hide', animations: 'disabled', timeout: 8000 });
-        evidence.screenshot = `data:image/jpeg;base64,${shot.toString('base64')}`;
-      } catch {
-        // No picture is better than a stalled run; the text evidence above still stands.
-      }
+    if (this.options.screenshots !== false && this.pictures) {
+      const picture = await this.pictures.take(page, [...this.typed]);
+      this.shown.set(evidence, picture.text);
+      if (picture.data) evidence.screenshot = picture.data;
+      else if (picture.unsafe) evidence.pictureLeftOut = 'secret';
     }
     return evidence;
   }

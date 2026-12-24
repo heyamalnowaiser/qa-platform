@@ -1,11 +1,11 @@
 import { generatePlaywright, parsePlaywright } from '@qa/codegen';
-import { pagePath, runTest, type AppProfile, type Locale, type RunResult, type Step, type StepRecord, type StepStatus, type TestCase } from '@qa/core';
+import { hideSecrets, pagePath, runTest, type AppProfile, type Locale, type RunResult, type Step, type StepRecord, type StepStatus, type TestCase } from '@qa/core';
 import { DEFAULT_LIMITS, explore, type ExploreOptions } from '@qa/explorer';
 import { buildTestCase, closestChoices, stepSignature, testFromSteps, understand, type Choice, type ChoiceKind, type DraftStep, type Part, type QuestionOption, type Understanding } from '@qa/language';
 import { DomDriver, HealingDriver, type Heal } from '@qa/runner-web';
 import { scenariosFor as scenariosForTopic, type Scenario, type ScenarioCategory } from '@qa/scenarios';
 import { createBuilder, type BuilderKind } from './builder';
-import { DUMMY_SECRET, sealSecrets, veilText } from './seal';
+import { DUMMY_SECRET, exportable, linesHideValue, privateValues, reportLines, restoreSteps, sealSecrets, veilText } from './seal';
 import { IframeHost } from './host';
 import { causeLabel, noteText, questionText, reasonText, resultLabel, scenarioTypeReason, scenarioWhy, t, type StringKey } from './i18n';
 import { isLocal, localApi, LocalError } from './local';
@@ -170,6 +170,22 @@ export function createLab(options: LabOptions): HTMLElement {
   };
   const isSecret = (field: string): boolean => lexiconFor(profile, locale)?.fields.some((f) => f.name === field && f.secret) ?? /pass|كلمة المرور|سري/i.test(field);
   const say = (step: Step | DraftStep, forLocale: Locale = locale): string => sayStep(profile, forLocale, { id: '', ...step } as Step, step.kind === 'fill' && (step.secret !== undefined || isSecret(step.target.name)));
+  /** Values this test types for secret fields. They stay in the test, so it can run again, and never go into a report or exported code. */
+  const kept = (test: TestCase, run?: RunResult | null): string[] => privateValues(test, profile, secretFieldOf(test, run));
+  /** A field is secret by its name, or because the driver met a secret field when it typed. */
+  const secretFieldOf = (test: TestCase, run?: RunResult | null) => (name: string): boolean => {
+    const met = new Set(run?.attempts.flatMap((attempt) => attempt.steps.filter((record) => record.note.code === 'filled-secret').map((record) => record.stepId)));
+    return isSecret(name) || test.steps.some((step) => step.kind === 'fill' && step.target.name === name && met.has(step.id));
+  };
+  /** A step of a test in words, without any value the test types for a secret field, whichever step repeats it. */
+  const tell = (test: TestCase, step: Step, run?: RunResult | null): string => reportLines({ ...test, steps: [step] }, profile, [...new Set([...kept(test, run), ...(step.kind === 'fill' && step.value !== '' && secretFieldOf(test, run)(step.target.name) ? [step.value] : [])])])[0] ?? '';
+  const codeOf = (test: TestCase, run?: RunResult | null, passing?: RunResult): ReturnType<typeof generatePlaywright> => generatePlaywright(exportable(test, kept(test, run)), passing);
+  /** Reports an issue with every such value out of its words and out of its key. */
+  const report = (test: TestCase, run: RunResult | null, issue: Pick<Issue, 'fingerprint' | 'kind' | 'what'>, steps: Step[] = test.steps): Issue => {
+    const values = kept(test, run);
+    const what = { code: issue.what.code, params: Object.fromEntries(Object.entries(issue.what.params).map(([name, text]) => [name, hideSecrets(text, values)])) };
+    return workspace.reportIssue({ ...issue, what, fingerprint: hideSecrets(issue.fingerprint, values), appId: test.appId, locale: test.locale, steps: reportLines({ ...test, steps }, profile, values), testIds: [test.id] });
+  };
   /** The steps of a test whose value is asked for at every run and has not been typed in this visit. */
   const missingSecrets = (test: TestCase): Step[] => test.steps.filter((step) => step.kind === 'fill' && step.secret === 'ask' && !state.secrets.get(test.id)?.has(step.id));
 
@@ -381,7 +397,7 @@ export function createLab(options: LabOptions): HTMLElement {
       for (const expectation of verdict.expectations) {
         const step = test.steps.find((s) => s.id === expectation.stepId);
         const outcomeKey = expectation.outcome === 'met' ? 'expMet' : expectation.outcome === 'not-met' ? 'expNotMet' : 'expNotEvaluated';
-        const item = h('li', {}, h('span', { class: `pill ${expectation.outcome === 'met' ? 'passed' : expectation.outcome === 'not-met' ? 'failed' : 'inconclusive'}` }, tr(outcomeKey)), ' ', h('span', { dir: 'auto' }, step ? say(step, test.locale) : expectation.text), ' ');
+        const item = h('li', {}, h('span', { class: `pill ${expectation.outcome === 'met' ? 'passed' : expectation.outcome === 'not-met' ? 'failed' : 'inconclusive'}` }, tr(outcomeKey)), ' ', h('span', { dir: 'auto' }, step ? tell(test, step, run) : expectation.text), ' ');
         // The check held, but its text was on the screen before the press: said next to it, never hidden behind the green pill.
         if (expectation.weak) item.append(h('span', { class: 'tag weak', 'data-testid': 'weak-check' }, tr('weakCheck')), ' ', h('span', { class: 'muted' }, tr('weakCheckWhy')), ' ');
         if (expectation.evidenceStepIds.length === 0) item.append(h('span', { class: 'muted' }, `(${tr('noEvidence')})`));
@@ -408,7 +424,7 @@ export function createLab(options: LabOptions): HTMLElement {
         },
         { 'data-testid': 'approve-step' },
       );
-      card.append(h('div', { class: 'approve', 'data-testid': 'approval' }, h('p', {}, h('strong', {}, tr('approveTitle')), ' ', h('span', { dir: 'auto' }, held ? say(held, test.locale) : '')), h('p', { class: 'muted' }, tr('approveHint')), h('div', { class: 'chips' }, allow)));
+      card.append(h('div', { class: 'approve', 'data-testid': 'approval' }, h('p', {}, h('strong', {}, tr('approveTitle')), ' ', h('span', { dir: 'auto' }, held ? tell(test, held, run) : '')), h('p', { class: 'muted' }, tr('approveHint')), h('div', { class: 'chips' }, allow)));
     }
     card.append(h('p', { class: 'muted' }, verdict.attempts > 1 ? tr('attemptsTwo') : tr('attemptsOne')));
     if (message.issue) card.append(h('p', { class: 'muted', 'data-testid': 'issue-recorded' }, tr('issueRecorded', { n: message.issue.count })));
@@ -456,15 +472,7 @@ export function createLab(options: LabOptions): HTMLElement {
     };
     const reject = (text: string): void => {
       message.judged = 'rejected';
-      message.issue = workspace.reportIssue({
-        fingerprint: `${test.appId}|${test.locale}|judgement|${stepsKey(test.steps)}|${text}`,
-        kind: 'judgement',
-        appId: test.appId,
-        locale: test.locale,
-        what: { code: 'judged-wrong', params: { text: text || tr('judgeNothing') } },
-        steps: planLines(test, profile),
-        testIds: [test.id],
-      });
+      message.issue = report(test, run, { fingerprint: `${test.appId}|${test.locale}|judgement|${stepsKey(test.steps)}|${text}`, kind: 'judgement', what: { code: 'judged-wrong', params: { text: text || tr('judgeNothing') } } });
       renderChat();
       renderTabs();
     };
@@ -495,7 +503,7 @@ export function createLab(options: LabOptions): HTMLElement {
     for (const heal of message.heals) {
       const step = message.test.steps.find((s) => s.id === heal.stepId);
       if (!step || (step.kind !== 'click' && step.kind !== 'fill')) continue;
-      diff.append(h('p', { class: 'remove' }, `- ${say(step, message.test.locale)}`), h('p', { class: 'add' }, `+ ${say({ ...step, target: { name: heal.to } }, message.test.locale)}`), h('p', { class: 'muted' }, tr(heal.reason === 'similar-name' ? 'healReasonName' : heal.reason === 'submit-of-field' ? 'healReasonSubmit' : 'healReasonOnly')));
+      diff.append(h('p', { class: 'remove' }, `- ${tell(message.test, step, message.run)}`), h('p', { class: 'add' }, `+ ${tell(message.test, { ...step, target: { name: heal.to } }, message.run)}`), h('p', { class: 'muted' }, tr(heal.reason === 'similar-name' ? 'healReasonName' : heal.reason === 'submit-of-field' ? 'healReasonSubmit' : 'healReasonOnly')));
     }
     box.append(diff, h('p', { 'data-testid': 'heal-checks' }, tr('healChecks')), h('p', {}, tr('healResult', { result: resultLabel(locale, message.run.verdict.result) })));
     if (message.state === 'open') {
@@ -536,7 +544,7 @@ export function createLab(options: LabOptions): HTMLElement {
       const text = what.value.trim();
       if (!text) return;
       message.done = true;
-      workspace.reportIssue({ fingerprint: `${current.test.appId}|${current.test.locale}|report|${stepsKey(current.test.steps)}|${text}`, kind: 'judgement', appId: current.test.appId, locale: current.test.locale, what: { code: 'user-report', params: { text } }, steps: planLines(current.test, profile), testIds: [current.test.id] });
+      report(current.test, current.run, { fingerprint: `${current.test.appId}|${current.test.locale}|report|${stepsKey(current.test.steps)}|${text}`, kind: 'judgement', what: { code: 'user-report', params: { text } } });
       renderChat();
       setTab('issues', false);
     });
@@ -772,7 +780,7 @@ export function createLab(options: LabOptions): HTMLElement {
       const running = !current.run && current.activeIndex === index && !record;
       const statusClass = record ? record.status : running ? 'running' : current.run ? 'skipped' : 'pending';
       const statusText = record ? tr(STATUS_KEY[record.status]) : running ? tr('statusRunning') : current.run ? tr('statusSkipped') : tr('statusPending');
-      const item = h('li', { class: `step ${statusClass}`, 'data-status': statusClass }, h('div', { class: 'step-main' }, h('span', { class: 'step-title', dir: 'auto' }, say(step, current.test.locale)), h('span', { class: `pill ${statusClass}` }, statusText)));
+      const item = h('li', { class: `step ${statusClass}`, 'data-status': statusClass }, h('div', { class: 'step-main' }, h('span', { class: 'step-title', dir: 'auto' }, tell(current.test, step, current.run)), h('span', { class: `pill ${statusClass}` }, statusText)));
       if (record) {
         item.append(h('p', { class: 'step-note', dir: 'auto' }, noteText(locale, record.note), ' · ', tr('ms', { n: record.durationMs })));
         const view = h('button', { type: 'button', class: 'cite' }, tr('viewEvidence'));
@@ -800,7 +808,7 @@ export function createLab(options: LabOptions): HTMLElement {
         if (result.problems.length > 0 || result.steps.length === 0) current.problems = { kind: 'steps', items: result.problems };
         else {
           const next = withSteps(current.test, result.steps, profile);
-          current.proposal = { kind: 'steps', next, diff: diffLines(generatePlaywright(current.test).code.split('\n'), generatePlaywright(next).code.split('\n')).filter((l) => !l.text.startsWith('//')) };
+          current.proposal = { kind: 'steps', next, diff: diffLines(codeOf(current.test, current.run).code.split('\n'), codeOf(next, current.run).code.split('\n')).filter((l) => !l.text.startsWith('//')) };
         }
         renderTabs();
       },
@@ -822,12 +830,12 @@ export function createLab(options: LabOptions): HTMLElement {
       // A failed check is still worth keeping as code: it fails the same way until the bug is fixed.
       // So is a check that could not be confirmed: the code stops the same way, as inconclusive.
       if (current.run.verdict.result !== 'failed' && current.run.verdict.reason !== 'check-unconfirmed') return note;
-      const failing = generatePlaywright(current.test);
+      const failing = codeOf(current.test, current.run);
       const area = h('textarea', { class: 'code-edit', readonly: '', rows: '14', dir: 'ltr', spellcheck: 'false', 'aria-label': tr('codeFailingShow'), 'data-testid': 'failing-code', 'data-file': failing.fileName });
       area.value = failing.code;
       return h('div', {}, note, h('details', { 'data-testid': 'failing-code-box' }, h('summary', {}, tr('codeFailingShow')), h('p', { class: 'muted' }, tr('codeFailingHint')), area));
     }
-    const generated = generatePlaywright(current.test, current.run);
+    const generated = codeOf(current.test, current.run, current.run);
     const shown = (): string => current.codeDraft ?? current.customCode ?? generated.code;
     const copy = h('button', { type: 'button', class: 'secondary' }, tr('copy'));
     copy.addEventListener('click', () => {
@@ -854,8 +862,8 @@ export function createLab(options: LabOptions): HTMLElement {
       () => {
         delete current.proposal;
         delete current.problems;
-        const parsed = parsePlaywright(area.value, current.test, generated.code);
-        const result = stepsFromCode(parsed, current.test, profile);
+        const parsed = parsePlaywright(area.value, exportable(current.test, kept(current.test, current.run)), generated.code);
+        const result = stepsFromCode(restoreSteps(parsed, current.test), current.test, profile);
         if (parsed.unchanged) {
           delete current.codeDraft;
           delete current.customCode;
@@ -931,7 +939,7 @@ export function createLab(options: LabOptions): HTMLElement {
     });
     box.append(
       h('div', { class: 'replay', role: 'group', 'aria-label': tr('replay') }, h('strong', {}, tr('replay')), prev, play, next, h('span', { class: 'muted', 'data-testid': 'replay-position' }, tr('replayOf', { n: record.index + 1, total: attempt.steps.length }))),
-      h('h3', { dir: 'auto' }, `${tr('evidenceFor', { n: record.index + 1 })}: ${say(step, current.test.locale)}`),
+      h('h3', { dir: 'auto' }, `${tr('evidenceFor', { n: record.index + 1 })}: ${tell(current.test, step, current.run)}`),
       h('p', { dir: 'auto' }, h('span', { class: `pill ${record.status}` }, tr(STATUS_KEY[record.status])), ' ', noteText(locale, record.note)),
       h(
         'dl',
@@ -951,7 +959,8 @@ export function createLab(options: LabOptions): HTMLElement {
       shot.srcdoc = record.evidence.html;
       box.append(h('h4', {}, tr('evSnapshot')), shot);
     } else {
-      box.append(h('p', { class: 'muted' }, tr('evSnapshotNone')));
+      const secret = record.evidence.pictureLeftOut === 'secret';
+      box.append(h('p', { class: 'muted', ...(secret ? { 'data-testid': 'picture-left-out' } : {}) }, tr(secret ? 'evPictureSecret' : 'evSnapshotNone')));
     }
     box.append(h('details', {}, h('summary', {}, tr('evText')), h('p', { class: 'recorded-text', dir: 'auto' }, record.evidence.visibleText)), h('p', { class: 'muted' }, tr('evNote')));
     return box;
@@ -1060,6 +1069,16 @@ export function createLab(options: LabOptions): HTMLElement {
   };
 
   /* ---------- Issues ---------- */
+  /** Runs an issue's steps again. Steps written without a secret value cannot run as they stand: the test itself is run, or the words wait in the box for the value. */
+  const runIssue = (issue: Issue): void => {
+    if (!linesHideValue(issue.steps)) return void submit(issue.steps.join('\n'));
+    const known = state.messages.flatMap((message) => ('test' in message && message.test && issue.testIds.includes(message.test.id) ? [message.test] : [])).at(-1) ?? issue.testIds.map((id) => workspace.test(id)?.test).find((test) => test !== undefined);
+    if (known) return void runTestCase(known, false);
+    input.value = issue.steps.join('\n');
+    state.draft = input.value;
+    input.focus();
+  };
+
   const issuesPanel = (): HTMLElement => {
     const issues = workspace.value.issues.filter((i) => i.appId === profile.id).sort((a, b) => (a.status === b.status ? b.lastSeen - a.lastSeen : a.status === 'open' ? -1 : 1));
     if (issues.length === 0) return h('p', { class: 'state', 'data-testid': 'issues-empty' }, tr('isEmpty'));
@@ -1068,7 +1087,7 @@ export function createLab(options: LabOptions): HTMLElement {
       const steps = h('ol', { class: 'mini-steps' });
       for (const step of issue.steps) steps.append(h('li', { dir: 'auto' }, step));
       const actions = h('div', { class: 'chips' });
-      if (issue.steps.length > 0 && issue.locale === locale) actions.append(button(tr('isRerun'), 'secondary', () => void submit(issue.steps.join('\n')), { 'data-testid': 'issue-rerun' }));
+      if (issue.steps.length > 0 && issue.locale === locale) actions.append(button(tr('isRerun'), 'secondary', () => runIssue(issue), { 'data-testid': 'issue-rerun' }));
       actions.append(button(tr(issue.status === 'open' ? 'isClose' : 'isReopen'), 'ghost', () => workspace.setIssueStatus(issue.id, issue.status === 'open' ? 'closed' : 'open')));
       list.append(
         h(
@@ -1117,7 +1136,13 @@ export function createLab(options: LabOptions): HTMLElement {
     const step = test.steps[index];
     const record = run.attempts.find((a) => a.number === verdict.citedAttempt)?.steps.find((r) => r.stepId === verdict.failedStepId);
     if (!step || !record) return undefined;
-    return workspace.reportIssue({ fingerprint: `${test.appId}|${test.locale}|check|${stepSignature(step)}|${record.note.code}|${record.note.params.actual ?? ''}`, kind: 'failed-check', appId: test.appId, locale: test.locale, what: record.note, steps: planLines({ ...test, steps: test.steps.slice(0, index + 1) }, profile), testIds: [test.id] });
+    return report(test, run, { fingerprint: `${test.appId}|${test.locale}|check|${stepSignature(step)}|${record.note.code}|${record.note.params.actual ?? ''}`, kind: 'failed-check', what: record.note }, test.steps.slice(0, index + 1));
+  };
+
+  /** Said from the test itself: the event of a step never repeats what is typed. */
+  const sayAt = (test: TestCase, index: number): string => {
+    const step = test.steps[index];
+    return step ? tell(test, step) : '';
   };
 
   /** A real website: the local engine runs the same test model in a real browser and sends back every step as it happens. */
@@ -1136,7 +1161,7 @@ export function createLab(options: LabOptions): HTMLElement {
           current.activeIndex = null;
         } else if (event.type === 'step-start') {
           current.activeIndex = event.index;
-          liveStatus.textContent = `${tr('liveAttempt', { n: event.attempt })} · ${tr('stepN', { n: event.index + 1 })}: ${say(event.step, test.locale)}`;
+          liveStatus.textContent = `${tr('liveAttempt', { n: event.attempt })} · ${tr('stepN', { n: event.index + 1 })}: ${sayAt(test, event.index)}`;
         } else {
           current.liveRecords.push(event.record);
           showShot(event.record.evidence.screenshot, event.record.evidence.url);
@@ -1163,7 +1188,7 @@ export function createLab(options: LabOptions): HTMLElement {
           current.activeIndex = null;
         } else if (event.type === 'step-start') {
           current.activeIndex = event.index;
-          liveStatus.textContent = `${tr('liveAttempt', { n: event.attempt })} · ${tr('stepN', { n: event.index + 1 })}: ${say(event.step, test.locale)}`;
+          liveStatus.textContent = `${tr('liveAttempt', { n: event.attempt })} · ${tr('stepN', { n: event.index + 1 })}: ${sayAt(test, event.index)}`;
         } else if (event.type === 'step-end') {
           current.liveRecords.push(event.record);
         }

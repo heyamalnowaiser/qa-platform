@@ -158,7 +158,7 @@ export class Engine {
         send({ type: 'stopped' });
         return;
       }
-      const heals: Heal[] = driver instanceof HealingDriver ? [...driver.heals] : [];
+      const heals: Heal[] = hideEverywhere(driver instanceof HealingDriver ? [...driver.heals] : [], secrets.values());
       if (!healing) this.store.saveRun(project.id, run);
       send({ type: 'done', run, heals });
     } catch (error) {
