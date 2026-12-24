@@ -116,6 +116,10 @@ describe('steps', () => {
     expect((await run([{ kind: 'expectHidden', text: 'Bottom' }])).verdict.result).toBe('failed');
     expect((await run([see('Nowhere')])).verdict.result).toBe('failed');
     expect((await run([{ kind: 'scroll', to: 'end' }, see('Bottom')])).verdict.result).toBe('passed');
+    phone.screen = () => [{ text: 'Short' }];
+    const short = await run([{ kind: 'scroll', to: 'end' }, see('Bottom')]);
+    expect(short.attempts[0]?.steps[0]?.note.code).toBe('nothing-to-scroll');
+    expect(short.verdict.result).toBe('failed');
   });
 
   it('reads the order of a row, and says nothing when it cannot', async () => {

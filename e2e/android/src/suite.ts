@@ -156,7 +156,7 @@ export const SCENARIOS: Scenario[] = [
     title: ['A link opens the trip it names', 'الرابط يفتح الرحلة اللي فيه'],
     skill: 'deep-links',
     start: 'bookings',
-    steps: [open('bookings', 'Open my trips', 'افتح حجوزاتي'), see('No bookings yet', 'ما فيه حجوزات'), open('trip/9', 'Open the link of trip 9', 'افتح رابط الرحلة 9'), see('Yanbu to Umluj', 'ينبع إلى أملج'), money('Price', 'السعر', 45), see('Book', 'احجز')],
+    steps: [open('bookings', 'Open my trips', 'افتح حجوزاتي'), see('No bookings yet', 'ما فيه حجوزات'), open('trip/9', 'Open the link of trip 9', 'افتح رابط الرحلة 9'), see('Add a seat', 'زد مقعد'), see('Yanbu to Umluj', 'ينبع إلى أملج'), money('Price', 'السعر', 45)],
     bugs: ['link-opens-list'],
   },
   {

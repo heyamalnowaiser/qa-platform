@@ -35,12 +35,24 @@ The engine works with rules and the app's real vocabulary. It is not AI and neve
 - **Library**: saved tests, run all, export, import, reset, and the **project glossary**, where you teach the platform your own words ("the green one" = the Checkout button).
 - **Quality**: the benchmark numbers, with sample sizes and every failure.
 
+## Android
+
+Open **Android** in the menu. It shows recorded tests of a small demo app ("Rihla", a trip-booking app in Arabic and English) on an Android emulator in the cloud. Nothing there runs live in your browser, and no real phone was used. You do not need an Android phone or any program.
+
+- **Results**: how often tests passed on the correct app, failed when a bug was switched on, and what the generated code did. Every number has its sample size.
+- **Stability**: every round of the whole suite, and every result that was not as expected.
+- **The tests**: open one to see each step with its picture, the screen structure, a video, the app's log and the code the test became. A test that types a password has no video, on purpose, and its pictures cover the password.
+
+What it covers: taps, long press, swipe, scrolling, the keyboard, turning the phone, leaving the app and coming back, links into the app, no network, and Arabic from right to left.
+
+**What does not work on Android yet:** writing a test in the chat, testing your own app, exploring, suggested scenarios and repairing renamed buttons. Two-finger gestures, notifications, camera, location, permission questions, web pages inside an app and games were not tried. All results are from one small app on one emulator (Android 14).
+
 ## Reading a verdict
 
 - **Passed**: every check held and cites recorded steps.
 - **Failed**: a check did not hold in two attempts. Likely cause: product bug. A value the app does not show at all (no such label, and the value nowhere on the screen) is a failure too.
 - **Inconclusive**: there was nothing to judge, the attempts disagreed, a repair was not accepted yet, or the check needs your judgement.
-- **Blocked**: the test could not continue (a button or field was not found or is switched off, or the page did not load), or the value may be there under another name. The verdict then says which name it saw.
+- **Blocked**: the test could not continue (a button or field was not found or is switched off, the page did not load, or this platform cannot do the step at all), or the value may be there under another name. The verdict then says which name it saw.
 
 **Passwords in the evidence.** A value typed into a password field is hidden in the evidence, the pictures, the issue reports and the exported code, even when the page prints it back. If the app cannot be sure a picture hides it, there is no picture for that step and the evidence says so. Limits: a value the page changes (reversed, scrambled, only a part of it) or that the site draws inside its own image is not recognised. In the Lab on the public site, the test itself and your own sentence keep what you typed, so use made-up passwords there.
 
@@ -82,4 +94,5 @@ Each website is its own project with its own saved tests, runs, issues and gloss
 - A site that sends an action with a plain link (a GET request) is not stopped by the request check, only by the check on the button's name.
 - The **Weak check** mark covers "a text is visible" checks after a press or typing only. It does not cover "not visible" checks or value checks.
 - A password is kept out of a saved test only when the field is a real password field. A secret typed into an ordinary text field is saved like any other value.
+- Android tests are recorded in the cloud with our own demo app only (see "Android" above). No iOS yet (Stage 5).
 - No command line and no MCP server yet (Stage 6). No real AI (switched off). See the **Coming later** page for the full list.

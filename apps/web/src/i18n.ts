@@ -733,7 +733,7 @@ const NOTE: Record<string, readonly [string, string]> = {
   'long-pressed': ['Pressed and held "{name}"', 'انضغط مطوّل على "{name}"'],
   swiped: ['Swiped "{name}" ({direction})', 'انسحب "{name}" ({direction})'],
   scrolled: ['Scrolled as far as the screen goes', 'انزلت الشاشة لآخرها'],
-  'nothing-to-scroll': ['There is nothing to scroll here', 'ما فيه شيء يتمرّر هنا'],
+  'nothing-to-scroll': ['Everything is on the screen already, there was nothing to scroll', 'كل شيء ظاهر في الشاشة، ما فيه شيء يتمرّر'],
   'scroll-too-long': ['The end was not reached after {times} scrolls', 'ما وصلنا للآخر بعد {times} تمريرة'],
   'key-pressed': ['Pressed the key "{key}"', 'انضغط زر "{key}"'],
   turned: ['The phone was turned ({to})', 'الجوال اندار ({to})'],

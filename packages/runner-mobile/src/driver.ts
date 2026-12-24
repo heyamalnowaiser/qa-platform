@@ -295,11 +295,12 @@ export class AndroidDriver implements Driver {
         return await this.touch(step.target.name, (nodes) => findItem(nodes, step.target.name), (_locator, node) => this.swipe(node, step.direction), { code: 'swiped', params: { name: step.target.name, direction: step.direction } }, 'item-not-found');
       case 'scroll': {
         const nodes = await this.screen();
-        if (!canScroll(nodes)) return { status: 'not-found', note: { code: 'nothing-to-scroll', params: {} } };
+        // A short screen is at its end already. Said so: the checks after it decide, on what is really there.
+        this.silent = false;
+        if (!canScroll(nodes)) return { status: 'ok', note: { code: 'nothing-to-scroll', params: {} } };
         const { ended } = await this.scroll(nodes, step.to, () => null);
         // Not reaching the end is the tool's limit, never a finding about the app.
         if (!ended) return { status: 'error', note: { code: 'scroll-too-long', params: { times: String(MAX_SCROLLS) } } };
-        this.silent = false;
         return { status: 'ok', note: { code: 'scrolled', params: { to: step.to } } };
       }
       case 'pressKey':

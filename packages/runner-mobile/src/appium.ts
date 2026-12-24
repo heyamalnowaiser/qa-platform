@@ -177,7 +177,7 @@ export class AppiumPhone implements Phone {
   }
 
   async startVideo(): Promise<void> {
-    await this.call('POST', '/appium/start_recording_screen', { options: { videoSize: '540x1200', bitRate: 500000, timeLimit: 170, forceRestart: true } });
+    await this.call('POST', '/appium/start_recording_screen', { options: { videoSize: '360x800', bitRate: 200000, timeLimit: 170, forceRestart: true } });
   }
 
   stopVideo(): Promise<string> {
