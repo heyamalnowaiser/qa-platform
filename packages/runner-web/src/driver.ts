@@ -1,4 +1,4 @@
-import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, hideAcross, hideSecrets, holdsSecret, QUIET_MS, SETTLE_CAP_MS, valueMatches, type Driver, type Evidence, type PageSurvey, type Step, type StepObservation } from '@qa/core';
+import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, hideAcross, hideSecrets, holdsSecret, QUIET_MS, SETTLE_CAP_MS, unsupportedStep, valueMatches, type Driver, type Evidence, type PageSurvey, type Step, type StepObservation } from '@qa/core';
 import { missingLabel } from './missing';
 import { clean, findClickable, findField, findVisibleText, isSecretField, labelledText, leafTexts, pictureOf, setFieldValue, surveyDocument, visibleText, type DomOptions, type Found } from './dom';
 
@@ -277,6 +277,8 @@ export class DomDriver implements Driver {
         if (observed.length === 0) return { status: 'ok', observed, note: { code: 'observed-nothing', params: {} } };
         return { status: 'ok', observed, note: { code: 'observed', params: { text: observed.join(' | ') } } };
       }
+      default:
+        return unsupportedStep(step, 'in-page');
     }
   }
 

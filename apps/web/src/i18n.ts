@@ -186,6 +186,7 @@ const S = {
   statusError: ['Error', 'خطأ'],
   statusUnconfirmed: ['Not confirmed', 'غير مؤكد'],
   statusHeld: ['Held', 'موقوف'],
+  statusUnsupported: ['not possible here', 'غير ممكنة هنا'],
   statusSkipped: ['Not reached', 'لم يُنفذ'],
   verdict: ['Verdict', 'الحكم'],
   cause: ['Likely cause', 'السبب المرجّح'],
@@ -639,6 +640,7 @@ const REASON: Record<ReasonCode, readonly [string, string]> = {
   ],
   'attempts-disagree': ['The two attempts gave different results, so this is not reported as a bug.', 'المحاولتان أعطت نتيجتين مختلفتين، فما ينحسب خطأ.'],
   'repair-unproven': ['A check did not hold after a renamed element was replaced. Either the replacement is wrong or the app has a bug, so nothing is claimed yet: accept the new name and the test runs again with it.', 'فيه تحقق ما صحّ بعد استبدال عنصر تغيّر اسمه. إما البديل غلط أو التطبيق فيه خطأ، فما نحكم الحين: اقبلي الاسم الجديد والاختبار يشتغل مرة ثانية به.'],
+  'step-unsupported': ['This test has a step that this platform cannot do, so the test stopped there. Nothing is claimed about the app.', 'في الاختبار خطوة ما تقدر عليها هذي المنصة، فالاختبار وقف عندها. ما نحكم على التطبيق بشيء.'],
   'needs-approval': [
     'I stopped before a step that would send or change data on this site. Nothing was sent. I only do such a step when you approve it here.',
     'وقفت قبل خطوة ترسل أو تغيّر بيانات في هذا الموقع. ما انرسل شيء. ما أسوي مثل هذي الخطوة إلا إذا وافقتي عليها هنا.',
@@ -674,6 +676,7 @@ const NOTE: Record<string, readonly [string, string]> = {
   'filled-secret': ['Typed a hidden value in "{name}"', 'انكتبت قيمة مخفية في "{name}"'],
   'clickable-disabled': ['"{name}" is on the screen but switched off, so it could not be pressed', '"{name}" موجود في الشاشة لكنه معطّل، فما انضغط'],
   'clickable-covered': ['"{name}" is there but could not be pressed (something covers it, or it is off the screen)', '"{name}" موجود لكن ما انضغط (شيء يغطيه، أو هو خارج الشاشة)'],
+  'step-unsupported': ['This platform ({platform}) cannot do this step ({kind}), so nothing was done', 'هذي المنصة ({platform}) ما تقدر تسوي هذي الخطوة ({kind})، فما انعمل شيء'],
   'field-not-editable': ['The field "{name}" could not be filled', 'الحقل "{name}" ما قدرت أعبّيه'],
   'needs-approval': ['Held: "{name}" would send or change data on this site, and you have not approved it', 'موقوف: "{name}" يرسل أو يغيّر بيانات في الموقع، وأنتِ ما وافقتي عليه'],
   'bot-check': ['Held: the site asks for a human check here, and I never get past one', 'موقوف: الموقع يطلب تحقق بشري هنا، وأنا ما أتجاوزه أبداً'],

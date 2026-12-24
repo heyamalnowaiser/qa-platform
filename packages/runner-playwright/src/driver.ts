@@ -1,4 +1,4 @@
-import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, hideAcross, holdsSecret, QUIET_MS, SETTLE_CAP_MS, valueMatches, type Driver, type Evidence, type PageLink, type PageSurvey, type Step, type StepObservation } from '@qa/core';
+import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, hideAcross, holdsSecret, QUIET_MS, SETTLE_CAP_MS, unsupportedStep, valueMatches, type Driver, type Evidence, type PageLink, type PageSurvey, type Step, type StepObservation } from '@qa/core';
 import type { BrowserContext, ElementHandle, Page, Route } from '@playwright/test';
 import type { MissingLabel } from '@qa/runner-web';
 import type { ClickProbe, FieldProbe, PageAgent } from './agent';
@@ -438,6 +438,8 @@ export class PlaywrightDriver implements Driver {
         if (observed.length === 0) return { status: 'ok', observed, note: { code: 'observed-nothing', params: {} } };
         return { status: 'ok', observed, note: { code: 'observed', params: { text: observed.join(' | ') } } };
       }
+      default:
+        return unsupportedStep(step, 'playwright');
     }
   }
 

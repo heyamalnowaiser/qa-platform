@@ -10,6 +10,7 @@ const ALLOWED = {
   'packages/codegen': ['@qa/core'],
   'packages/runner-web': ['@qa/core'],
   'packages/runner-playwright': ['@qa/core', '@qa/runner-web'],
+  'packages/runner-mobile': ['@qa/core'],
   'packages/provider-openrouter': ['@qa/core'],
   'packages/explorer': ['@qa/core', '@qa/language'],
   'packages/scenarios': ['@qa/core', '@qa/language'],

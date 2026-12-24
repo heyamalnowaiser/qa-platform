@@ -37,6 +37,7 @@ final class Words {
   static String userName() { return say("User name", "اسم المستخدم"); }
   static String password() { return say("Password", "كلمة المرور"); }
   static String showPassword() { return say("Show password", "أظهر كلمة المرور"); }
+  static String next() { return say("Continue", "متابعة"); }
   static String wrong() { return say("Wrong user name or password", "اسم المستخدم أو كلمة المرور غير صحيحة"); }
   static String welcome() { return say("Welcome, Sara", "مرحباً سارة"); }
 }

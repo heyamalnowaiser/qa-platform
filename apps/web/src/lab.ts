@@ -132,7 +132,7 @@ export const labApi: { runTests: (tests: TestCase[]) => Promise<void>; submit: (
 const TABS: Tab[] = ['scenarios', 'steps', 'code', 'evidence', 'issues'];
 /** How long exploring waits for a press to show a reaction. A test waits much longer (see CONFIRM_MS); exploring presses many things that rightly do nothing. */
 const EXPLORE_CONFIRM_MS = 800;
-const STATUS_KEY = { ok: 'statusOk', 'check-failed': 'statusCheckFailed', 'not-found': 'statusNotFound', error: 'statusError', unconfirmed: 'statusUnconfirmed', held: 'statusHeld' } as const satisfies Record<StepStatus, string>;
+const STATUS_KEY = { ok: 'statusOk', 'check-failed': 'statusCheckFailed', 'not-found': 'statusNotFound', error: 'statusError', unconfirmed: 'statusUnconfirmed', held: 'statusHeld', unsupported: 'statusUnsupported' } as const satisfies Record<StepStatus, string>;
 const CATEGORY_KEY = { happy: 'catHappy', negative: 'catNegative', edge: 'catEdge', validation: 'catValidation', permission: 'catPermission', interruption: 'catInterruption' } as const satisfies Record<ScenarioCategory, StringKey>;
 const TYPE_KEY = { manual: 'typeManual', automation: 'typeAutomation', 'first-manual': 'typeFirstManual' } as const;
 const PRIORITY_KEY = { high: 'prioHigh', medium: 'prioMedium', low: 'prioLow' } as const;

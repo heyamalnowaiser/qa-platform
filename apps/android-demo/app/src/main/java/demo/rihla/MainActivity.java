@@ -327,7 +327,7 @@ public class MainActivity extends Activity {
     body.addView(user, spaced());
     body.addView(password, spaced());
     body.addView(button(Words.showPassword(), false, v -> password.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD)), spaced());
-    body.addView(button(Words.signIn(), true, v -> {
+    body.addView(button(Words.next(), true, v -> {
       hideKeyboard(v);
       // The demo account of the whole project; it opens nothing real.
       boolean right = user.getText().toString().trim().equalsIgnoreCase("sara") && password.getText().toString().equals("demo1234");

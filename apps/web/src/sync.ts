@@ -36,6 +36,9 @@ export function sayStep(profile: AppProfile, locale: Locale, step: Step, mask = 
       return ar ? `تحقق أن ${step.label} ${describeValue(step.expected)}` : `Check that the ${step.label} is ${describeValue(step.expected)}`;
     case 'observe':
       return ar ? 'شوف وش يصير' : 'See what happens';
+    default:
+      // A step only a phone knows. The Lab never makes one; it is shown as it was written.
+      return step.source;
   }
 }
 
