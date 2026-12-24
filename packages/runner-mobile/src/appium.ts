@@ -66,6 +66,9 @@ export class AppiumPhone implements Phone {
 
   async clean(): Promise<void> {
     await this.network(true);
+    // Closed first, then wiped. Wiping an app that is still open leaves Android a one-second timer on the old window, and when it
+    // runs out Android kills whatever carries the app's name: by then that is the app just started for this test.
+    await this.mobile('terminateApp', { appId: this.options.app });
     await this.mobile('clearApp', { appId: this.options.app });
     await this.rotate('portrait');
   }
