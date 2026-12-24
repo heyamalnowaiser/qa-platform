@@ -86,6 +86,13 @@ describe('runTest', () => {
     expect(run.verdict.expectations[0]).toMatchObject({ outcome: 'not-evaluated', evidenceStepIds: [] });
   });
 
+  it('does not call a failed check a bug while a replaced control before it is not accepted', async () => {
+    const driver = fakeDriver([(step) => (step.kind === 'click' ? { status: 'ok', note: { code: 'healed', params: { from: 'Go', to: 'Start' } } } : step.kind === 'expectVisible' ? { status: 'check-failed', note: { code: 'text-not-seen', params: {} } } : ok())]);
+    const run = await runTest(test, driver, noSleep);
+    expect(run.verdict).toMatchObject({ result: 'inconclusive', reason: 'repair-unproven', cause: 'test-problem', failedStepId: 's3' });
+    expect(run.verdict.expectations[0]?.outcome).toBe('not-met');
+  });
+
   it('reports an environment problem when the driver throws, even if attempts disagree', async () => {
     const boom = (step: Step): StepObservation => {
       if (step.id === 's1') throw new Error('page gone');

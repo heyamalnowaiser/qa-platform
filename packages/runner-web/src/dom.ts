@@ -1,4 +1,5 @@
 import { hideAcross, hideSecrets, holdsSecret, type PageSurvey, type ResolvedLocator, type SurveyField, type SurveyIssue } from '@qa/core';
+import { onlyDecorated, sameField } from './meaning';
 
 /** DOM queries by meaning (role, accessible name, label, visible text). No app-specific selectors. */
 
@@ -130,13 +131,17 @@ export interface Found {
   locator: ResolvedLocator;
 }
 
-/** Best tier wins: exact, then exact ignoring case, then contains ignoring case. */
-function bestTier<T>(items: T[], nameOf: (item: T) => string, wanted: string): T[] {
+/**
+ * Best tier wins: exact, then exact ignoring case, then the same name with a count, a hint or a filler
+ * word around it. A name that merely contains the wanted one ("Delete account" for "Delete") may be
+ * another control, so it is not used: healing looks at it and the user decides.
+ */
+function bestTier<T>(items: T[], nameOf: (item: T) => string, wanted: string, sameName: (wanted: string, name: string) => boolean): T[] {
   const lower = wanted.toLowerCase();
   const tiers: Array<(name: string) => boolean> = [
     (name) => name === wanted,
     (name) => name.toLowerCase() === lower,
-    (name) => name.toLowerCase().includes(lower),
+    (name) => sameName(wanted, name),
   ];
   for (const tier of tiers) {
     const hits = items.filter((item) => {
@@ -152,7 +157,7 @@ export function findClickable(doc: Document, name: string, options: DomOptions):
   const wanted = clean(name);
   if (!wanted) return null;
   const all = [...doc.querySelectorAll<HTMLElement>(CLICKABLE)].filter((el) => isVisible(el, options));
-  const element = bestTier(all, accessibleName, wanted)[0];
+  const element = bestTier(all, accessibleName, wanted, onlyDecorated)[0];
   if (!element) return null;
   const role = roleOf(element);
   const exactName = accessibleName(element);
@@ -163,16 +168,19 @@ export function findClickable(doc: Document, name: string, options: DomOptions):
   return { element, locator };
 }
 
+/** A label may carry a hint after the name ("Email *", "Password (8 letters or more)"); it still holds the whole name. */
+const fieldNameHolds = (wanted: string, name: string): boolean => name.toLowerCase().includes(wanted.toLowerCase()) && (onlyDecorated(wanted, name) || sameField(wanted, name));
+
 export function findField(doc: Document, name: string, options: DomOptions): Found | null {
   const wanted = clean(name);
   if (!wanted) return null;
   const all = [...doc.querySelectorAll<HTMLElement>(FIELDS)].filter((el) => isVisible(el, options));
-  const byLabel = bestTier(all, (el) => clean(el.getAttribute('aria-label')) || labelText(el), wanted)[0];
+  const byLabel = bestTier(all, (el) => clean(el.getAttribute('aria-label')) || labelText(el), wanted, fieldNameHolds)[0];
   if (byLabel) {
     const label = clean(byLabel.getAttribute('aria-label')) || labelText(byLabel);
     return { element: byLabel, locator: { strategy: 'label', label, exact: true } };
   }
-  const byPlaceholder = bestTier(all, (el) => clean(el.getAttribute('placeholder')), wanted)[0];
+  const byPlaceholder = bestTier(all, (el) => clean(el.getAttribute('placeholder')), wanted, fieldNameHolds)[0];
   if (byPlaceholder) {
     return { element: byPlaceholder, locator: { strategy: 'placeholder', text: clean(byPlaceholder.getAttribute('placeholder')), exact: true } };
   }

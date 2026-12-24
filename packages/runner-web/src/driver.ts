@@ -1,4 +1,5 @@
 import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, hideAcross, hideSecrets, holdsSecret, QUIET_MS, SETTLE_CAP_MS, valueMatches, type Driver, type Evidence, type PageSurvey, type Step, type StepObservation } from '@qa/core';
+import { missingLabel } from './missing';
 import { clean, findClickable, findField, findVisibleText, isSecretField, labelledText, leafTexts, pictureOf, setFieldValue, surveyDocument, visibleText, type DomOptions, type Found } from './dom';
 
 /** Where the page under test lives. The web app backs this with an iframe. */
@@ -199,7 +200,8 @@ export class DomDriver implements Driver {
           const hit = findClickable(this.host.document(), step.target.name, this.dom);
           return hit && !(hit.element as HTMLButtonElement).disabled ? hit : null;
         });
-        if (!found) return { status: 'not-found', note: { code: 'clickable-not-found', params: { name: step.target.name } } };
+        // Shown but switched off is not the same as gone: nothing else may be pressed in its place.
+        if (!found) return { status: 'not-found', note: { code: findClickable(this.host.document(), step.target.name, this.dom) ? 'clickable-disabled' : 'clickable-not-found', params: { name: step.target.name } } };
         this.options.onTarget?.(found.element);
         found.element.scrollIntoView?.({ block: 'nearest' });
         this.remember();
@@ -253,7 +255,12 @@ export class DomDriver implements Driver {
           return seen !== null && valueMatches(seen, step.label, step.expected) ? true : null;
         });
         if (ok) return this.held({ status: 'ok', locator: { strategy: 'labelled-value', label: step.label }, note: { code: 'value-matched', params: { label: step.label, expected } } });
-        if (seen === null) return { status: 'not-found', note: { code: 'label-not-found', params: { label: step.label } } };
+        if (seen === null) {
+          const { missing, seen: others } = missingLabel(this.host.document(), step.label, step.expected, this.dom);
+          // The check was reached and the app shows no such value anywhere: that is the app's failure, not the tool's.
+          if (missing) return { status: 'check-failed', note: { code: 'value-missing', params: { label: step.label, expected } } };
+          return { status: 'not-found', note: others.length > 0 ? { code: 'label-unclear', params: { label: step.label, seen: this.hide(others.join(', ')) } } : { code: 'label-not-found', params: { label: step.label } } };
+        }
         const actual = clean(seen).replace(clean(step.label), '').replace(/^[\s:\uFF1A]+/, '').trim();
         return { status: 'check-failed', locator: { strategy: 'labelled-value', label: step.label }, note: { code: 'value-mismatch', params: { label: step.label, expected, actual: this.hide(actual) } } };
       }

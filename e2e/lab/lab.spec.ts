@@ -189,6 +189,24 @@ test('a renamed button is repaired only as a proposal, and the checks stay the s
   expect(errors).toEqual([]);
 });
 
+test('when the wanted control is gone nothing is pressed in its place, and the closest names are shown', async ({ page }) => {
+  const errors = watchErrors(page);
+  await openLab(page, 'en');
+  await say(page, 'Log in and check that "Welcome, Demo" is visible');
+  await expect(page.getByTestId('verdict')).toHaveAttribute('data-result', 'passed', VERDICT_WAIT);
+  // The test now asks for a control this login form does not have; its one button does something else.
+  await page.getByTestId('tab-code').click();
+  const code = page.getByTestId('generated-code');
+  await code.fill((await code.inputValue()).replace("name: 'Log in'", "name: 'Delete account'"));
+  await page.getByTestId('code-check').click();
+  await page.getByTestId('proposal-apply').click();
+  await expect(page.getByTestId('verdict').last()).toHaveAttribute('data-result', 'blocked', VERDICT_WAIT);
+  await expect(page.getByTestId('heal')).toContainText('nothing was pressed in its place', VERDICT_WAIT);
+  await expect(page.getByTestId('heal-candidates')).toContainText('Log in');
+  await expect(page.getByTestId('heal-accept')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test('plain language and code stay in sync in both directions', async ({ page }) => {
   const errors = watchErrors(page);
   await openLab(page, 'en');

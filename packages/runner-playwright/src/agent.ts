@@ -1,5 +1,5 @@
-import { accessibleName, clean, coverage, findClickable, findField, findVisibleText, isSecretField, isVisible, labelledText, leafTexts, surveyDocument, visibleText, type Coverage, type DomOptions } from '@qa/runner-web';
-import type { PageLink, PageSurvey, ResolvedLocator } from '@qa/core';
+import { accessibleName, clean, coverage, findClickable, findField, findVisibleText, isSecretField, isVisible, labelledText, leafTexts, missingLabel, surveyDocument, visibleText, type Coverage, type DomOptions, type MissingLabel } from '@qa/runner-web';
+import type { PageLink, PageSurvey, ResolvedLocator, ValueSpec } from '@qa/core';
 import { AGENT_GLOBAL } from './agent-name';
 import type { BotSample, ClickInfo } from './safety';
 
@@ -84,6 +84,12 @@ const agent = {
 
   labelled(label: string): string | null {
     return labelledText(document, label, DOM);
+  },
+
+  /** Is the value next to this label really not on the page? Takes [label, expected value] as JSON. */
+  missing(asked: string): MissingLabel {
+    const [label, expected] = JSON.parse(asked) as [string, ValueSpec];
+    return missingLabel(document, label, expected, DOM);
   },
 
   survey(): PageSurvey {

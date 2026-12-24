@@ -159,8 +159,9 @@ export class Engine {
         return;
       }
       const heals: Heal[] = hideEverywhere(driver instanceof HealingDriver ? [...driver.heals] : [], secrets.values());
+      const stops = hideEverywhere(driver instanceof HealingDriver ? [...driver.stops] : [], secrets.values());
       if (!healing) this.store.saveRun(project.id, run);
-      send({ type: 'done', run, heals });
+      send({ type: 'done', run, heals, stops });
     } catch (error) {
       // An error may quote what was typed. It is reworded before it reaches the page or the log.
       throw secrets.size > 0 && error instanceof Error && !(error instanceof Busy) ? new Error(hideEverywhere(error.message, secrets.values())) : error;

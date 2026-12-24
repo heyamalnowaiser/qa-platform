@@ -2,7 +2,7 @@ import { generatePlaywright, parsePlaywright } from '@qa/codegen';
 import { hideSecrets, pagePath, runTest, type AppProfile, type Locale, type RunResult, type Step, type StepRecord, type StepStatus, type TestCase } from '@qa/core';
 import { DEFAULT_LIMITS, explore, type ExploreOptions } from '@qa/explorer';
 import { buildTestCase, closestChoices, stepSignature, testFromSteps, understand, type Choice, type ChoiceKind, type DraftStep, type Part, type QuestionOption, type Understanding } from '@qa/language';
-import { DomDriver, HealingDriver, type Heal } from '@qa/runner-web';
+import { DomDriver, HealingDriver, type Heal, type HealStop } from '@qa/runner-web';
 import { scenariosFor as scenariosForTopic, type Scenario, type ScenarioCategory } from '@qa/scenarios';
 import { createBuilder, type BuilderKind } from './builder';
 import { DUMMY_SECRET, exportable, linesHideValue, privateValues, reportLines, restoreSteps, sealSecrets, veilText } from './seal';
@@ -43,6 +43,8 @@ interface HealMessage {
   role: 'heal';
   test: TestCase;
   heals: Heal[];
+  /** Steps left alone because nothing on the screen was clearly the same control. */
+  stops: HealStop[];
   run: RunResult | null;
   state: 'open' | 'accepted' | 'rejected';
 }
@@ -496,6 +498,8 @@ export function createLab(options: LabOptions): HTMLElement {
     box.setAttribute('data-testid', 'heal');
     if (message.heals.length === 0 || !message.run) {
       box.append(h('p', {}, tr('healNone')));
+      const seen = message.stops.at(-1);
+      if (seen && seen.candidates.length > 0) box.append(h('p', {}, tr('healCandidates', { name: seen.name })), h('ul', { class: 'mini-steps', 'data-testid': 'heal-candidates' }, ...seen.candidates.map((name) => h('li', { dir: 'auto' }, name))), h('p', { class: 'muted' }, tr('healCandidatesHow')));
       return box;
     }
     box.append(h('p', {}, h('strong', {}, tr('healTitle'))));
@@ -503,7 +507,7 @@ export function createLab(options: LabOptions): HTMLElement {
     for (const heal of message.heals) {
       const step = message.test.steps.find((s) => s.id === heal.stepId);
       if (!step || (step.kind !== 'click' && step.kind !== 'fill')) continue;
-      diff.append(h('p', { class: 'remove' }, `- ${tell(message.test, step, message.run)}`), h('p', { class: 'add' }, `+ ${tell(message.test, { ...step, target: { name: heal.to } }, message.run)}`), h('p', { class: 'muted' }, tr(heal.reason === 'similar-name' ? 'healReasonName' : heal.reason === 'submit-of-field' ? 'healReasonSubmit' : 'healReasonOnly')));
+      diff.append(h('p', { class: 'remove' }, `- ${tell(message.test, step, message.run)}`), h('p', { class: 'add' }, `+ ${tell(message.test, { ...step, target: { name: heal.to } }, message.run)}`), h('p', { class: 'muted' }, tr(heal.reason === 'same-meaning' ? 'healReasonName' : 'healReasonSubmit')));
     }
     box.append(diff, h('p', { 'data-testid': 'heal-checks' }, tr('healChecks')), h('p', {}, tr('healResult', { result: resultLabel(locale, message.run.verdict.result) })));
     if (message.state === 'open') {
@@ -1146,12 +1150,12 @@ export function createLab(options: LabOptions): HTMLElement {
   };
 
   /** A real website: the local engine runs the same test model in a real browser and sends back every step as it happens. */
-  async function executeOnSite(projectId: string, test: TestCase, live: boolean, healing: boolean): Promise<{ run: RunResult; heals: Heal[] }> {
+  async function executeOnSite(projectId: string, test: TestCase, live: boolean, healing: boolean): Promise<{ run: RunResult; heals: Heal[]; stops: HealStop[] }> {
     const current = state.current;
-    let result: { run: RunResult; heals: Heal[] } | null = null;
+    let result: { run: RunResult; heals: Heal[]; stops: HealStop[] } | null = null;
     let problem = '';
     await localApi.run(projectId, test, [...(state.approved.get(test.id) ?? [])], healing, Object.fromEntries(state.secrets.get(test.id) ?? []), (event) => {
-      if (event.type === 'done') result = { run: event.run, heals: event.heals };
+      if (event.type === 'done') result = { run: event.run, heals: event.heals, stops: event.stops ?? [] };
       else if (event.type === 'error') problem = event.message;
       else if (event.type === 'stopped') problem = 'stopped';
       else if (live && current) {
@@ -1173,7 +1177,7 @@ export function createLab(options: LabOptions): HTMLElement {
     return result;
   }
 
-  async function execute(test: TestCase, live: boolean, healing: boolean): Promise<{ run: RunResult; heals: Heal[] }> {
+  async function execute(test: TestCase, live: boolean, healing: boolean): Promise<{ run: RunResult; heals: Heal[]; stops: HealStop[] }> {
     if (site) return executeOnSite(site.info.id, test, live, healing);
     const dom = new DomDriver(host, live ? { onTarget: point } : {});
     const driver = healing ? new HealingDriver(dom) : dom;
@@ -1195,7 +1199,7 @@ export function createLab(options: LabOptions): HTMLElement {
         if (state.tab === 'steps') renderTabs();
       },
     });
-    return { run, heals: driver instanceof HealingDriver ? [...driver.heals] : [] };
+    return { run, heals: driver instanceof HealingDriver ? [...driver.heals] : [], stops: driver instanceof HealingDriver ? [...driver.stops] : [] };
   }
 
   const showRun = (test: TestCase, run: RunResult, vague: boolean): VerdictMessage => {
@@ -1275,7 +1279,7 @@ export function createLab(options: LabOptions): HTMLElement {
       // An element that is gone may only have been renamed. Look for its replacement, but change nothing yet.
       if (run.verdict.reason === 'element-not-found') {
         const repair = await execute(test, false, true);
-        state.messages.push({ role: 'heal', test, heals: repair.heals, run: repair.heals.length > 0 ? repair.run : null, state: 'open' });
+        state.messages.push({ role: 'heal', test, heals: repair.heals, stops: repair.stops, run: repair.heals.length > 0 ? repair.run : null, state: 'open' });
       }
     } catch (error) {
       // The run did not happen (the local engine was busy, the browser could not start, it was stopped): said plainly, never shown as a verdict.
@@ -1353,6 +1357,8 @@ export function createLab(options: LabOptions): HTMLElement {
     const healed: TestCase = { ...message.test, steps };
     message.state = 'accepted';
     if (workspace.test(healed.id)) workspace.saveTest(healed);
+    // The names are settled now. A run that did not pass with them is done again, so its result can be trusted.
+    if (message.run.verdict.reason === 'repair-unproven') return void runTestCase(healed, false);
     state.current = { test: healed, run: null, liveAttempt: 1, liveRecords: [], activeIndex: null };
     showRun(healed, message.run, false);
     workspace.updateTest(healed.id, (saved) => {

@@ -194,6 +194,7 @@ export type ReasonCode =
   | 'attempts-disagree'
   | 'needs-judgement'
   | 'check-unconfirmed'
+  | 'repair-unproven'
   | HeldCode;
 
 export interface AttemptOutcome {

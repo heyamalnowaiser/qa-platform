@@ -1,5 +1,6 @@
 import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, hideAcross, holdsSecret, QUIET_MS, SETTLE_CAP_MS, valueMatches, type Driver, type Evidence, type PageLink, type PageSurvey, type Step, type StepObservation } from '@qa/core';
 import type { BrowserContext, ElementHandle, Page, Route } from '@playwright/test';
+import type { MissingLabel } from '@qa/runner-web';
 import type { ClickProbe, FieldProbe, PageAgent } from './agent';
 import { AGENT_GLOBAL } from './agent-name';
 import { PictureTaker } from './picture';
@@ -324,7 +325,8 @@ export class PlaywrightDriver implements Driver {
           const hit = await this.ask<ClickProbe | null>('click', step.target.name);
           return hit && !hit.disabled ? hit : null;
         });
-        if (!probe) return { status: 'not-found', note: { code: 'clickable-not-found', params: { name: step.target.name } } };
+        // Shown but switched off is not the same as gone: nothing else may be pressed in its place.
+        if (!probe) return { status: 'not-found', note: { code: (await this.ask<ClickProbe | null>('click', step.target.name)) ? 'clickable-disabled' : 'clickable-not-found', params: { name: step.target.name } } };
         const approved = this.mayWrite(step.id);
         const risk = riskOfClick(probe.info, step.target.name);
         // A bot check is never approved away: it is there for a person.
@@ -414,7 +416,12 @@ export class PlaywrightDriver implements Driver {
           return seen !== null && valueMatches(seen, step.label, step.expected) ? true : null;
         });
         if (ok) return this.held({ status: 'ok', locator: { strategy: 'labelled-value', label: step.label }, note: { code: 'value-matched', params: { label: step.label, expected } } });
-        if (seen === null) return { status: 'not-found', note: { code: 'label-not-found', params: { label: step.label } } };
+        if (seen === null) {
+          const { missing, seen: others } = await this.ask<MissingLabel>('missing', JSON.stringify([step.label, step.expected]));
+          // The check was reached and the app shows no such value anywhere: that is the app's failure, not the tool's.
+          if (missing) return { status: 'check-failed', note: { code: 'value-missing', params: { label: step.label, expected } } };
+          return { status: 'not-found', note: others.length > 0 ? { code: 'label-unclear', params: { label: step.label, seen: maskSecrets(others.join(', '), this.typed) } } : { code: 'label-not-found', params: { label: step.label } } };
+        }
         const tidy = (text: string): string => text.replace(/\s+/g, ' ').trim();
         const actual = tidy(seen as string).replace(tidy(step.label), '').replace(/^[\s:\uFF1A]+/, '').trim();
         return { status: 'check-failed', locator: { strategy: 'labelled-value', label: step.label }, note: { code: 'value-mismatch', params: { label: step.label, expected, actual: maskSecrets(actual, this.typed) } } };

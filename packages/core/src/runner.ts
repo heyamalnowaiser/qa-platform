@@ -45,6 +45,8 @@ function errorText(error: unknown): string {
 export function judgeAttempt(test: TestCase, records: StepRecord[]): AttemptOutcome {
   const bad = records.find((r) => r.status !== 'ok');
   if (bad) {
+    // A check that fails after a control was replaced may only show that the replacement was the wrong one. The user decides on the repair first.
+    if (bad.status === 'check-failed' && records.some((r) => r.note.code === 'healed')) return { result: 'inconclusive', reason: 'repair-unproven', failedStepId: bad.stepId };
     if (bad.status === 'check-failed') return { result: 'failed', reason: 'check-failed', failedStepId: bad.stepId };
     if (bad.status === 'not-found') return { result: 'blocked', reason: 'element-not-found', failedStepId: bad.stepId };
     // The check held on a screen the app had not been seen to change: no evidence either way.
@@ -71,6 +73,7 @@ const CAUSE_BY_REASON: Record<ReasonCode, Cause | null> = {
   'attempts-disagree': 'test-problem',
   'needs-judgement': null,
   'check-unconfirmed': null,
+  'repair-unproven': 'test-problem',
   'needs-approval': null,
   'bot-check': null,
   'left-site': null,
