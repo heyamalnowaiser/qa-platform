@@ -1,0 +1,20 @@
+plugins { id 'com.android.application' }
+
+// Debug build only. There is no release signing, no store account and no key of our own:
+// the build tool signs the debug build with the throwaway debug key it makes on the build machine.
+android {
+  namespace 'demo.rihla'
+  compileSdk 36
+  defaultConfig {
+    applicationId 'demo.rihla'
+    minSdk 26
+    targetSdk 34
+    versionCode 1
+    versionName '1.0'
+  }
+  compileOptions {
+    sourceCompatibility JavaVersion.VERSION_17
+    targetCompatibility JavaVersion.VERSION_17
+  }
+}
+androidComponents { beforeVariants(selector().withBuildType('release')) { it.enable = false } }

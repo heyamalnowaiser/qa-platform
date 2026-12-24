@@ -1,0 +1,11 @@
+{
+  "name": "@qa/android-tools",
+  "private": true,
+  "description": "Tools only the Android job needs. Kept outside the npm workspaces so nothing here is installed on a normal computer.",
+  "dependencies": {
+    "appium": "4.1.0",
+    "appium-uiautomator2-driver": "10.12.0",
+    "sharp": "0.35.6",
+    "webdriverio": "10.2.0"
+  }
+}
