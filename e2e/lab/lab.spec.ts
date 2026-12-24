@@ -314,6 +314,8 @@ test('language, theme and pages work with the keyboard and without errors', asyn
   await expect(page.getByTestId('quality-engine').locator('tbody tr')).toHaveCount(3);
   await expect(page.getByTestId('quality-engine-missed')).toBeVisible();
   await expect(page.getByTestId('quality-sites').locator('tbody tr')).toHaveCount(3);
+  // Wide tables scroll inside their own box; the page itself never scrolls sideways, at any width.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   await page.getByTestId('nav-runs').click();
   await expect(page.getByRole('heading', { level: 1, name: 'Cloud runs' })).toBeVisible();
   const expectedCommit = process.env.QA_EXPECT_COMMIT;

@@ -36,9 +36,9 @@ Last updated: 2026-12-24 (Stage 2X session: the local app; see "Stage 2X: result
 | With each of the 40 seeded bugs | 1600 | 1600 |
 | Harmless change, self-repair on | 400 | 400 |
 
-Seeded bugs missed by the local engine: 0 of 40. Measured 2026-12-23 on Chromium 161.0.8219.4.
+Seeded bugs missed by the local engine: 0 of 40. Measured in the night of 2026-12-23 to 24 (file time 22:39 UTC) on Chromium 161.0.8219.4.
 
-**Proof 2: three public websites, read-only** (`node scripts/prove-real-sites.mjs`, published on the Quality page from `apps/web/public/quality/real-sites.json`). Each was driven through the local app's own interface: explore, run and accept a suggested scenario, build one test without typing, run, save, replay from the library. Nothing was approved to be sent to any site. One run each, on 2026-12-23.
+**Proof 2: three public websites, read-only** (`node scripts/prove-real-sites.mjs`, published on the Quality page from `apps/web/public/quality/real-sites.json`). Each was driven through the local app's own interface: explore, run and accept a suggested scenario, build one test without typing, run, save, replay from the library. Nothing was approved to be sent to any site. One run each, in the same night (file time 22:23 UTC on 2026-12-23).
 
 | Site | Explore | Suggested scenario run | Test built without typing | Saved | Replayed |
 |------|---------|------------------------|---------------------------|-------|----------|
@@ -67,6 +67,7 @@ What these runs showed honestly:
 - `npm run check`: passed. Types, lint, module boundaries (10 modules), secret scan (0 findings), unit tests 286 passed and 22 skipped (the skipped ones are the long benchmark runs, started by their own commands), site build, local app build.
 - `npm run e2e`: passed. Lab suite 86 passed, generated code 8 passed, parity 40 of 40 runs the same in the Lab and in the generated code, local app suite 12 passed (6 tests at desktop width and 6 at phone width).
 - One existing Lab test ("a finding from exploring...") went over its one-minute limit on this computer on the first full run. Its exploring step alone takes about 55 seconds (54.7 s in the last cloud run on main, before this stage), so the limit left no room; the published version behaves the same from this computer. The test now has an explicit time limit like the other exploring test. Nothing about what it checks was changed.
+- **Two faults were caught while publishing and fixed before merging.** (1) The first cloud run failed: the script that builds the local app did nothing on Linux (its "started directly?" test only matched Windows paths), so the cloud had no local app to test. Fixed in `scripts/build-local.mjs`; the cloud run then has to build and drive the local app for the merge to go through. (2) At phone width the new tables on the Quality page widened the whole page by about 240 px. Fixed in the page layout, measured at 375 px in Arabic and English on every page (0 px sideways), and a browser test now checks it.
 - The site build now warns that the main script is larger than 500 kB (630 kB, 116 kB compressed). It works; splitting it is not done.
 
 **What still does not work or is limited:**

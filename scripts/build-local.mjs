@@ -4,6 +4,7 @@
 //   server.mjs      the local server (Playwright stays an ordinary dependency, not bundled)
 import { rmSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { build } from 'vite';
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -47,4 +48,6 @@ async function main() {
   console.log('Local app built in apps/local/dist');
 }
 
-if (import.meta.url === new URL(`file:///${process.argv[1]?.replace(/\\/g, '/')}`).href) await main();
+// Run only when started directly, not when another script imports buildAgent. pathToFileURL gives the
+// same address form on Windows, Linux and macOS; building the address by hand did not on Linux.
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) await main();

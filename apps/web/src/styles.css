@@ -223,7 +223,11 @@ textarea.code { width: 100%; max-height: none; white-space: pre; resize: vertica
 .builder-start { list-style: none; }
 .approve { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--saffron-mark); border-radius: 10px; background: var(--sunken); }
 .cards { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
-.settings, .stage { grid-template-columns: minmax(0, 1fr); }
+/* One column that may shrink: a wide table inside a nested block then scrolls in its own box instead of widening the page. */
+.page, .settings, .stage { grid-template-columns: minmax(0, 1fr); }
+.page > * { min-width: 0; }
+.quality-local { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.quality-local > div { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
 .stage-head select { min-width: 0; max-width: 100%; }
 .path { font: 0.8rem var(--mono); color: var(--muted); overflow-wrap: anywhere; }
 .card { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr); background: var(--bg); min-width: 0; }

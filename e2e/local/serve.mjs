@@ -2,6 +2,7 @@
 // so a test run never reads or changes the work a person keeps in the real one.
 import { existsSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
 const SERVER = resolve(ROOT, 'apps/local/dist/server.mjs');
@@ -13,4 +14,4 @@ if (!existsSync(SERVER)) {
 rmSync(HOME, { recursive: true, force: true });
 process.env.QA_LOCAL_HOME = HOME;
 process.env.QA_PORT = '4877';
-await import(`file://${SERVER.replaceAll('\\', '/')}`);
+await import(pathToFileURL(SERVER).href);

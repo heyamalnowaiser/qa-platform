@@ -62,7 +62,7 @@ const RESULTS = new Set(['passed', 'failed', 'inconclusive', 'blocked']);
 
 export function localQuality(locale: Locale, base: string, dateText: (at: string) => string): HTMLElement {
   const tr = (key: StringKey, params?: Record<string, string | number>): string => t(locale, key, params);
-  const box = h('div', { class: 'runs', 'data-testid': 'quality-local' });
+  const box = h('div', { class: 'quality-local', 'data-testid': 'quality-local' });
 
   const verdict = (phase: Phase & { result?: string; reason?: string }): HTMLElement => {
     if (!phase.ok) return h('span', { dir: 'auto' }, h('span', { class: 'pill failed' }, tr('qSiteDidNotWork')), ' ', phase.problem ?? '');

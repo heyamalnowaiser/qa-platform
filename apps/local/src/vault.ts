@@ -31,7 +31,7 @@ function helper(action: 'get' | 'set' | 'delete', input = ''): Promise<string> {
       reject(new Error('The credential store is only available on Windows'));
       return;
     }
-    const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', `& { ${SCRIPT} } ${action}`], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
+    const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `& { ${SCRIPT} } ${action}`], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
     let out = '';
     child.stdout.setEncoding('utf8');
     child.stdout.on('data', (chunk: string) => (out += chunk));
