@@ -62,6 +62,8 @@ What these runs showed honestly:
 - The local server refuses a request without its token, with a wrong Host, or from another website (unit tests and a browser test).
 - Arabic and English, desktop and phone width, no sideways scrolling, no console errors (12 browser tests on the local app, `e2e/local`).
 
+**Published and checked live (2026-12-24).** Pull request 5 was merged after its cloud run passed (that run built the local app on Linux and drove it: 12 of 12). The publishing run on main (run 51558203075, commit `99247e4`) finished green in all three jobs: check and test, publish, and the test of the live link. The live link was then checked by hand with a real browser in Arabic and English at desktop width and at 375 px phone width: it serves commit `99247e4`; the Lab says the public page is the demo and that any website is tested from the local app; it offers no website box and no Settings; the Quality page shows the local-engine comparison (80, 1600 and 400 of the same, 0 of 40 bugs missed), the three real-site rows, and the everyday-language score still at 35% marked as missed; no page scrolls sideways; no console errors. After that the desktop icon was started once more on the final code: the app answered in about 2 seconds, explored the demo shop running on this computer (3 pages, 5 buttons, 2 fields listed by name), and closed cleanly from Settings.
+
 **Checks.** Run on the final code on 2026-12-24, all finished before this was written:
 
 - `npm run check`: passed. Types, lint, module boundaries (10 modules), secret scan (0 findings), unit tests 286 passed and 22 skipped (the skipped ones are the long benchmark runs, started by their own commands), site build, local app build.
