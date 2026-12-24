@@ -14,12 +14,12 @@ const home = async (): Promise<void> => { adb('input keyevent 3'); for (let k = 
 for (let i = 0; i < 50; i++) {
   const url = `rihla://app/trip/1?lang=en&bugs=none`;
   const steps: Array<[string, () => Promise<unknown>]> = [
-    ['turn', () => phone.rotate('landscape')],
     ['clean', () => phone.clean()],
     ['link', () => mode.startsWith('old') ? phone.mobile('deepLink', { url, package: 'demo.rihla' }) : phone.openLink(url)],
     ['source', () => phone.source()],
     ['tap', () => phone.tap({ strategy: 'native', using: '-android uiautomator', value: 'new UiSelector().text("Add a seat")' })],
     ['source', () => phone.source()],
+    ['turn', () => phone.rotate('landscape')],
   ];
   for (const [name, act] of steps) {
     const t = Date.now();
