@@ -84,6 +84,8 @@ export abstract class PhoneDriver implements Driver {
   protected abstract locate(nodes: readonly ScreenNode[], node: ScreenNode): NativeLocator;
   /** Steps this phone has no way to do. They are reported, never imitated. */
   protected abstract cannot(step: Step): boolean;
+  /** How far the edges of two items that touch may seem to overlap, because the tool rounds them. */
+  protected abstract readonly rounding: number;
   /** Where to cover a picture, in the picture's own pixels. Null when the picture and the screen do not fit together. */
   protected abstract inPixels(boxes: readonly Box[], nodes: readonly ScreenNode[], png: string): Box[] | null;
 
@@ -363,7 +365,7 @@ export abstract class PhoneDriver implements Driver {
         const params = { first: step.first, second: step.second };
         // Without both, once each and in one row, nothing can be said about their order.
         if (!value || value.a.top >= value.b.bottom || value.b.top >= value.a.bottom) return { status: 'not-found', note: { code: 'order-unclear', params } };
-        const right = step.direction === 'ltr' ? value.a.right <= value.b.left : value.a.left >= value.b.right;
+        const right = step.direction === 'ltr' ? value.a.right <= value.b.left + this.rounding : value.a.left >= value.b.right - this.rounding;
         const where = { ...params, side: value.a.left < value.b.left ? 'left' : 'right' };
         return right ? this.confirmed({ status: 'ok', note: { code: 'order-right', params: where } }) : { status: 'check-failed', note: { code: 'order-wrong', params: where } };
       }
@@ -440,6 +442,7 @@ export abstract class PhoneDriver implements Driver {
 
 export class AndroidDriver extends PhoneDriver {
   readonly kind = 'android' as const;
+  protected readonly rounding = 0;
   protected read(source: string): ScreenNode[] {
     return parseScreen(source);
   }
@@ -457,6 +460,8 @@ export class AndroidDriver extends PhoneDriver {
 
 export class IosDriver extends PhoneDriver {
   readonly kind = 'ios' as const;
+  /** Places are given in whole points, two or three pixels each. */
+  protected readonly rounding = 1;
   protected read(source: string): ScreenNode[] {
     return parseIosScreen(source);
   }

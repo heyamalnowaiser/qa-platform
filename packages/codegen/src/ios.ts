@@ -76,22 +76,21 @@ async function look(driver, probe) {
   return (await scroll(driver, 'end', probe)) || (await scroll(driver, 'start', probe));
 }`;
 
-const APP = `/** Apple's numbers: 1 is not running, 4 is in front. */
-const state = (driver, app) => driver.execute('mobile: queryAppState', { bundleId: app });
+const APP = `/** Is the app what is on the screen? Between two apps there is a moment without a screen. */
+const onScreen = async (driver, app) => (await driver.getPageSource().catch(() => '')).includes(\`bundleId="\${app}"\`);
 
 /** Closes the app and wipes its data, with the phone upright. */
 async function clean(driver, app) {
-  if ((await state(driver, app)) === 4) await driver.setOrientation('PORTRAIT');
+  if (await onScreen(driver, app)) await driver.setOrientation('PORTRAIT');
   await driver.execute('mobile: terminateApp', { bundleId: app });
-  await driver.waitUntil(async () => (await state(driver, app)) <= 1, { timeout: 10000, timeoutMsg: 'The app did not close' });
+  await driver.waitUntil(async () => (await driver.execute('mobile: queryAppState', { bundleId: app })) <= 1, { timeout: 10000, timeoutMsg: 'The app did not close' });
   await driver.execute('mobile: clearApp', { bundleId: app });
 }`;
 
 const OPEN = `/** Opens a link in the app and waits until the app is on the screen. */
 async function open(driver, app, link) {
   await driver.execute('mobile: deepLink', { url: link, bundleId: app });
-  const there = async () => (await driver.getPageSource().catch(() => '')).includes(\`bundleId="\${app}"\`);
-  await driver.waitUntil(there, { timeout: 30000, timeoutMsg: \`The app did not come to the screen: \${link}\` });
+  await driver.waitUntil(() => onScreen(driver, app), { timeout: 30000, timeoutMsg: \`The app did not come to the screen: \${link}\` });
 }`;
 
 const HIDDEN = `async function staysHidden(driver, app, text) {
@@ -102,7 +101,7 @@ const HIDDEN = `async function staysHidden(driver, app, text) {
   } while (Date.now() < until);
   const seen = () => has(driver, text);
   assert.ok(!(await scroll(driver, 'end', seen)) && !(await scroll(driver, 'start', seen)), \`Further along the screen, but must not be: \${text}\`);
-  assert.ok((await driver.getPageSource()).includes(\`bundleId="\${app}"\`), 'Inconclusive: the app is no longer on the screen.');
+  assert.ok(await onScreen(driver, app), 'Inconclusive: the app is no longer on the screen.');
 }`;
 
 const VALUE = `/** The label and its value: every text in the row that holds the label. */
@@ -117,10 +116,10 @@ const key = (name) => \`-ios class chain:**/XCUIElementTypeKeyboard/**/XCUIEleme
 
 const BACKGROUND = `async function background(driver, app, seconds) {
   await driver.execute('mobile: pressButton', { name: 'home' });
+  await driver.waitUntil(async () => !(await onScreen(driver, app)), { timeout: 6000, timeoutMsg: 'The app did not go to the background' });
   await sleep(seconds * 1000);
-  assert.notEqual(await state(driver, app), 4, 'The app did not go to the background');
   await driver.execute('mobile: activateApp', { bundleId: app });
-  await driver.waitUntil(async () => (await state(driver, app)) === 4, { timeout: 6000, timeoutMsg: 'The app did not come back' });
+  await driver.waitUntil(() => onScreen(driver, app), { timeout: 6000, timeoutMsg: 'The app did not come back' });
 }`;
 
 /** The simulator has no network switch of its own, so the script calls the one it is given. */

@@ -140,6 +140,16 @@ describe('verdicts on iOS follow the same rules', () => {
     expect((await run([see('Trips')], 'demo/shop/#/login')).verdict).toMatchObject({ result: 'blocked', reason: 'step-unsupported' });
   });
 
+  it('reads the order of two items that touch, and still sees the wrong order', async () => {
+    // The real places of the app's name and the button beside it: rounded, they overlap by one point.
+    const bar = (nameX: number, buttonX: number): string => item('StaticText', 'label="Rihla" value="Rihla"', [nameX, 76, 183, 25]) + item('Button', 'label="Trips" traits="Button"', [buttonX, 66, 69, 45]);
+    const order: Loose = { kind: 'expectOrder', first: 'Rihla', second: 'Trips', direction: 'rtl' };
+    phone.xml = () => screenOf(bar(203, 135));
+    expect((await run([order])).verdict.result).toBe('passed');
+    phone.xml = () => screenOf(bar(16, 199));
+    expect((await run([order])).verdict.result).toBe('failed');
+  });
+
   it('is inconclusive when the app crashed, and blocked when the tool broke or the network did not switch', async () => {
     let crashed = false;
     phone.xml = () => (crashed ? screenOf(text('Calendar', 100), '', 'com.apple.springboard') : screenOf(button('Book', 100)));
@@ -192,6 +202,12 @@ describe('speaking to Appium on iOS', () => {
   it('waits for a screen while one app takes the place of another', async () => {
     const phone = await phoneWith([between, between, { status: 200, value: 'the screen' }]);
     expect(await phone.source()).toBe('the screen');
+  });
+
+  it('says that the app left and came back only when the screen showed it', async () => {
+    const shows = (app: string): { status: number; value: unknown } => ({ status: 200, value: `<XCUIElementTypeApplication bundleId="${app}">` });
+    const phone = await phoneWith([shows('demo.app'), shows('com.apple.springboard'), shows('com.apple.springboard'), shows('demo.app')]);
+    expect(await phone.background(0)).toEqual({ left: true, back: true });
   });
 
   it('does not wait when the tool is broken', async () => {

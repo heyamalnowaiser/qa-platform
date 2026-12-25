@@ -19,9 +19,8 @@ export interface AppiumIosOptions {
 }
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
-/** Apple's numbers for the state of an app. */
+/** Apple's number for an app that is not running. */
 const NOT_RUNNING = 1;
-const IN_FRONT = 4;
 
 export class AppiumIosPhone extends AppiumSession implements Phone {
   private constructor(
@@ -55,7 +54,7 @@ export class AppiumIosPhone extends AppiumSession implements Phone {
 
   async clean(): Promise<void> {
     if (this.options.network && !(await this.network(true))) throw new Error('The network of the Mac did not come back');
-    if ((await this.state()) === IN_FRONT) await this.rotate('portrait');
+    if (await this.onScreen()) await this.rotate('portrait');
     await this.mobile('terminateApp', { bundleId: this.options.app });
     const deadline = Date.now() + 10000;
     while ((await this.state()) > NOT_RUNNING) {
@@ -85,11 +84,7 @@ export class AppiumIosPhone extends AppiumSession implements Phone {
   async openLink(link: string): Promise<void> {
     // Given with the app that must open it. A link without one makes iOS ask "Open in ...?" over the app.
     await this.mobile('deepLink', { url: link, bundleId: this.options.app });
-    const deadline = Date.now() + 30000;
-    while (!(await this.source()).includes(`bundleId="${this.options.app}"`)) {
-      if (Date.now() > deadline) throw new Error(`The app did not come to the screen within 30 seconds: ${link}`);
-      await sleep(150);
-    }
+    if (!(await this.until(true, 30000))) throw new Error(`The app did not come to the screen within 30 seconds: ${link}`);
   }
 
   async launch(): Promise<void> {
@@ -122,17 +117,29 @@ export class AppiumIosPhone extends AppiumSession implements Phone {
     return at !== null && (await this.tap(at));
   }
 
+  /**
+   * Is the app what is on the screen? Read from the screen itself: Apple's own answer about the state of an app can be
+   * seconds old. It once still said "in front" three seconds after the app had left, as the app's log showed.
+   */
+  private async onScreen(): Promise<boolean> {
+    return (await this.source()).includes(`bundleId="${this.options.app}"`);
+  }
+
+  private async until(there: boolean, ms: number): Promise<boolean> {
+    const deadline = Date.now() + ms;
+    while ((await this.onScreen()) !== there) {
+      if (Date.now() > deadline) return false;
+      await sleep(150);
+    }
+    return true;
+  }
+
   async background(seconds: number): Promise<{ left: boolean; back: boolean }> {
     await this.mobile('pressButton', { name: 'home' });
+    const left = await this.until(false, 5000);
     await sleep(seconds * 1000);
-    const left = (await this.state()) !== IN_FRONT;
     await this.mobile('activateApp', { bundleId: this.options.app });
-    let back = (await this.state()) === IN_FRONT;
-    for (let i = 0; i < 20 && !back; i++) {
-      await sleep(250);
-      back = (await this.state()) === IN_FRONT;
-    }
-    return { left, back };
+    return { left, back: await this.until(true, 5000) };
   }
 
   async network(online: boolean): Promise<boolean> {
