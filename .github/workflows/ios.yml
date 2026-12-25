@@ -111,6 +111,12 @@ jobs:
           QA_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           QA_ROUND: ${{ matrix.round }}
         run: node dist/run.mjs ${{ matrix.locale }}
+      - name: Film sizes (trial only)
+        if: always()
+        run: |
+          mkdir -p out/films; cp appium-raw.log out/ || true
+          for p in Preset640x480 Preset960x540 PresetMediumQuality PresetLowQuality; do avconvert --preset $p --source "$TMPDIR/film.mp4" --output out/films/$p.mp4 --replace || true; done
+          cp "$TMPDIR/film.mp4" out/films/ || true; ls -la out/films
       - name: Make sure the machine is online again
         if: always()
         run: sh network.sh on
