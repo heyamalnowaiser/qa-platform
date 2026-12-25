@@ -114,7 +114,7 @@ jobs:
       - name: Film sizes (trial only)
         if: always()
         run: |
-          mkdir -p out/films; cp appium-raw.log out/ || true
+          mkdir -p out/films
           for p in Preset640x480 Preset960x540 PresetMediumQuality PresetLowQuality; do avconvert --preset $p --source "$TMPDIR/film.mp4" --output out/films/$p.mp4 --replace || true; done
           cp "$TMPDIR/film.mp4" out/films/ || true; ls -la out/films
       - name: Make sure the machine is online again
