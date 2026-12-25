@@ -60,7 +60,7 @@ async function paint(png: string, cover: readonly Box[]): Promise<string> {
 let server: ChildProcess | null = null;
 async function startAppium(): Promise<void> {
   const log = openSync(APPIUM_LOG, 'a');
-  server = spawn('npx', ['appium', '--log-level', 'info', '--log-no-colors'], { cwd: HERE, env: { ...process.env, APPIUM_HOME: HERE }, stdio: ['ignore', log, log], detached: true });
+  server = spawn('npx', ['appium', '--log-level', 'info', '--log-no-colors', '--log-timestamp'], { cwd: HERE, env: { ...process.env, APPIUM_HOME: HERE }, stdio: ['ignore', log, log], detached: true });
   for (let i = 0; i < 120; i++) {
     const up = await fetch(`${SERVER}/status`).then((r) => r.ok, () => false);
     if (up) return;
@@ -100,6 +100,7 @@ async function runOne<P extends { close(): Promise<void> }>(bench: Bench<P>, pho
   const { key, test } = planned;
   const secret = secretsIn(test.steps).length > 0;
   bench.startLog();
+  const toolLogFrom = statSync(APPIUM_LOG).size;
   // A moving picture cannot be covered frame by frame, so a test that types a secret is not filmed at all.
   let filming = false;
   if (!secret && planned.purpose !== 'rule') {
@@ -144,8 +145,12 @@ async function runOne<P extends { close(): Promise<void> }>(bench: Bench<P>, pho
   const log = clean(await bench.appLog());
   const detail = { ...summary, steps: test.steps.map((step) => clean(step.source)), tries: run.attempts.map((attempt) => keepAttempt(key, attempt, test.steps)), log };
   writeFileSync(join(OUT, 'runs', `${key}.json`), `${JSON.stringify(detail)}\n`);
-  // The phone's own log says why something was not as expected. Kept with the run in GitHub, not on the site; never after a secret was typed.
-  if (!met && !secret) writeFileSync(join(OUT, 'phone-logs', `${key}.txt`), clean(bench.phoneLog()));
+  // The phone's own log and the test tool's log say why something was not as expected. Kept with the run in GitHub, not on the site;
+  // never after a secret was typed.
+  if (!met && !secret) {
+    writeFileSync(join(OUT, 'phone-logs', `${key}.txt`), clean(bench.phoneLog()));
+    writeFileSync(join(OUT, 'phone-logs', `${key}-tool.txt`), clean(readFileSync(APPIUM_LOG).subarray(toolLogFrom).toString('utf8').slice(-1_000_000)));
+  }
   return { summary, run };
 }
 

@@ -76,8 +76,8 @@ async function look(driver, probe) {
   return (await scroll(driver, 'end', probe)) || (await scroll(driver, 'start', probe));
 }`;
 
-const APP = `/** Is the app what is on the screen? Between two apps there is a moment without a screen. */
-const onScreen = async (driver, app) => (await driver.getPageSource().catch(() => '')).includes(\`bundleId="\${app}"\`);
+const APP = `/** Is the app the one in front? Only its name is asked for: reading the screen of an app that is just leaving can hang. */
+const onScreen = async (driver, app) => (await driver.execute('mobile: activeAppInfo', {}).catch(() => ({}))).bundleId === app;
 
 /** Closes the app and wipes its data, with the phone upright. */
 async function clean(driver, app) {
@@ -91,6 +91,8 @@ const OPEN = `/** Opens a link in the app and waits until the app is on the scre
 async function open(driver, app, link) {
   await driver.execute('mobile: deepLink', { url: link, bundleId: app });
   await driver.waitUntil(() => onScreen(driver, app), { timeout: 30000, timeoutMsg: \`The app did not come to the screen: \${link}\` });
+  // In front is not yet drawn. Wait until something on it can be seen; what is missing is for the checks to say.
+  await driver.waitUntil(async () => /<XCUIElementType(?:StaticText|Button|TextField)[^>]* visible="true"/.test(await driver.getPageSource().catch(() => '')), { timeout: 10000 }).catch(() => {});
 }`;
 
 const HIDDEN = `async function staysHidden(driver, app, text) {

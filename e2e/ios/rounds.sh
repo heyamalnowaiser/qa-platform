@@ -15,6 +15,7 @@ for round in "$@"; do
   export IOS_UDID
   xcrun simctl boot "$IOS_UDID" && xcrun simctl bootstatus "$IOS_UDID" -b | tail -1
   xcrun simctl install "$IOS_UDID" Rihla.app && xcrun simctl install "$IOS_UDID" wda/WebDriverAgentRunner-Runner.app || red=1
+  sh calm.sh
   date -u
   echo "::endgroup::"
   rm -rf out appium-raw.log

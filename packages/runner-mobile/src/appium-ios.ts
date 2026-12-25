@@ -1,6 +1,6 @@
 import { AppiumSession, WebDriverError } from './appium';
 import type { Phone } from './driver';
-import { fingerprint } from './screen';
+import { fingerprint, shownText } from './screen';
 import { keyboardKey, parseIosScreen } from './screen-ios';
 
 export interface AppiumIosOptions {
@@ -21,6 +21,9 @@ export interface AppiumIosOptions {
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 /** Apple's number for an app that is not running. */
 const NOT_RUNNING = 1;
+
+/** The tool's words for the moment in which one app takes the place of another. */
+const isBetween = (error: unknown): boolean => error instanceof WebDriverError && / is not running/.test(error.message);
 
 export class AppiumIosPhone extends AppiumSession implements Phone {
   private constructor(
@@ -75,7 +78,7 @@ export class AppiumIosPhone extends AppiumSession implements Phone {
       try {
         return await super.source();
       } catch (error) {
-        if (!(error instanceof WebDriverError && / is not running/.test(error.message)) || Date.now() > deadline) throw error;
+        if (!isBetween(error) || Date.now() > deadline) throw error;
         await sleep(150);
       }
     }
@@ -85,6 +88,10 @@ export class AppiumIosPhone extends AppiumSession implements Phone {
     // Given with the app that must open it. A link without one makes iOS ask "Open in ...?" over the app.
     await this.mobile('deepLink', { url: link, bundleId: this.options.app });
     if (!(await this.until(true, 30000))) throw new Error(`The app did not come to the screen within 30 seconds: ${link}`);
+    // In front is not yet drawn. The next step must not reach an app that iOS is still opening. An app that stays empty is
+    // not an error of the tool: what is missing on it is for the steps to say.
+    const deadline = Date.now() + 10000;
+    while (Date.now() < deadline && !parseIosScreen(await this.source()).some((node) => shownText(node) !== '')) await sleep(100);
   }
 
   async launch(): Promise<void> {
@@ -118,11 +125,17 @@ export class AppiumIosPhone extends AppiumSession implements Phone {
   }
 
   /**
-   * Is the app what is on the screen? Read from the screen itself: Apple's own answer about the state of an app can be
-   * seconds old. It once still said "in front" three seconds after the app had left, as the app's log showed.
+   * Is the app the one in front? Only its name is asked for, not its screen: reading the screen of an app that is just leaving
+   * can hang for a minute. The state that Apple reports for an app is not used either, it can be seconds old: it once
+   * still said "in front" three seconds after the app had left, as the app's own log showed.
    */
   private async onScreen(): Promise<boolean> {
-    return (await this.source()).includes(`bundleId="${this.options.app}"`);
+    try {
+      return (await this.mobile<{ bundleId?: string }>('activeAppInfo', {})).bundleId === this.options.app;
+    } catch (error) {
+      if (isBetween(error)) return false;
+      throw error;
+    }
   }
 
   private async until(there: boolean, ms: number): Promise<boolean> {

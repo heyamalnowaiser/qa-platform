@@ -185,17 +185,25 @@ describe('verdicts on iOS follow the same rules', () => {
   });
 });
 
+interface Answer {
+  status: number;
+  value: unknown;
+}
+
 describe('speaking to Appium on iOS', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   /** A pretend server: gives the prepared answers to "source", and an empty one to everything else. */
-  const phoneWith = async (answers: Array<{ status: number; value: unknown }>): Promise<AppiumIosPhone> => {
-    vi.stubGlobal('fetch', (url: string) => {
-      const answer = url.endsWith('/session') ? { status: 200, value: { sessionId: 'one' } } : url.endsWith('/source') ? (answers.shift() ?? { status: 500, value: { error: 'unknown error', message: 'asked too often' } }) : { status: 200, value: null };
+  /** Gives the answers in turn: to every look at the screen, and to every question which app is in front. */
+  const phoneWith = async (screens: Answer[], fronts: Answer[] = []): Promise<AppiumIosPhone> => {
+    const next = (answers: Answer[]): Answer => answers.shift() ?? { status: 500, value: { error: 'unknown error', message: 'asked too often' } };
+    vi.stubGlobal('fetch', (url: string, init?: { body?: string }) => {
+      const answer = url.endsWith('/session') ? { status: 200, value: { sessionId: 'one' } } : url.endsWith('/source') ? next(screens) : init?.body?.includes('mobile: activeAppInfo') ? next(fronts) : { status: 200, value: null };
       return Promise.resolve(new Response(JSON.stringify({ value: answer.value }), { status: answer.status }));
     });
     return await AppiumIosPhone.connect({ server: 'http://127.0.0.1:1', app: 'demo.app', udid: 'x' });
   };
+  const front = (app: string): Answer => ({ status: 200, value: { bundleId: app } });
   // The words Appium really used when it was asked in the moment after a start.
   const between = { status: 404, value: { error: 'stale element reference', message: "The previously found element \"Application 'demo.app'\" is not present in the current view anymore. Original error: Application demo.app is not running" } };
 
@@ -204,10 +212,16 @@ describe('speaking to Appium on iOS', () => {
     expect(await phone.source()).toBe('the screen');
   });
 
-  it('says that the app left and came back only when the screen showed it', async () => {
-    const shows = (app: string): { status: number; value: unknown } => ({ status: 200, value: `<XCUIElementTypeApplication bundleId="${app}">` });
-    const phone = await phoneWith([shows('demo.app'), shows('com.apple.springboard'), shows('com.apple.springboard'), shows('demo.app')]);
+  it('says that the app left and came back, without reading the screen of an app that is leaving', async () => {
+    const phone = await phoneWith([], [front('demo.app'), front('com.apple.springboard'), between, front('com.apple.springboard'), front('demo.app')]);
     expect(await phone.background(0)).toEqual({ left: true, back: true });
+  });
+
+  it('is only done with opening a link when the app has drawn something', async () => {
+    const screens = [screenOf(''), screenOf(''), screenOf(text('Trips', 100)), screenOf(text('too late', 100))].map((value) => ({ status: 200, value }));
+    const phone = await phoneWith(screens, [front('com.apple.springboard'), front('demo.app')]);
+    await phone.openLink('demo://app/trips');
+    expect(screens).toHaveLength(1);
   });
 
   it('does not wait when the tool is broken', async () => {
