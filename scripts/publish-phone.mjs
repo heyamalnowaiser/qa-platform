@@ -1,5 +1,6 @@
 // Puts recorded rounds of one phone on the site: node scripts/publish-phone.mjs android|ios <folder with the downloaded artifacts>
-// The folder holds one folder per job, "<phone>-<round>-<ar|en>", as the workflow of that phone uploads them.
+// The folder holds one folder per round and language, "<phone>-<round>-<ar|en>", as the workflow of that phone uploads them,
+// directly or inside the folder of an artifact (one Mac runs several rounds).
 // Nothing is chosen or left out: every round and every result that was not as expected is written down,
 // and a job that left no result counts as a failure. Pictures, videos and logs come from round 1, plus
 // those of every unexpected result.
@@ -15,12 +16,14 @@ const wanted = Number(process.argv[4] ?? 10);
 if (!process.argv[3] || !existsSync(from)) throw new Error('Give the folder with the downloaded artifacts');
 
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
+const places = [from, ...readdirSync(from, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => join(from, entry.name))];
 const shards = [];
 const missing = [];
 for (let round = 1; round <= wanted; round++) {
   for (const locale of ['ar', 'en']) {
-    const dir = join(from, `${phone}-${round}-${locale}`);
-    if (existsSync(join(dir, 'result.json'))) shards.push({ round, locale, dir, data: read(join(dir, 'result.json')) });
+    const name = `${phone}-${round}-${locale}`;
+    const dir = places.map((place) => join(place, name)).find((path) => existsSync(join(path, 'result.json')));
+    if (dir) shards.push({ round, locale, dir, data: read(join(dir, 'result.json')) });
     else missing.push({ round, locale });
   }
 }

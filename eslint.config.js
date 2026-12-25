@@ -2,7 +2,7 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/node_modules/**', 'e2e/generated/**', 'e2e/parity/**', 'e2e/android/generated/**', 'e2e/android/out/**', 'e2e/ios/generated/**', 'e2e/ios/out/**', 'e2e/ios/wda/**', 'e2e/.results/**', 'benchmark/held-out/.out/**', 'playwright-report/**', 'test-results/**'] },
+  { ignores: ['**/dist/**', '**/node_modules/**', 'e2e/generated/**', 'e2e/parity/**', 'e2e/android/generated/**', 'e2e/android/out/**', 'e2e/ios/generated/**', 'e2e/ios/out/**', 'e2e/ios/done/**', 'e2e/ios/wda/**', 'e2e/.results/**', 'benchmark/held-out/.out/**', 'playwright-report/**', 'test-results/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

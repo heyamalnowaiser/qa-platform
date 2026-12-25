@@ -20,6 +20,7 @@ e2e/android/generated/
 e2e/android/appium-raw.log
 e2e/ios/node_modules/
 e2e/ios/out/
+e2e/ios/done/
 e2e/ios/generated/
 e2e/ios/appium-raw.log
 e2e/ios/wda/

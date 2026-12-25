@@ -57,22 +57,21 @@ jobs:
           BRANCH: ${{ github.ref_name }}
         run: |
           case "$BRANCH" in
-            ios-runs/try*) echo 'list=[1]' >> "$GITHUB_OUTPUT" ;;
-            ios-runs/*) echo 'list=[1,2,3,4,5,6,7,8,9,10]' >> "$GITHUB_OUTPUT" ;;
-            *) echo 'list=[1]' >> "$GITHUB_OUTPUT" ;;
+            ios-runs/try*) echo 'list=["1"]' >> "$GITHUB_OUTPUT" ;;
+            ios-runs/*) echo 'list=["1 2 3 4 5","6 7 8 9 10"]' >> "$GITHUB_OUTPUT" ;;
+            *) echo 'list=["1"]' >> "$GITHUB_OUTPUT" ;;
           esac
 
   suite:
-    name: Round ${{ matrix.round }}, ${{ matrix.locale }}
+    name: Rounds ${{ matrix.rounds }}, ${{ matrix.locale }}
     needs: build
     runs-on: macos-26
-    timeout-minutes: 75
+    timeout-minutes: 300
     strategy:
       fail-fast: false
-      # GitHub's free plan runs five Macs at a time.
-      max-parallel: 5
       matrix:
-        round: ${{ fromJSON(needs.build.outputs.rounds) }}
+        # Several rounds on one Mac: in busy hours GitHub drops a job that found no Mac within 15 minutes, so few are asked for.
+        rounds: ${{ fromJSON(needs.build.outputs.rounds) }}
         locale: [ar, en]
     defaults:
       run:
@@ -98,27 +97,17 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           APPIUM_HOME="$PWD" npx appium driver run xcuitest download-wda -- --outdir="$PWD/wda" --kind=sim --platform=ios
-      - name: Start a fresh simulator
-        run: |
-          runtime=$(xcrun simctl list runtimes -j | node -e 'const all = JSON.parse(require("fs").readFileSync(0)).runtimes.filter((r) => r.platform === "iOS" && r.isAvailable); console.log(all.at(-1).identifier)')
-          udid=$(xcrun simctl create QA "iPhone 17" "$runtime")
-          echo "IOS_UDID=$udid" >> "$GITHUB_ENV"
-          xcrun simctl boot "$udid"
-          xcrun simctl bootstatus "$udid" -b | tail -1
-          xcrun simctl install "$udid" Rihla.app
-          xcrun simctl install "$udid" wda/WebDriverAgentRunner-Runner.app
-      - name: Run the suite
+      - name: Run the suite, each round on a fresh simulator
         env:
           QA_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
           QA_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          QA_ROUND: ${{ matrix.round }}
-        run: node dist/run.mjs ${{ matrix.locale }}
+        run: sh rounds.sh ${{ matrix.locale }} ${{ matrix.rounds }}
       - name: Make sure the machine is online again
         if: always()
         run: sh network.sh on
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: ios-${{ matrix.round }}-${{ matrix.locale }}
-          path: e2e/ios/out
+          name: ios-${{ matrix.locale }}-rounds-${{ strategy.job-index }}
+          path: e2e/ios/done
           retention-days: 30
