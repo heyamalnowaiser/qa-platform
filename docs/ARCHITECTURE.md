@@ -66,7 +66,7 @@ android.yml: build the app once -> per round and language: fresh emulator -> e2e
 ## iOS (Stage 5)
 
 ```
-ios.yml: bundle the suite on Linux -> per round and language, on a Mac: build the app, fresh simulator -> e2e/ios/dist/run.mjs
+ios.yml: bundle the suite on Linux -> on a Mac, for one language: build the app -> e2e/ios/rounds.sh: per round a fresh simulator -> e2e/ios/dist/run.mjs
   e2e/mobile/suite.ts -> core.runTest -> IosDriver -> Phone (Appium client) -> XCUITest -> the app
                                    |          \- screen-ios.ts: XML -> the same items as on Android
                                    \- verdict and evidence -> codegen.generateIos -> node --test on the same simulator
