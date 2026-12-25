@@ -41,6 +41,16 @@ await step('settings', () => call('POST', '/appium/settings', { settings: { wait
 await step('cold link', () => mobile('deepLink', { url: 'probe://app/one', bundleId: 'demo.probe' }));
 await look('cold-link'); await sleep(2000); await look('cold-link-later');
 if (mode === 'network') {
+  for (let i = 0; i < 12; i++) {
+    const at = Date.now();
+    await mobile('terminateApp', { bundleId: 'demo.probe' }); const b = Date.now();
+    await mobile('clearApp', { bundleId: 'demo.probe' }); const c = Date.now();
+    await mobile('deepLink', { url: `probe://app/again${i}`, bundleId: 'demo.probe' }); const d = Date.now();
+    const src = await call('GET', '/source');
+    say(`start ${i}: close ${b - at}, clear ${c - b}, open ${d - c}, look ${Date.now() - d} ms, right page: ${src.includes(`again${i}"`)}`);
+  }
+  await step('crash', () => tap('Crash')); await look('crash'); await step('active', () => mobile('activeAppInfo')); await sleep(3000); await look('crash-later');
+  await step('start after crash', () => mobile('deepLink', { url: 'probe://app/after', bundleId: 'demo.probe' })); await look('after-crash');
   const dev = sh('sh', '-c', "route -n get default | awk '/interface/{print $2}'");
   say('interface', dev, sh('networksetup', '-listallhardwareports').replace(/\n/g, ' | '));
   spawn('sh', ['-c', `sleep 150; sudo ifconfig ${dev} up`], { detached: true, stdio: 'ignore' }).unref();

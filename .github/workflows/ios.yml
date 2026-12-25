@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{ mode: touch, n: 1 }, { mode: touch, n: 2 }, { mode: network, n: 1 }]
+        include: [{ mode: network, n: 1 }, { mode: network, n: 2 }]
     defaults:
       run:
         working-directory: e2e/ios
