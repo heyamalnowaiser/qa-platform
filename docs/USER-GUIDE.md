@@ -47,6 +47,14 @@ What it covers: taps, long press, swipe, scrolling, the keyboard, turning the ph
 
 **What does not work on Android yet:** writing a test in the chat, testing your own app, exploring, suggested scenarios and repairing renamed buttons. Two-finger gestures, notifications, camera, location, permission questions, web pages inside an app and games were not tried. All results are from one small app on one emulator (Android 14).
 
+## iOS
+
+Open **iOS** in the menu. The page works like the Android one: recorded tests of the same small demo app, written for iOS, on an iPhone simulator on a Mac in the cloud. Nothing there runs live in your browser and no real iPhone was used. You need no Mac, no iPhone and no Apple account.
+
+Its results are apart from the web and Android results. Most tests are the same as on Android. Three close the keyboard with its Done key, because an iPhone has no Back button.
+
+**What does not work on iOS:** the same as on Android. In addition: a step that asks for the Back button is reported as unsupported, and a simulator has no network switch of its own, so "no network" is made by taking the whole cloud Mac off the network.
+
 ## Reading a verdict
 
 - **Passed**: every check held and cites recorded steps.
@@ -94,5 +102,5 @@ Each website is its own project with its own saved tests, runs, issues and gloss
 - A site that sends an action with a plain link (a GET request) is not stopped by the request check, only by the check on the button's name.
 - The **Weak check** mark covers "a text is visible" checks after a press or typing only. It does not cover "not visible" checks or value checks.
 - A password is kept out of a saved test only when the field is a real password field. A secret typed into an ordinary text field is saved like any other value.
-- Android tests are recorded in the cloud with our own demo app only (see "Android" above). No iOS yet (Stage 5).
+- Android and iOS tests are recorded in the cloud with our own demo app only (see "Android" and "iOS" above).
 - No command line and no MCP server yet (Stage 6). No real AI (switched off). See the **Coming later** page for the full list.

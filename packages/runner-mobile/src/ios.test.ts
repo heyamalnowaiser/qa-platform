@@ -1,5 +1,6 @@
 import { runTest, type Step, type TestCase } from '@qa/core';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppiumIosPhone } from './appium-ios';
 import { IosDriver } from './driver';
 import { FakePhone } from './fake-phone';
 import type { Box } from './screen';
@@ -171,5 +172,30 @@ describe('verdicts on iOS follow the same rules', () => {
     const unsure = await run(steps);
     expect(unsure.attempts[0]?.steps.at(-1)?.evidence).toMatchObject({ pictureLeftOut: 'secret' });
     expect(unsure.attempts[0]?.steps.at(-1)?.evidence.screenshot).toBeUndefined();
+  });
+});
+
+describe('speaking to Appium on iOS', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** A pretend server: gives the prepared answers to "source", and an empty one to everything else. */
+  const phoneWith = async (answers: Array<{ status: number; value: unknown }>): Promise<AppiumIosPhone> => {
+    vi.stubGlobal('fetch', (url: string) => {
+      const answer = url.endsWith('/session') ? { status: 200, value: { sessionId: 'one' } } : url.endsWith('/source') ? (answers.shift() ?? { status: 500, value: { error: 'unknown error', message: 'asked too often' } }) : { status: 200, value: null };
+      return Promise.resolve(new Response(JSON.stringify({ value: answer.value }), { status: answer.status }));
+    });
+    return await AppiumIosPhone.connect({ server: 'http://127.0.0.1:1', app: 'demo.app', udid: 'x' });
+  };
+  // The words Appium really used when it was asked in the moment after a start.
+  const between = { status: 404, value: { error: 'stale element reference', message: "The previously found element \"Application 'demo.app'\" is not present in the current view anymore. Original error: Application demo.app is not running" } };
+
+  it('waits for a screen while one app takes the place of another', async () => {
+    const phone = await phoneWith([between, between, { status: 200, value: 'the screen' }]);
+    expect(await phone.source()).toBe('the screen');
+  });
+
+  it('does not wait when the tool is broken', async () => {
+    const phone = await phoneWith([{ status: 500, value: { error: 'unknown error', message: 'Could not proxy command to the remote server. ECONNREFUSED' } }, { status: 200, value: 'the screen' }]);
+    await expect(phone.source()).rejects.toThrow('ECONNREFUSED');
   });
 });

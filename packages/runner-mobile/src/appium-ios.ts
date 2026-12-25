@@ -1,4 +1,4 @@
-import { AppiumSession } from './appium';
+import { AppiumSession, WebDriverError } from './appium';
 import type { Phone } from './driver';
 import { keyboardKey } from './screen-ios';
 
@@ -62,6 +62,23 @@ export class AppiumIosPhone extends AppiumSession implements Phone {
       await sleep(100);
     }
     await this.mobile('clearApp', { bundleId: this.options.app });
+  }
+
+  /**
+   * While one app takes the place of another (a start, a crash) the tool still names the one that is gone, and answers that
+   * it "is not running". That is a moment between two screens, not a broken tool, so it is asked again until there is a
+   * screen. When there is none for ten seconds, that is an error.
+   */
+  override async source(): Promise<string> {
+    const deadline = Date.now() + 10000;
+    for (;;) {
+      try {
+        return await super.source();
+      } catch (error) {
+        if (!(error instanceof WebDriverError && / is not running/.test(error.message)) || Date.now() > deadline) throw error;
+        await sleep(150);
+      }
+    }
   }
 
   async openLink(link: string): Promise<void> {

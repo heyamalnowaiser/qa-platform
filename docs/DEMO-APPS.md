@@ -144,7 +144,15 @@ Seeded bugs:
 | `arabic-not-mirrored` | Normal | The Arabic screen is laid out left to right | Arabic |
 | `arabic-shows-english` | Normal | The Arabic app confirms in English | Arabic |
 
-The tests are in `e2e/android/src/suite.ts`: 14 per language on the correct app, each seeded bug with the test that targets it (12 in Arabic, 10 in English), and 5 per language that show the verdict rules (a missing button, no check, a website's test, a broken tool, a crashed app). The crash is a thirteenth switch, `crash-on-book`; it is not counted as a bug to catch. To run them, push to a branch named `android-runs/<name>`: 10 rounds, or 1 round when the name starts with `try`.
+The tests are in `e2e/mobile/suite.ts`, shared with iOS: 14 per language on the correct app, each seeded bug with the test that targets it (12 in Arabic, 10 in English), and 5 per language that show the verdict rules (a missing button, no check, a website's test, a broken tool, a crashed app). The crash is a thirteenth switch, `crash-on-book`; it is not counted as a bug to catch. To run them, push to a branch named `android-runs/<name>`: 10 rounds, or 1 round when the name starts with `try`.
+
+## Rihla demo app for iOS (`apps/ios-demo/`)
+
+The same app, written for iOS in plain Swift with Apple's own UIKit and no other library: the same pages, links, words, prices, demo account and the same twelve seeded bugs under the same names, with the same crash switch. Everything said above about behaviour and bugs holds for it too. It is built for the simulator only by `apps/ios-demo/build.sh`, with Apple's compiler alone: no project file, no signing key, no Apple account, no store.
+
+What differs: an iPhone has no Back button, so the keyboard is closed with its Done key.
+
+The tests are the same `e2e/mobile/suite.ts`: 14 per language on the correct app, each seeded bug with the test that targets it (12 in Arabic, 10 in English), and 6 per language for the verdict rules. The sixth asks for the Back button and must be reported as unsupported. **11 of the 14 tests are the same as on Android, step for step.** The other three (`rotate-keeps-name`, `wrong-password`, `shown-password`) differ in one step: Done instead of Back. To run them, push to a branch named `ios-runs/<name>`: 10 rounds, or 1 round when the name starts with `try`.
 
 ## The visible benchmark
 
