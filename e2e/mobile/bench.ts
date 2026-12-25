@@ -74,7 +74,8 @@ process.on('exit', stopAppium);
 async function startAppium(): Promise<void> {
   const log = openSync(APPIUM_LOG, 'a');
   server = spawn('npx', ['appium', '--log-level', 'info', '--log-no-colors', '--log-timestamp'], { cwd: HERE, env: { ...process.env, APPIUM_HOME: HERE }, stdio: ['ignore', log, log], detached: true });
-  for (let i = 0; i < 120; i++) {
+  // Usually a few seconds. A Mac that is still busy with a new simulator once needed more than a minute.
+  for (let i = 0; i < 360; i++) {
     if (server.exitCode !== null) throw new Error(`Appium stopped right after its start: ${clean(readFileSync(APPIUM_LOG, 'utf8').slice(-500))}`);
     const up = await fetch(`${SERVER}/status`).then((r) => r.ok, () => false);
     if (up) return;

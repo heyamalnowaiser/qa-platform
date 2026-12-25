@@ -15,6 +15,12 @@ for round in "$@"; do
   export IOS_UDID
   xcrun simctl boot "$IOS_UDID" && xcrun simctl bootstatus "$IOS_UDID" -b | tail -1
   xcrun simctl install "$IOS_UDID" Rihla.app && xcrun simctl install "$IOS_UDID" wda/WebDriverAgentRunner-Runner.app || red=1
+  # Apple's photo analysis, which nothing here uses, took more than two of the three processors for minutes.
+  for service in mediaanalysisd photoanalysisd; do
+    xcrun simctl spawn "$IOS_UDID" launchctl disable "user/$(id -u)/com.apple.$service"
+    xcrun simctl spawn "$IOS_UDID" launchctl bootout "system/com.apple.$service" 2>/dev/null
+  done
+  echo "Photo analysis still there: $(xcrun simctl spawn "$IOS_UDID" launchctl list | grep -cE 'com.apple.(media|photo)analysisd$')"
   sh calm.sh
   date -u
   echo "::endgroup::"
