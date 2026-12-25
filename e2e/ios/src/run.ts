@@ -24,17 +24,17 @@ const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(do
 
 const FILM = join(tmpdir(), 'film.mp4');
 const SMALL = join(tmpdir(), 'small.mp4');
+const SHRINK = resolve(import.meta.dirname, '../film');
 let camera: ChildProcess | null = null;
-let written = '';
+let since = new Date();
+/** The time as Apple's log wants it: local, to the second. */
+const stamp = (at: Date): string => new Date(at.getTime() - at.getTimezoneOffset() * 60000).toISOString().slice(0, 19).replace('T', ' ');
+/** What was written on the simulator since this test began. */
+const logOf = (wanted: string): string => simctl('spawn', UDID, 'log', 'show', '--start', stamp(since), '--info', '--style', 'compact', '--predicate', wanted);
 
 await runSuite<AppiumIosPhone>({
   phone: 'ios',
-  prepare: () => {
-    // The app's own lines only, as they are written.
-    const log = spawn('xcrun', ['simctl', 'spawn', UDID, 'log', 'stream', '--level', 'info', '--style', 'compact', '--predicate', `subsystem == "${APP_ID}"`], { stdio: ['ignore', 'pipe', 'ignore'] });
-    log.stdout.on('data', (chunk: Buffer) => (written += chunk.toString()));
-    return Promise.resolve();
-  },
+  prepare: () => Promise.resolve(),
   connect: (server) =>
     AppiumIosPhone.connect({
       server,
@@ -66,17 +66,25 @@ await runSuite<AppiumIosPhone>({
     const closed = new Promise<void>((done) => now.on('close', () => done()));
     now.kill('SIGINT');
     await closed;
-    run('avconvert', '--preset', 'Preset960x540', '--source', FILM, '--output', SMALL, '--replace');
-    return readFileSync(SMALL);
+    try {
+      run(SHRINK, FILM, SMALL);
+      return readFileSync(SMALL);
+    } catch (error) {
+      console.log(`No film of this test: ${error instanceof Error ? error.message.slice(0, 200) : String(error)}`);
+      return null;
+    }
   },
   startLog: () => {
-    written = '';
+    since = new Date();
   },
   appLog: async () => {
+    // Apple's log keeps lines in memory for a moment before they can be read.
     await sleep(500);
-    return written.split('\n').filter((line) => line.includes(`[${APP_ID}:`)).join('\n');
+    // The app's own lines only. Two tests can share a second, so what is older than this test is cut.
+    const from = stamp(since).slice(0, 19) + `.${String(since.getMilliseconds()).padStart(3, '0')}`;
+    return logOf(`subsystem == "${APP_ID}"`).split('\n').filter((line) => line.includes(`[${APP_ID}:`) && line.slice(0, 23) >= from).join('\n');
   },
-  phoneLog: () => simctl('spawn', UDID, 'log', 'show', '--last', '3m', '--info', '--style', 'compact', '--predicate', 'process IN {"Rihla", "SpringBoard", "runningboardd", "ReportCrash", "WebDriverAgentRunner-Runner"}').slice(-3_000_000),
+  phoneLog: () => logOf('process IN {"Rihla", "SpringBoard", "runningboardd", "ReportCrash"}').slice(-1_000_000),
   device: () => {
     const { devices } = JSON.parse(simctl('list', 'devices', '-j')) as { devices: Record<string, Array<{ udid: string; deviceTypeIdentifier: string }>> };
     const [runtime = '', one] = Object.entries(devices).flatMap(([name, list]) => list.filter((d) => d.udid === UDID).map((d) => [name, d] as const))[0] ?? [];

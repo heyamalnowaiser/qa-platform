@@ -1,6 +1,7 @@
 import { AppiumSession, WebDriverError } from './appium';
 import type { Phone } from './driver';
-import { keyboardKey } from './screen-ios';
+import { fingerprint } from './screen';
+import { keyboardKey, parseIosScreen } from './screen-ios';
 
 export interface AppiumIosOptions {
   /** e.g. "http://127.0.0.1:4723" */
@@ -97,6 +98,22 @@ export class AppiumIosPhone extends AppiumSession implements Phone {
 
   longPress(locator: Parameters<Phone['longPress']>[0]): Promise<boolean> {
     return this.on(locator, (id) => this.mobile('touchAndHold', { elementId: id, duration: 0.9 }));
+  }
+
+  /**
+   * An iOS list that is pulled past its end springs back after the finger is lifted. A look in the middle of that would show
+   * a screen that seems to have moved, so the drag is only over when two looks in a row are the same.
+   */
+  override async drag(from: { x: number; y: number }, to: { x: number; y: number }): Promise<void> {
+    await super.drag(from, to);
+    const deadline = Date.now() + 5000;
+    let last = '';
+    while (Date.now() < deadline) {
+      const now = fingerprint(parseIosScreen(await this.source()));
+      if (now === last) return;
+      last = now;
+      await sleep(100);
+    }
   }
 
   /** Presses the real key on the keyboard, as a finger would. */

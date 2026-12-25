@@ -32,6 +32,18 @@ async function drag(driver, from, to) {
   await driver.performActions([{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, ...from }, { type: 'pointerDown', button: 0 }, { type: 'pointerMove', duration: 400, ...to }, { type: 'pause', duration: 200 }, { type: 'pointerUp', button: 0 }] }]);
 }
 
+/** A list that is pulled past its end springs back for a moment. Waits until two looks in a row are the same. */
+async function still(driver) {
+  const until = Date.now() + 5000;
+  let last = '';
+  while (Date.now() < until) {
+    const now = await screen(driver);
+    if (now === last) return;
+    last = now;
+    await sleep(100);
+  }
+}
+
 /** Scrolls one way until the probe holds or the screen no longer moves. */
 async function scroll(driver, towards, probe) {
   for (let i = 0; i < 15; i++) {
@@ -47,6 +59,7 @@ async function scroll(driver, towards, probe) {
     const low = { x, y: Math.round(top + (bottom - top) * 0.8) };
     const high = { x, y: Math.round(top + (bottom - top) * 0.25) };
     await drag(driver, ...(towards === 'end' ? [low, high] : [high, low]));
+    await still(driver);
     if (await probe()) return true;
     if ((await screen(driver)) === before) return false;
   }

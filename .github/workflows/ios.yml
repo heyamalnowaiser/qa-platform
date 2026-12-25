@@ -90,8 +90,10 @@ jobs:
         with:
           name: suite
           path: e2e/ios/dist
-      - name: Build the demo app
-        run: sh ../../apps/ios-demo/build.sh .
+      - name: Build the demo app and the film tool
+        run: |
+          sh ../../apps/ios-demo/build.sh .
+          xcrun -sdk macosx swiftc -O film.swift -o film
       - name: Install the tools
         run: |
           npm ci --no-audit --no-fund
