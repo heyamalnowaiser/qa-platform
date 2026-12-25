@@ -1,0 +1,32 @@
+name: iOS
+on:
+  push:
+    branches: ['ios-runs/**']
+permissions:
+  contents: read
+jobs:
+  probe:
+    name: Rounds busy ${{ matrix.n }}
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2]
+    defaults:
+      run:
+        working-directory: e2e/ios
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: e2e/ios/package-lock.json
+      - run: |
+          sh ../../apps/ios-demo/build.sh .
+          npm ci --no-audit --no-fund
+          APPIUM_HOME="$PWD" npx appium driver run xcuitest download-wda -- --outdir="$PWD/wda" --kind=sim --platform=ios
+      - run: bash busy.sh
