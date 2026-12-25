@@ -1,6 +1,6 @@
 import { hideAcross, holdsSecret, secretSpans, valueShows, type ResolvedLocator, type ValueSpec } from '@qa/core';
 
-/** Reading an Android screen from the XML that UiAutomator gives. Pure: text in, answers out. */
+/** A phone's screen as a tree of items, and what the driver asks about it. Pure: text in, answers out. The first half reads Android's XML; ./screen-ios reads that of iOS. */
 
 export interface Box {
   left: number;
@@ -12,7 +12,7 @@ export interface Box {
 export interface ScreenNode {
   /** The app that shows it, e.g. "demo.rihla". */
   app: string;
-  /** Android class, e.g. "android.widget.Button". */
+  /** The phone's own name for the kind of item, e.g. "android.widget.Button" or "XCUIElementTypeButton". */
   type: string;
   text: string;
   /** What a screen reader says for it, when that differs from the text. */
@@ -34,7 +34,7 @@ export type NativeLocator = Extract<ResolvedLocator, { strategy: 'native' }>;
 
 const ENTITY: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 
-function unescapeXml(text: string): string {
+export function unescapeXml(text: string): string {
   return text.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(amp|lt|gt|quot|apos));/gi, (_all, hex?: string, dec?: string, name?: string) => {
     if (hex) return String.fromCodePoint(Number.parseInt(hex, 16));
     if (dec) return String.fromCodePoint(Number(dec));
@@ -91,11 +91,11 @@ export function parseScreen(xml: string): ScreenNode[] {
   return nodes;
 }
 
-const hasSize = (node: ScreenNode): boolean => node.box.right > node.box.left && node.box.bottom > node.box.top;
+export const hasSize = (node: ScreenNode): boolean => node.box.right > node.box.left && node.box.bottom > node.box.top;
 /** What a person reads on this item: its text, or else what a screen reader says. */
 export const shownText = (node: ScreenNode): string => tidy(node.text || node.description);
 const sameName = (a: string, b: string): boolean => tidy(a).toLowerCase() === tidy(b).toLowerCase();
-const isField = (node: ScreenNode): boolean => /EditText$|AutoCompleteTextView$/.test(node.type);
+export const isField = (node: ScreenNode): boolean => /EditText$|AutoCompleteTextView$|^XCUIElementType(?:SecureTextField|TextField|SearchField|TextView)$/.test(node.type);
 
 /** What must be different for the app to have "reacted". Focus is left out: every touch moves it. */
 export function fingerprint(nodes: readonly ScreenNode[]): string {
@@ -209,7 +209,7 @@ export function structureText(nodes: readonly ScreenNode[], secrets: readonly st
   const hints = hideAcross(nodes.map((node) => node.hint), secrets);
   return nodes
     .map((node, i) => {
-      const parts = [node.type.split('.').at(-1) ?? node.type];
+      const parts = [(node.type.split('.').at(-1) ?? node.type).replace(/^XCUIElementType/, '')];
       // The dots of a password field tell its length, so they are not written down either.
       if (node.password) parts.push('"[hidden]"');
       else if (texts[i]) parts.push(JSON.stringify(texts[i]));

@@ -11,7 +11,7 @@ export interface AndroidCode {
   code: string;
 }
 
-const comment = (text: string): string => text.replace(/[\r\n\u2028\u2029]+/g, ' ');
+export const comment = (text: string): string => text.replace(/[\r\n\u2028\u2029]+/g, ' ');
 
 /** How WebdriverIO writes a native locator. */
 function selector(locator: ResolvedLocator | undefined, step: Step): string {
@@ -59,7 +59,8 @@ async function look(driver, probe) {
   return (await scroll(driver, 'end', probe)) || (await scroll(driver, 'start', probe));
 }`;
 
-const ACT = `/** True when the app showed no reaction to the last touch: a check that holds then proves nothing. */
+/** Shared with the iOS script: finding, touching and waiting are the same there. */
+export const ACT = `/** True when the app showed no reaction to the last touch: a check that holds then proves nothing. */
 let silent = false;
 
 /** Finds exactly this item, touches it, and waits until the app has reacted and stands still. */
@@ -81,7 +82,7 @@ async function act(driver, selector, touch) {
   }
 }`;
 
-const CONFIRMED = `const confirmed = () => assert.ok(!silent, 'Inconclusive: the check held, but the app showed no reaction to the touch before it.');`;
+export const CONFIRMED = `const confirmed = () => assert.ok(!silent, 'Inconclusive: the check held, but the app showed no reaction to the touch before it.');`;
 
 const NETWORK = `async function network(driver, online) {
   const connected = async () => ((await driver.execute('mobile: deviceInfo')).networks ?? []).some((one) => one.isConnected === true || one.state === 'CONNECTED');
@@ -123,7 +124,7 @@ const BACKGROUND = `async function background(driver, app, seconds) {
   await driver.waitUntil(inFront, { timeout: 6000, timeoutMsg: 'The app did not come back' });
 }`;
 
-const SWIPE = `async function swipe(driver, item, direction) {
+export const SWIPE = `async function swipe(driver, item, direction) {
   const { x, y } = await item.getLocation();
   const size = await item.getSize();
   const { width, height } = await driver.getWindowSize();

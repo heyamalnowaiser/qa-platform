@@ -2,7 +2,8 @@ import type { Locale, Result } from '@qa/core';
 import { noteText, resultLabel, t, type StringKey } from './i18n';
 import { h } from './ui';
 
-/** The Android page: recorded runs of a small demo app on an emulator in the cloud. Nothing here runs in the browser. */
+/** The Android page and the iOS page: recorded runs of a small demo app on an emulator or simulator in the cloud. Nothing here runs in the browser. */
+export type PhoneKind = 'android' | 'ios';
 
 type Pair = readonly [en: string, ar: string];
 interface Share {
@@ -10,7 +11,7 @@ interface Share {
   of: number;
   kinds: number;
 }
-interface AndroidTest {
+interface PhoneTest {
   key: string;
   locale: Locale;
   title: string;
@@ -23,18 +24,18 @@ interface AndroidTest {
   met: number;
   detail?: string;
 }
-interface AndroidResults {
+interface PhoneResults {
   recordedAt: string;
   commit: string;
   runUrl: string;
-  device: { api: string; android: string };
+  device: Record<string, string>;
   measures: Record<'correct' | 'bugs' | 'rules' | 'code' | 'codeBugs', Share>;
   rounds: Array<{ round: number; jobs: number; met: number; of: number; minutes: number; restarts: string[] }>;
   unexpected: Array<{ round: number; kind: 'test' | 'code' | 'job'; key: string; title?: string; expected?: string; result?: string; reason?: string; failedStep?: string; said?: string; detail?: string }>;
-  tests: AndroidTest[];
+  tests: PhoneTest[];
   code: Array<{ key: string; bug?: string; expected: string; results: string[]; met: number }>;
 }
-interface AndroidStep {
+interface PhoneStep {
   id: string;
   source: string;
   status: string;
@@ -44,8 +45,8 @@ interface AndroidStep {
   shot?: string;
   pictureLeftOut?: boolean;
 }
-interface AndroidDetail {
-  tries: Array<{ number: number; result: Result; reason: string; steps: AndroidStep[] }>;
+interface PhoneDetail {
+  tries: Array<{ number: number; result: Result; reason: string; steps: PhoneStep[] }>;
   log: string;
   video?: string;
   videoLeftOut?: boolean;
@@ -82,17 +83,31 @@ const BUG: Record<string, Pair> = {
   'arabic-not-mirrored': ['the Arabic screen is not mirrored', 'الشاشة العربية مو معكوسة'],
   'arabic-shows-english': ['an English message in the Arabic app', 'رسالة إنجليزية في التطبيق العربي'],
 };
-const MEASURES: Array<[keyof AndroidResults['measures'], StringKey]> = [
+const MEASURES: Array<[keyof PhoneResults['measures'], StringKey]> = [
   ['correct', 'anCorrect'],
   ['bugs', 'anBugs'],
   ['rules', 'anRules'],
   ['code', 'anCode'],
   ['codeBugs', 'anCodeBugs'],
 ];
-const LIMITS = ['anLimit1', 'anLimit2', 'anLimit3', 'anLimit4', 'anLimit5', 'anLimit6'] as const satisfies readonly StringKey[];
+/** What the two pages say differently. */
+interface Say {
+  title: StringKey;
+  intro: StringKey;
+  recorded: StringKey;
+  empty: StringKey;
+  device: StringKey;
+  stabilityIntro: StringKey;
+  rules: StringKey;
+  limits: readonly StringKey[];
+}
+const SAY: Record<PhoneKind, Say> = {
+  android: { title: 'anTitle', intro: 'anIntro', recorded: 'anRecorded', empty: 'anEmpty', device: 'anDeviceValue', stabilityIntro: 'anStabilityIntro', rules: 'anRules', limits: ['anLimit1', 'anLimit2', 'anLimit3', 'anLimit4', 'anLimit5', 'anLimit6'] },
+  ios: { title: 'ioTitle', intro: 'ioIntro', recorded: 'ioRecorded', empty: 'ioEmpty', device: 'ioDeviceValue', stabilityIntro: 'ioStabilityIntro', rules: 'ioRules', limits: ['ioLimit1', 'ioLimit2', 'anLimit3', 'ioLimit4', 'ioLimit5', 'anLimit5', 'ioLimit6'] },
+};
 
-function isResults(value: unknown): value is AndroidResults {
-  const v = value as Partial<AndroidResults> | null;
+function isResults(value: unknown): value is PhoneResults {
+  const v = value as Partial<PhoneResults> | null;
   return typeof v === 'object' && v !== null && typeof v.recordedAt === 'string' && typeof v.commit === 'string' && typeof v.measures === 'object' && Array.isArray(v.tests) && Array.isArray(v.rounds) && Array.isArray(v.unexpected);
 }
 const isResult = (value: string): value is Result => ['passed', 'failed', 'inconclusive', 'blocked'].includes(value);
@@ -103,7 +118,8 @@ async function load(url: string): Promise<unknown> {
   return (await response.json()) as unknown;
 }
 
-export function androidPage(locale: Locale, base: string): HTMLElement {
+export function phonePage(locale: Locale, base: string, phone: PhoneKind): HTMLElement {
+  const say = SAY[phone];
   const tr = (key: StringKey, params?: Record<string, string | number>): string => t(locale, key, params);
   const at = locale === 'ar' ? 1 : 0;
   const pill = (result: string): HTMLElement => h('span', { class: `pill ${isResult(result) ? result : 'inconclusive'}` }, isResult(result) ? resultLabel(locale, result) : result === 'broken' ? tr('anBroken') : result);
@@ -111,31 +127,31 @@ export function androidPage(locale: Locale, base: string): HTMLElement {
     h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': label }, h('table', { 'data-testid': id }, h('thead', {}, h('tr', {}, ...head.map((text) => h('th', { scope: 'col' }, text)))), h('tbody', {}, ...rows)));
   const fold = (title: string, text: string, id: string): HTMLElement => h('details', {}, h('summary', {}, title), h('pre', { class: 'android-text', dir: 'ltr', tabindex: '0', 'data-testid': id }, text));
 
-  const evidence = (test: Pick<AndroidTest, 'locale' | 'title'>, data: AndroidDetail): HTMLElement => {
-    const box = h('div', { class: 'android-evidence', 'data-testid': 'android-evidence' });
+  const evidence = (test: Pick<PhoneTest, 'locale' | 'title'>, data: PhoneDetail): HTMLElement => {
+    const box = h('div', { class: 'android-evidence', 'data-testid': `${phone}-evidence` });
     for (const attempt of data.tries) {
       if (data.tries.length > 1) box.append(h('p', {}, h('strong', {}, tr('anAttempt', { n: attempt.number })), ' ', pill(attempt.result)));
       const steps = h('ol', { class: 'android-steps' });
       for (const step of attempt.steps) {
         const good = step.status === 'ok';
         const item = h('li', {}, h('p', { lang: test.locale, dir: 'auto' }, step.source), h('p', { class: good ? 'muted' : 'android-problem', dir: 'auto' }, noteText(locale, step.note)));
-        if (step.shot && SAFE_PATH.test(step.shot)) item.append(h('a', { href: `${base}android/${step.shot}` }, h('img', { src: `${base}android/${step.shot}`, alt: tr('anShotAlt', { step: step.source }), loading: 'lazy', class: 'android-shot' })));
+        if (step.shot && SAFE_PATH.test(step.shot)) item.append(h('a', { href: `${base}${phone}/${step.shot}` }, h('img', { src: `${base}${phone}/${step.shot}`, alt: tr('anShotAlt', { step: step.source }), loading: 'lazy', class: 'android-shot' })));
         else if (step.pictureLeftOut) item.append(h('p', { class: 'honest' }, tr('anPictureLeftOut')));
         // Arabic names are set apart, so that they do not reorder the numbers beside them.
-        item.append(fold(tr('anStructure'), step.structure.replace(/"([^"\n]*)"/g, '"\u2068$1\u2069"'), 'android-structure'));
+        item.append(fold(tr('anStructure'), step.structure.replace(/"([^"\n]*)"/g, '"\u2068$1\u2069"'), `${phone}-structure`));
         steps.append(item);
       }
       box.append(steps);
     }
-    if (data.video && SAFE_PATH.test(data.video)) box.append(h('h4', {}, tr('anVideo')), h('video', { src: `${base}android/${data.video}`, controls: true, muted: true, playsinline: true, preload: 'none', class: 'android-shot', 'aria-label': tr('anVideo') }));
-    else if (data.videoLeftOut) box.append(h('p', { class: 'honest', 'data-testid': 'android-no-video' }, tr('anVideoLeftOut')));
-    box.append(fold(tr('anLog'), data.log.trim() || '-', 'android-log'));
-    if (data.code) box.append(fold(tr('anScript'), data.code, 'android-code'));
+    if (data.video && SAFE_PATH.test(data.video)) box.append(h('h4', {}, tr('anVideo')), h('video', { src: `${base}${phone}/${data.video}`, controls: true, muted: true, playsinline: true, preload: 'none', class: 'android-shot', 'aria-label': tr('anVideo') }));
+    else if (data.videoLeftOut) box.append(h('p', { class: 'honest', 'data-testid': `${phone}-no-video` }, tr('anVideoLeftOut')));
+    box.append(fold(tr('anLog'), data.log.trim() || '-', `${phone}-log`));
+    if (data.code) box.append(fold(tr('anScript'), data.code, `${phone}-code`));
     return box;
   };
 
   /** A recorded run that opens in place; its evidence is only fetched then. */
-  const recorded = (test: Pick<AndroidTest, 'locale' | 'title' | 'detail'>, heading: Array<Node | string>): HTMLElement => {
+  const recorded = (test: Pick<PhoneTest, 'locale' | 'title' | 'detail'>, heading: Array<Node | string>): HTMLElement => {
     if (!test.detail || !SAFE_PATH.test(test.detail)) return h('p', {}, ...heading);
     const path = test.detail;
     const slot = h('div', {}, h('p', { class: 'state' }, tr('anLoading')));
@@ -143,10 +159,10 @@ export function androidPage(locale: Locale, base: string): HTMLElement {
     details.addEventListener('toggle', () => {
       if (!details.open || details.dataset['loaded']) return;
       details.dataset['loaded'] = 'yes';
-      load(`${base}android/${path}`)
+      load(`${base}${phone}/${path}`)
         .then((data) => {
-          if (typeof data !== 'object' || data === null || !Array.isArray((data as AndroidDetail).tries)) throw new Error('unexpected shape');
-          slot.replaceChildren(evidence(test, data as AndroidDetail));
+          if (typeof data !== 'object' || data === null || !Array.isArray((data as PhoneDetail).tries)) throw new Error('unexpected shape');
+          slot.replaceChildren(evidence(test, data as PhoneDetail));
         })
         .catch(() => {
           delete details.dataset['loaded'];
@@ -156,10 +172,10 @@ export function androidPage(locale: Locale, base: string): HTMLElement {
     return details;
   };
 
-  const render = (data: AndroidResults): HTMLElement => {
+  const render = (data: PhoneResults): HTMLElement => {
     const date = new Date(data.recordedAt);
     const when = `${new Intl.DateTimeFormat(locale === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(date)} UTC`;
-    const commit = /^[0-9a-f]{40}$/.test(data.commit) ? h('a', { href: `${REPO}/commit/${data.commit}`, rel: 'noopener', 'data-testid': 'android-commit' }, data.commit.slice(0, 7)) : data.commit;
+    const commit = /^[0-9a-f]{40}$/.test(data.commit) ? h('a', { href: `${REPO}/commit/${data.commit}`, rel: 'noopener', 'data-testid': `${phone}-commit` }, data.commit.slice(0, 7)) : data.commit;
     const box = h('div', { class: 'runs' });
     const total = data.rounds.reduce((n, r) => n + r.of, 0);
     const steady = data.rounds.reduce((n, r) => n + r.met, 0);
@@ -167,29 +183,29 @@ export function androidPage(locale: Locale, base: string): HTMLElement {
       h(
         'dl',
         { class: 'meta' },
-        h('div', {}, h('dt', {}, tr('runsDate')), h('dd', { 'data-testid': 'android-date' }, when)),
+        h('div', {}, h('dt', {}, tr('runsDate')), h('dd', { 'data-testid': `${phone}-date` }, when)),
         h('div', {}, h('dt', {}, tr('runsCommit')), h('dd', {}, commit)),
-        h('div', {}, h('dt', {}, tr('anDevice')), h('dd', {}, tr('anDeviceValue', { android: data.device.android, api: data.device.api }))),
+        h('div', {}, h('dt', {}, tr('anDevice')), h('dd', {}, tr(say.device, data.device))),
         SAFE_RUN.test(data.runUrl) && h('div', {}, h('dt', {}, tr('anSource')), h('dd', {}, h('a', { href: data.runUrl, rel: 'noopener' }, tr('runsLink')))),
       ),
-      h('p', { class: 'totals', 'data-testid': 'android-summary' }, tr('anSummary', { met: steady, of: total, rounds: data.rounds.length })),
+      h('p', { class: 'totals', 'data-testid': `${phone}-summary` }, tr('anSummary', { met: steady, of: total, rounds: data.rounds.length })),
       table(
-        'android-measures',
+        `${phone}-measures`,
         tr('anResults'),
         [tr('qMeasure'), tr('anAsExpected'), tr('qSample')],
         MEASURES.map(([key, label]) => {
           const m = data.measures[key];
-          return h('tr', { 'data-measure': key }, h('td', {}, tr(label)), h('td', {}, h('strong', {}, `${Math.floor((m.met / Math.max(1, m.of)) * 1000) / 10}%`), ' ', h('span', { class: `pill ${m.met === m.of ? 'passed' : 'failed'}` }, tr('anOf', { met: m.met, of: m.of }))), h('td', {}, tr('anSample', { kinds: m.kinds, rounds: data.rounds.length })));
+          return h('tr', { 'data-measure': key }, h('td', {}, tr(key === 'rules' ? say.rules : label)), h('td', {}, h('strong', {}, `${Math.floor((m.met / Math.max(1, m.of)) * 1000) / 10}%`), ' ', h('span', { class: `pill ${m.met === m.of ? 'passed' : 'failed'}` }, tr('anOf', { met: m.met, of: m.of }))), h('td', {}, tr('anSample', { kinds: m.kinds, rounds: data.rounds.length })));
         }),
       ),
     );
 
-    box.append(h('h2', {}, tr('anStability')), h('p', {}, tr('anStabilityIntro')));
-    box.append(table('android-rounds', tr('anStability'), [tr('anRound'), tr('anAsExpected'), tr('anMinutes'), tr('anRestarts')], data.rounds.map((r) => h('tr', {}, h('td', {}, String(r.round)), h('td', {}, h('span', { class: `pill ${r.met === r.of && r.jobs === 2 ? 'passed' : 'failed'}` }, tr('anOf', { met: r.met, of: r.of }))), h('td', {}, String(r.minutes)), h('td', {}, String(r.restarts.length))))));
+    box.append(h('h2', {}, tr('anStability')), h('p', {}, tr(say.stabilityIntro)));
+    box.append(table(`${phone}-rounds`, tr('anStability'), [tr('anRound'), tr('anAsExpected'), tr('anMinutes'), tr('anRestarts')], data.rounds.map((r) => h('tr', {}, h('td', {}, String(r.round)), h('td', {}, h('span', { class: `pill ${r.met === r.of && r.jobs === 2 ? 'passed' : 'failed'}` }, tr('anOf', { met: r.met, of: r.of }))), h('td', {}, String(r.minutes)), h('td', {}, String(r.restarts.length))))));
     box.append(h('h3', {}, tr('anUnexpected')));
-    if (data.unexpected.length === 0) box.append(h('p', { 'data-testid': 'android-unexpected' }, tr('anUnexpectedNone')));
+    if (data.unexpected.length === 0) box.append(h('p', { 'data-testid': `${phone}-unexpected` }, tr('anUnexpectedNone')));
     else {
-      const list = h('ul', { class: 'android-list', 'data-testid': 'android-unexpected' });
+      const list = h('ul', { class: 'android-list', 'data-testid': `${phone}-unexpected` });
       for (const one of data.unexpected) {
         const heading: Array<Node | string> = [h('span', { class: 'tag' }, tr('anRoundN', { n: one.round })), h('bdi', {}, one.title ?? one.key), ' '];
         if (one.kind === 'code') heading.push(h('span', { class: 'tag' }, tr('anScriptTag')));
@@ -213,24 +229,24 @@ export function androidPage(locale: Locale, base: string): HTMLElement {
       for (const test of mine.sort((a, b) => Number(b.locale === locale) - Number(a.locale === locale))) {
         const kind = test.purpose === 'bug' ? tr('anWithBug', { bug: BUG[test.bug ?? '']?.[at] ?? test.bug ?? '' }) : test.purpose === 'rule' ? tr('anRule') : tr('anCorrectApp');
         const heading = [h('span', { class: 'tag' }, tr(test.locale === 'ar' ? 'anArabic' : 'anEnglish')), h('bdi', { lang: test.locale }, test.title), ' ', pill(test.results[0] ?? ''), h('span', { class: 'android-kind' }, `${kind} · ${tr('anTimes', { met: test.met, of: test.results.length })}`)];
-        list.append(h('li', { 'data-android': test.key }, recorded(test, heading)));
+        list.append(h('li', { 'data-run': test.key }, recorded(test, heading)));
       }
       box.append(h('h3', {}, name[at]), list);
     }
 
-    const limits = h('ul', { class: 'mini-steps', 'data-testid': 'android-limits' });
-    for (const key of LIMITS) limits.append(h('li', {}, tr(key)));
+    const limits = h('ul', { class: 'mini-steps', 'data-testid': `${phone}-limits` });
+    for (const key of say.limits) limits.append(h('li', {}, tr(key)));
     box.append(h('h2', {}, tr('anLimits')), limits);
     return box;
   };
 
   const slot = h('div', { 'aria-live': 'polite' }, h('p', { class: 'state' }, tr('anLoading')));
-  load(`${base}android/results.json`)
+  load(`${base}${phone}/results.json`)
     .then((data) => {
-      if (data === null) slot.replaceChildren(h('p', { class: 'state', 'data-testid': 'android-empty' }, tr('anEmpty')));
+      if (data === null) slot.replaceChildren(h('p', { class: 'state', 'data-testid': `${phone}-empty` }, tr(say.empty)));
       else if (isResults(data)) slot.replaceChildren(render(data));
       else throw new Error('unexpected shape');
     })
     .catch(() => slot.replaceChildren(h('p', { class: 'state error', role: 'alert' }, tr('runsError'))));
-  return h('section', { class: 'page wide', 'aria-labelledby': 'android-title' }, h('h1', { id: 'android-title' }, tr('anTitle')), h('p', { class: 'lead' }, tr('anIntro')), h('p', { class: 'honest', 'data-testid': 'android-recorded' }, tr('anRecorded')), slot);
+  return h('section', { class: 'page wide', 'aria-labelledby': 'phone-title' }, h('h1', { id: 'phone-title' }, tr(say.title)), h('p', { class: 'lead' }, tr(say.intro)), h('p', { class: 'honest', 'data-testid': `${phone}-recorded` }, tr(say.recorded)), slot);
 }

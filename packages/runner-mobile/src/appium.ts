@@ -1,7 +1,7 @@
 import type { Phone } from './driver';
 import type { NativeLocator } from './screen';
 
-/** A small client for the parts of the W3C WebDriver protocol and of Appium's Android driver that are needed here. No dependency. */
+/** A small client for the parts of the W3C WebDriver protocol and of Appium that are needed here. No dependency. AppiumSession is what both phones share. */
 
 export interface AppiumOptions {
   /** e.g. "http://127.0.0.1:4723" */
@@ -27,11 +27,91 @@ export class WebDriverError extends Error {
   }
 }
 
-export class AppiumPhone implements Phone {
-  private constructor(
-    private readonly options: AppiumOptions,
+/** What Android and iOS do in exactly the same way through Appium. */
+export abstract class AppiumSession {
+  protected constructor(
+    private readonly server: string,
     private readonly session: string,
   ) {}
+
+  protected static async start(server: string, capabilities: Record<string, unknown>): Promise<string> {
+    return (await send<{ sessionId: string }>(server, 'POST', '/session', { capabilities: { alwaysMatch: capabilities, firstMatch: [{}] } }, 240000)).sessionId;
+  }
+
+  async close(): Promise<void> {
+    await this.call('DELETE', '');
+  }
+
+  protected call<T>(method: string, path: string, body?: unknown, sensitive = false): Promise<T> {
+    return send<T>(this.server, method, `/session/${this.session}${path}`, body, 60000, sensitive);
+  }
+
+  mobile<T>(name: string, args: Record<string, unknown> = {}): Promise<T> {
+    return this.call<T>('POST', '/execute/sync', { script: `mobile: ${name}`, args: [args] });
+  }
+
+  source(): Promise<string> {
+    return this.call<string>('GET', '/source');
+  }
+
+  /** Finds the item and does something with it. False when it was gone before anything was done. */
+  protected async on(locator: NativeLocator, act: (element: string) => Promise<unknown>): Promise<boolean> {
+    try {
+      const found = await this.call<Record<string, string>>('POST', '/element', { using: locator.using, value: locator.value });
+      await act(found[ELEMENT] ?? '');
+      return true;
+    } catch (error) {
+      if (error instanceof WebDriverError && GONE.includes(error.code)) return false;
+      throw error;
+    }
+  }
+
+  tap(locator: NativeLocator): Promise<boolean> {
+    return this.on(locator, (id) => this.call('POST', `/element/${id}/click`, {}));
+  }
+
+  type(locator: NativeLocator, value: string, secret: boolean): Promise<boolean> {
+    return this.on(locator, async (id) => {
+      // A person taps the field first; that also brings up the keyboard.
+      await this.call('POST', `/element/${id}/click`, {});
+      await this.call('POST', `/element/${id}/clear`, {});
+      await this.call('POST', `/element/${id}/value`, { text: value }, secret);
+    });
+  }
+
+  async drag(from: { x: number; y: number }, to: { x: number; y: number }): Promise<void> {
+    const actions = [
+      { type: 'pointerMove', duration: 0, x: from.x, y: from.y },
+      { type: 'pointerDown', button: 0 },
+      { type: 'pointerMove', duration: 400, x: to.x, y: to.y },
+      // Held for a moment, so the list does not keep flying after the finger is lifted.
+      { type: 'pause', duration: 200 },
+      { type: 'pointerUp', button: 0 },
+    ];
+    await this.call('POST', '/actions', { actions: [{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions }] });
+  }
+
+  async rotate(to: 'landscape' | 'portrait'): Promise<'landscape' | 'portrait'> {
+    await this.call('POST', '/orientation', { orientation: to.toUpperCase() });
+    return (await this.call<string>('GET', '/orientation')).toLowerCase() === 'landscape' ? 'landscape' : 'portrait';
+  }
+
+  keyboardShown(): Promise<boolean> {
+    return this.mobile<boolean>('isKeyboardShown');
+  }
+
+  picture(): Promise<string> {
+    return this.call<string>('GET', '/screenshot');
+  }
+}
+
+export class AppiumPhone extends AppiumSession implements Phone {
+  private constructor(
+    private readonly options: AppiumOptions,
+    session: string,
+  ) {
+    super(options.server, session);
+  }
 
   static async connect(options: AppiumOptions): Promise<AppiumPhone> {
     const always = {
@@ -47,23 +127,10 @@ export class AppiumPhone implements Phone {
       'appium:adbExecTimeout': 60000,
       ...options.capabilities,
     };
-    const { sessionId } = await send<{ sessionId: string }>(options.server, 'POST', '/session', { capabilities: { alwaysMatch: always, firstMatch: [{}] } }, 240000);
-    const phone = new AppiumPhone(options, sessionId);
+    const phone = new AppiumPhone(options, await AppiumSession.start(options.server, always));
     // Reading the screen waits for the app to be idle; half a second is enough here, because the driver itself watches for stillness.
     await phone.call('POST', '/appium/settings', { settings: { waitForIdleTimeout: 500 } });
     return phone;
-  }
-
-  async close(): Promise<void> {
-    await this.call('DELETE', '');
-  }
-
-  private call<T>(method: string, path: string, body?: unknown, sensitive = false): Promise<T> {
-    return send<T>(this.options.server, method, `/session/${this.session}${path}`, body, 60000, sensitive);
-  }
-
-  mobile<T>(name: string, args: Record<string, unknown> = {}): Promise<T> {
-    return this.call<T>('POST', '/execute/sync', { script: `mobile: ${name}`, args: [args] });
   }
 
   async clean(): Promise<void> {
@@ -100,59 +167,14 @@ export class AppiumPhone implements Phone {
     await this.mobile('activateApp', { appId: this.options.app });
   }
 
-  source(): Promise<string> {
-    return this.call<string>('GET', '/source');
-  }
-
-  /** Finds the item and does something with it. False when it was gone before anything was done. */
-  private async on(locator: NativeLocator, act: (element: string) => Promise<unknown>): Promise<boolean> {
-    try {
-      const found = await this.call<Record<string, string>>('POST', '/element', { using: locator.using, value: locator.value });
-      await act(found[ELEMENT] ?? '');
-      return true;
-    } catch (error) {
-      if (error instanceof WebDriverError && GONE.includes(error.code)) return false;
-      throw error;
-    }
-  }
-
-  tap(locator: NativeLocator): Promise<boolean> {
-    return this.on(locator, (id) => this.call('POST', `/element/${id}/click`, {}));
-  }
-
   longPress(locator: NativeLocator): Promise<boolean> {
     return this.on(locator, (id) => this.mobile('longClickGesture', { elementId: id, duration: 900 }));
   }
 
-  type(locator: NativeLocator, value: string, secret: boolean): Promise<boolean> {
-    return this.on(locator, async (id) => {
-      // A person taps the field first; that also brings up the keyboard.
-      await this.call('POST', `/element/${id}/click`, {});
-      await this.call('POST', `/element/${id}/clear`, {});
-      await this.call('POST', `/element/${id}/value`, { text: value }, secret);
-    });
-  }
-
-  async drag(from: { x: number; y: number }, to: { x: number; y: number }): Promise<void> {
-    const actions = [
-      { type: 'pointerMove', duration: 0, x: from.x, y: from.y },
-      { type: 'pointerDown', button: 0 },
-      { type: 'pointerMove', duration: 400, x: to.x, y: to.y },
-      // Held for a moment, so the list does not keep flying after the finger is lifted.
-      { type: 'pause', duration: 200 },
-      { type: 'pointerUp', button: 0 },
-    ];
-    await this.call('POST', '/actions', { actions: [{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions }] });
-  }
-
-  async pressKey(key: 'search' | 'done' | 'back'): Promise<void> {
+  async pressKey(key: 'search' | 'done' | 'back'): Promise<boolean> {
     if (key === 'back') await this.mobile('pressKey', { keycode: 4 });
     else await this.mobile('performEditorAction', { action: key });
-  }
-
-  async rotate(to: 'landscape' | 'portrait'): Promise<'landscape' | 'portrait'> {
-    await this.call('POST', '/orientation', { orientation: to.toUpperCase() });
-    return (await this.call<string>('GET', '/orientation')).toLowerCase() === 'landscape' ? 'landscape' : 'portrait';
+    return true;
   }
 
   private async inFront(): Promise<boolean> {
@@ -188,14 +210,6 @@ export class AppiumPhone implements Phone {
       await sleep(300);
     }
     return online;
-  }
-
-  keyboardShown(): Promise<boolean> {
-    return this.mobile<boolean>('isKeyboardShown');
-  }
-
-  picture(): Promise<string> {
-    return this.call<string>('GET', '/screenshot');
   }
 
   async startVideo(): Promise<void> {

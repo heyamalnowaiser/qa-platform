@@ -1,0 +1,107 @@
+import { AppiumSession } from './appium';
+import type { Phone } from './driver';
+import { keyboardKey } from './screen-ios';
+
+export interface AppiumIosOptions {
+  /** e.g. "http://127.0.0.1:4723" */
+  server: string;
+  app: string;
+  /** Which simulator, as Apple's tools name it. */
+  udid: string;
+  /**
+   * The simulator uses the network of the Mac it runs on, and Apple gives no switch for the simulator alone. Whoever owns the
+   * Mac may hand in a switch for the whole Mac; it answers whether the network is really there. Without it, a network step
+   * is reported as not switched.
+   */
+  network?: (online: boolean) => Promise<boolean>;
+  capabilities?: Record<string, unknown>;
+}
+
+const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+/** Apple's numbers for the state of an app. */
+const NOT_RUNNING = 1;
+const IN_FRONT = 4;
+
+export class AppiumIosPhone extends AppiumSession implements Phone {
+  private constructor(
+    private readonly options: AppiumIosOptions,
+    session: string,
+  ) {
+    super(options.server, session);
+  }
+
+  static async connect(options: AppiumIosOptions): Promise<AppiumIosPhone> {
+    const session = await AppiumSession.start(options.server, {
+      platformName: 'iOS',
+      'appium:automationName': 'XCUITest',
+      'appium:udid': options.udid,
+      'appium:noReset': true,
+      // The app is started by the test itself. It is not handed to the tool as "its" app, so after a crash the tool shows
+      // what is really on the screen instead of only an error.
+      'appium:autoLaunch': false,
+      'appium:newCommandTimeout': 300,
+      ...options.capabilities,
+    });
+    const phone = new AppiumIosPhone(options, session);
+    // The driver itself watches until the screen stands still, so the tool need not wait as well.
+    await phone.call('POST', '/appium/settings', { settings: { waitForIdleTimeout: 0.5, animationCoolOffTimeout: 0 } });
+    return phone;
+  }
+
+  private state(): Promise<number> {
+    return this.mobile<number>('queryAppState', { bundleId: this.options.app });
+  }
+
+  async clean(): Promise<void> {
+    if (this.options.network && !(await this.network(true))) throw new Error('The network of the Mac did not come back');
+    if ((await this.state()) === IN_FRONT) await this.rotate('portrait');
+    await this.mobile('terminateApp', { bundleId: this.options.app });
+    const deadline = Date.now() + 10000;
+    while ((await this.state()) > NOT_RUNNING) {
+      if (Date.now() > deadline) throw new Error('The app did not close');
+      await sleep(100);
+    }
+    await this.mobile('clearApp', { bundleId: this.options.app });
+  }
+
+  async openLink(link: string): Promise<void> {
+    // Given with the app that must open it. A link without one makes iOS ask "Open in ...?" over the app.
+    await this.mobile('deepLink', { url: link, bundleId: this.options.app });
+    const deadline = Date.now() + 30000;
+    while (!(await this.source()).includes(`bundleId="${this.options.app}"`)) {
+      if (Date.now() > deadline) throw new Error(`The app did not come to the screen within 30 seconds: ${link}`);
+      await sleep(150);
+    }
+  }
+
+  async launch(): Promise<void> {
+    await this.mobile('activateApp', { bundleId: this.options.app });
+  }
+
+  longPress(locator: Parameters<Phone['longPress']>[0]): Promise<boolean> {
+    return this.on(locator, (id) => this.mobile('touchAndHold', { elementId: id, duration: 0.9 }));
+  }
+
+  /** Presses the real key on the keyboard, as a finger would. */
+  async pressKey(key: 'search' | 'done' | 'back'): Promise<boolean> {
+    const at = key === 'back' ? null : keyboardKey(await this.source(), key);
+    return at !== null && (await this.tap(at));
+  }
+
+  async background(seconds: number): Promise<{ left: boolean; back: boolean }> {
+    await this.mobile('pressButton', { name: 'home' });
+    await sleep(seconds * 1000);
+    const left = (await this.state()) !== IN_FRONT;
+    await this.mobile('activateApp', { bundleId: this.options.app });
+    let back = (await this.state()) === IN_FRONT;
+    for (let i = 0; i < 20 && !back; i++) {
+      await sleep(250);
+      back = (await this.state()) === IN_FRONT;
+    }
+    return { left, back };
+  }
+
+  async network(online: boolean): Promise<boolean> {
+    return this.options.network ? await this.options.network(online) : !online;
+  }
+}

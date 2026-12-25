@@ -1,5 +1,5 @@
-// Puts recorded Android rounds on the site: node scripts/publish-android.mjs <folder with the downloaded artifacts>
-// The folder holds one folder per job, "android-<round>-<ar|en>", as the Android workflow uploads them.
+// Puts recorded rounds of one phone on the site: node scripts/publish-phone.mjs android|ios <folder with the downloaded artifacts>
+// The folder holds one folder per job, "<phone>-<round>-<ar|en>", as the workflow of that phone uploads them.
 // Nothing is chosen or left out: every round and every result that was not as expected is written down,
 // and a job that left no result counts as a failure. Pictures, videos and logs come from round 1, plus
 // those of every unexpected result.
@@ -7,17 +7,19 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync,
 import { dirname, join, resolve } from 'node:path';
 
 const ROOT = resolve(import.meta.dirname, '..');
-const OUT = resolve(ROOT, 'apps/web/public/android');
-const from = resolve(process.argv[2] ?? '');
-const wanted = Number(process.argv[3] ?? 10);
-if (!process.argv[2] || !existsSync(from)) throw new Error('Give the folder with the downloaded artifacts');
+const phone = process.argv[2];
+if (phone !== 'android' && phone !== 'ios') throw new Error('Say which phone: android or ios');
+const OUT = resolve(ROOT, 'apps/web/public', phone);
+const from = resolve(process.argv[3] ?? '');
+const wanted = Number(process.argv[4] ?? 10);
+if (!process.argv[3] || !existsSync(from)) throw new Error('Give the folder with the downloaded artifacts');
 
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const shards = [];
 const missing = [];
 for (let round = 1; round <= wanted; round++) {
   for (const locale of ['ar', 'en']) {
-    const dir = join(from, `android-${round}-${locale}`);
+    const dir = join(from, `${phone}-${round}-${locale}`);
     if (existsSync(join(dir, 'result.json'))) shards.push({ round, locale, dir, data: read(join(dir, 'result.json')) });
     else missing.push({ round, locale });
   }
@@ -101,4 +103,4 @@ writeFileSync(join(OUT, 'results.json'), `${JSON.stringify(results, null, 1)}\n`
 let files = 0;
 const count = (dir) => { for (const entry of readdirSync(dir, { withFileTypes: true })) if (entry.isDirectory()) count(join(dir, entry.name)); else files++; };
 count(OUT);
-console.log(`Android results written: ${files} files. Measures: ${JSON.stringify(results.measures)}. Not as expected: ${unexpected.length}.`);
+console.log(`${phone} results written: ${files} files. Measures: ${JSON.stringify(results.measures)}. Not as expected: ${unexpected.length}.`);

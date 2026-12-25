@@ -1,0 +1,11 @@
+{
+  "name": "@qa/ios-tools",
+  "private": true,
+  "description": "Tools only the iOS job needs. Kept outside the npm workspaces so nothing here is installed on a normal computer.",
+  "dependencies": {
+    "appium": "4.1.0",
+    "appium-xcuitest-driver": "13.13.1",
+    "sharp": "0.35.6",
+    "webdriverio": "10.2.0"
+  }
+}
