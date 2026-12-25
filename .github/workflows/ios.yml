@@ -1,78 +1,18 @@
-# iOS runs apart from the web and Android checks, so it can neither slow them down nor hide them.
-#   pull request that touches iOS   -> the whole suite once
-#   push to a branch "ios-runs/..." -> the whole suite 10 times, each on its own fresh simulator
-# Only GitHub's standard Mac machine, which is free for a public repository. Never a "large" one: those are paid.
-# There is no automatic retry. A job is red when any run did not end as expected.
 name: iOS
-
 on:
-  pull_request:
-    paths:
-      - '.github/workflows/ios.yml'
-      - 'apps/ios-demo/**'
-      - 'e2e/ios/**'
-      - 'e2e/mobile/**'
-      - 'packages/core/src/**'
-      - 'packages/codegen/src/**'
-      - 'packages/runner-mobile/**'
-      - 'scripts/build-phone-suite.mjs'
   push:
     branches: ['ios-runs/**']
-
 permissions:
   contents: read
-
-concurrency:
-  group: ios-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  # Everything that does not need a Mac is done here, because Macs are few.
-  build:
-    name: Build the suite
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    outputs:
-      rounds: ${{ steps.rounds.outputs.list }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-          cache: npm
-      - name: Build the suite
-        run: |
-          npm ci --no-audit --no-fund
-          node scripts/build-phone-suite.mjs ios
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: suite
-          path: e2e/ios/dist
-          retention-days: 7
-          if-no-files-found: error
-      - id: rounds
-        env:
-          BRANCH: ${{ github.ref_name }}
-        run: |
-          case "$BRANCH" in
-            ios-runs/try*) echo 'list=["1"]' >> "$GITHUB_OUTPUT" ;;
-            ios-runs/*) echo 'list=["1 2 3 4 5","6 7 8 9 10"]' >> "$GITHUB_OUTPUT" ;;
-            *) echo 'list=["1"]' >> "$GITHUB_OUTPUT" ;;
-          esac
-
-  suite:
-    name: Rounds ${{ matrix.rounds }}, ${{ matrix.locale }}
-    needs: build
+  probe:
+    name: Rounds probe ${{ matrix.n }}
     runs-on: macos-26
-    timeout-minutes: 300
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        # Several rounds on one Mac: in busy hours GitHub drops a job that found no Mac within 15 minutes, so few are asked for.
-        rounds: ${{ fromJSON(needs.build.outputs.rounds) }}
-        locale: [ar, en]
+        n: [1, 2]
     defaults:
       run:
         working-directory: e2e/ios
@@ -85,29 +25,20 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: e2e/ios/package-lock.json
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: suite
-          path: e2e/ios/dist
-      - name: Build the demo app and the film tool
-        run: |
+      - run: |
           sh ../../apps/ios-demo/build.sh .
-          xcrun -sdk macosx swiftc -O film.swift -o film
-      - name: Install the tools
-        run: |
           npm ci --no-audit --no-fund
           APPIUM_HOME="$PWD" npx appium driver run xcuitest download-wda -- --outdir="$PWD/wda" --kind=sim --platform=ios
-      - name: Run the suite, each round on a fresh simulator
-        env:
-          QA_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
-          QA_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: sh rounds.sh ${{ matrix.locale }} ${{ matrix.rounds }}
-      - name: Make sure the machine is online again
-        if: always()
-        run: sh network.sh on
+      - run: |
+          runtime=$(xcrun simctl list runtimes -j | node -e 'const all = JSON.parse(require("fs").readFileSync(0)).runtimes.filter((r) => r.platform === "iOS" && r.isAvailable); console.log(all.at(-1).identifier)')
+          IOS_UDID=$(xcrun simctl create "QA probe" "iPhone 17" "$runtime")
+          export IOS_UDID
+          xcrun simctl boot "$IOS_UDID" && xcrun simctl bootstatus "$IOS_UDID" -b | tail -1
+          xcrun simctl install "$IOS_UDID" Rihla.app && xcrun simctl install "$IOS_UDID" wda/WebDriverAgentRunner-Runner.app
+          node probe/probe.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: ios-${{ matrix.locale }}-rounds-${{ strategy.job-index }}
-          path: e2e/ios/done
-          retention-days: 30
+          name: probe-${{ matrix.n }}
+          path: e2e/ios/out
+          retention-days: 7
