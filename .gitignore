@@ -18,3 +18,7 @@ e2e/android/node_modules/
 e2e/android/out/
 e2e/android/generated/
 e2e/android/appium-raw.log
+e2e/ios/node_modules/
+e2e/ios/out/
+e2e/ios/generated/
+e2e/ios/appium-raw.log

@@ -1,0 +1,50 @@
+name: iOS
+on:
+  push:
+    branches: ['ios-runs/**']
+permissions:
+  contents: read
+jobs:
+  probe:
+    name: Trial ${{ matrix.mode }} ${{ matrix.n }}
+    runs-on: macos-26
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{ mode: touch, n: 1 }, { mode: touch, n: 2 }, { mode: network, n: 1 }]
+    defaults:
+      run:
+        working-directory: e2e/ios
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: e2e/ios/package-lock.json
+      - name: Build the app
+        run: |
+          mkdir -p Probe.app && cp probe/Info.plist Probe.app/
+          time xcrun -sdk iphonesimulator swiftc -swift-version 5 -target arm64-apple-ios17.0-simulator -module-name Probe -O probe/main.swift -o Probe.app/Probe
+          xcodebuild -version; sw_vers; sysctl -n hw.ncpu hw.memsize; xcrun simctl list devices available | head -40
+      - name: Tools
+        run: |
+          time npm ci --no-audit --no-fund
+          time APPIUM_HOME=$PWD npx appium driver run xcuitest download-wda -- --outdir=$PWD/wda --kind=sim --platform=ios
+          ls wda
+      - name: Simulator
+        run: |
+          RT=$(xcrun simctl list runtimes -j | node -e 'const r=JSON.parse(require("fs").readFileSync(0)).runtimes.filter(x=>x.platform==="iOS"&&x.isAvailable);console.log(r.at(-1).identifier)')
+          UDID=$(xcrun simctl create QA "iPhone 17" "$RT"); echo "UDID=$UDID" >> $GITHUB_ENV; echo "$RT"
+          time xcrun simctl boot $UDID; time xcrun simctl bootstatus $UDID -b | tail -3
+          time xcrun simctl install $UDID Probe.app
+      - name: Trial
+        run: node probe/probe.mjs ${{ matrix.mode }} $UDID
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: probe-${{ matrix.mode }}-${{ matrix.n }}
+          path: e2e/ios/out
