@@ -12,8 +12,11 @@ import { APP_ID } from '../../mobile/suite';
 const UDID = process.env['IOS_UDID'] ?? '';
 if (!UDID) throw new Error('Set IOS_UDID to the simulator to use');
 const SWITCH = resolve(import.meta.dirname, '../network.sh');
-/** The helper that Appium needs on the phone is already installed there, and the simulator is up without a window. */
-const CAPABILITIES = { 'appium:usePreinstalledWDA': true, 'appium:isHeadless': true, 'appium:reduceMotion': true };
+/**
+ * The helper that Appium needs on the phone is already installed there, and the simulator is up without a window. Its first
+ * start on a new simulator took more than the usual minute once, so it gets three.
+ */
+const CAPABILITIES = { 'appium:usePreinstalledWDA': true, 'appium:wdaLaunchTimeout': 180000, 'appium:isHeadless': true, 'appium:reduceMotion': true };
 // The generated scripts run with the same settings, from their environment.
 process.env['IOS_CAPABILITIES'] = JSON.stringify(CAPABILITIES);
 process.env['QA_NETWORK_SWITCH'] = SWITCH;

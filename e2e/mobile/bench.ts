@@ -58,10 +58,24 @@ async function paint(png: string, cover: readonly Box[]): Promise<string> {
 }
 
 let server: ChildProcess | null = null;
+/** Also when the suite itself breaks: a tool that is left behind would answer the next round in place of its own. */
+function stopAppium(): void {
+  const now = server;
+  server = null;
+  if (now?.pid === undefined || now.exitCode !== null) return;
+  try {
+    process.kill(-now.pid);
+  } catch {
+    // It is gone already.
+  }
+}
+process.on('exit', stopAppium);
+
 async function startAppium(): Promise<void> {
   const log = openSync(APPIUM_LOG, 'a');
   server = spawn('npx', ['appium', '--log-level', 'info', '--log-no-colors', '--log-timestamp'], { cwd: HERE, env: { ...process.env, APPIUM_HOME: HERE }, stdio: ['ignore', log, log], detached: true });
   for (let i = 0; i < 120; i++) {
+    if (server.exitCode !== null) throw new Error(`Appium stopped right after its start: ${clean(readFileSync(APPIUM_LOG, 'utf8').slice(-500))}`);
     const up = await fetch(`${SERVER}/status`).then((r) => r.ok, () => false);
     if (up) return;
     await sleep(500);
@@ -256,7 +270,7 @@ export async function runSuite<P extends { close(): Promise<void> }>(bench: Benc
     console.log(`${result['met'] ? 'as expected ' : 'NOT EXPECTED'} generated ${script.key}: ${String(result['result'])}, ${String(result['durationMs'])} ms ${String(result['said'] ?? '')}`);
   }
 
-  if (server?.pid) process.kill(-server.pid);
+  stopAppium();
   const appiumLog = readFileSync(APPIUM_LOG, 'utf8');
   writeFileSync(join(OUT, 'appium-tail.txt'), clean(appiumLog.slice(-200000)));
   const result = {

@@ -20,7 +20,9 @@ for round in "$@"; do
   echo "::endgroup::"
   rm -rf out appium-raw.log
   QA_ROUND=$round node dist/run.mjs "$locale" || red=1
-  # The next round must not start on a machine that a broken test left offline.
+  # The next round must not start on a machine that a broken test left offline, or with a test tool that is still running.
+  pkill -f 'appium --log-level'
+  sleep 3
   sh network.sh on || red=1
   mkdir -p done
   if [ -d out ]; then mv out "done/ios-$round-$locale"; fi
