@@ -63,10 +63,10 @@ jobs:
           esac
 
   suite:
-    name: Round ${{ matrix.round }}, ${{ matrix.locale }}
+    name: Round ${{ matrix.round }}, ${{ matrix.locale }}, ${{ matrix.os }}
     needs: build
-    runs-on: macos-26
-    timeout-minutes: 75
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       # GitHub's free plan runs five Macs at a time.
@@ -74,6 +74,7 @@ jobs:
       matrix:
         round: ${{ fromJSON(needs.build.outputs.rounds) }}
         locale: [ar, en]
+        os: [macos-26, macos-26-intel]
     defaults:
       run:
         working-directory: e2e/ios
@@ -119,6 +120,6 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: ios-${{ matrix.round }}-${{ matrix.locale }}
+          name: ios-${{ matrix.round }}-${{ matrix.locale }}-${{ matrix.os }}
           path: e2e/ios/out
           retention-days: 30
