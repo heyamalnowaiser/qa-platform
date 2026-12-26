@@ -88,3 +88,19 @@ function labelAt(line: Line, start: number): string {
   const next = line.at[start + 1] ?? line.raw.length;
   return `"${line.raw.slice(from + 1, next).replace(/["\u201D\u00BB\u2019'].*$/, '').toLowerCase()}"`;
 }
+
+/**
+ * One form for a word and its relatives, for comparing two lines only: "cancelled" and "cancelling", "قسيمة" and
+ * "قسائم". It is rough on purpose; a rule never rests on one such word alone.
+ */
+export function canon(text: string): string {
+  if (!hasArabic(text)) {
+    const forms = alternatives(text);
+    return (forms.reduce((best, form) => (form.length < best.length ? form : best), forms[0] ?? text)).replace(/e$/, '').replace(/([b-df-hj-np-tv-z])\1$/, '$1');
+  }
+  let s = text.replace(/^(?:[وف](?=(?:ال|لل|ب|ي|ت)\p{L}{3}))?(?:(?:ب|ك)?ال|لل)(?=\p{L}{3})/u, '');
+  if (s === text) s = s.replace(/^(?:و|ب|ل|ف)(?=[تا]\p{L}{3})/u, '');
+  s = key(s.replace(/(?<=\p{L}{3})ت(?:ه|ها|هم|ك|ي)$/u, '')).replace(/^(?:است|يست|تست|مست|ان|ين|تن|ي|ت|ا|م|ن)(?=\p{L}{3})/u, '');
+  const bare = s.slice(0, 1) + s.slice(1).replace(/[اوي]/g, '');
+  return bare.length >= 2 ? bare : s;
+}

@@ -1,5 +1,5 @@
 import { CRITIC_MAX_LINES, type CriticLine, type Critique, type Finding } from './model';
-import { aboutOf, judgeBounds, judgePair } from './pairs';
+import { judgeBounds, judgePair, statementsOf } from './pairs';
 import { judgeLine } from './single';
 import { lineOf, wordsOf } from './text';
 
@@ -19,14 +19,17 @@ export function criticize(given: readonly CriticLine[]): Critique {
   const heading = (norm: string, count: number): boolean => count < 2 || (/:\s*$/.test(norm) && count <= 8);
   const read = lines.filter((line) => !heading(line.norm, wordsOf(line).length));
   const findings: Finding[] = [];
-  const about = read.map(aboutOf);
+  const about = read.map(statementsOf);
   read.forEach((line, i) => {
     findings.push(...judgeLine(line, read));
-    const own = about[i];
-    const bounds = own ? judgeBounds(own) : null;
-    if (bounds) findings.push(bounds);
+    const own = about[i] ?? [];
+    for (const one of own) {
+      const bounds = judgeBounds(one);
+      if (bounds) findings.push(bounds);
+    }
+    // Two lines are held against each other statement by statement; one disagreement between them is enough to say.
     for (const other of about.slice(i + 1)) {
-      const clash = own ? judgePair(own, other) : null;
+      const clash = own.flatMap((x) => other.map((y) => judgePair(x, y))).find((one) => one !== null);
       if (clash) findings.push(clash);
     }
   });

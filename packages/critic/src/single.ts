@@ -1,6 +1,6 @@
 import { AMOUNT, BY, BY_WHOM, ESCAPE, FAILURE, LIMIT, NAMED, NO_RESULT, OPEN_LIST, POINTER, PROMISES, QUALITY, ROLES, TIME, UNDECIDED, UNDECIDED_MARKS, VALIDATES } from './lexicon';
 import { BLANK, RULE_KIND, type Finding, type RuleId } from './model';
-import { hits, LABEL, quote, words, wordsOf, type Hit, type Line } from './text';
+import { canon, hits, quote, words, wordsOf, type Hit, type Line } from './text';
 
 /** The rules that look at one line. Two of them also look for the answer on the other lines. */
 
@@ -18,8 +18,34 @@ export function find(line: Line, pair: Pair): Hit[] {
 
 const UNIT = 'seconds?|secs?|ms|milliseconds?|minutes?|mins?|hours?|days?|weeks?|months?|years?|characters?|digits?|letters?|words?|pixels?|px|kb|mb|gb|steps?|clicks?|taps?|attempts?|times?|items?|percent|sar|riyals?|ثاني[هت]\\p{L}*|ثواني?|دقيق[هت]\\p{L}*|دقايق|ساع[هت]\\p{L}*|ساعات|يوم\\p{L}*|ايام|اسبوع\\p{L}*|اسابيع|شهر\\p{L}*|اشهر|شهور|سن[هو]\\p{L}*|حرف\\p{L}*|حروف|احرف|خان[هات]\\p{L}*|رقم\\p{L}*|ارقام|ميجا\\p{L}*|كيلو\\p{L}*|خطو\\p{L}*|محاول\\p{L}*|مر[هات]\\p{L}*|ريال\\p{L}*|بالم[يا]\\p{L}*';
 const MEASURED = new RegExp(String.raw`\d\s*%|(?<![\p{L}\p{N}])(?:\d+(?:[.,]\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|واحد\p{L}*|ثلاث\p{L}*|اربع\p{L}*|خمس\p{L}*|ست\p{L}*|سبع\p{L}*|ثمان\p{L}*|تسع\p{L}*|عشر\p{L}*)[\s-]*(?:${UNIT})(?!\p{L})|(?:ثانيتين|دقيقتين|ساعتين|يومين|اسبوعين|شهرين|مرتين|محاولتين|خطوتين)`, 'u');
-/** The line gives a number with a unit, so a word such as "quickly" on it is explained. */
 const measured = (line: Line): boolean => MEASURED.test(line.norm);
+/** The part between two commas or full stops in which a word stands. A dot inside a number ends nothing. */
+export function partAt(line: Line, at: number): { start: number; end: number; text: string } {
+  const cuts = [...line.norm.matchAll(/[,;:](?!\d)|\.(?=\s|$)/g)].map((m) => m.index);
+  const start = (cuts.filter((cut) => cut < at).at(-1) ?? -1) + 1;
+  const end = cuts.find((cut) => cut >= at) ?? line.norm.length;
+  return { start, end, text: line.norm.slice(start, end) };
+}
+/** The same part, or the one right after it, gives a number with a unit: "quickly, within 2 seconds" is explained. */
+function measuredAt(line: Line, hit: Hit): boolean {
+  const part = partAt(line, hit.start);
+  const next = line.norm.slice(part.end + 1).trimStart();
+  return MEASURED.test(part.text.split(/ and (?=(?:a|an|the|it|is|are)\b)/).find((one) => one.includes(hit.text)) ?? part.text) || (/^(?:within|in|at most|under|less than|every|which|that is|ie|خلال|كل|في اقل|بحد|يعني|اي)/.test(next) && MEASURED.test(partAt(line, part.end + 2).text));
+}
+/** Does the line itself give the value of a limit it names? A number about something else does not. */
+function valueFor(line: Line, hit: Hit): boolean {
+  const part = partAt(line, hit.start);
+  const list = wordsOf(line).filter((word) => word.start >= part.start && word.end <= part.end);
+  const before = list.filter((word) => word.end <= hit.start).slice(-3);
+  if (before.some((word) => word.number !== null)) return true;
+  if (MEASURED.test(hit.text)) return true;
+  const after = list.filter((word) => word.start >= hit.end);
+  const at = after.findIndex((word) => word.number !== null || MEASURED.test(word.text));
+  if (at < 0) return /^[:=]\s*\d/.test(line.norm.slice(hit.end)) || (line.norm[part.end] === ':' && /^\s*\d/.test(line.norm.slice(part.end + 1)));
+  const between = after.slice(0, at).map((word) => word.text);
+  // "Whoever passes the limit is locked for 30 minutes": another verb stands between, so the number is not the limit.
+  return line.arabic ? !between.some((word) => /^[يتن]\p{L}{3,}$/u.test(word) && !/^(?:يكون|تكون|يساوي|يبلغ|تبلغ|يزيد|تزيد|يقل|تقل|يتجاوز|تتجاوز)$/.test(word)) : at <= 2 || /^(?:is|are|be|of|to|than|exceed|equals?|at|within|=)$/.test(between.at(-1) ?? '') && !between.slice(0, -1).some((word) => /^(?:is|are|gets?|will|must)$/.test(word));
+}
 const numbered = (line: Line): boolean => wordsOf(line).some((word) => word.number !== null) || measured(line);
 
 const finding = (line: Line, rule: RuleId, hit: { start: number; end: number }, wording?: string): Finding => {
@@ -74,9 +100,9 @@ export function judgeLine(line: Line, all: readonly Line[]): Finding[] {
   const format = /format|pattern|written as|صيغه|تنسيق|نمط/.test(line.norm);
   for (const hit of find(line, OPEN_LIST)) if (!format) add('open-list', hit, /^(?:و)?(?:etc|and so on|and so forth|and (?:more|others|similar)|or similar|and the like|among others|الخ|غيرها|غيره|غير ذلك|ما الي ذلك|ما شابه(?: ذلك)?|نحو ذلك|نحوها|هكذا|كذا)$/.test(hit.text) ? reworded(line, hit, '') : undefined);
 
-  if (!measured(line)) for (const hit of find(line, TIME)) if (!inside(hit, names) && !isName(line, hit)) add('vague-time', hit, /^(?:soon|as soon as possible|asap|shortly|promptly|in a timely (?:manner|fashion)|instantly|right away)$/.test(hit.text) ? reworded(line, hit, `within ${BLANK} seconds`) : /^(?:قريبا|سريعا|باسرع|في اسرع|بشكل سريع)/.test(hit.text) ? reworded(line, hit, `خلال ${BLANK} ثانية`) : undefined);
+  for (const hit of find(line, TIME)) if (!measuredAt(line, hit) && !inside(hit, names) && !isName(line, hit)) add('vague-time', hit, /^(?:soon|as soon as possible|asap|shortly|promptly|in a timely (?:manner|fashion)|instantly|right away)$/.test(hit.text) ? reworded(line, hit, `within ${BLANK} seconds`) : /^(?:قريبا|سريعا|باسرع|في اسرع|بشكل سريع)/.test(hit.text) ? reworded(line, hit, `خلال ${BLANK} ثانية`) : undefined);
   for (const hit of find(line, QUALITY)) {
-    if (inside(hit, names) || isName(line, hit) || measured(line)) continue;
+    if (inside(hit, names) || isName(line, hit) || measuredAt(line, hit)) continue;
     // "Encrypted with TLS" says what secure means.
     if (/^(?:secure|safe|امن)/.test(hit.text) && /https|tls|ssl|encrypt|certificate|تشفير|مشفر/.test(line.norm)) continue;
     add('vague-quality', hit, /^(?:quickly|rapidly)$/.test(hit.text) ? reworded(line, hit, `within ${BLANK} seconds`) : /^(?:و)?بسرعه$/.test(hit.text) ? reworded(line, hit, `خلال ${BLANK} ثانية`) : undefined);
@@ -93,9 +119,9 @@ export function judgeLine(line: Line, all: readonly Line[]): Finding[] {
     add('no-result', hit);
   }
 
-  if (!numbered(line)) {
+  {
     for (const hit of find(line, LIMIT)) {
-      if (inside(hit, taken)) continue;
+      if (inside(hit, taken) || valueFor(line, hit)) continue;
       const shared = new Set(meaning(line));
       const said = others.some((one) => numbered(one) && meaning(one).some((stem) => shared.has(stem)) && (find(one, LIMIT).length > 0 || /at most|at least|up to|more than|less than|within|between|limit|after|بحد|حد |الي|اكثر|اقل|يتجاوز|خلال|بين|بعد/.test(one.norm)));
       if (!said) add('limit-without-value', hit);
@@ -103,20 +129,32 @@ export function judgeLine(line: Line, all: readonly Line[]): Finding[] {
   }
 
   const checks = find(line, VALIDATES)[0];
-  if (checks && !line.norm.includes(LABEL + ' instead') && find(line, FAILURE).length === 0) {
+  // "Checks that the code has not expired" names the check, not what happens when it fails.
+  const own = checks ? partAt(line, checks.start) : null;
+  const answeredHere = own !== null && find(line, FAILURE).some((hit) => hit.start < own.start || hit.start >= own.end || SAYS_FAILURE.test(hit.text) || / (?:if|when|and|unless) | (?:اذا|لو|و\p{L}+) /u.test(line.norm.slice(checks?.end ?? 0, hit.start + 1)));
+  if (checks && !answeredHere) {
     const about = new Set(meaning(line));
     const at = all.indexOf(line);
-    const answered = others.some((one) => find(one, FAILURE).length > 0 && (meaning(one).filter((stem) => about.has(stem)).length > 0 || all.indexOf(one) === at + 1));
+    const answered = others.some((one) => find(one, FAILURE).some((hit) => meaning(one).some((stem) => about.has(stem)) || (all.indexOf(one) === at + 1 && SAYS_FAILURE.test(hit.text))));
     if (!answered) add('failure-not-said', checks);
   }
 
   const act = find(line, BY_WHOM)[0];
-  if (act && find(line, ROLES).length === 0 && find(line, BY).length === 0) add('who-not-said', act);
+  if (act && find(line, BY).length === 0) {
+    // A person who stands before the action does it; in Arabic also one right after it with "ل". "The patient's file" names no doer.
+    const doer = find(line, ROLES).some((hit) => (hit.end <= act.start && !/^['’]/.test(line.norm.slice(hit.end))) && (line.arabic || !/^(?:can|may|could|must|should|shall|has|have|needs?|will|is|are)\b/.test(act.text)) || (line.arabic && /^(?:ل|لل)/.test(hit.text)));
+    const parts = wordsOf(line).filter((word) => word.start >= act.start && word.end <= act.end);
+    const verb = canon((line.arabic ? parts[1] : parts.at(-1))?.text ?? '');
+    const elsewhere = others.some((one) => find(one, ROLES).length > 0 && wordsOf(one).some((word) => canon(word.text) === verb));
+    if (!doer && !elsewhere) add('who-not-said', act);
+  }
 
   const opened = line.arabic ? /^(?:و)?(?:اذا|عند|لما|في حال|لو)(?= )/.exec(line.norm) : /^(?:if|when|once|after|unless)(?= )/.exec(line.norm);
   if (opened && !/[,:؛]/.test(line.norm) && wordsOf(line).length <= 7 && !/ (?:then|must|should|shall|will|is shown|appears?|shows?|displays?|gets?|receives?) | (?:ف|س)?(?:ي|ت)(?:ظهر|رسل|عرض|صل|جب|تم|نتقل|غلق|فتح|لغي)/.test(line.norm)) add('nothing-follows', { start: 0, end: line.norm.trimEnd().length, text: line.norm, groups: [] });
   return out;
 }
+
+const SAYS_FAILURE = /^(?:otherwise|or else|else|if |reject|refus|error|declin|denied|blocked|warning|(?:ال)?خطا|(?:ي|ت)رفض|رفض|والا|(?:و)?الا |اذا|ان لم|تنبيه|تحذير|(?:ي|ت)منع|وفي حال عدم|عند عدم)/;
 
 const STOP = new Set(
   (

@@ -1,0 +1,306 @@
+[
+  { "id": "en-01", "locale": "en", "lines": [
+    "The cart page shows the name, the unit price and the quantity of every item in the cart.",
+    "Search results must appear quickly after the shopper submits a product name."
+  ], "problems": [ { "kind": "untestable", "line": 1, "words": "quickly" } ] },
+  { "id": "en-02", "locale": "en", "lines": [
+    "Each vaccination visit takes one slot of 15 minutes in the nurse's calendar.",
+    "The booking screen should be intuitive for first-time patients.",
+    "The confirmation page shows the clinic name, the date and the start time of the visit."
+  ], "problems": [ { "kind": "untestable", "line": 1, "words": "intuitive" } ] },
+  { "id": "en-03", "locale": "en", "lines": [
+    "The guest receives the booking voucher by email within 2 minutes of payment, and a reminder is sent shortly before the check-in date."
+  ], "problems": [ { "kind": "untestable", "line": 0, "words": "shortly" } ] },
+  { "id": "en-04", "locale": "en", "lines": [
+    "The gradebook lists the students of a class in alphabetical order by family name.",
+    "The weekly report sent to parents every Thursday at 4 pm shows attendance, marks, homework, etc."
+  ], "problems": [ { "kind": "untestable", "line": 1, "words": "etc." } ] },
+  { "id": "en-05", "locale": "en", "lines": [
+    "The statement page hides all but the last 4 digits of the account number, where feasible.",
+    "The statement lists transactions from the newest to the oldest, 20 on each page."
+  ], "problems": [ { "kind": "untestable", "line": 0, "words": "where feasible" } ] },
+  { "id": "en-06", "locale": "en", "lines": [
+    "While the order status is \"On the way\", the courier's position on the map is updated every 10 seconds.",
+    "The app must deal with a lost GPS signal.",
+    "When the courier taps Delivered, the customer receives a push notification with the order number."
+  ], "problems": [ { "kind": "untestable", "line": 1, "words": "deal with" } ] },
+  { "id": "en-07", "locale": "en", "lines": [
+    "The HR officer uploads the signed contract as a PDF of at most 5 MB; any other file is refused with the message \"Upload a PDF of 5 MB or less\".",
+    "The payslip page must have a modern look.",
+    "The employee can open the payslips of the last 12 months."
+  ], "problems": [ { "kind": "untestable", "line": 1, "words": "modern" } ] },
+  { "id": "en-08", "locale": "en", "lines": [
+    "The podcast app uses minimal battery while it plays with the screen off.",
+    "Playback resumes from the last position when the listener opens the same episode again.",
+    "The listener can download several episodes at the same time.",
+    "The listener chooses a playback speed of 0.5x, 1x, 1.5x or 2x."
+  ], "problems": [ { "kind": "untestable", "line": 0, "words": "minimal" }, { "kind": "untestable", "line": 2, "words": "several" } ] },
+
+  { "id": "en-09", "locale": "en", "lines": [
+    "A transfer that takes the customer above the daily limit is refused with the message \"Try again tomorrow\".",
+    "The transfer receipt shows the amount, the date and the recipient's name."
+  ], "problems": [ { "kind": "missing", "line": 0, "words": "daily limit" } ] },
+  { "id": "en-10", "locale": "en", "lines": [
+    "At checkout, the system checks that the discount code has not expired.",
+    "An accepted discount code takes 10% off the order total before delivery fees.",
+    "One order takes one discount code; the code field is hidden after a code is accepted."
+  ], "problems": [ { "kind": "missing", "line": 0, "words": "checks that the discount code has not expired" } ] },
+  { "id": "en-11", "locale": "en", "lines": [
+    "The teacher enters each exam mark as a whole number from 0 to 100; for any other value the field shows \"Enter 0 to 100\" and the mark is not saved.",
+    "Published exam results can be withdrawn within 24 hours of publishing.",
+    "Parents see the exam results of their own children only."
+  ], "problems": [ { "kind": "missing", "line": 1, "words": "can be withdrawn" } ] },
+  { "id": "en-12", "locale": "en", "lines": [
+    "After the applicant submits the request, the confirmation page shows a reference number of 10 digits.",
+    "The fee for replacing a lost fishing permit is TBD."
+  ], "problems": [ { "kind": "missing", "line": 1, "words": "TBD" } ] },
+  { "id": "en-13", "locale": "en", "lines": [
+    "The employee submits a leave request with a start date, an end date and a leave type.",
+    "The employee sees the status of each leave request: Pending, Approved or Rejected.",
+    "Leave requests are routed to approvers as described in Appendix C.",
+    "The approver must write a reason when rejecting a request; the Reject button stays disabled while the reason is empty.",
+    "The employee receives an email with the decision within 5 minutes of it being made."
+  ], "problems": [ { "kind": "missing", "line": 2, "words": "Appendix C" } ] },
+  { "id": "en-14", "locale": "en", "lines": [
+    "The prescription page shows the medicine name, the dose and the number of days.",
+    "The patient can cancel an appointment online until the cut-off time.",
+    "The portal signs the patient out after a set period without activity."
+  ], "problems": [ { "kind": "missing", "line": 1, "words": "cut-off time" }, { "kind": "missing", "line": 2, "words": "a set period" } ] },
+  { "id": "en-15", "locale": "en", "lines": [
+    "A standard booking covers 1 to 9 rooms; choosing 10 rooms or more opens the group booking form.",
+    "The refund rules for group bookings will be agreed with the finance team."
+  ], "problems": [ { "kind": "missing", "line": 1, "words": "will be agreed" } ] },
+
+  { "id": "en-16", "locale": "en", "lines": [
+    "The customer can cancel a grocery order free of charge within 10 minutes of placing it.",
+    "The order page shows the courier's first name and vehicle plate number.",
+    "Cancelling a grocery order is free for the first 5 minutes after it is placed; after that, a fee of 15 riyals applies."
+  ], "problems": [ { "kind": "conflict", "line": 0, "words": "10 minutes", "line2": 2, "words2": "5 minutes" } ] },
+  { "id": "en-17", "locale": "en", "lines": [
+    "The customer can change the registered mobile number from the profile page of the banking app.",
+    "The registered mobile number must not be changed through the banking app; the customer visits a branch instead."
+  ], "problems": [ { "kind": "conflict", "line": 0, "words": "can change the registered mobile number", "line2": 1, "words2": "must not be changed" } ] },
+  { "id": "en-18", "locale": "en", "lines": [
+    "The emergency contact is mandatory in the new employee form; while it is empty, the Submit button is disabled.",
+    "The new employee form is saved as a draft every 30 seconds.",
+    "A new employee may leave the emergency contact empty and submit the form."
+  ], "problems": [ { "kind": "conflict", "line": 0, "words": "mandatory", "line2": 2, "words2": "may leave the emergency contact empty" } ] },
+  { "id": "en-19", "locale": "en", "lines": [
+    "Only the school principal may delete a student record.",
+    "Each deletion is written to the audit log with the user name, the date and the time.",
+    "The registrar deletes the records of students who have moved to another school."
+  ], "problems": [ { "kind": "conflict", "line": 0, "words": "Only the school principal", "line2": 2, "words2": "The registrar deletes" } ] },
+  { "id": "en-20", "locale": "en", "lines": [
+    "The minimum stay in the Palm Villa is 5 nights; for a shorter stay the calendar shows \"Add more nights\" and the Book button is disabled.",
+    "The maximum stay in the Palm Villa is 3 nights; for a longer stay the Book button is disabled and the calendar shows \"Choose fewer nights\"."
+  ], "problems": [ { "kind": "conflict", "line": 0, "words": "5 nights", "line2": 1, "words2": "3 nights" } ] },
+  { "id": "en-21", "locale": "en", "lines": [
+    "When the connection drops during a lesson upload, the app keeps the uploaded part and continues from it once the phone is online again.",
+    "A progress bar shows the uploaded percentage from 0% to 100%.",
+    "If the connection is lost while a lesson is uploading, the uploaded part is discarded and the teacher starts the upload from the beginning."
+  ], "problems": [ { "kind": "conflict", "line": 0, "words": "keeps the uploaded part", "line2": 2, "words2": "the uploaded part is discarded" } ] },
+  { "id": "en-22", "locale": "en", "lines": [
+    "A street vendor permit is valid for 12 months from its issue date.",
+    "The permit holder receives a text message 30 days before the permit expires.",
+    "The permit number is printed under the holder's photo.",
+    "The expiry date printed on a street vendor permit is two years after the issue date."
+  ], "problems": [ { "kind": "conflict", "line": 0, "words": "12 months", "line2": 3, "words2": "two years" } ] },
+
+  { "id": "en-23", "locale": "en", "lines": [
+    "The shopper can return clothing within 14 days of delivery.",
+    "The shopper can return electronics within 7 days of delivery.",
+    "The refund is added to the shopper's wallet within 3 working days after the warehouse receives the item.",
+    "After the last return day of an item, its Return button is no longer shown on the order page."
+  ], "problems": [] },
+  { "id": "en-24", "locale": "en", "lines": [
+    "The customer chooses a card PIN of at least 4 digits and at most 6 digits.",
+    "The PIN keypad shows the digits 0 to 9 only.",
+    "If the PIN has fewer than 4 digits or more than 6 digits, it is not saved and the message \"Use 4 to 6 digits\" is shown.",
+    "After 3 wrong PIN entries in a row, the card is blocked until the customer unblocks it at a branch."
+  ], "problems": [] },
+  { "id": "en-25", "locale": "en", "lines": [
+    "The doctor can edit the diagnosis until the visit is closed.",
+    "The receptionist cannot edit the diagnosis.",
+    "The receptionist can edit the patient's phone number and address.",
+    "After the visit is closed, the diagnosis is read-only for every role."
+  ], "problems": [] },
+  { "id": "en-26", "locale": "en", "lines": [
+    "The checkout page offers two services: Fast Delivery for 25 riyals and Easy Pickup for 0 riyals.",
+    "An order sent with Fast Delivery arrives within 2 hours of payment.",
+    "If a Fast Delivery order arrives more than 2 hours after payment, the 25 riyals are returned to the customer's wallet.",
+    "An Easy Pickup order is kept at the branch for 3 days and is then sent back to the warehouse."
+  ], "problems": [] },
+  { "id": "en-27", "locale": "en", "lines": [
+    "On the employee's 30th day, the HR app asks \"Was your first month simple and pleasant?\" with the answers Yes and No.",
+    "The request list has a filter named \"Recent\", which shows the requests created in the last 7 days.",
+    "When the line manager returns a request, its status changes to \"Needs some work\"."
+  ], "problems": [] },
+  { "id": "en-28", "locale": "en", "lines": [
+    "The Home button is always visible at the top of every page of the parent app.",
+    "All marks are shown as whole numbers from 0 to 100.",
+    "A parent with two or more children sees all of them on the first page, ordered from the oldest to the youngest."
+  ], "problems": [] },
+  { "id": "en-29", "locale": "en", "lines": [
+    "The system validates that the applicant's file number has exactly 10 digits.",
+    "The applicant uploads one photo in JPG format with a size of up to 2 MB.",
+    "The applicant selects the pickup office from a list of 12 offices.",
+    "If the file number does not have 10 digits, or the photo is not a JPG of 2 MB or less, the field is outlined in red and the application is not submitted."
+  ], "problems": [] },
+  { "id": "en-30", "locale": "en", "lines": [
+    "When the alarm starts, its volume rises from 0% to 100% over 30 seconds.",
+    "Tapping Snooze stops the alarm and starts it again after 10 minutes.",
+    "The user can snooze the same alarm 3 times; after the third time, the Snooze button is hidden.",
+    "While silent mode is on, news notifications make no sound.",
+    "While silent mode is on, the alarm still rings."
+  ], "problems": [] },
+
+  { "id": "ar-01", "locale": "ar", "lines": [
+    "تعرض صفحة المنتج السعر شاملاً ضريبة القيمة المضافة.",
+    "يجب أن تُفتح صفحة المنتج بسرعة عند الضغط على صورته."
+  ], "problems": [ { "kind": "untestable", "line": 1, "words": "بسرعة" } ] },
+  { "id": "ar-02", "locale": "ar", "lines": [
+    "يعرض النظام رقم الطلب وتاريخ تقديمه في صفحة «طلباتي».",
+    "يجب أن تكون خطوات تجديد رخصة المحل سهلة على المستفيد."
+  ], "problems": [ { "kind": "untestable", "line": 1, "words": "سهلة" } ] },
+  { "id": "ar-03", "locale": "ar", "lines": [
+    "يختار الضيف تاريخ الوصول وتاريخ المغادرة من التقويم.",
+    "تظهر الأيام المحجوزة في التقويم باللون الرمادي ولا يمكن للضيف اختيارها.",
+    "تُعرض صور الغرف بجودة عالية في صفحة الفندق."
+  ], "problems": [ { "kind": "untestable", "line": 2, "words": "بجودة عالية" } ] },
+  { "id": "ar-04", "locale": "ar", "lines": [
+    "يعرض ملف المريض فصيلة الدم والحساسية والأدوية الحالية وغيرها."
+  ], "problems": [ { "kind": "untestable", "line": 0, "words": "وغيرها" } ] },
+  { "id": "ar-05", "locale": "ar", "lines": [
+    "يعرض كشف الحساب عمليات آخر 90 يوماً مرتبة من الأحدث إلى الأقدم.",
+    "يرسل التطبيق إلى العميل رسالة نصية بعد كل عملية شراء بالبطاقة قدر الإمكان."
+  ], "problems": [ { "kind": "untestable", "line": 1, "words": "قدر الإمكان" } ] },
+  { "id": "ar-06", "locale": "ar", "lines": [
+    "الطالب يشوف واجبات الأسبوع الحالي مرتبة حسب تاريخ التسليم.",
+    "لازم يكون شكل لوحة الطالب حلو.",
+    "إذا سلّم الطالب الواجب تتغير حالته إلى «تم التسليم»."
+  ], "problems": [ { "kind": "untestable", "line": 1, "words": "حلو" } ] },
+  { "id": "ar-07", "locale": "ar", "lines": [
+    "يظهر للمندوب رقم الطلب وعنوان التسليم واسم المستلم.",
+    "يتولى النظام التعامل مع الطلبات التي مضت ساعة على موعد تسليمها."
+  ], "problems": [ { "kind": "untestable", "line": 1, "words": "التعامل مع" } ] },
+  { "id": "ar-08", "locale": "ar", "lines": [
+    "يعرض ملف الموظف تاريخ المباشرة والمسمى الوظيفي والإدارة.",
+    "يُشعر النظام الموظف قبل انتهاء عقده بوقت كافٍ.",
+    "يستطيع مدير الموارد البشرية تصدير عدد كبير من ملفات الموظفين دفعة واحدة."
+  ], "problems": [ { "kind": "untestable", "line": 1, "words": "بوقت كافٍ" }, { "kind": "untestable", "line": 2, "words": "عدد كبير" } ] },
+
+  { "id": "ar-09", "locale": "ar", "lines": [
+    "تُعرض رسوم التوصيل في صفحة الدفع قبل تأكيد الطلب.",
+    "يصبح التوصيل مجانياً إذا بلغت قيمة السلة الحد الأدنى للتوصيل المجاني."
+  ], "problems": [ { "kind": "missing", "line": 1, "words": "الحد الأدنى" } ] },
+  { "id": "ar-10", "locale": "ar", "lines": [
+    "عند إضافة مستفيد جديد يتحقق النظام من أن رقم الآيبان مكوّن من 24 خانة.",
+    "تظهر قائمة المستفيدين مرتبة أبجدياً حسب الاسم."
+  ], "problems": [ { "kind": "missing", "line": 0, "words": "يتحقق النظام من أن رقم الآيبان مكوّن من 24 خانة" } ] },
+  { "id": "ar-11", "locale": "ar", "lines": [
+    "يرفع فني المختبر نتيجة التحليل بصيغة PDF، ويرفض النظام أي صيغة أخرى برسالة «الصيغة غير مدعومة».",
+    "يمكن حذف نتيجة التحليل من ملف المريض خلال ساعة من رفعها.",
+    "يطّلع المريض على نتائجه من صفحة «تحاليلي»."
+  ], "problems": [ { "kind": "missing", "line": 1, "words": "يمكن حذف" } ] },
+  { "id": "ar-12", "locale": "ar", "lines": [
+    "يقدم الموظف طلب العمل عن بُعد، ويقبله مديره المباشر أو يرفضه من صفحة الطلب.",
+    "عدد أيام العمل عن بُعد المتاحة للموظف في الشهر يُحدد لاحقاً."
+  ], "problems": [ { "kind": "missing", "line": 1, "words": "يُحدد لاحقاً" } ] },
+  { "id": "ar-13", "locale": "ar", "lines": [
+    "تُحتسب رسوم إصدار التصريح وفق الجدول رقم 3.",
+    "يدفع المستفيد الرسوم بالبطاقة البنكية أو من رصيد محفظته في المنصة.",
+    "بعد السداد تصدر فاتورة تحمل رقم الطلب والمبلغ وتاريخ السداد."
+  ], "problems": [ { "kind": "missing", "line": 0, "words": "الجدول رقم 3" } ] },
+  { "id": "ar-14", "locale": "ar", "lines": [
+    "المستخدم يدخل برقم جواله ورمز يوصله برسالة نصية، وإذا كان الرمز غلط تطلع له رسالة «الرمز غير صحيح».",
+    "اللي يتجاوز الحد المسموح من المحاولات ينقفل حسابه 30 دقيقة."
+  ], "problems": [ { "kind": "missing", "line": 1, "words": "الحد المسموح" } ] },
+  { "id": "ar-15", "locale": "ar", "lines": [
+    "يعبئ ولي الأمر نموذج التسجيل باسم الطالب وتاريخ ميلاده وصفه الدراسي.",
+    "يتأكد النظام أن عمر الطالب لا يقل عن 6 سنوات في أول يوم دراسي.",
+    "طريقة توزيع الطلاب على الفصول لم تُحسم بعد.",
+    "يعرض جدول الفصل اسم المادة واسم المعلم ورقم القاعة لكل حصة."
+  ], "problems": [ { "kind": "missing", "line": 1, "words": "يتأكد النظام أن عمر الطالب لا يقل عن 6 سنوات" }, { "kind": "missing", "line": 2, "words": "لم تُحسم بعد" } ] },
+
+  { "id": "ar-16", "locale": "ar", "lines": [
+    "يبدأ تسجيل الوصول في الفندق الساعة 3 مساءً.",
+    "يُرسل رمز باب الغرفة إلى جوال الضيف بعد إتمام تسجيل الوصول.",
+    "تكتب رسالة تأكيد الحجز للضيف أن تسجيل الوصول في الفندق يبدأ الساعة 1 ظهراً."
+  ], "problems": [ { "kind": "conflict", "line": 0, "words": "الساعة 3 مساءً", "line2": 2, "words2": "الساعة 1 ظهراً" } ] },
+  { "id": "ar-17", "locale": "ar", "lines": [
+    "يحق للعميل تعديل عنوان التسليم بعد خروج المندوب من المستودع.",
+    "يظهر للعميل اسم المندوب ورقم لوحة مركبته.",
+    "لا يُسمح للعميل بتغيير عنوان التسليم بعد خروج المندوب من المستودع."
+  ], "problems": [ { "kind": "conflict", "line": 0, "words": "يحق للعميل تعديل عنوان التسليم", "line2": 2, "words2": "لا يُسمح للعميل بتغيير عنوان التسليم" } ] },
+  { "id": "ar-18", "locale": "ar", "lines": [
+    "إدخال رقم الملف الطبي إلزامي لحجز الموعد، ولا يُفعّل زر «تأكيد الحجز» قبل إدخاله.",
+    "حقل رقم الملف الطبي اختياري في نموذج حجز الموعد."
+  ], "problems": [ { "kind": "conflict", "line": 0, "words": "إلزامي", "line2": 1, "words2": "اختياري" } ] },
+  { "id": "ar-19", "locale": "ar", "lines": [
+    "مدير الفرع وحده يعتمد طلبات إعادة إصدار البطاقة.",
+    "يُحفظ مع كل اعتماد اسم المعتمِد والتاريخ والوقت.",
+    "يعتمد موظف خدمة العملاء طلبات إعادة إصدار البطاقة للعملاء الأفراد."
+  ], "problems": [ { "kind": "conflict", "line": 0, "words": "مدير الفرع وحده", "line2": 2, "words2": "يعتمد موظف خدمة العملاء" } ] },
+  { "id": "ar-20", "locale": "ar", "lines": [
+    "الحد الأدنى لعدد الطلاب في الفصل 30 طالباً، ويبقى الفصل بحالة «غير مفتوح» إذا كان العدد أقل من ذلك.",
+    "الحد الأعلى لعدد الطلاب في الفصل 25 طالباً، وعند اكتمال العدد تتغير حالة الفصل إلى «ممتلئ» ويتوقف التسجيل فيه."
+  ], "problems": [ { "kind": "conflict", "line": 0, "words": "30 طالباً", "line2": 1, "words2": "25 طالباً" } ] },
+  { "id": "ar-21", "locale": "ar", "lines": [
+    "إذا ألغى العميل الطلب قبل الشحن يرجع المبلغ على بطاقته خلال 5 أيام عمل.",
+    "العميل يقدر يتابع حالة طلبه من صفحة «مشترياتي».",
+    "لو لغى العميل طلبه قبل الشحن، ينضاف المبلغ لمحفظته في التطبيق وما يرجع على البطاقة."
+  ], "problems": [ { "kind": "conflict", "line": 0, "words": "يرجع المبلغ على بطاقته", "line2": 2, "words2": "ما يرجع على البطاقة" } ] },
+  { "id": "ar-22", "locale": "ar", "lines": [
+    "يرسل النظام قسيمة الراتب إلى بريد الموظف يوم 27 من كل شهر ميلادي.",
+    "تعرض قسيمة الراتب الراتب الأساسي والبدلات والاستقطاعات وصافي الراتب.",
+    "تُحفظ قسائم الراتب في ملف الموظف لمدة 5 سنوات.",
+    "يكون إرسال قسيمة الراتب إلى بريد الموظف في اليوم الأول من كل شهر ميلادي."
+  ], "problems": [ { "kind": "conflict", "line": 0, "words": "يوم 27", "line2": 3, "words2": "اليوم الأول" } ] },
+
+  { "id": "ar-23", "locale": "ar", "lines": [
+    "مدة موعد المريض الجديد 30 دقيقة.",
+    "مدة موعد المراجعة 15 دقيقة.",
+    "تصل المريض رسالة تذكير نصية قبل موعده بـ 24 ساعة.",
+    "يستطيع المريض إلغاء موعده من التطبيق حتى ساعتين قبل بدايته، وبعد ذلك يختفي زر «إلغاء الموعد»."
+  ], "problems": [] },
+  { "id": "ar-24", "locale": "ar", "lines": [
+    "لا يقل مبلغ التحويل الواحد عن 10 ريالات ولا يزيد على 20,000 ريال.",
+    "إذا أدخل العميل مبلغاً أقل من 10 ريالات أو أكثر من 20,000 ريال، يتعطل زر «تحويل» وتظهر تحت الحقل عبارة «المبلغ من 10 إلى 20,000 ريال».",
+    "يعرض إيصال التحويل رقم العملية والمبلغ واسم المستفيد."
+  ], "problems": [] },
+  { "id": "ar-25", "locale": "ar", "lines": [
+    "يستطيع المعلم تعديل درجات مادته حتى إعلان النتائج.",
+    "لا يستطيع ولي الأمر تعديل الدرجات، وتظهر له للاطلاع فقط.",
+    "بعد إعلان النتائج تصبح الدرجات للقراءة فقط لدى المعلم، ويعدّلها وكيل المدرسة.",
+    "يُسجَّل مع كل تعديل اسم من أجراه وتاريخه والدرجة السابقة.",
+    "يستطيع ولي الأمر تنزيل شهادة ابنه بصيغة PDF بعد إعلان النتائج."
+  ], "problems": [] },
+  { "id": "ar-26", "locale": "ar", "lines": [
+    "تعرض صفحة الدفع خيارين للشحن: «التوصيل السريع» بسعر 30 ريالاً، و«التوصيل العادي» بسعر 12 ريالاً.",
+    "يصل طلب «التوصيل السريع» خلال 3 ساعات من الدفع.",
+    "يصل طلب «التوصيل العادي» خلال 3 أيام من الدفع.",
+    "سعر الاشتراك في باقة «سهل» 49 ريالاً شهرياً، ويُجدَّد في اليوم الأول من كل شهر ميلادي."
+  ], "problems": [] },
+  { "id": "ar-27", "locale": "ar", "lines": [
+    "إذا حفظ المستفيد الطلب بدون مرفقات تظهر رسالة «نأمل إرفاق الملف في أقرب وقت»، ويُحفظ الطلب بحالة «ناقص».",
+    "بعد إغلاق الطلب يظهر للمستفيد سؤال «هل كانت الخدمة مريحة وواضحة؟» ويجيب بـ «نعم» أو «لا».",
+    "يظهر السؤال مرة واحدة لكل طلب."
+  ], "problems": [] },
+  { "id": "ar-28", "locale": "ar", "lines": [
+    "يظهر شريط البحث دائماً أعلى جميع صفحات التطبيق.",
+    "تُعرض جميع الأسعار بالريال وبخانتين عشريتين.",
+    "لكل طلب رقم من 8 خانات لا يتكرر في أي طلب آخر."
+  ], "problems": [] },
+  { "id": "ar-29", "locale": "ar", "lines": [
+    "يتحقق النظام من أن تاريخ نهاية الإجازة لا يسبق تاريخ بدايتها.",
+    "يختار الموظف نوع الإجازة من قائمة فيها: سنوية، مرضية، اضطرارية.",
+    "عند اختيار الإجازة المرضية يظهر حقل التقرير الطبي، ولا يُفعَّل زر «إرسال» قبل إرفاق التقرير.",
+    "في حال كان تاريخ النهاية قبل تاريخ البداية، لا يُرسل الطلب ويُحاط الحقل بإطار أحمر مع عبارة «راجع التواريخ»."
+  ], "problems": [] },
+  { "id": "ar-30", "locale": "ar", "lines": [
+    "الضيف يقدر يلغي الحجز بدون رسوم إذا باقي على موعد الوصول 48 ساعة أو أكثر.",
+    "إذا ألغى الضيف وباقي على موعد الوصول أقل من 48 ساعة، تنخصم منه قيمة ليلة وحدة.",
+    "موظف الاستقبال يقدر يمدد إقامة الضيف، أما موظف النظافة ما يقدر يمددها.",
+    "وقت المغادرة الساعة 12 الظهر، واللي يطلع بعده تنضاف على فاتورته 100 ريال."
+  ], "problems": [] }
+]

@@ -46,3 +46,31 @@ const DEV: Array<[string, string[]]> = [
 it.each(DEV)('%s', (text, rules) => {
   expect(criticize(linesOf(text)).findings.map((one) => `${one.rule}: ${one.quotes.map((q) => q.words).join(' <> ')}`).map((one) => one.split(':')[0])).toEqual(rules);
 });
+
+/** Pairs that look alike and agree. A finding here is a false alarm. */
+it.each([
+  'If the payment succeeds, the cart is emptied.\nIf the payment fails, the cart is kept.',
+  'Orders above 200 SAR are delivered free.\nOrders of 200 SAR or less cost 25 SAR to deliver.',
+  'The password has 8 to 20 characters.\nThe username has 4 to 30 characters.',
+  'The session expires after 30 minutes.\nA warning appears 2 minutes before the session expires.',
+  'The customer can return an item within 14 days of delivery.\nThe refund reaches the customer within 5 days of the return.',
+  'The member can borrow a book for 14 days.\nThe member can borrow a film for 3 days.',
+  'The member can borrow up to 5 books.\nA book can be renewed 2 times by the member.',
+  'Only the manager can approve refunds.\nThe cashier can print the refund receipt.',
+  'The tenant can edit the request before it is sent.\nThe tenant cannot edit the request after it is sent.',
+  'The Save button is enabled when all required fields are filled.\nThe Save button is disabled when a required field is empty.',
+  'The email address is required.\nThe middle name is optional.',
+  'A child ticket costs 20 SAR.\nAn adult ticket costs 40 SAR.',
+  'The list shows the newest booking first.\nThe archive shows the oldest booking first.',
+  'The driver sees the address after accepting the trip.\nThe driver does not see the phone number of the passenger.',
+  'إذا نجح الدفع، تُفرّغ السلة.\nإذا فشل الدفع، تبقى السلة كما كانت.',
+  'يعير الأمين الكتاب لمدة 14 يوماً.\nيعير الأمين الفيلم لمدة 3 أيام.',
+  'سعر تذكرة الطفل 20 ريالاً.\nسعر تذكرة البالغ 40 ريالاً.',
+  'يستطيع المستأجر تعديل الطلب قبل إرساله.\nلا يستطيع المستأجر تعديل الطلب بعد إرساله.',
+  'مدير الفرع فقط يعتمد الاسترجاع.\nالكاشير يطبع إيصال الاسترجاع.',
+  'البريد الإلكتروني إلزامي.\nالاسم الأوسط اختياري.',
+  'تنتهي الجلسة بعد 30 دقيقة.\nيظهر تنبيه قبل انتهاء الجلسة بدقيقتين.',
+  'يصل المبلغ خلال 5 أيام من الإرجاع.\nيقدر العميل يرجع المنتج خلال 14 يوم من الاستلام.',
+])('no finding: %s', (text) => {
+  expect(criticize(linesOf(text)).findings.map((one) => `${one.rule}: ${one.quotes.map((q) => q.words).join(' <> ')}`)).toEqual([]);
+});

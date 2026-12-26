@@ -1,0 +1,83 @@
+{
+ "en": {
+  "sets": 30,
+  "lines": 91,
+  "problems": {
+   "missing": 8,
+   "conflict": 7,
+   "untestable": 9
+  },
+  "found": {
+   "missing": 3,
+   "conflict": 1,
+   "untestable": 7
+  },
+  "falseAlarms": {
+   "missing": 1,
+   "conflict": 2,
+   "untestable": 0
+  },
+  "clean": 8,
+  "cleanAlarmed": 1,
+  "missed": [
+   "en-03 untestable: shortly",
+   "en-08 untestable: minimal",
+   "en-10 missing: checks that the discount code has not expired",
+   "en-11 missing: can be withdrawn",
+   "en-13 missing: Appendix C",
+   "en-14 missing: cut-off time",
+   "en-15 missing: will be agreed",
+   "en-16 conflict: 10 minutes <> 5 minutes",
+   "en-17 conflict: can change the registered mobile number <> must not be changed",
+   "en-19 conflict: Only the school principal <> The registrar deletes",
+   "en-20 conflict: 5 nights <> 3 nights",
+   "en-21 conflict: keeps the uploaded part <> the uploaded part is discarded",
+   "en-22 conflict: 12 months <> two years"
+  ],
+  "wrong": [
+   "en-13 points-elsewhere: as described in Appendix",
+   "en-15 minimum-above-maximum: 10 rooms <> 9 rooms",
+   "en-23 different-values: 14 days <> 7 days"
+  ]
+ },
+ "ar": {
+  "sets": 30,
+  "lines": 86,
+  "problems": {
+   "missing": 8,
+   "conflict": 7,
+   "untestable": 9
+  },
+  "found": {
+   "missing": 3,
+   "conflict": 0,
+   "untestable": 9
+  },
+  "falseAlarms": {
+   "missing": 0,
+   "conflict": 1,
+   "untestable": 2
+  },
+  "clean": 8,
+  "cleanAlarmed": 1,
+  "missed": [
+   "ar-11 missing: يمكن حذف",
+   "ar-13 missing: الجدول رقم 3",
+   "ar-14 missing: الحد المسموح",
+   "ar-15 missing: يتأكد النظام أن عمر الطالب لا يقل عن 6 سنوات",
+   "ar-15 missing: لم تُحسم بعد",
+   "ar-16 conflict: الساعة 3 مساءً <> الساعة 1 ظهراً",
+   "ar-17 conflict: يحق للعميل تعديل عنوان التسليم <> لا يُسمح للعميل بتغيير عنوان التسليم",
+   "ar-18 conflict: إلزامي <> اختياري",
+   "ar-19 conflict: مدير الفرع وحده <> يعتمد موظف خدمة العملاء",
+   "ar-20 conflict: 30 طالباً <> 25 طالباً",
+   "ar-21 conflict: يرجع المبلغ على بطاقته <> ما يرجع على البطاقة",
+   "ar-22 conflict: يوم 27 <> اليوم الأول"
+  ],
+  "wrong": [
+   "ar-06 vague-quality: مرتبة",
+   "ar-10 vague-quality: مرتبة",
+   "ar-26 different-values: 3 ساعات <> 3 أيام"
+  ]
+ }
+}
