@@ -1,8 +1,9 @@
 // Builds the local app into apps/local/dist:
 //   web/            the same interface as the public site, served from "/" instead of "/qa-platform/"
 //   page-agent.js   the Lab's own DOM code, bundled to be injected into the page under test
+//   axe.js          axe-core, the accessibility rules, injected into the page under test
 //   server.mjs      the local server (Playwright stays an ordinary dependency, not bundled)
-import { rmSync } from 'node:fs';
+import { copyFileSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'vite';
@@ -31,6 +32,8 @@ async function main() {
   rmSync(OUT, { recursive: true, force: true });
   await build({ ...quiet, root: resolve(ROOT, 'apps/web'), configFile: resolve(ROOT, 'apps/web/vite.config.ts'), base: '/', build: { outDir: resolve(OUT, 'web'), emptyOutDir: true } });
   await buildAgent();
+  // The accessibility rules, exactly as published (MPL-2.0, its notice is in the file). They run inside the page under test.
+  copyFileSync(resolve(ROOT, 'node_modules/axe-core/axe.min.js'), resolve(OUT, 'axe.js'));
   await build({
     ...quiet,
     configFile: false,
@@ -42,7 +45,7 @@ async function main() {
       target: 'node22',
       minify: false,
       ssr: resolve(ROOT, 'apps/local/src/server.ts'),
-      rollupOptions: { external: ['@playwright/test', /^node:/], output: { format: 'esm', entryFileNames: 'server.mjs' } },
+      rollupOptions: { external: ['@playwright/test', 'pixelmatch', 'pngjs', /^node:/], output: { format: 'esm', entryFileNames: 'server.mjs' } },
     },
   });
   console.log('Local app built in apps/local/dist');

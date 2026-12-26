@@ -1,5 +1,5 @@
 import type { Locale } from '@qa/core';
-import { isPicture, newId, PICTURE_MAX, picturesOf, type PictureStore } from '@qa/workspace';
+import { checkPicturesOf, isPicture, newId, PICTURE_MAX, picturesOf, type PictureStore } from '@qa/workspace';
 import { t } from './i18n';
 import { isLocal, LocalPictures } from './local';
 import { currentProject, workspace } from './session';
@@ -96,9 +96,12 @@ export function dropPictures(before: ReadonlySet<string>): void {
   if (gone.length > 0) void pictures().remove(gone).catch(() => undefined);
 }
 
+/** What a person attached, for the export file. The visual check's own pictures stay here. */
 export async function allPictures(): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
+  const own = new Set(checkPicturesOf(workspace.value));
   for (const id of picturesOf(workspace.value)) {
+    if (own.has(id)) continue;
     const picture = await pictures().get(id).catch(() => null);
     if (picture) out[id] = picture;
   }

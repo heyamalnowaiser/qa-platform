@@ -1,3 +1,4 @@
+import type { ApiExpectation, CheckKind, CheckResult } from '@qa/checks';
 import type { RunEvent, RunResult, TestCase } from '@qa/core';
 import type { SiteData, SiteProjectInfo } from '@qa/explorer';
 import type { Heal, HealStop } from '@qa/runner-web';
@@ -17,7 +18,7 @@ export const isLocal = TOKEN !== null;
 
 export interface LocalState {
   projects: SiteProjectInfo[];
-  busy: 'explore' | 'run' | 'login' | null;
+  busy: 'explore' | 'run' | 'login' | 'check' | null;
   demoWorkspace: string | null;
   dataDir: string;
   ai: { enabled: boolean; provider: string; models: Record<string, string> };
@@ -67,6 +68,7 @@ async function follow<E>(path: string, body: unknown, onEvent: (event: E) => voi
 
 export type ExploreEvent = { type: 'progress'; pages: number; queued: number; last: string; shot?: string } | { type: 'done'; site: SiteData; kept: boolean } | { type: 'error'; message: string };
 export type RunStreamEvent = Exclude<RunEvent, { type: 'attempt-end' }> | { type: 'done'; run: RunResult; heals: Heal[]; stops?: HealStop[] } | { type: 'stopped' } | { type: 'error'; message: string };
+export type CheckStreamEvent = { type: 'checking'; kind: CheckKind } | { type: 'checked'; check: CheckResult } | { type: 'done' } | { type: 'stopped' } | { type: 'error'; message: string };
 export type LoginEvent = { type: 'opened' } | { type: 'done'; saved: boolean } | { type: 'error'; message: string };
 
 export const localApi = {
@@ -79,6 +81,7 @@ export const localApi = {
   explore: (id: string, maxPages: number, onEvent: (event: ExploreEvent) => void): Promise<void> => follow(`/api/projects/${id}/explore`, { maxPages }, onEvent),
   /** `secrets`: values that are never saved, by step id, for this run only. */
   run: (id: string, test: TestCase, approved: string[], healing: boolean, secrets: Record<string, string>, onEvent: (event: RunStreamEvent) => void): Promise<void> => follow(`/api/projects/${id}/run`, { test, approved, healing, secrets }, onEvent),
+  check: (id: string, order: { kinds: CheckKind[]; path: string; size: string; locale: string; before?: string; api?: ApiExpectation }, onEvent: (event: CheckStreamEvent) => void): Promise<void> => follow(`/api/projects/${id}/check`, order, onEvent),
   login: (id: string, onEvent: (event: LoginEvent) => void): Promise<void> => follow(`/api/projects/${id}/login`, {}, onEvent),
   stop: (): Promise<unknown> => call('POST', '/api/stop', {}),
   quit: (): Promise<unknown> => call('POST', '/api/quit', {}),

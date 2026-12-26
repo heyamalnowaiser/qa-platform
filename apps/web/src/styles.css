@@ -151,7 +151,24 @@ th { font-size: 0.78rem; color: var(--muted); }
   * { transition: none !important; scroll-behavior: auto !important; }
 }
 @media print {
-  .top nav, .tools, .composer, .skip { display: none; }
+  .top nav, .tools, .composer, .skip, .no-print, .foot a { display: none; }
+  /* Ink on paper, whatever the theme on the screen. The theme is written on the element itself, so it has to be overruled. */
+  :root { --bg: #fff !important; --surface: #fff !important; --sunken: #f3f3f3 !important; --ink: #111 !important; --muted: #444 !important; --line: #bbb !important; --passed: #17603d !important; --failed: #a12a1a !important; --inconclusive: #6e5200 !important; --blocked: #42467a !important; color-scheme: light; }
+  body { font-size: 11pt; }
+  main { padding: 0; max-width: none; }
+  .top { border: 0; padding: 0 0 8px; }
+  .page, .card { border: 0; padding: 0; box-shadow: none; }
+  .table-wrap { overflow: visible; }
+  /* A grid cut by a page break puts its next row on top of the table; plain blocks do not. */
+  .page, .report-part { display: block; }
+  .report-part { margin-top: 16pt; }
+  .report-part > * + * { margin-top: 6pt; }
+  .report table { font-size: 9.5pt; }
+  .report th, .report td { overflow-wrap: anywhere; }
+  thead { display: table-header-group; }
+  tr, .report-part > h2 { break-inside: avoid; }
+  .report-part > h2 { break-after: avoid; }
+  .bar span, .key, .pill, .stamp { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
 
 /* ---------- Stage 2: understanding, scenarios, issues, library, home ---------- */
@@ -281,3 +298,30 @@ textarea.code { width: 100%; max-height: none; white-space: pre; resize: vertica
 .pill.blocked { color: var(--blocked); }
 .pictures { display: grid; gap: 8px; }
 .pictures .evidence-shot { max-height: 420px; }
+
+/* ---------- Page checks and the report ---------- */
+.block { display: block; }
+.check-kinds { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 0; min-width: 0; display: grid; gap: 2px 18px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.check-kinds legend { font-weight: 700; }
+.check-stage { overflow: auto; max-width: 100%; height: 340px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.check-stage iframe { height: 800px; border: 0; display: block; }
+.check-list { list-style: none; padding: 0; }
+.check-problems { display: grid; gap: 6px; overflow-wrap: anywhere; }
+.check-problems .tag { margin-inline: 0; }
+.weight-wrong { color: var(--failed); }
+.weight-look { color: var(--inconclusive); }
+.element { display: block; font: 0.8rem var(--mono); color: var(--muted); text-align: left; overflow-wrap: anywhere; }
+.check-shot .evidence-shot { max-height: 420px; }
+.report-part { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); margin-top: 10px; }
+.report-part > * { min-width: 0; }
+.report th[scope="row"] { font-weight: 400; overflow-wrap: anywhere; min-width: 130px; }
+.req { display: block; padding-inline-start: 16px; }
+.num { font-variant-numeric: tabular-nums; }
+.bar-cell { width: 40%; min-width: 120px; }
+.bar { display: flex; gap: 2px; height: 14px; margin-top: 5px; min-width: 4px; }
+.bar span { min-width: 3px; border-radius: 3px; }
+.key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-inline-end: 5px; }
+.bar-passed { background: var(--passed); }
+.bar-failed { background: var(--failed); }
+.bar-inconclusive { background: var(--saffron-mark); }
+.bar-blocked { background: var(--blocked); }

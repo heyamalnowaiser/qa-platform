@@ -155,3 +155,10 @@ Short records of technical choices and their reasons. Newest last.
 93. **The CSV for Excel is UTF-16 with tabs.** Tried in real Excel with the Saudi region: a comma file lands in one column; the line "sep=," fixes the columns and breaks the Arabic; a semicolon file would fail on an English computer. UTF-16 with tabs opened right.
 94. **The library's export file leaves passwords out.** A demo password becomes a mark that the app fills in again. Any other password is dropped and the test asks for it at each run, which the local app already did for real sites.
 95. **No change to `packages/core` or `packages/codegen` in this stage**, so no phone round is needed.
+96. **"Failed" only for what is surely wrong.** Judgement calls (a small button beside another, a cut text, axe's "needs review") make a check inconclusive. A tool that cries wolf is switched off by its users.
+97. **Accessibility uses axe-core** (MPL-2.0, free), the engine most tools use. Its Arabic rule texts do not exist, so the name of a rule stays in English inside our Arabic sentence.
+98. **Visual change and API answers are local only.** A page cannot take a true picture of itself, and the public site has no server of its own to ask. They are listed as "No" for the Lab instead of being shown as a dead button.
+99. **A picture is accepted by a person only.** Accepting the first picture by itself would turn an existing fault into the standard.
+100. **Speed is measured without our guards**, after one guarded visit showed that the page stays on its site. With them the numbers would be those of our tool.
+101. **No trend below 5 runs on 2 days.** The report counts and says "not enough"; it does not draw a direction from two points.
+102. **No page checks on phones.** An accessibility or speed check there needs other tools and new phone rounds. The site says that they do not exist.

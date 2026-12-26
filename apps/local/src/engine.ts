@@ -1,9 +1,11 @@
 import { chromium, type Browser, type BrowserContext } from '@playwright/test';
+import type { CheckResult } from '@qa/checks';
 import { robotsRules, runTest, type RunEvent, type RunResult, type Step, type TestCase } from '@qa/core';
 import { exploreSite } from '@qa/explorer';
 import { detectLocale } from '@qa/language';
 import { PlaywrightDriver, sameSite } from '@qa/runner-playwright';
 import { HealingDriver, type Heal } from '@qa/runner-web';
+import { runChecks, type CheckOrder } from './checks';
 import { isRelativePath } from './guard';
 import { hideEverywhere, withSecrets } from './secrets';
 import type { Project, SiteData, Store } from './store';
@@ -13,7 +15,7 @@ import type { Project, SiteData, Store } from './store';
  * test, or a sign-in window. Every job works on one project, which is one website the user named.
  */
 
-export type JobKind = 'explore' | 'run' | 'login';
+export type JobKind = 'explore' | 'run' | 'login' | 'check';
 export type Send = (event: Record<string, unknown>) => void;
 
 interface Job {
@@ -50,6 +52,17 @@ export function checkTest(value: unknown, project: Project): TestCase | null {
   return value as TestCase;
 }
 
+/** The site's own wishes about automatic visitors. A site without the file allows everything. */
+async function wishesOf(project: Project): Promise<((path: string) => boolean) | undefined> {
+  try {
+    const answer = await fetch(new URL('/robots.txt', project.origin), { signal: AbortSignal.timeout(5000), redirect: 'follow' });
+    if (answer.ok && /text\/plain/i.test(answer.headers.get('content-type') ?? '')) return robotsRules((await answer.text()).slice(0, 200_000));
+  } catch {
+    // No answer is no wish.
+  }
+  return undefined;
+}
+
 export class Busy extends Error {
   constructor(readonly kind: JobKind) {
     super(`Busy: ${kind}`);
@@ -63,6 +76,8 @@ export class Engine {
   constructor(
     private readonly store: Store,
     private readonly agentSource: string,
+    /** axe-core, as text, to be run inside the page under test. */
+    private readonly axeSource: string,
   ) {}
 
   get busy(): JobKind | null {
@@ -82,11 +97,11 @@ export class Engine {
   }
 
   /** A clean browser profile for one attempt, with the sign-in the user saved for this site, if any. */
-  private contextFor(project: Project): () => Promise<BrowserContext> {
+  private contextFor(project: Project, viewport: { width: number; height: number } = VIEWPORT): () => Promise<BrowserContext> {
     return async () => {
       const browser = await this.headless();
       // Service workers are off: a request they made would not pass the engine's guard.
-      return browser.newContext({ viewport: VIEWPORT, acceptDownloads: false, serviceWorkers: 'block', ...(this.store.hasSession(project.id) ? { storageState: this.store.sessionFile(project.id) } : {}) });
+      return browser.newContext({ viewport, acceptDownloads: false, serviceWorkers: 'block', ...(this.store.hasSession(project.id) ? { storageState: this.store.sessionFile(project.id) } : {}) });
     };
   }
 
@@ -99,14 +114,7 @@ export class Engine {
     const driver = this.driver(project);
     job.cancel = () => driver.close();
     try {
-      // The site's own wishes about automatic visitors are read first; a site without the file allows everything.
-      let allowed: ((path: string) => boolean) | undefined;
-      try {
-        const answer = await fetch(new URL('/robots.txt', project.origin), { signal: AbortSignal.timeout(5000), redirect: 'follow' });
-        if (answer.ok && /text\/plain/i.test(answer.headers.get('content-type') ?? '')) allowed = robotsRules((await answer.text()).slice(0, 200_000));
-      } catch {
-        allowed = undefined;
-      }
+      const allowed = await wishesOf(project);
       let shot: string | undefined;
       const result = await exploreSite(
         driver,
@@ -130,6 +138,32 @@ export class Engine {
       send({ type: 'done', site, kept: result.map.states.length > 0 });
     } finally {
       await driver.close();
+      this.job = null;
+    }
+  }
+
+  /** Page checks: one page, the chosen kinds. Every result is sent as soon as it is there. */
+  async check(project: Project, order: CheckOrder, send: Send): Promise<CheckResult[]> {
+    const job = this.begin('check', project.id);
+    try {
+      const allowed = order.kinds.includes('links') ? await wishesOf(project) : undefined;
+      const results = await runChecks(
+        {
+          store: this.store,
+          agentSource: this.agentSource,
+          axeSource: this.axeSource,
+          context: (size) => this.contextFor(project, size)(),
+          ...(allowed ? { allowed } : {}),
+          stopped: () => job.stopped,
+          onOpen: (close) => (job.cancel = close),
+        },
+        project,
+        order,
+        (event) => send(event as unknown as Record<string, unknown>),
+      );
+      send(job.stopped ? { type: 'stopped' } : { type: 'done' });
+      return results;
+    } finally {
       this.job = null;
     }
   }

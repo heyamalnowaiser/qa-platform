@@ -9,6 +9,8 @@ Nothing here is needed for the product to work today. Each item sits behind an i
 | Real mobile devices | Needs a device farm (paid) | `Driver` implementations for Android and iOS; an emulator is used for Android (Stage 4) and a simulator for iOS (Stage 5) |
 | Testing the user's own Android or iOS app, and writing phone tests in the chat | It needs an emulator on the user's computer (for iOS a Mac) or a cloud run they start, and a map of the app for the language rules | `AndroidDriver` and `IosDriver` in `packages/runner-mobile` already take any app id; missing are a way to hand over an app, exploring through `survey()`, and healing |
 | Two-finger gestures, permission questions, web pages inside an app | Not needed by the demo app, so not proven | New `DeviceStep` kinds in `packages/core/src/model.ts` and methods on `Phone` |
+| Page checks on Android and iOS | Other tools and new phone rounds are needed | `packages/checks` judges what a new collector in `packages/runner-mobile` would hand it |
+| Visual change on the public site | A page cannot take a true picture of itself | The local app has it |
 | Push notifications on mobile | Needs signing and store accounts | Mobile driver |
 | Sharing manual work between people, assigning a session to someone | There is no server and no sign-in; work is on one device and travels as an export file | The server database below |
 | Server database, sign-in, teams, billing | Not in this release | `KeyValueStore` in `packages/workspace/src/storage.ts`; see "Adding a server later" in `docs/ARCHITECTURE.md` |

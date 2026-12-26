@@ -1,12 +1,13 @@
 import { hideSecrets, type Locale } from '@qa/core';
 import { lastSessions, sessionResult, type Issue, type IssueKind, type ManualResult, type SavedRun, type Workspace } from '@qa/workspace';
+import { checkName, checkNote } from './check-words';
 import type { Cell, Sheet } from './sheet';
 import { noteText, pick, resultLabel, type Pair } from './words';
 
 /** The user's work as tables: the one source for the Excel file, the CSV files and the command line. */
 
-export type TableId = 'cases' | 'sessions' | 'bugs' | 'tests' | 'requirements';
-export const TABLE_IDS: readonly TableId[] = ['cases', 'sessions', 'bugs', 'tests', 'requirements'];
+export type TableId = 'cases' | 'sessions' | 'bugs' | 'tests' | 'requirements' | 'checks';
+export const TABLE_IDS: readonly TableId[] = ['cases', 'sessions', 'bugs', 'tests', 'requirements', 'checks'];
 
 const W = {
   cases: ['Manual cases', 'الحالات اليدوية'],
@@ -62,6 +63,11 @@ const W = {
   autoTests: ['Automated tests', 'اختبارات آلية'],
   manualCases: ['Manual cases', 'حالات يدوية'],
   skipped: ['Skipped', 'متروكة'],
+  checks: ['Page checks', 'فحوص الصفحات'],
+  check: ['Check', 'الفحص'],
+  page: ['Page', 'الصفحة'],
+  width: ['Window width', 'عرض الشاشة'],
+  problems: ['What was found', 'وش انلقى'],
   notDone: ['Not done', 'ما انعملت'],
 } as const satisfies Record<string, Pair>;
 type Word = keyof typeof W;
@@ -71,6 +77,7 @@ const FOUND: Record<IssueKind, Pair> = {
   finding: ['Exploring', 'الاستكشاف'],
   judgement: ['A person judged it', 'حكم شخص'],
   manual: ['Testing by hand', 'اختبار يدوي'],
+  'page-check': ['A page check', 'فحص صفحة'],
 };
 export const foundText = (locale: Locale, kind: IssueKind): string => pick(FOUND[kind], locale);
 
@@ -125,6 +132,7 @@ export function workTables(ws: Workspace, options: TableOptions): Record<TableId
   const requirementRows = features.flatMap((f) =>
     f.requirements.map((r): Cell[] => [f.name, r.ref, r.text, mine(ws.tests).filter((t) => t.type === 'automation' && t.requirementIds?.includes(r.id)).map((t) => `${t.title}: ${runText(t.lastRun)}`).join('\n'), cases.filter((c) => c.requirementIds.includes(r.id)).map((c) => { const s = last.get(c.id); return `${c.title}: ${s ? resultLabel(locale, sessionResult(s)) : w('neverRun')}`; }).join('\n')]),
   );
+  const checkRows = mine(ws.checks).map((check): Cell[] => [checkName(locale, check.kind), check.address || '/', check.width, resultLabel(locale, check.result), checkNote(locale, check.why), check.problems.map((problem) => checkNote(locale, problem)).join('\n'), stamp(check.at)]);
   const cols = (...keys: Word[]): string[] => keys.map(w);
   return {
     cases: clean({ name: w('cases'), columns: cols('case', 'kind', 'feature', 'reqs', 'priority', 'before', 'stepNo', 'action', 'expected', 'lastResult', 'when'), rows: caseRows }),
@@ -132,5 +140,6 @@ export function workTables(ws: Workspace, options: TableOptions): Record<TableId
     bugs: clean({ name: w('bugs'), columns: cols('id', 'what', 'state', 'severity', 'found', 'feature', 'steps', 'expected', 'evidence', 'times', 'first', 'last'), rows: bugRows }),
     tests: clean({ name: w('tests'), columns: cols('test', 'feature', 'reqs', 'lastResult', 'source', 'why', 'when', 'runs'), rows: testRows }),
     requirements: clean({ name: w('requirements'), columns: cols('feature', 'ref', 'requirement', 'autoTests', 'manualCases'), rows: requirementRows }),
+    checks: clean({ name: w('checks'), columns: cols('check', 'page', 'width', 'result', 'why', 'problems', 'when'), rows: checkRows }),
   };
 }

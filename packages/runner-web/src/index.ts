@@ -4,3 +4,4 @@ export * from './heal';
 export * from './meaning';
 export * from './missing';
 export * from './cover';
+export * from './look';
