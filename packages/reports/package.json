@@ -7,6 +7,7 @@
   "dependencies": {
     "@qa/checks": "0.1.0",
     "@qa/core": "0.1.0",
+    "@qa/critic": "0.1.0",
     "@qa/proof": "0.1.0",
     "@qa/workspace": "0.1.0"
   }

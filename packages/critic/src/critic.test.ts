@@ -1,0 +1,48 @@
+import { expect, it } from 'vitest';
+import { criticize, linesOf } from './critic';
+
+const DEV: Array<[string, string[]]> = [
+  ['The page opens quickly.', ['vague-quality']],
+  ['The page opens within 2 seconds.', []],
+  ['The user can choose Fast Delivery for 20 SAR.', []],
+  ['The user pays by card, cash, etc.', ['open-list']],
+  ['The system should, if possible, send a message.', ['escape-clause']],
+  ['The app handles errors.', ['no-result']],
+  ['The maximum file size is checked before upload.', ['limit-without-value', 'failure-not-said']],
+  ['The maximum file size is 5 MB.', []],
+  ['The refund period is TBD.', ['undecided']],
+  ['Prices follow the company policy.', ['points-elsewhere']],
+  ['The system verifies the national ID number.', ['failure-not-said']],
+  ['The system verifies the national ID number.\nIf the ID number is wrong, "Check the number" appears.', []],
+  ['Leave requests must be approved before the leave starts.', ['who-not-said']],
+  ['A manager approves leave requests before the leave starts.', []],
+  ['The password has at least 8 characters.\nThe password is at least 6 characters long.', ['different-values']],
+  ['The password has at least 8 characters.\nThe password has at most 20 characters.', []],
+  ['A photo can be up to 5 MB.\nA document can be up to 10 MB.', []],
+  ['Guests can place an order.\nGuests cannot place an order.', ['allowed-and-forbidden']],
+  ['The customer can cancel the order.\nThe customer cannot cancel the order after it was shipped.', []],
+  ['Only admins can delete invoices.\nAccountants can delete invoices.', ['only-one-role']],
+  ['The phone number is required.\nThe phone number is optional.', ['required-and-optional']],
+  ['The cart is kept when the user signs out.\nThe cart is emptied when the user signs out.', ['opposite-results']],
+  ['The name has between 50 and 3 characters.', ['minimum-above-maximum']],
+  ['تفتح الصفحة بسرعة.', ['vague-quality']],
+  ['تفتح الصفحة خلال ثانيتين.', []],
+  ['رسوم التوصيل السريع 20 ريال.', []],
+  ['يدفع العميل بالبطاقة أو نقداً وغيرها.', ['open-list']],
+  ['يرسل النظام رسالة إن أمكن.', ['escape-clause']],
+  ['يتعامل النظام مع الأخطاء.', ['no-result']],
+  ['النظام يتعامل مع الأخطاء.', ['no-result']],
+  ['ترفض الملفات التي تتجاوز الحجم المسموح.', ['limit-without-value']],
+  ['مدة الاسترجاع تحدد لاحقاً.', ['undecided']],
+  ['الأسعار حسب سياسة الشركة.', ['points-elsewhere']],
+  ['يتحقق النظام من رقم الهوية.', ['failure-not-said']],
+  ['يجب اعتماد طلب الإجازة قبل بدايتها.', ['who-not-said']],
+  ['كلمة المرور 8 أحرف على الأقل.\nكلمة المرور لا تقل عن 6 أحرف.', ['different-values']],
+  ['يمكن للزائر إتمام الطلب.\nلا يمكن للزائر إتمام الطلب.', ['allowed-and-forbidden']],
+  ['حذف الفواتير للمدير فقط.\nيمكن للمحاسب حذف الفواتير.', ['only-one-role']],
+  ['رقم الجوال إلزامي.\nرقم الجوال اختياري.', ['required-and-optional']],
+  ['تحفظ السلة عند تسجيل الخروج.\nتفرغ السلة عند تسجيل الخروج.', ['opposite-results']],
+];
+it.each(DEV)('%s', (text, rules) => {
+  expect(criticize(linesOf(text)).findings.map((one) => `${one.rule}: ${one.quotes.map((q) => q.words).join(' <> ')}`).map((one) => one.split(':')[0])).toEqual(rules);
+});
