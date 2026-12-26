@@ -12,7 +12,9 @@ Delivered in three parts, each a pull request of its own. The owner has not acce
 |---|---|---|
 | A | Prove it can fail | DONE: [pull request 18](https://github.com/heyamalnowaiser/qa-platform/pull/18) |
 | B | False-heal rate beside heal success | DONE: [pull request 19](https://github.com/heyamalnowaiser/qa-platform/pull/19) |
-| C | Trust Score | DONE with the pull request that brings this line |
+| C | Trust Score | DONE: [pull request 20](https://github.com/heyamalnowaiser/qa-platform/pull/20) |
+
+After part C was merged, its first publish run stopped at one browser test of Stage 6. The test's page changed to random colours, and in 2.4% of all pairs two of them are too alike to count as a change. The page now always changes ([pull request 21](https://github.com/heyamalnowaiser/qa-platform/pull/21)); the check itself and what the test demands are unchanged.
 
 ### Part A: what exists
 
