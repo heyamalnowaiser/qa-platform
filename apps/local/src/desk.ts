@@ -117,12 +117,16 @@ export class Desk {
 
   /** One run, exactly as the page does it: secrets sealed, nothing approved, a failure kept as an issue. */
   private async execute(project: Project, given: TestCase, secrets: Readonly<Record<string, string>>, onStep?: (line: string, status: string) => void): Promise<{ test: TestCase; run: RunResult; values: string[] }> {
-    const { about } = this.about(project);
+    const { about, lexicon } = this.about(project);
     const sealed = sealSecrets(given, secretFieldOf(about, given));
     const test = checkTest(sealed.test, project);
     if (!test || test.steps.length === 0) throw new DeskError('bad-test');
     const values = runSecrets({ ...secrets, ...Object.fromEntries(sealed.values) }, test.steps);
     if (!values.ok) throw new DeskError('needs-secret', test.steps.filter((step) => step.kind === 'fill' && step.secret === 'ask' && !(step.id in secrets) && !sealed.values.has(step.id)).map((step) => step.id).join(', '));
+    // A field with a misspelled name is never found, so nobody learns whether it was the password. Its value is not shown or kept.
+    const known = (name: string): boolean => lexicon?.fields.some((field) => field.name === name) ?? false;
+    const typed = new Set<string>();
+    const unsure = (step: Step): boolean => step.kind === 'fill' && step.value !== '' && !known(step.target.name) && !typed.has(step.id);
     const run = await this.ask(
       (send) => this.engine.run(project, test, [], false, send, values.values),
       (event) => (event.type === 'done' ? (event.run as RunResult) : undefined),
@@ -130,19 +134,26 @@ export class Desk {
         if (event.type !== 'step-end') return;
         const record = event.record as RunResult['attempts'][number]['steps'][number];
         const step = test.steps[record.index];
-        if (step) onStep?.(tellStep(about, test, step), record.status);
+        if (!step) return;
+        if (record.status === 'ok') typed.add(step.id);
+        onStep?.(this.words(about, test, step, [...values.values.values(), ...test.steps.flatMap((one) => (one.kind === 'fill' && unsure(one) ? [one.value] : []))]), record.status);
       },
     );
     // A secret field nobody knew of shows itself when the browser types into it. From here on its value is out of the test.
     const met = secretSteps(run);
-    const again = sealSecrets(test, (name) => test.steps.some((step) => step.kind === 'fill' && step.target.name === name && met.has(step.id)));
+    const again = sealSecrets(test, (name) => test.steps.some((step) => step.kind === 'fill' && step.target.name === name && (met.has(step.id) || unsure(step))));
     const all = [...values.values.values(), ...again.values.values()].filter((value) => value !== '');
     return { test: again.test, run: hideEverywhere(run, all), values: all };
   }
 
   private wordsOf(project: Project, test: TestCase, run: RunResult, values: readonly string[]): string[] {
     const { about } = this.about(project);
-    return test.steps.map((step) => hideSecrets(tellStep(about, test, step, run), [...values]));
+    return test.steps.map((step) => this.words(about, test, step, values, run));
+  }
+
+  private words(about: About, test: TestCase, step: Step, values: readonly string[], run?: RunResult): string {
+    const asked = step.kind === 'fill' && step.secret === 'ask';
+    return hideSecrets(asked ? sayStep(about.profile, test.locale, step, true) : tellStep(about, test, step, run), [...values]);
   }
 
   async runSaved(project: Project, wanted: string, secrets: Readonly<Record<string, string>> = {}, onStep?: (line: string, status: string) => void): Promise<Ran> {

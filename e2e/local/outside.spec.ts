@@ -90,6 +90,7 @@ test('command line: add, explore, test in words, save, run again, check, report 
 });
 
 test('command line: a password is not printed or kept, and a saved test asks for it', async () => {
+  test.setTimeout(180_000);
   const id = (await qa(home, ['add', SHOP])).out.split(' ')[0] ?? '';
   await qa(home, ['explore', id, '--pages', '4']);
   const first = await qa(home, ['say', id, LOGIN, '--save']);
@@ -105,6 +106,13 @@ test('command line: a password is not printed or kept, and a saved test asks for
   const again = await qa(home, ['run', id, testId], { [`QA_SECRET_${step.toUpperCase()}`]: 'demo1234' });
   expect(again.code, again.all).toBe(first.code);
   expect(again.all).not.toContain('demo1234');
+  // A misspelled field is never found, so nothing says that it was the password. The value stays out all the same.
+  const misspelled = await qa(home, ['say', id, LOGIN.replace('"Password"', '"Passwrd"'), '--save']);
+  expect(misspelled.code, misspelled.all).toBe(2);
+  expect(misspelled.all).toContain('in "Passwrd"');
+  expect(misspelled.all).not.toContain('demo1234');
+  // A check that repeats the password does not give it away either.
+  expect((await qa(home, ['say', id, LOGIN.replace('"Welcome"', '"demo1234"')])).all).not.toContain('demo1234');
   expect(kept(home)).not.toContain('demo1234');
 });
 

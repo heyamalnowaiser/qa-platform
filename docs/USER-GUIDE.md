@@ -172,7 +172,7 @@ The assistant is a program of its own with its own account and cost. QA Platform
 - **It cannot** add a website, approve a step that sends or changes data, accept a changed picture, or save, change or delete a test. These stay with you, in the app.
 - On a real site, a step that would send or change data is always held here, also for a site where you allowed it in the app. On your own computer (`localhost`) tests may press and type.
 - **Results** of saved tests and page checks appear in the app when you open or reload the project.
-- **Passwords:** never write one in a command or a chat. A test that asks for one reads it from the environment, for example `QA_SECRET_S3` for step 3, and it is not printed or saved.
+- **Passwords:** never write one in a command or a chat. A test that asks for one reads it from the environment, for example `QA_SECRET_S3` for step 3, and it is not printed or saved. A value typed into a field that was not found is hidden too, because the name may be a misspelled password field.
 
 ## What it cannot do yet
 
