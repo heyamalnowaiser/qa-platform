@@ -109,6 +109,22 @@ When a button was renamed, the Lab proposes a repair and you accept or reject it
 - Both numbers, right and wrong, always stand together with how many they were counted on: in the Library, in the Report and in the "Repairs" sheet of the Excel file.
 - The **Quality** page shows something else: how often repairs are right and how often false on cases whose answer is known beforehand. Your own repairs are not mixed into it.
 
+## How far can I rely on a test? (Trust Score)
+
+Each saved web test has a score out of 100 in the **Library**, in the **Report**, on the "Automated tests" sheet of the Excel file, and in the report of the command line and MCP. It is about the test, never about your app: a test that always fails because of a real bug can have a high score.
+
+| Part | Points | Full when |
+|---|---|---|
+| Proof that it can fail | 35 | "Prove it can fail" says proven, and every break gave a clear answer |
+| Quality of its evidence | 25 | Its runs reach a verdict, its checks were not true before the press already, and something is checked after the last press |
+| Same answer every time | 25 | Its two tries agree, and passed and failed do not keep taking turns |
+| Repairs in it | 15 | It uses no repair, or you said that the repair is right |
+
+- 80 and more is high, 50 to 79 medium, below 50 low. The reasons always stand with the number, and one line says what would raise it most.
+- **Not enough data**: fewer than 5 runs of the test as it is now. After you change a test it starts again. Runs from before this version are not counted, because they did not record which steps ran.
+- A test that was never proven gets 69 at most. A weak one, one that uses a wrong element, and one that mostly ends without a verdict get 49 at most.
+- The weights are our judgement. Whether a test with 80 is really wrong less often than one with 60 has not been measured.
+
 ## Android
 
 Open **Android** in the menu. It shows recorded tests of a small demo app ("Rihla", a trip-booking app in Arabic and English) on an Android emulator in the cloud. Nothing there runs live in your browser, and no real phone was used. You do not need an Android phone or any program.

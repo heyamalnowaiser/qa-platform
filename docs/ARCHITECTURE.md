@@ -130,6 +130,12 @@ saved test -> planFaults -> run as it is (must pass)
 - **Known answers:** `runner-web/heal-safety-cases.ts` (new set), scored by `heal-score.ts`; the renames of the demo apps; and each rename together with each seeded bug, to see whether a repair hides the bug. `npm run benchmark:heals` writes `quality/heals.json`, shown by `apps/web/src/quality-heals.ts`.
 - **The user's own repairs:** `packages/workspace/src/heals.ts`, a list in the saved work. The Lab writes a proposal and the decision; only a person sets `review`. `reports/heal-words.ts` makes the sentences for the Library, the Report, the command line and MCP. Nothing of this is mixed with the measured numbers.
 
+## Trust Score (Stage 7)
+
+- **One function:** `trustOf(saved, heals)` in `packages/reports/src/trust.ts` turns recorded facts into parts, score, ceiling and the next step; `trust-words.ts` says it in both languages. The Library and the Report (`apps/web/src/trust.ts`), the tables for Excel and CSV (`tables.ts`), the command line and MCP (`apps/local/src/tell.ts`) call these two and count nothing themselves.
+- **Recorded facts:** `SavedRun` keeps `steps` (the mark of `stepsMark`, without any typed value) and `weakChecks`; the proof and the list of repairs come from the two parts above. Runs without a mark, or with another one, are not counted.
+- Nothing reads the score: not the verdict, not Home, not the release answer. Rules and weights: decisions 120 to 125.
+
 ## Test model (`packages/core/src/model.ts`)
 
 - `TestCase`: id, title, locale, app id, start path, the plain-language source, and `Step[]`.

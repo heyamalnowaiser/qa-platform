@@ -132,7 +132,7 @@ export function buildMcp(desk: Desk): McpServer {
       }),
   );
 
-  server.registerTool('get_report', { title: 'Get the report', description: 'What the saved work says: whether it allows a release, counts, coverage, steadiness, page checks and open issues. Counted from saved runs only.', inputSchema: { project, language }, annotations: LOOKS }, (input) =>
+  server.registerTool('get_report', { title: 'Get the report', description: 'What the saved work says: whether it allows a release, counts, coverage, steadiness, how far each test can be relied on (Trust Score, with its reasons), page checks and open issues. Counted from saved runs only.', inputSchema: { project, language }, annotations: LOOKS }, (input) =>
     guarded(undefined, () => {
       const target = desk.project(input.project);
       return answer(fromWebsite(reportLines(input.language, desk.work(target), target.id, desk.hidden(target))));

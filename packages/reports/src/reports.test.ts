@@ -1,3 +1,4 @@
+import { stepsMark } from '@qa/proof';
 import { describe, expect, it } from 'vitest';
 import readXlsxFile, { readSheet } from 'read-excel-file/node';
 import { emptyWorkspace, WorkspaceStore, type Issue, type Workspace } from '@qa/workspace';
@@ -110,6 +111,18 @@ describe('tables of the work', () => {
     expect(tables.sessions.rows[1]).toContain('ما انعملت');
     expect(tables.requirements.rows[0]?.[4]).toContain('فاشل');
     for (const id of TABLE_IDS) for (const row of tables[id].rows) expect(row).toHaveLength(tables[id].columns.length);
+  });
+
+  it('gives every automated test its Trust Score with the reasons, and words instead of a number when there is too little', () => {
+    const store = new WorkspaceStore({ get: () => null, set: () => undefined, remove: () => undefined });
+    const test = { id: 't', title: 'T', locale: 'en' as const, appId: 'dukkan', startPath: '', source: '', steps: [{ id: 's1', kind: 'expectVisible' as const, source: '', text: 'Hi' }] };
+    store.saveTest(test);
+    const row = (): unknown[] => workTables(store.value, { ...options, locale: 'en' }).tests.rows[0]?.slice(-3) ?? [];
+    expect(row()[0]).toBe('Not enough data');
+    for (let at = 1; at <= 5; at++) store.recordSummary('t', { at, result: 'passed', cause: null, reason: 'all-checks-held', attempts: 1, steps: stepsMark(test) });
+    expect(row()[0]).toBe(65);
+    expect(String(row()[1])).toContain('Proof that it can fail (0 of 35): Never tried.');
+    expect(String(row()[2])).toContain('Prove it can fail');
   });
 
   it('is empty, not invented, when there is no work or it belongs to another app', () => {

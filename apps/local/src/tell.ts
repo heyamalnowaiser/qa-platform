@@ -1,6 +1,6 @@
 import type { CheckResult } from '@qa/checks';
 import { hideSecrets, type Locale, type Result, type RunResult, type StepStatus } from '@qa/core';
-import { causeLabel, checkName, checkNote, coverageOf, ENOUGH_RUNS, foundText, healSummary, issueTitle, noteText, reasonText, resultLabel, stamp, steadinessOf, trendOf } from '@qa/reports';
+import { causeLabel, checkName, checkNote, coverageOf, ENOUGH_RUNS, foundText, healSummary, issueTitle, noteText, reasonText, resultLabel, stamp, steadinessOf, trendOf, trustOf, trustWords } from '@qa/reports';
 import { healStats, homeSummary, latestChecks, type Workspace } from '@qa/workspace';
 import type { Ran } from './desk';
 
@@ -33,6 +33,8 @@ const W = {
   runs: ['Runs kept: {n}, on {days} day(s).', 'التشغيلات المحفوظة: {n}، في {days} يوم.'],
   few: ['Not enough runs to speak of a trend (at least {least} on 2 days).', 'التشغيلات ما تكفي عشان نقول فيه اتجاه ({least} على الأقل وفي يومين).'],
   steady: ['Tests that gave the same answer every time: {steady}. Changed their answer: {changes}. Not enough runs: {few}.', 'اختبارات تعطي نفس الجواب كل مرة: {steady}. تغيّر جوابها: {changes}. تشغيلاتها ما تكفي: {few}.'],
+  trust: ['Trust in each test (about the test, not about the website):', 'الثقة في كل اختبار (عن الاختبار، مو عن الموقع):'],
+  raises: ['What raises it most', 'أكثر شيء يرفعها'],
   checks: ['Page checks, newest of each: {n}', 'فحوص الصفحات، آخر نتيجة لكل واحد: {n}'],
   times: ['seen {n}, last {at}', 'انشافت {n}، آخرها {at}'],
 } as const satisfies Record<string, readonly [string, string]>;
@@ -74,6 +76,16 @@ export function issueLines(locale: Locale, ws: Workspace, appId: string, hide: r
   return ws.issues.filter((issue) => issue.appId === appId && issue.status === 'open').sort((a, b) => b.lastSeen - a.lastSeen).map((issue) => hideSecrets(`- ${issue.id}: ${issueTitle(locale, issue)} (${foundText(locale, issue.kind)}; ${word(locale, 'times', { n: issue.count, at: stamp(issue.lastSeen) })})`, [...hide]));
 }
 
+/** Every saved test with its score, the parts, the reasons and the next step: the same words as the page. */
+export function trustLines(locale: Locale, ws: Workspace, appId: string, hide: readonly string[]): string[] {
+  const tests = ws.tests.filter((test) => test.appId === appId && test.type === 'automation');
+  if (tests.length === 0) return [];
+  return [word(locale, 'trust'), ...tests.flatMap((test) => {
+    const said = trustWords(locale, trustOf(test, ws.heals));
+    return [`- ${test.title}: ${said.label}`, ...said.parts.map((part) => `    ${part.name}${part.points ? ` (${part.points})` : ''}: ${part.why}`), ...(said.cap ? [`    ${said.cap}`] : []), `    ${word(locale, 'raises')}: ${said.next}`];
+  }).map((line) => hideSecrets(line, [...hide]))];
+}
+
 /** The report in short: counted from saved work only, and "not enough" where it is. */
 export function reportLines(locale: Locale, ws: Workspace, appId: string, hide: readonly string[]): string[] {
   const summary = homeSummary(ws, appId);
@@ -93,6 +105,7 @@ export function reportLines(locale: Locale, ws: Workspace, appId: string, hide: 
     ...(trend.enough ? [] : [word(locale, 'few', { least: ENOUGH_RUNS })]),
     ...(steady.length > 0 ? [word(locale, 'steady', { steady: count('steady'), changes: count('changes'), few: count('not-enough') })] : []),
     ...(heals.proposed > 0 ? healSummary(locale, heals) : []),
+    ...trustLines(locale, ws, appId, hide),
     word(locale, 'checks', { n: checks.length }),
     ...checks.map((check) => `- ${resultLabel(locale, check.result)}: ${checkName(locale, check.kind)} (/${check.address})`),
     word(locale, 'bugs', { n: issues.length }),

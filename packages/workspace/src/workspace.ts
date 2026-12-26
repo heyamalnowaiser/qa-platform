@@ -1,8 +1,8 @@
-import { HEALS_KEPT, parseHeals, type HealDecision, type HealRecord, type HealReview, type ProposedHeal } from './heals';
+import { healInUse, HEALS_KEPT, parseHeals, type HealDecision, type HealRecord, type HealReview, type ProposedHeal } from './heals';
 import { CHECKS_KEPT, parseChecks, type CheckResult } from '@qa/checks';
 import type { Cause, Locale, Note, ReasonCode, ResolvedLocator, Result, RunResult, TestCase } from '@qa/core';
 import type { GlossaryEntry } from '@qa/language';
-import { isCurrent, parseProof, type Proof } from '@qa/proof';
+import { isCurrent, parseProof, stepsMark, type Proof } from '@qa/proof';
 import type { ScenarioType } from '@qa/scenarios';
 import { caseFrom, newId, parseCases, parseFeatures, parseSessions, sessionFrom, lastSessions, sessionResult, type CaseDraft, type Feature, type ManualCase, type ManualSession, type SessionStep } from './manual';
 import type { KeyValueStore } from './storage';
@@ -24,6 +24,10 @@ export interface SavedRun {
   note?: Note;
   /** Number of locator repairs the user accepted before this run. */
   healed?: number;
+  /** Which steps ran (see `stepsMark`). Runs of earlier versions do not have it, so nobody knows whether they speak for the test of today. */
+  steps?: string;
+  /** Checks that held but were true before the press already. */
+  weakChecks?: number;
 }
 
 export interface SavedTest {
@@ -372,7 +376,7 @@ export class WorkspaceStore {
   /** The saved test that still uses the new name of this repair, if there is one. */
   usesHeal(heal: HealRecord): SavedTest | undefined {
     const saved = this.test(heal.testId);
-    return heal.decision === 'accepted' && saved?.test.steps.some((step) => step.id === heal.stepId && step.kind === heal.kind && step.target.name === heal.to) ? saved : undefined;
+    return saved && healInUse(heal, saved) ? saved : undefined;
   }
 
   /** Gives the step its old name again. The repair stays in the list with what was said about it. */
@@ -581,7 +585,9 @@ export function locatorsOf(run: RunResult): Record<string, ResolvedLocator> {
 
 export function summariseRun(test: TestCase, run: RunResult, healed = 0): SavedRun {
   const { verdict } = run;
-  const summary: SavedRun = { at: run.finishedAt, result: verdict.result, cause: verdict.cause, reason: verdict.reason, attempts: verdict.attempts };
+  const summary: SavedRun = { at: run.finishedAt, result: verdict.result, cause: verdict.cause, reason: verdict.reason, attempts: verdict.attempts, steps: stepsMark(test) };
+  const weak = verdict.expectations.filter((one) => one.weak).length;
+  if (weak > 0) summary.weakChecks = weak;
   if (verdict.failedStepId) {
     const index = test.steps.findIndex((s) => s.id === verdict.failedStepId);
     if (index >= 0) summary.failedStep = index + 1;
