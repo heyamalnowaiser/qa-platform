@@ -1,7 +1,7 @@
 import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, hideAcross, hideSecrets, holdsSecret, QUIET_MS, SETTLE_CAP_MS, unsupportedStep, valueMatches, type Driver, type Evidence, type PageSurvey, type Step, type StepObservation } from '@qa/core';
 import { PageFaults } from './faults';
 import { missingLabel } from './missing';
-import { browserAsks, linkTo, namelessOnScreen, sameAddress } from './persona';
+import { browserAsks, QUICK_MS, linkTo, namelessOnScreen, sameAddress } from './persona';
 import { accessibleName, clean, findClickable, findField, findVisibleText, isSecretField, isVisible, labelledText, leafTexts, pictureOf, setFieldValue, surveyDocument, visibleText, type DomOptions, type Found } from './dom';
 
 /** Where the page under test lives. The web app backs this with an iframe. */
@@ -21,7 +21,7 @@ export interface PageHost {
 
 type ClickStep = Extract<Step, { kind: 'click' }>;
 /** What came of a press, for the tester personalities (Pressed in @qa/personas). */
-type Pressed = StepObservation & { reacted?: boolean; fact?: { code: 'dead-link'; params: Record<string, string> } };
+type Pressed = StepObservation & { reacted?: boolean; late?: boolean; fact?: { code: 'dead-link'; params: Record<string, string> } };
 
 export interface DomDriverOptions {
   timeoutMs?: number;
@@ -260,12 +260,14 @@ export class DomDriver implements Driver {
     element.scrollIntoView?.({ block: 'nearest' });
     this.remember();
     const watch = this.watch();
+    const began = Date.now();
     element.click();
     if (how === 'twice') {
       await sleep(this.options.doubleMs ?? 60);
       // The second press is meant for the same control. When the app has taken it away by then, there is nothing to press.
       if (isVisible(element, this.dom) && !(element as HTMLButtonElement).disabled) element.click();
     }
+    const late = how === 'twice' && Date.now() - began > QUICK_MS;
     const seen: StepObservation = { status: 'ok', locator, note: { code: 'clicked', params: { name } } };
     if (how === 'no-wait') {
       this.silent = false;
@@ -273,7 +275,7 @@ export class DomDriver implements Driver {
       return seen;
     }
     this.silent = !(await watch.settled());
-    return { ...seen, reacted: !this.silent || browserAsks(element) };
+    return { ...seen, reacted: !this.silent || browserAsks(element), ...(late ? { late } : {}) };
   }
 
   async answer(): Promise<void> {
@@ -313,8 +315,8 @@ export class DomDriver implements Driver {
         return { status: 'ok', note: { code: 'opened', params: { path: step.path } } };
       }
       case 'click': {
-        const { reacted: _, ...seen } = await this.press(step, 'once');
-        return seen;
+        const { status, note, locator } = await this.press(step, 'once');
+        return { status, note, ...(locator ? { locator } : {}) };
       }
       case 'fill': {
         const found = await this.waitFor<Found>(() => findField(this.host.document(), step.target.name, this.dom));

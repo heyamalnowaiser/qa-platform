@@ -1,5 +1,6 @@
 import type { ApiExpectation, CheckKind, CheckResult } from '@qa/checks';
 import type { RunEvent, RunResult, TestCase } from '@qa/core';
+import type { Persona, PersonaReport, Way } from '@qa/personas';
 import type { Proof } from '@qa/proof';
 import type { SiteData, SiteProjectInfo } from '@qa/explorer';
 import type { Heal, HealStop } from '@qa/runner-web';
@@ -19,7 +20,7 @@ export const isLocal = TOKEN !== null;
 
 export interface LocalState {
   projects: SiteProjectInfo[];
-  busy: 'explore' | 'run' | 'login' | 'check' | 'prove' | null;
+  busy: 'explore' | 'run' | 'login' | 'check' | 'prove' | 'persona' | null;
   demoWorkspace: string | null;
   dataDir: string;
   ai: { enabled: boolean; provider: string; models: Record<string, string> };
@@ -71,6 +72,7 @@ export type ExploreEvent = { type: 'progress'; pages: number; queued: number; la
 export type RunStreamEvent = Exclude<RunEvent, { type: 'attempt-end' }> | { type: 'done'; run: RunResult; heals: Heal[]; stops?: HealStop[] } | { type: 'stopped' } | { type: 'error'; message: string };
 export type CheckStreamEvent = { type: 'checking'; kind: CheckKind } | { type: 'checked'; check: CheckResult } | { type: 'done' } | { type: 'stopped' } | { type: 'error'; message: string };
 export type ProveStreamEvent = { type: 'first' } | { type: 'fault'; n: number; of: number } | { type: 'result' } | { type: 'done'; proof: Proof } | { type: 'stopped' } | { type: 'error'; message: string };
+export type PersonaStreamEvent = { type: 'first' } | { type: 'moment'; way: Way; n: number; of: number } | { type: 'done'; report: PersonaReport } | { type: 'stopped' } | { type: 'error'; message: string };
 export type LoginEvent = { type: 'opened' } | { type: 'done'; saved: boolean } | { type: 'error'; message: string };
 
 export const localApi = {
@@ -84,6 +86,7 @@ export const localApi = {
   /** `secrets`: values that are never saved, by step id, for this run only. */
   run: (id: string, test: TestCase, approved: string[], healing: boolean, secrets: Record<string, string>, onEvent: (event: RunStreamEvent) => void): Promise<void> => follow(`/api/projects/${id}/run`, { test, approved, healing, secrets }, onEvent),
   check: (id: string, order: { kinds: CheckKind[]; path: string; size: string; locale: string; before?: string; api?: ApiExpectation }, onEvent: (event: CheckStreamEvent) => void): Promise<void> => follow(`/api/projects/${id}/check`, order, onEvent),
+  persona: (id: string, test: TestCase, persona: Persona, secrets: Record<string, string>, onEvent: (event: PersonaStreamEvent) => void): Promise<void> => follow(`/api/projects/${id}/persona`, { test, persona, secrets }, onEvent),
   prove: (id: string, test: TestCase, secrets: Record<string, string>, onEvent: (event: ProveStreamEvent) => void): Promise<void> => follow(`/api/projects/${id}/prove`, { test, secrets }, onEvent),
   login: (id: string, onEvent: (event: LoginEvent) => void): Promise<void> => follow(`/api/projects/${id}/login`, {}, onEvent),
   stop: (): Promise<unknown> => call('POST', '/api/stop', {}),

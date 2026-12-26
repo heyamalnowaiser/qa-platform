@@ -367,3 +367,6 @@ textarea.code { width: 100%; max-height: none; white-space: pre; resize: vertica
 .critic-finding mark { background: transparent; color: inherit; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .critic-edit > * + * { margin-top: 8px; }
 .critic-edit textarea { width: 100%; }
+.persona-found { display: grid; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.persona-found p { margin: 0; }
+.persona-found li { display: grid; gap: 4px; }

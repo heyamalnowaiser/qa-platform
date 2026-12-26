@@ -217,6 +217,30 @@ Each website is its own project with its own saved tests, runs, issues and gloss
 
 **Where things are kept.** One folder on your computer, shown in Settings (normally `.qa-platform-local` in your user folder). Nothing is uploaded. **Close QA Platform** in Settings stops it.
 
+## The same test, another kind of user
+
+A test does everything in order and waits. People do not. In the **Library**, press **Try as another user** beside a saved test and pick who does it:
+
+| Who | What it does differently |
+|---|---|
+| **New user** | Knows no address: goes to every page by a link that can be seen. Presses each form's button once before filling it in, then does it right. Notes buttons and fields that the screen does not name. |
+| **Impatient user** | Presses twice quickly, does the next step without waiting, loads the page again mid-way and starts over, goes back and forward mid-way. One of these at a time. |
+| **Keyboard only** | No mouse: real Tab presses until the control has the focus, then Enter or Space, and typing with keys. |
+
+First the test runs the ordinary way; if it does not pass, nothing else is tried. Then you get one line for each thing that was tried:
+
+- **Bug found:** it failed twice this way and passed the ordinary way right after. You see what was done, where it failed and what was on the screen.
+- **Advice:** true and seen, but it breaks no check of your test. For example: nothing shows where the keyboard is.
+- **Could not decide:** the same happens when it is done slowly, or the page could not go on. Pressing "Add to cart" twice puts two in the cart, and only you know whether that is wanted.
+
+Good to know:
+
+- **Keyboard only** and going back mid-way work in the **local app** only, on a website you added there. They need a real browser. The page says so.
+- **Nothing is ever sent to a real website this way,** also where you allowed changes. A press that would order, pay, delete or send is not done, so such a test ends in "could not decide".
+- Your test, its last result, its history and its Trust Score stay as they are. What was found stands in the Library, the Report, and the "Tests" sheet of Excel and CSV.
+- Only the places your test goes through are tried. "Nothing went wrong" does not mean that there is nothing.
+- When you change the steps of the test, the old answers go away. Not for the Android and iOS runs.
+
 ## Command line and AI assistants
 
 Both use the engine of the local app, the same rules and the same saved work. They need the project folder and `npm install` once, like the app.
@@ -229,6 +253,7 @@ npm run qa -- add localhost:3000
 npm run qa -- explore <project>
 npm run qa -- say <project> "Click \"Cart\", check that \"Your cart is empty\" is visible"
 npm run qa -- run <project> all
+npm run qa -- try <project> <test> --as impatient
 npm run qa -- bug <project> report.txt --save
 npm run qa -- critic requirements.txt
 npm run qa -- check <project> --kinds accessibility,links
@@ -245,7 +270,7 @@ npm run qa -- report <project> --out work.xlsx
 
 The assistant is a program of its own with its own account and cost. QA Platform calls no AI and needs no key. What a tool answers, including text from your website, goes to that assistant.
 
-- **An assistant can** list your websites, read one, run a saved test, run a test written in words or made from a bug report (not saved), check a page, review requirements by the rules, and read the report and the open issues.
+- **An assistant can** list your websites, read one, run a saved test, run a test written in words or made from a bug report (not saved), do a saved test as another kind of user, check a page, review requirements by the rules, and read the report and the open issues.
 - **It cannot** add a website, approve a step that sends or changes data, accept a changed picture, or save, change or delete a test. These stay with you, in the app.
 - On a real site, a step that would send or change data is always held here, also for a site where you allowed it in the app. On your own computer (`localhost`) tests may press and type.
 - **Results** of saved tests and page checks appear in the app when you open or reload the project.
@@ -253,6 +278,7 @@ The assistant is a program of its own with its own account and cost. QA Platform
 
 ## What it cannot do yet
 
+- The tester personalities do not judge looks or how easy something is, and they know three ways of being different, not every kind of person. A screen reader, a slow phone and a small screen are not among them.
 - A bug report about looks, speed, or something that happens only sometimes cannot become a test: there is no exact text or number to check. The line is shown as not understood.
 - The requirement rules cannot say whether a requirement is right or forgotten, and they compare two lines only when the words are nearly the same.
 - The public live site tests the two demo apps only; testing any website works from the local app above.

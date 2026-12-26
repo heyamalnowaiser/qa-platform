@@ -5,7 +5,8 @@ import { REPORT_MAX } from '@qa/authoring';
 import { CHECK_KINDS, RUNS_IN, type CheckKind } from '@qa/checks';
 import { hideSecrets, type Locale, type Result } from '@qa/core';
 import type { CriticLine, Critique } from '@qa/critic';
-import { bugAnswerLabel, checkName, critiqueLines, critiqueOf, critiqueText, requirementLines, resultLabel, toCsv, toXlsx, workTables, TABLE_IDS, type TableId } from '@qa/reports';
+import { bugAnswerLabel, checkName, critiqueLines, critiqueOf, critiqueText, personaLines, personaName, requirementLines, resultLabel, toCsv, toXlsx, workTables, TABLE_IDS, type TableId } from '@qa/reports';
+import { PERSONAS, stateOf } from '@qa/personas';
 import { projectFrom } from './address';
 import { Desk, DeskError } from './desk';
 import { Busy, Engine } from './engine';
@@ -29,6 +30,9 @@ const HELP = `QA Platform, command line
   say <project> "<words>"        run a test in everyday Arabic or English
                                  --yes   run it when a word was matched by a close guess
                                  --save  keep the test and its result
+  try <project> <test>           do a saved test as another kind of user:
+                                 --as new, --as impatient or --as keyboard (all three without it)
+                                 Nothing is ever sent on a real site this way.
   bug <project> <file|->         make a test from a written bug report (- reads what is piped in)
                                  It checks what should happen: it fails while the bug is there.
                                  --expected "<words>"  when the report does not say it
@@ -50,7 +54,7 @@ const HELP = `QA Platform, command line
   A test that asks for a password reads it from QA_SECRET_<STEP>, for example QA_SECRET_S3.
   A step that would send or change data on a real site is never done from here.`;
 
-const OPTIONS = { project: { type: 'string' }, lang: { type: 'string' }, expected: { type: 'string' }, yes: { type: 'boolean' }, save: { type: 'boolean' }, kinds: { type: 'string' }, phone: { type: 'boolean' }, status: { type: 'string' }, contains: { type: 'string' }, field: { type: 'string' }, equals: { type: 'string' }, out: { type: 'string' }, table: { type: 'string' }, pages: { type: 'string' }, help: { type: 'boolean', short: 'h' } } as const;
+const OPTIONS = { project: { type: 'string' }, lang: { type: 'string' }, as: { type: 'string' }, expected: { type: 'string' }, yes: { type: 'boolean' }, save: { type: 'boolean' }, kinds: { type: 'string' }, phone: { type: 'boolean' }, status: { type: 'string' }, contains: { type: 'string' }, field: { type: 'string' }, equals: { type: 'string' }, out: { type: 'string' }, table: { type: 'string' }, pages: { type: 'string' }, help: { type: 'boolean', short: 'h' } } as const;
 const CODE: Record<Result, number> = { passed: 0, failed: 1, inconclusive: 2, blocked: 2 };
 
 class Usage extends Error {}
@@ -129,7 +133,7 @@ async function main(): Promise<number> {
       print(...critiqueLines(locale, lines, critique).map((line) => hideSecrets(line, hide)));
       return critique.findings.length > 0 || critique.read.length === 0 ? 2 : 0;
     }
-    if (!['explore', 'show', 'tests', 'run', 'say', 'bug', 'check', 'report'].includes(command)) throw new Usage(`Unknown command: ${command}`);
+    if (!['explore', 'show', 'tests', 'run', 'try', 'say', 'bug', 'check', 'report'].includes(command)) throw new Usage(`Unknown command: ${command}`);
     if (!wanted) throw new Usage(`Which project? ${command} <project>`);
     const project = desk.project(wanted);
     const step = (line: string, status: string): void => aside(`  [${status}] ${line}`);
@@ -175,6 +179,19 @@ async function main(): Promise<number> {
       }
       const code = CODE[worst(results)];
       return code === 0 && skipped ? 2 : code;
+    }
+    if (command === 'try') {
+      if (!rest) throw new Usage('Which test? try <project> <test> --as <new|impatient|keyboard>');
+      const as = PERSONAS.filter((one) => flags.as === undefined || one === flags.as);
+      if (as.length === 0) throw new Usage(`Unknown personality: ${flags.as}. Known: ${PERSONAS.join(', ')}`);
+      const states: string[] = [];
+      for (const persona of as) {
+        const tried = await desk.tryAs(project, rest, persona, secretsFromEnv(), (n, of) => aside(`  ${personaName(locale, persona)} ${n}/${of}`));
+        states.push(stateOf(tried.report, tried.test));
+        print(...personaLines(locale, tried.test, tried.report, tried.say), '');
+      }
+      print(word(locale, 'personaKept'));
+      return states.includes('bug') ? 1 : states.every((one) => one === 'fine') ? 0 : 2;
     }
     if (command === 'say') {
       if (!rest) throw new Usage('What should be tested? say <project> "<words>"');

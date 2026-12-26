@@ -75,8 +75,13 @@ export async function tryPersona(test: TestCase, driver: Driver & PersonaSite, p
 
   for (const [i, moment] of plan.moments.entries()) {
     options.onEvent?.({ type: 'moment', moment, n: i + 1, of: plan.moments.length });
-    const { run, as } = await go(moment, { silent: first.as.unanswered });
+    let { run, as } = await go(moment, { silent: first.as.unanswered });
     if (stopped()) return null;
+    if (as.late) {
+      // The computer was too busy to press twice quickly. That says nothing about the app, so it is done once more.
+      ({ run, as } = await go(moment, { silent: first.as.unanswered }));
+      if (stopped()) return null;
+    }
     for (const one of as.advice) if (!report.advice.some((known) => known.stepId === one.stepId && known.code === one.code)) report.advice.push(one);
     if (as.tabs > 0) report.tabs = (report.tabs ?? 0) + as.tabs;
     let said = weigh(run, as);

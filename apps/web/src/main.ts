@@ -5,6 +5,7 @@ import { t } from './i18n';
 import { createLab, isRunning } from './lab';
 import { isLocal } from './local';
 import { checksPage, checksRunning } from './checks';
+import { personaRunning } from './personas';
 import { proofRunning } from './prove';
 import { reportPage } from './report';
 import { leaveManual, manualPage } from './manual';
@@ -47,7 +48,7 @@ function mount(): void {
 
   const langButton = h('button', { type: 'button', class: 'ghost', lang: locale === 'ar' ? 'en' : 'ar', 'aria-label': t(locale, 'langSwitchLabel'), 'data-testid': 'lang-switch' }, t(locale, 'langSwitch'));
   langButton.addEventListener('click', () => {
-    if (isRunning() || checksRunning() || proofRunning()) return;
+    if (isRunning() || checksRunning() || proofRunning() || personaRunning()) return;
     locale = locale === 'ar' ? 'en' : 'ar';
     store.set('locale', locale);
     mount();

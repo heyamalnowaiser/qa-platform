@@ -8,6 +8,7 @@ import { approvedIds, Busy, checkTest, Engine, type Send } from './engine';
 import { checkOrder } from './checks';
 import { projectFrom } from './address';
 import { takeIn } from './inbox';
+import { PERSONAS } from '@qa/personas';
 import { runSecrets, scrubStored } from './secrets';
 import { isSafeId, PING, refusalFor, safeFilePath } from './guard';
 import { dataDir, Store, type Project } from './store';
@@ -220,6 +221,17 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string): Pro
     if (!secrets.ok) throw new Refused(400, 'needs-secret');
     const out = stream(res);
     await engine.prove(project, test, out.send, secrets.values).catch((error: unknown) => out.send({ type: 'error', message: messageOf(error) }));
+    return out.end();
+  }
+  if (action === 'persona') {
+    const input = await body(req);
+    const test = checkTest(input.test, project);
+    const persona = PERSONAS.find((one) => one === input.persona);
+    if (!test || !persona) throw new Refused(400, 'bad-test');
+    const secrets = runSecrets(input.secrets, test.steps);
+    if (!secrets.ok) throw new Refused(400, 'needs-secret');
+    const out = stream(res);
+    await engine.persona(project, test, persona, out.send, secrets.values).catch((error: unknown) => out.send({ type: 'error', message: messageOf(error) }));
     return out.end();
   }
   if (action === 'check') {

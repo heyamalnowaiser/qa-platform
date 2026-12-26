@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium, type Browser } from '@playwright/test';
@@ -23,6 +23,7 @@ import { serveFolder } from './static';
  *            called a bug or an advice there is a false alarm
  *
  * `npm run benchmark:personas` measures and rewrites the published file, whatever the numbers are.
+ * PERSONA_PART=problems leaves the clean apps out; PERSONA_FILE writes somewhere else.
  */
 const ROOT = resolve(import.meta.dirname, '..', '..');
 const FILE = resolve(ROOT, 'apps/web/public/quality/personas.json');
@@ -96,10 +97,29 @@ describe('tester personalities, measured', () => {
       const cleanJobs = (personas: readonly Persona[]) => personas.flatMap((persona) => behaviours.map((b) => ({ ...b, persona })));
       const labClean = cleanJobs(['new', 'impatient']);
       const localClean = cleanJobs(PERSONAS);
-      const [labSaid, localSaid] = await Promise.all([
-        pool([...labCases.map((c) => () => onLab(c.test, c.one.problem, c.one.persona)), ...labClean.map((c) => () => onLab(c.test, 'none', c.persona))], 24, (job) => job()),
-        pool([...cases.map((c) => () => onLocal(c.test, c.one.problem, c.one.persona)), ...localClean.map((c) => () => onLocal(c.test, 'none', c.persona))], 8, (job) => job()),
-      ]);
+      const labJobs = [...labCases.map((c) => () => onLab(c.test, c.one.problem, c.one.persona)), ...labClean.map((c) => () => onLab(c.test, 'none', c.persona))];
+      const localJobs = [...cases.map((c) => () => onLocal(c.test, c.one.problem, c.one.persona)), ...localClean.map((c) => () => onLocal(c.test, 'none', c.persona))];
+      // Shared out over several programs (scripts/measure-personas.mjs): many runs in one slow each other down, and then
+      // a quick press is not quick any more. One engine after the other, for the same reason.
+      const raw = process.env.PERSONA_RAW;
+      const [part = 0, parts = 1] = (process.env.PERSONA_SHARD ?? '0/1').split('/').map(Number);
+      const mine = async (jobs: Array<() => Promise<PersonaReport>>, side: number): Promise<Array<PersonaReport | null>> => pool(jobs, side, async (job) => (jobs.indexOf(job) % parts === part ? job() : null));
+      let labSaid: PersonaReport[];
+      let localSaid: PersonaReport[];
+      if (raw && !process.env.PERSONA_SHARD) {
+        const all = readdirSync(raw).filter((name) => /^\d+\.json$/.test(name)).map((name) => JSON.parse(readFileSync(join(raw, name), 'utf8')) as Array<Array<PersonaReport | null>>);
+        const joined = (which: number, count: number): PersonaReport[] => Array.from({ length: count }, (_, i) => all.map((one) => one[which]?.[i]).find((one) => one) as PersonaReport);
+        [labSaid, localSaid] = [joined(0, labJobs.length), joined(1, localJobs.length)];
+        expect([...labSaid, ...localSaid].every((one) => one)).toBe(true);
+      } else {
+        // One run of each engine is thrown away: the first one of a program is slow, and the second of two quick presses then comes after the answer.
+        await labJobs[0]?.();
+        const lab = await mine(labJobs, 4);
+        await localJobs[0]?.();
+        const local = await mine(localJobs, 2);
+        if (raw) return writeFileSync(join(raw, `${part}.json`), JSON.stringify([lab, local]), 'utf8');
+        [labSaid, localSaid] = [lab as PersonaReport[], local as PersonaReport[]];
+      }
 
       const results: PersonaResults = { generatedAt: new Date().toISOString(), browser: `Chromium ${browser?.version() ?? ''}`.trim(), problems: [], missed: [], clean: [], undecided: { new: {}, impatient: {}, keyboard: {} }, falseAlarms: [], ways: {} };
       for (const one of PERSONA_SET) {
@@ -109,6 +129,7 @@ describe('tester personalities, measured', () => {
         for (const [engine, runs] of [['lab', lab], ['local', local]] as const) for (const { c, report } of runs) if (!finds(one, report)) results.missed.push(`${one.id} ${one.appId} ${one.problem}/${c.locale} (${engine}): ${said(report)}`);
         results.problems.push({ id: one.id, app: one.appId, problem: one.problem, what: one.what, persona: one.persona, want: one.want, localOnly: one.localOnly === true, ordinaryPassed: local.filter(({ report }) => report.why !== 'not-passing').length, found: { lab: one.localOnly ? null : lab.filter(({ report }) => finds(one, report)).length, local: local.filter(({ report }) => finds(one, report)).length }, of: local.length });
       }
+      const log: string[] = [];
       const tally = (engine: EngineName, jobs: ReadonlyArray<{ name: string; persona: Persona }>, reports: readonly PersonaReport[]): void => {
         for (const persona of PERSONAS) {
           const mine = jobs.flatMap((job, i) => (job.persona === persona ? [{ job, report: reports[i] as PersonaReport }] : []));
@@ -122,15 +143,13 @@ describe('tester personalities, measured', () => {
             if (one.why) results.undecided[persona][one.why] = (results.undecided[persona][one.why] ?? 0) + 1;
           }
           for (const { job, report } of mine) if (report.why === 'not-passing' || report.advice.length > 0 || report.moments.some((one) => one.outcome === 'bug')) results.falseAlarms.push(`${job.name} as ${persona} (${engine}): ${said(report)}`);
-          if (process.env.PERSONA_LOG) for (const { job, report } of mine) if (report.moments.some((one) => one.outcome === 'undecided')) console.log(`${job.name} as ${persona} (${engine}): ${said(report)}`);
+          for (const { job, report } of mine) if (report.moments.some((one) => one.outcome === 'undecided')) log.push(`${job.name} as ${persona} (${engine}): ${said(report)}`);
         }
       };
       tally('lab', labClean, labSaid.slice(labCases.length));
       tally('local', localClean, localSaid.slice(cases.length));
-      if (only) {
-        console.log(JSON.stringify(results, null, 1));
-        return;
-      }
+      if (process.env.PERSONA_LOG) writeFileSync(process.env.PERSONA_LOG, log.join('\n'), 'utf8');
+      if (only && !process.env.PERSONA_FILE) return console.log(JSON.stringify(results, null, 1));
       writeFileSync(process.env.PERSONA_FILE ?? FILE, `${JSON.stringify(results, null, 1)}\n`, 'utf8');
       expect(results.missed).toEqual([]);
       expect(results.falseAlarms).toEqual([]);

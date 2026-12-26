@@ -1,10 +1,12 @@
 import { hideSecrets, type Locale, type Result } from '@qa/core';
-import { bugAnswerLabel, bugAnswerWhy, BUG_TONE, criticCounts, criticLimits, critiqueOf, findingLine, checkName, checkNote, coverageOf, ENOUGH_RUNS, issueTitle, resultLabel, stamp as plainStamp, steadinessOf, trendOf, type CoverRow, type CoverState, type Tally } from '@qa/reports';
+import { bugAnswerLabel, bugAnswerWhy, BUG_TONE, criticCounts, criticLimits, critiqueOf, findingLine, checkName, checkNote, coverageOf, ENOUGH_RUNS, issueTitle, personasOf, resultLabel, stamp as plainStamp, steadinessOf, trendOf, type CoverRow, type CoverState, type Tally } from '@qa/reports';
+import { sayStep, secretByName } from '@qa/authoring';
 import { exportBox, hiddenValues } from './exports';
 import { healLines } from './heals';
 import { t, type StringKey } from './i18n';
+import { personaFound, personaPill } from './personas';
 import { trustAbout, trustView } from './trust';
-import { currentProfile, currentProject, workspace } from './session';
+import { currentProfile, currentProject, lexiconFor, workspace } from './session';
 import { h } from './ui';
 import { homeSummary, latestChecks, savedBugAnswer } from './workspace';
 
@@ -57,6 +59,8 @@ export function reportPage(locale: Locale): HTMLElement {
     h('tr', { 'data-steady': one.state }, h('th', { scope: 'row', dir: 'auto' }, safe(one.test.title)), h('td', { class: 'num' }, String(one.runs)), h('td', {}, one.state === 'not-enough' ? tr('rpFew', { n: one.runs, least: ENOUGH_RUNS }) : one.state === 'steady' ? tr('rpSteady') : tr('rpChanges', { n: one.changes, d: one.disagreed }))),
   );
 
+  const tried = ws.tests.filter((one) => one.appId === profile.id && personasOf(one).length > 0);
+  const secretName = secretByName(lexiconFor(profile, locale));
   const issues = summary.broken.issues;
   const fromBugs = ws.tests.filter((one) => one.appId === profile.id && one.fromBug);
   const [answer, why, tone] = RELEASE[summary.release];
@@ -113,6 +117,9 @@ export function reportPage(locale: Locale): HTMLElement {
     section('rpTrend', trend.runs === 0 ? h('p', { class: 'state', 'data-testid': 'report-no-runs' }, tr('rpNoRuns')) : trendTable, trend.runs > 0 && !trend.enough ? h('p', { class: 'honest', 'data-testid': 'report-few-runs' }, tr('rpFewRuns', { n: trend.runs, least: ENOUGH_RUNS })) : null),
     section('rpSteadyTitle', steady.length === 0 ? h('p', { class: 'state' }, tr('rpNoTests')) : table(tr('rpSteadyTitle'), [tr('runsTest'), tr('rpRuns'), tr('rpAnswer')], steadyRows, 'report-steady'), steady.some((one) => one.state === 'changes') ? h('p', { class: 'muted' }, tr('rpChangesNote')) : null),
     section('trReport', steady.length === 0 ? h('p', { class: 'state' }, tr('rpNoTests')) : trustAbout(locale), ...steady.map((one) => h('div', { class: 'trust-row' }, h('h3', { dir: 'auto' }, safe(one.test.title)), trustView(locale, one.test, true)))),
+    ...(tried.length === 0
+      ? []
+      : [section('psTitle', h('p', { class: 'muted' }, tr('psRules')), ...tried.map((one) => h('div', { class: 'trust-row', 'data-testid': 'report-persona' }, h('h3', { dir: 'auto' }, safe(one.title)), ...personasOf(one).map((report) => h('div', {}, personaPill(locale, one, report), h('span', { class: 'muted' }, ` ${stamp(report.at)}`), personaFound(locale, one, report, (step) => safe(sayStep(profile, locale, step, step.kind === 'fill' && (step.secret !== undefined || secretName(step.target.name)))))))))) ]),
     section('hlTitle', healLines(locale)),
     section(
       'ckTitle',

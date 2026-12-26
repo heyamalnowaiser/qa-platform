@@ -1,6 +1,6 @@
 import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, hideAcross, holdsSecret, QUIET_MS, SETTLE_CAP_MS, unsupportedStep, valueMatches, type Driver, type Evidence, type PageLink, type PageSurvey, type Step, type StepObservation } from '@qa/core';
 import type { BrowserContext, ElementHandle, Page, Route } from '@playwright/test';
-import { sameAddress, type MissingLabel } from '@qa/runner-web';
+import { QUICK_MS, sameAddress, type MissingLabel } from '@qa/runner-web';
 import type { ClickProbe, FieldProbe, PageAgent } from './agent';
 import { AGENT_GLOBAL } from './agent-name';
 import { KeyboardHand } from './keyboard';
@@ -56,7 +56,7 @@ type Agent = PageAgent;
 type ClickStep = Extract<Step, { kind: 'click' }>;
 type FillStep = Extract<Step, { kind: 'fill' }>;
 /** What came of a press, for the tester personalities (Pressed in @qa/personas). */
-type Pressed = StepObservation & { reacted?: boolean; tabs?: number; fact?: { code: 'dead-link' | 'unreachable' | 'trapped' | 'keys-dead' | 'no-focus-sign'; params: Record<string, string> } };
+type Pressed = StepObservation & { reacted?: boolean; late?: boolean; tabs?: number; fact?: { code: 'dead-link' | 'unreachable' | 'trapped' | 'keys-dead' | 'no-focus-sign'; params: Record<string, string> } };
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 const RISK_NOTE: Record<ClickRisk, string> = { 'changes-data': 'needs-approval', 'sends-form': 'needs-approval', 'sends-secret': 'needs-approval', 'bot-check': 'bot-check' };
@@ -445,6 +445,7 @@ export class PlaywrightDriver implements Driver {
     this.popups = [];
     const extra: Pick<Pressed, 'tabs' | 'fact'> = {};
     let reacted: boolean | null = null;
+    let late = false;
     if (how === 'keys') {
       const hand = this.hand();
       const there = await hand.reach();
@@ -467,7 +468,7 @@ export class PlaywrightDriver implements Driver {
     } else {
       await this.ask('watchStart');
       try {
-        if (how === 'twice') await this.doublePress(handle);
+        if (how === 'twice') late = await this.doublePress(handle);
         else await handle.click({ timeout: this.timeoutMs });
       } catch (error) {
         this.gate = 'open';
@@ -492,25 +493,29 @@ export class PlaywrightDriver implements Driver {
     }
     if ((await this.botCheck()) === 'page') return { status: 'held', locator: probe.locator, note: { code: 'bot-check', params: { where: name } } };
     this.silent = !reacted;
-    return { status: 'ok', locator: probe.locator, note: { code: 'clicked', params: { name } }, ...extra, reacted: reacted === true || (await this.ask<boolean>('browserAsks').catch(() => false)) };
+    return { status: 'ok', locator: probe.locator, note: { code: 'clicked', params: { name } }, ...extra, ...(late ? { late } : {}), reacted: reacted === true || (await this.ask<boolean>('browserAsks').catch(() => false)) };
   }
 
   /**
    * Two real presses at the same place, as quick as a hand does it. The second one is meant for the same
    * control: when something else stands there by then, the page swallows it, so nothing else is pressed.
    */
-  private async doublePress(handle: ElementHandle<HTMLElement>): Promise<void> {
+  /** True when the second press came too late to be a quick one. */
+  private async doublePress(handle: ElementHandle<HTMLElement>): Promise<boolean> {
     await handle.click({ timeout: this.timeoutMs, trial: true });
     const box = await handle.boundingBox();
-    if (!box) return handle.click({ timeout: this.timeoutMs });
+    if (!box) return handle.click({ timeout: this.timeoutMs }).then(() => true);
     const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
     await this.ask('onlyTarget');
     const page = this.page;
+    const began = Date.now();
     await page.mouse.click(x, y);
     await sleep(50);
     // A page that was loaded in between holds no guard. It is not pressed at all.
     if (await page.evaluate((name) => (window as unknown as Record<string, Agent>)[name]?.targetAlive() ?? false, AGENT_GLOBAL).catch(() => false)) await page.mouse.click(x, y, { clickCount: 2 });
+    const late = Date.now() - began > QUICK_MS;
     await page.evaluate((name) => (window as unknown as Record<string, Agent>)[name]?.anyTarget(), AGENT_GLOBAL).catch(() => undefined);
+    return late;
   }
 
   /** After a press nobody waited for: the page is left alone, its requests come back, and then it has to be still. */
@@ -618,8 +623,8 @@ export class PlaywrightDriver implements Driver {
         return { status: 'ok', note: { code: 'opened', params: { path: maskUrl(step.path) } } };
       }
       case 'click': {
-        const { reacted: _, ...seen } = await this.press(step, 'once');
-        return seen;
+        const { status, note, locator } = await this.press(step, 'once');
+        return { status, note, ...(locator ? { locator } : {}) };
       }
       case 'fill':
         return this.fill(step);

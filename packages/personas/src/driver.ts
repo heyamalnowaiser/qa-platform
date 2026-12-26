@@ -12,6 +12,8 @@ export type Pressed = StepObservation & {
   reacted?: boolean;
   /** Tab presses it took to get there. */
   tabs?: number;
+  /** The computer was so busy that the second of two quick presses came too late to be quick. */
+  late?: boolean;
 };
 
 /**
@@ -69,9 +71,13 @@ export class PersonaDriver implements Driver {
   readonly advice: Advice[] = [];
   /** Presses that moved nothing on the page. */
   readonly unanswered = new Set<string>();
+  /** A quick double press came too late to be quick: this computer was busy, not the page. */
+  late = false;
   private places = 0;
   private back = false;
   private rushing = false;
+  /** The step after a hurried press is waited for a good while; in the calm run as well, so that both see the same moment. */
+  private owed = false;
   private tabCounts: number[] = [];
 
   constructor(
@@ -105,6 +111,7 @@ export class PersonaDriver implements Driver {
   async reset(startPath: string): Promise<void> {
     this.back = this.heldBack;
     this.rushing = false;
+    this.owed = false;
     this.facts.push([]);
     this.tabCounts.push(0);
     await this.inner.reset(startPath);
@@ -128,10 +135,11 @@ export class PersonaDriver implements Driver {
   }
 
   async perform(step: Step): Promise<StepObservation> {
-    const rushed = this.rushing;
+    const { owed } = this;
     this.rushing = false;
+    this.owed = false;
     const seen = await this.act(step);
-    if (rushed) await this.inner.answer();
+    if (owed) await this.inner.answer();
     return seen;
   }
 
@@ -153,10 +161,11 @@ export class PersonaDriver implements Driver {
     }
     if (step.kind !== 'click') return this.inner.perform(step);
     if (here && way === 'double') return this.twice(step);
-    if (here && way === 'hurry' && !this.options.calm) {
-      const seen = await this.inner.press(step, 'no-wait');
+    if (here && way === 'hurry') {
+      const seen = await this.inner.press(step, this.options.calm ? 'once' : 'no-wait');
       this.places++;
-      this.rushing = seen.status === 'ok';
+      this.owed = seen.status === 'ok';
+      this.rushing = this.owed && !this.options.calm;
       return plain(seen);
     }
     if (here && way === 'reload') return this.startOver(step);
@@ -184,12 +193,21 @@ export class PersonaDriver implements Driver {
   }
 
   private async twice(step: ClickStep): Promise<StepObservation> {
+    if (!this.options.calm) {
+      const seen = await this.inner.press(step, 'twice');
+      if (seen.late) this.late = true;
+      else this.places++;
+      // The answer to the first press is no answer to the second: both have to be there before a check looks.
+      if (seen.status === 'ok') await this.inner.answer();
+      return this.take(step, seen);
+    }
     this.places++;
-    if (!this.options.calm) return this.take(step, await this.inner.press(step, 'twice'));
     const first = await this.inner.press(step, 'once');
-    if (first.status !== 'ok' || !(await this.inner.isThere(step.target.name))) return plain(first);
-    const second = await this.inner.press(step, 'once');
-    return plain(second.status === 'ok' ? second : first);
+    if (first.status !== 'ok') return plain(first);
+    const second = (await this.inner.isThere(step.target.name)) ? await this.inner.press(step, 'once') : null;
+    // Waited for as long as after the quick ones, so that a message that goes away by itself is gone in both.
+    await this.inner.answer();
+    return plain(second?.status === 'ok' ? second : first);
   }
 
   private async startOver(step: ClickStep): Promise<StepObservation> {

@@ -1,11 +1,13 @@
 import { chromium, type Browser, type BrowserContext } from '@playwright/test';
 import type { CheckResult } from '@qa/checks';
 import { robotsRules, runTest, type RunEvent, type RunResult, type Step, type TestCase } from '@qa/core';
+import { tryPersona, type Persona, type PersonaReport } from '@qa/personas';
 import { proveTest, type Proof } from '@qa/proof';
 import { exploreSite } from '@qa/explorer';
 import { detectLocale } from '@qa/language';
 import { PlaywrightDriver, sameSite } from '@qa/runner-playwright';
 import { HealingDriver, type Heal } from '@qa/runner-web';
+import { onlyDemo } from './address';
 import { runChecks, type CheckOrder } from './checks';
 import { isRelativePath } from './guard';
 import { hideEverywhere, withSecrets } from './secrets';
@@ -16,7 +18,7 @@ import type { Project, SiteData, Store } from './store';
  * test, or a sign-in window. Every job works on one project, which is one website the user named.
  */
 
-export type JobKind = 'explore' | 'run' | 'login' | 'check' | 'prove';
+export type JobKind = 'explore' | 'run' | 'login' | 'check' | 'prove' | 'persona';
 export type Send = (event: Record<string, unknown>) => void;
 
 interface Job {
@@ -220,6 +222,34 @@ export class Engine {
       send(proof ? { type: 'done', proof } : { type: 'stopped' });
       return proof;
     } catch (error) {
+      throw secrets.size > 0 && error instanceof Error && !(error instanceof Busy) ? new Error(hideEverywhere(error.message, secrets.values())) : error;
+    } finally {
+      await driver.close();
+      this.job = null;
+    }
+  }
+
+  /**
+   * Does a saved test the way a tester personality would. Nothing is approved here, and nothing is sent,
+   * whatever the user allows in ordinary runs: a second quick press or a second round of a test must not
+   * order, pay or delete anything twice. Only on our own demo apps may it press what reads like an action,
+   * and even there every request that is not a plain read is stopped. Nothing of these runs is saved.
+   */
+  async persona(project: Project, test: TestCase, persona: Persona, send: Send, secrets: ReadonlyMap<string, string> = new Map()): Promise<PersonaReport | null> {
+    const job = this.begin('persona', project.id);
+    const demo = onlyDemo(project.origin, [test.startPath, ...test.steps.flatMap((step) => (step.kind === 'open' ? [step.path] : []))]);
+    const driver = new PlaywrightDriver({ screenshots: false, baseUrl: project.origin, agentSource: this.agentSource, newContext: this.contextFor(project), sendNothing: demo ? 'try' : 'hold' });
+    job.cancel = () => driver.close();
+    try {
+      const found = await tryPersona(withSecrets(test, secrets), driver, persona, { stopped: () => job.stopped, onEvent: (event) => send(event.type === 'moment' ? { type: 'moment', way: event.moment.way, n: event.n, of: event.of } : { type: event.type }) });
+      const report = found && hideEverywhere(found, secrets.values());
+      send(report ? { type: 'done', report } : { type: 'stopped' });
+      return report;
+    } catch (error) {
+      if (job.stopped) {
+        send({ type: 'stopped' });
+        return null;
+      }
       throw secrets.size > 0 && error instanceof Error && !(error instanceof Busy) ? new Error(hideEverywhere(error.message, secrets.values())) : error;
     } finally {
       await driver.close();

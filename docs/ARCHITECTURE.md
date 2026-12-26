@@ -13,14 +13,16 @@ packages/codegen     Playwright TypeScript generator and reader; Android and iOS
 packages/explorer    walks an app through a Driver and draws its map       (imports core, language)
 packages/scenarios   scenario suggestions from a profile and a map         (imports core, language)
 packages/workspace   the user's saved work: tests, runs, issues, features, manual
-                     cases and sessions; export and import   (imports core, language, scenarios, proof)
+                     cases and sessions; export and import   (imports core, language, scenarios, proof, personas)
 packages/checks      page checks: what was seen in, verdict out (pure)      (imports core)
 packages/proof       "prove it can fail": which breaks fit a test, what counts as
                      proof, the record that is kept (pure)                 (imports core)
+packages/personas    tester personalities: what each does differently and where, bug,
+                     advice or undecided, the record that is kept (pure)   (imports core, proof)
 packages/critic      the requirement critic: rules, findings, known-answer score
                      (pure)                                      (imports core, language)
 packages/reports     result words, tables, Excel, CSV, bug reports, words of the
-                     checks, coverage, trend, steadiness, proof in words (imports core, workspace, checks, proof, critic)
+                     checks, coverage, trend, steadiness, proof in words (imports core, workspace, checks, proof, critic, personas)
 packages/authoring   a test in words and as code, secrets sealed out of it, and the
                      issue a run leaves behind      (imports core, codegen, explorer, language, workspace)
 packages/runner-playwright  the local engine: the Lab's page code inside a real browser,
@@ -160,6 +162,22 @@ pasted lines or kept requirements -> lineOf (one form of each letter, labels bla
 - **`critic/single.ts`** holds the one-line rules, **`critic/pairs.ts`** the ones that hold two lines against each other. Word lists are in `lexicon.ts`, in English and Arabic side by side.
 - **`critic/score.ts`** compares findings with sets of known answers (`benchmark/critic/`); `npm run benchmark:critic` writes `quality/critic.json`. A test fails when the published numbers are not what the rules give.
 - **Screens and words:** `apps/web/src/critic.ts` (By hand page), `quality-critic.ts`; the `critic` command and the MCP tool `review_requirements` use the same functions. Rules: decisions 136 to 141.
+
+## Tester personalities (Stage 8)
+
+```
+saved test + personality -> ordinary run (must pass) -> planMoments (one difference at one place)
+   -> for each: PersonaDriver(real driver) -> runTest -> weigh: fine | undecided | suspect
+      -> suspect: the same again, calmly -> passes: bug; fails too: undecided ("same-slowly")
+   -> report, kept on the saved test beside its proof
+```
+
+- **`packages/personas`** is pure. `plan.ts` finds the places, `driver.ts` wraps any `Driver` that is also a `PersonaSite`, `try.ts` runs it all with the ordinary `runTest` and decides. The verdict rules are not touched.
+- **The engines do the acting.** `press(step, 'once' | 'twice' | 'no-wait' | 'keys')`, `reload`, `follow` (a visible link), `look` are in both drivers. `backAndForth` and `type` exist only in `runner-playwright`; what an engine lacks is listed in the report as `cannot` and said on the page. `runner-playwright/src/keyboard.ts` presses the real Tab key until the control has the focus; no script ever sets it.
+- **Nothing is sent.** The local engine opens its driver with `sendNothing`: the network gate is closed from the first press on, WebSocket messages included, whatever the project allows. On other sites (`'hold'`) a press that reads like an action is not even made. Our two demo apps, known by their address (`onlyDemo`), use `'try'`: the press is made, sending is still stopped. `e2e/local/personas.spec.ts` counts what reaches a real server.
+- **Kept apart:** `SavedTest.personas`, one report for each personality, dropped when the steps change. History, last result, issues, Trust Score and the release answer never read it. Work saved earlier has no such field and opens as before.
+- **Screens and words:** `apps/web/src/personas.ts` (Library and Report), `reports/persona-words.ts`; the `try` command and the MCP tool `try_as_user` call the same functions.
+- **Measured** by `npm run benchmark:personas` (`apps/web/src/persona-set/cases.ts`), written to `quality/personas.json` and shown by `quality-personas.ts`. The very first try is kept in `benchmark/personas/first-try.json`. Rules: decisions 142 to 149.
 
 ## Test model (`packages/core/src/model.ts`)
 

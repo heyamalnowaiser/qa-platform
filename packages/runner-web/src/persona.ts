@@ -4,6 +4,9 @@ import { accessibleName, clean, findClickable, findField, isVisible, namedByStyl
  * What the tester personalities (@qa/personas) need to know about a page. Everything here only reads.
  */
 
+/** Two presses further apart than this are not a quick double press any more, and prove nothing about one. */
+export const QUICK_MS = 400;
+
 const bareHash = (hash: string): string => (hash === '#/' || hash === '#' ? '' : hash);
 
 /** The same page, however its address is written: "/", "#/" and no hash at all are one start page. */
@@ -55,8 +58,8 @@ function unseen(el: Element, options: DomOptions): boolean {
 
 /**
  * Is the control named in words on the screen? "no-words": a button that shows only a sign or a
- * picture. "no-label": a field with nothing readable near it, not even a hint inside. Anything
- * doubtful is not reported.
+ * picture. "no-label": a field with nothing readable beside it or just before it, not even a hint
+ * inside. Anything doubtful is not reported.
  */
 export function namelessOnScreen(doc: Document, kind: 'click' | 'fill', name: string, options: DomOptions): 'no-words' | 'no-label' | null {
   if (kind === 'click') {
@@ -73,16 +76,14 @@ export function namelessOnScreen(doc: Document, kind: 'click' | 'fill', name: st
   if (hasWords(el.getAttribute('placeholder') ?? '')) return null;
   const labels = [...(el.labels ?? []), ...(el.getAttribute('aria-labelledby') ?? '').split(/\s+/).flatMap((id) => (id ? [doc.getElementById(id)] : []))];
   if (labels.some((label) => label && !unseen(label, options) && hasWords(readable(label, options)))) return null;
-  // Words right beside it do the work of a label for the eye, whatever the markup says.
-  let around: Element | null = el.parentElement;
-  for (let up = 0; around && up < 2 && around !== doc.body; up++, around = around.parentElement) {
-    const beside = [...around.childNodes].some((node) => {
-      if (node.contains(el)) return false;
-      if (node.nodeType === 3) return hasWords(node.textContent ?? '');
-      const one = node as Element;
-      return node.nodeType === 1 && !one.matches('button, a, input, select, textarea') && !unseen(one, options) && hasWords(readable(one, options)) && readable(one, options).length <= 80;
-    });
-    if (beside) return null;
-  }
+  // Words right beside it, or just before the box it sits in, do the work of a label for the eye, whatever the markup says.
+  const names = (node: Node | null): boolean => {
+    if (!node || node.contains(el)) return false;
+    if (node.nodeType === 3) return hasWords(node.textContent ?? '');
+    const one = node as Element;
+    return node.nodeType === 1 && !one.matches('button, a, input, select, textarea, table, ul, ol') && !one.querySelector('button, input, select, textarea, table') && !unseen(one, options) && hasWords(readable(one, options)) && readable(one, options).length <= 80;
+  };
+  const box = el.parentElement;
+  if (box && ([...box.childNodes].some(names) || (box !== doc.body && names(box.previousElementSibling)))) return null;
   return accessibleName(el) ? 'no-label' : null;
 }

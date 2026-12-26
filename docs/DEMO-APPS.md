@@ -9,6 +9,7 @@ Add these to a demo app's address, or to the Lab's own address (the Lab then tes
 | Switch | Meaning |
 |--------|---------|
 | `?bugs=B4` or `?bugs=B4,B7` | Turn on exactly these seeded bugs |
+| `?bugs=P1` | Turn on a problem that only a tester personality finds |
 | `?bugs=none` | No bugs at all (the correct app) |
 | `?ui=H2` | Turn on a harmless UI change |
 | `?latency=450` | The app answers after this many milliseconds (default 120, at most 5000) |
@@ -52,6 +53,19 @@ Seeded bugs:
 | SHOP-B18 | Normal | An empty cart shows no message |
 | SHOP-B19 | Normal | A coupon typed in small letters is refused |
 | SHOP-B20 | Normal | Sending the empty login form does nothing |
+
+Problems for the tester personalities (`?bugs=P1`): an ordinary run of the matching test passes with each of them.
+
+| ID | Problem | Found by |
+|----|---------|----------|
+| SHOP-P1 | A second quick press on "Checkout" covers the order with an error | impatient |
+| SHOP-P2 | A page loaded again while it was adding a product takes no more products | impatient |
+| SHOP-P3 | After the login form was sent empty once, the right password is refused | new user |
+| SHOP-P4 | The "Cart" link does nothing | new user |
+| SHOP-P5 | "Checkout" is never reached with the Tab key | keyboard |
+| SHOP-P6 | "Apply" can have the focus, but no key presses it | keyboard |
+| SHOP-P7 | Nothing shows that "Add to cart" has the keyboard focus | keyboard (advice) |
+| SHOP-P8 | The coupon is lost when the page is left and opened again before the answer | impatient |
 
 Harmless UI changes:
 
@@ -99,6 +113,17 @@ Seeded bugs:
 | CLINIC-B18 | Normal | An insurance number typed in small letters is refused |
 | CLINIC-B19 | Critical | The amount due ignores the insurance cover |
 | CLINIC-B20 | Normal | Sending the empty sign-in form does nothing |
+
+Problems for the tester personalities:
+
+| ID | Problem | Found by |
+|----|---------|----------|
+| CLINIC-P1 | Two quick presses on "Book" book the same doctor twice | impatient |
+| CLINIC-P2 | A booking is lost when the page is left before the answer | impatient |
+| CLINIC-P3 | After "Apply insurance" was pressed too early, the right number is not found | new user |
+| CLINIC-P4 | No link leads to "My appointments" | new user (advice) |
+| CLINIC-P5 | Nothing on the screen says what the insurance field is for | new user (advice) |
+| CLINIC-P6 | The Tab key does not leave the insurance field | keyboard |
 
 Harmless UI changes:
 
