@@ -128,7 +128,8 @@ export function judgeLine(line: Line, all: readonly Line[]): Finding[] {
     }
   }
 
-  const checks = find(line, VALIDATES)[0];
+  // "Is valid for 30 days" gives a period; it checks nothing.
+  const checks = find(line, VALIDATES).find((hit) => !/^ (?:for|until|from|لمده|حتي|خلال|من تاريخ|\d)/.test(line.norm.slice(hit.end)));
   // "Checks that the code has not expired" names the check, not what happens when it fails.
   const own = checks ? partAt(line, checks.start) : null;
   const answeredHere = own !== null && find(line, FAILURE).some((hit) => hit.start < own.start || hit.start >= own.end || SAYS_FAILURE.test(hit.text) || / (?:if|when|and|unless) | (?:اذا|لو|و\p{L}+) /u.test(line.norm.slice(checks?.end ?? 0, hit.start + 1)));
@@ -145,7 +146,8 @@ export function judgeLine(line: Line, all: readonly Line[]): Finding[] {
     const doer = find(line, ROLES).some((hit) => (hit.end <= act.start && !/^['’]/.test(line.norm.slice(hit.end))) && (line.arabic || !/^(?:can|may|could|must|should|shall|has|have|needs?|will|is|are)\b/.test(act.text)) || (line.arabic && /^(?:ل|لل)/.test(hit.text)));
     const parts = wordsOf(line).filter((word) => word.start >= act.start && word.end <= act.end);
     const verb = canon((line.arabic ? parts[1] : parts.at(-1))?.text ?? '');
-    const elsewhere = others.some((one) => find(one, ROLES).length > 0 && wordsOf(one).some((word) => canon(word.text) === verb));
+    // Another line says who does it: a person first, then the same verb. "Stays in the donor's list" names nobody who acts.
+    const elsewhere = others.some((one) => wordsOf(one).some((word) => canon(word.text) === verb && find(one, ROLES).some((hit) => (line.arabic ? Math.abs(hit.start - word.start) < 60 : hit.end <= word.start && word.start - hit.end < 40) && !/^['’]/.test(one.norm.slice(hit.end)))));
     if (!doer && !elsewhere) add('who-not-said', act);
   }
 

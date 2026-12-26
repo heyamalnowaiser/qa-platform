@@ -70,6 +70,11 @@ it.each([
   'مدير الفرع فقط يعتمد الاسترجاع.\nالكاشير يطبع إيصال الاسترجاع.',
   'البريد الإلكتروني إلزامي.\nالاسم الأوسط اختياري.',
   'تنتهي الجلسة بعد 30 دقيقة.\nيظهر تنبيه قبل انتهاء الجلسة بدقيقتين.',
+  'The clinic is open between 22:00 and 06:00.\nThe pharmacy is open between 10:00 and 22:00.',
+  'Rare maps cannot be borrowed, except by lecturers.\nA lecturer can borrow one rare map for 2 days.',
+  'A visitor does not see the phone number of the seller.\nThe buyer sees the phone number of the seller.',
+  'يكون العرض صالحاً لمدة 10 أيام.\nيظهر تاريخ انتهاء العرض في البطاقة.',
+  'Only the director can approve loans above 5000 SAR.\nThe clerk approves loans up to 1000 SAR.',
   'يصل المبلغ خلال 5 أيام من الإرجاع.\nيقدر العميل يرجع المنتج خلال 14 يوم من الاستلام.',
 ])('no finding: %s', (text) => {
   expect(criticize(linesOf(text)).findings.map((one) => `${one.rule}: ${one.quotes.map((q) => q.words).join(' <> ')}`)).toEqual([]);

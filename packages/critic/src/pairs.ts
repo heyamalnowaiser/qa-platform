@@ -21,7 +21,7 @@ const MEANS = new Map<string, string>(SAME_MEANING.flatMap((row) => row.map((wor
 const EMPTY = new Set(
   (
     'the a an of to in on at by for with and or is are be been was were it its this that these those their his her they as from into must should shall will would can could may might not no do does did has have had than then only also all any every each more most least less up out over within between system app application page screen site website platform able allow allows allowed permit permitted cannot per who which what where there here so maximum minimum max min limit limited exceed never always automatically required mandatory optional available possible service feature time number total before after when if once until unless about own them he she we you your our one use used using contain consist have exactly period longer later set stay keep kept get gets last take takes first field place placed form through am pm oclock working business day alone just again back first ' +
-    'في من الي علي عن مع ان او ثم هذا هذه ذلك التي الذي كل اي هو هي كان يكون تكون يجب يمكن لازم يتم تتم تم لا ما لم لن الا اذا عند بعد قبل حتي بين خلال فقط اكثر اقل نظام تطبيق صفحه موقع شاشه منصه غير بحد حد اقصي ادني اعلي ايضا بشكل قد كما له لها به بها يسمح يقدر تقدر يحق مسموح ممنوع الزامي اجباري اختياري مطلوب دايما ابدا تلقاييا يدويا عدد يتجاوز يزيد يقل تتجاوز تزيد تقل بدون دون يستطيع نفس بما ليس يستغرق تستغرق كحد مره وقت يبدا تبدا هناك يحتوي تتكون يتكون حقل نموذج رقم من شهر ميلادي هجري لو لما فيه اليه منه عليه عليها فيها منها حاله صباحا مسا ظهرا عصرا ليلا عمل كامل واحد متي عندما وحده'
+    'في من الي علي عن مع ان او ثم هذا هذه ذلك التي الذي كل اي هو هي كان يكون تكون يجب يمكن لازم يتم تتم تم لا ما لم لن الا اذا عند بعد قبل حتي بين خلال فقط اكثر اقل نظام تطبيق صفحه موقع شاشه منصه غير بحد حد اقصي ادني اعلي ايضا بشكل قد كما له لها به بها يسمح يقدر تقدر يحق مسموح ممنوع الزامي اجباري اختياري مطلوب دايما ابدا تلقاييا يدويا عدد يتجاوز يزيد يقل تتجاوز تزيد تقل بدون دون يستطيع نفس بما ليس يستغرق تستغرق كحد مره وقت يبدا تبدا هناك يحتوي تتكون يتكون حقل نموذج رقم من شهر ميلادي هجري لو لما فيه اليه منه عليه عليها فيها منها حاله صباحا مسا ظهرا عصرا ليلا عمل كامل واحد متي عندما وحده واحده جميع كافه جميعها'
   ).split(' '),
 );
 
@@ -62,6 +62,11 @@ const BARE = /^[وف]?(?:[بلك]?ال|لل|[بلك])?/;
 const isEmpty = (word: Word): boolean => EMPTY.has(word.text) || EMPTY.has(word.stem) || (hasArabic(word.text) && [word.text.replace(BARE, ''), word.text.replace(/^[وفبلك]/, '')].some((bare) => bare.length > 1 && EMPTY.has(bare)));
 const canonOf = (word: Word): string => (word.stem.startsWith('"') ? word.stem : (MEANS.get(canon(word.text)) ?? canon(word.text)));
 
+/** "The branch manager": the word right in front of a person belongs to the title. "Can a manager" and "each customer" do not. */
+const isTitle = (list: readonly Word[], i: number, isRole: (word: Word | undefined) => boolean): boolean => isRole(list[i + 1]) && /^(?:the|a|an|only)$/.test(list[i - 1]?.text ?? '');
+/** "From the Payments screen" says where it is done, not what. */
+const isPlace = (line: Line, word: Word): boolean => (/(?:^| )from (?:the )?$/.test(line.norm.slice(0, word.start)) && /^ (?:page|screen|tab|menu|list)/.test(line.norm.slice(word.end))) || /(?:^| )(?:من|في) (?:صفحه|شاشه|قايمه|تبويب) $/.test(line.norm.slice(0, word.start));
+
 function part(line: Line, all: readonly Word[], start: number, end: number): Pick<About, 'words' | 'topic'> {
   const list = all.filter((word) => word.start >= start && word.end <= end);
   const roles = find(line, ROLES);
@@ -69,7 +74,7 @@ function part(line: Line, all: readonly Word[], start: number, end: number): Pic
   const topic = new Set<string>();
   list.forEach((word, i) => {
     // In Arabic the word after a person often belongs to the title: "مدير الفرع".
-    if (word.number !== null || isRole(word) || (line.arabic && isRole(list[i - 1]) && !/^[وف]?(?:[بلك]?ال|لل)/.test(list[i - 1]?.text ?? '') && word.text.startsWith('ال')) || isEmpty(word) || unitOf(word) || word.stem.length < 2) return;
+    if (word.number !== null || isRole(word) || (line.arabic && isRole(list[i - 1]) && !/^[وف]?(?:[بلك]?ال|لل)/.test(list[i - 1]?.text ?? '') && word.text.startsWith('ال')) || (!line.arabic && isTitle(list, i, isRole)) || isPlace(line, word) || isEmpty(word) || unitOf(word) || word.stem.length < 2) return;
     topic.add(canonOf(word));
   });
   return { words: list, topic };
@@ -162,7 +167,14 @@ function sameGiven(a: About, b: About): boolean {
   const both = [...a.given].filter((one) => has(theirs, one)).length;
   return a.givenFails === b.givenFails && both >= 1 && both / Math.max(1, Math.min(a.given.size, b.given.size)) > 0.5;
 }
-const samePeople = (a: About, b: About): boolean => a.people.size === 0 || b.people.size === 0 || [...a.people].some((one) => b.people.has(one));
+/** Who it is about: the first person each statement names. The others are only spoken of ("the landlord's number"). */
+function samePeople(a: About, b: About): boolean {
+  const [x, y] = [within(a, ROLES)[0], within(b, ROLES)[0]];
+  if (x && y) return roleKey(x.text) === roleKey(y.text);
+  return a.people.size === 0 || b.people.size === 0 || [...a.people].some((one) => b.people.has(one));
+}
+/** "Cannot be borrowed, except by lecturers": the line itself says that there are cases in which it does not hold. */
+const EXCEPT = /(?<!\p{L})(?:except|excluding|unless|apart from|other than|ما عدا|عدا|باستثنا|الا|سوي)(?!\p{L})/u;
 const conditions = (one: About): string[] => within(one, CONDITION).map((hit) => hit.text);
 
 /* ---------- Numbers with a unit ---------- */
@@ -190,7 +202,7 @@ const unitOf = (word: Word): [string, number] | null => {
 };
 
 /** A time on the clock and a day of the month are values too. */
-const CLOCK = /(?<!\p{L})(?:(?:at |by )?(\d{1,2})(?::(\d\d))? ?(am|pm|a\.m\.|p\.m\.)|(?:ال)?ساعه (\d{1,2})(?::(\d\d))?(?: (صباح|مسا|ظهر|عصر|ليل|ص|م)\p{L}*)?)/gu;
+const CLOCK = /(?<!\p{L})(?:(?:at |by )?(\d{1,2})(?::(\d\d))? ?(am|pm|a\.m\.|p\.m\.)|(?:ال)?ساعه (\d{1,2})(?::(\d\d))?(?: (صباح|مسا|ظهر|عصر|ليل|ص|م)\p{L}*)?|(\d{1,2}):(\d\d)(?!\d))/gu;
 const ORDINALS = [['first', 'الاول'], ['second', 'الثاني'], ['third', 'الثالث'], ['fourth', 'الرابع'], ['fifth', 'الخامس'], ['sixth', 'السادس'], ['seventh', 'السابع'], ['eighth', 'الثامن'], ['ninth', 'التاسع'], ['tenth', 'العاشر']];
 const MONTH_DAY = new RegExp(String.raw`(?<!\p{L})(?:on (?:the |day )?(\d{1,2})(?:st|nd|rd|th)(?! \p{L}*(?:floor|time))|(?:on )?the (${ORDINALS.map((row) => row[0]).join('|')}) day|(?:ال)?يوم (${ORDINALS.map((row) => row[1]).join('|')}|\d{1,2})(?= من| في|[\s.]*$))`, 'gu');
 
@@ -209,6 +221,10 @@ function amounts(one: About): Amount[] {
   const own = one.line.norm.slice(one.start, one.end);
   const put = (unit: string, value: number, m: RegExpMatchArray): void => void out.push({ unit, value, bound: 'exact', hit: { start: one.start + (m.index ?? 0), end: one.start + (m.index ?? 0) + m[0].length } });
   for (const m of own.matchAll(CLOCK)) {
+    if (m[7] !== undefined) {
+      put('clock', Number(m[7]) * 60 + Number(m[8]), m);
+      continue;
+    }
     const hour = Number(m[1] ?? m[4] ?? 0) % 12;
     const half = (m[3] ?? m[6] ?? '').replace(/\./g, '');
     put('clock', (hour + (/^(?:pm|م)/.test(half) && !/^صباح/.test(half) || /^(?:ظهر|عصر|ليل)/.test(half) ? 12 : 0)) * 60 + Number(m[2] ?? m[5] ?? 0), m);
@@ -263,8 +279,8 @@ const apart = (a: Amount, b: Amount): boolean => {
 
 const FORBIDS = { en: "cannot|can ?n[o']t|must not|mustn't|may not|shall not|should not|(?:is|are) not (?:allowed|permitted|able)|(?:is|are) (?:forbidden|prohibited|prevented|blocked)|never|no \\p{L}+ (?:can|may)|does not (?:allow|accept|support|permit)|do not (?:allow|accept)|not (?:possible|available|accepted)", ar: 'لا (?:يمكن|يسمح|يجوز|يحق|يستطيع|يقدر|يقبل|تقبل|يتاح|يدعم)(?:ه|ون)?|ما (?:يقدر|تقدر|يصير|يمكن|يسمح|نسمح|يحق|نقبل|يقبل)(?:ون)?|ممنوع|(?:ي|ت)منع|يحظر|غير (?:مسموح|متاح|متاحه|ممكن)|لا (?:ي|ت)تم|ابدا' };
 const ALLOWS = { en: '(?:can|may)(?! ?n[o\'t])|(?:is|are) (?:allowed|permitted|able) to|allows?|lets?|accepts?|supports?|(?:is|are) (?:possible|available|accepted)', ar: '(?<!لا |ما |غير )(?:يمكن|يسمح|يجوز|يحق|يستطيع|يقدر|تقدر|يقبل|تقبل|يتاح|متاح|متاحه|مسموح|يتيح|تتيح|نسمح|نقبل)(?:ه|ون)?' };
-const REQUIRED = { en: "required|mandatory|obligatory|compulsory|must (?:be (?:entered|filled|provided|selected|given)|enter|provide|fill|add|select|have|register|create|log in|sign in|give|upload|include|attach|choose)|(?:has|have) to (?:enter|provide|register|log in|sign in|create)", ar: '(?<!غير )(?:الزامي|اجباري|مطلوب)(?:ه)?|(?:يجب|لازم|يلزم)(?: علي)?(?: \\p{L}+)?(?: ان)? (?:ي|ت)?(?:دخل|ادخال|تعبيه|عبي|كتب|كتابه|ارفاق|رفق|سجل|تسجيل|اختار|تحديد|حدد|انشا)' };
-const OPTIONAL = { en: "optional(?:ly)?|not (?:required|mandatory|necessary)|(?:can|may) (?:be )?(?:left (?:empty|blank)|skip(?:ped)?|omit(?:ted)?|leave)|without (?:an? |the )?(?:registering|registration|account|logging in|signing in|entering|providing|creating)|does not (?:have|need) to", ar: 'اختياري(?:ه)?|غير (?:مطلوب|الزامي|اجباري|ملزم)(?:ه)?|(?:يمكن|ممكن|يجوز)(?: \\p{L}+)? (?:ترك|تجاوز|تخطي|تركه|تركها)|(?:بدون|دون|من غير) (?:ال)?(?:تسجيل|حساب|انشاء?|ادخال|الحاجه)|لا يلزم|لا يشترط|مو لازم|ليس (?:الزاميا|مطلوبا|شرطا)' };
+const REQUIRED = { en: "required|mandatory|obligatory|compulsory|must (?:be (?:entered|filled|provided|selected|given)|carry|contain|state|enter|provide|fill|add|select|have|register|create|log in|sign in|give|upload|include|attach|choose)|(?:has|have) to (?:enter|provide|register|log in|sign in|create)", ar: '(?<!غير )(?:الزامي|اجباري|مطلوب)(?:ه)?|(?:يجب|لازم|يلزم)(?: علي)?(?: \\p{L}+)?(?: ان)? (?:ي|ت)?(?:دخل|ادخال|تعبيه|عبي|كتب|كتابه|ارفاق|رفق|سجل|تسجيل|اختار|تحديد|حدد|انشا)' };
+const OPTIONAL = { en: "optional(?:ly)?|not (?:required|mandatory|necessary)|(?:can|may) leave (?:\\p{L}+ ){1,6}(?:empty|blank)|(?:can|may) (?:be )?(?:left (?:empty|blank)|skip(?:ped)?|omit(?:ted)?|leave)|without (?:an? |the )?(?:registering|registration|account|logging in|signing in|entering|providing|creating)|does not (?:have|need) to", ar: 'اختياري(?:ه)?|غير (?:مطلوب|الزامي|اجباري|ملزم)(?:ه)?|(?:يمكن|ممكن|يجوز)(?: \\p{L}+)? (?:ترك|تجاوز|تخطي|تركه|تركها)|(?:بدون|دون|من غير) (?:ال)?(?:تسجيل|حساب|انشاء?|ادخال|الحاجه)|لا يلزم|لا يشترط|مو لازم|ليس (?:الزاميا|مطلوبا|شرطا)' };
 const ONLY = { en: 'only|alone|exclusively|no one other than|nobody (?:but|except)|no one (?:but|except)|restricted to|limited to', ar: 'فقط|وحد(?:ه|ها|هم)|لوحده|حصرا|حصريا|بس|يقتصر|تقتصر|لا (?:يمكن|يحق|يستطيع|يسمح|يجوز)(?= [^,.]* الا )' };
 
 const OPPOSITES: Array<[string, string]> = [
@@ -327,7 +343,10 @@ export function judgePair(a: About, b: About): Finding | null {
     // "Only on weekdays" limits the day, not the person: the word has to stand beside the role.
     const role = mine.find((one) => (one.start >= only.end && one.start - only.end <= 14) || (only.start >= one.end && only.start - one.end <= 14) || (one.start > only.start && /^(?:لا|nobody|no one)/.test(only.text)));
     if (!role || y.people.has(roleKey(role.text))) continue;
-    if (sameSubject(x, y, 1, RULE_WORDS)) {
+    const [mineOf, theirsOf] = [amounts(x), amounts(y)];
+    // "Above 500 only the manager" leaves the smaller ones to somebody else.
+    if (mineOf.length > 0 && theirsOf.length > 0 && !mineOf.some((one) => theirsOf.some((two) => one.unit === two.unit && one.value === two.value))) continue;
+    if (sameSubject(x, y, 1, RULE_WORDS) || (sameGiven(x, y) && shared(x, y, RULE_WORDS) >= 2 && minus(x.topic, y.topic).filter((one) => !has(RULE_WORDS, one)).length <= 1)) {
       const here = { start: Math.min(only.start, role.start), end: Math.max(only.end, role.end) };
       const there = { start: theirs.start, end: y.line.norm.slice(0, y.end).trimEnd().length };
       return turned ? clash('only-one-role', there, here) : clash('only-one-role', here, there);
@@ -356,7 +375,7 @@ export function judgePair(a: About, b: About): Finding | null {
     const yes = first(y, ALLOWS);
     if (!no || !yes || first(y, FORBIDS)) continue;
     // A rule and its exception fit together: "can be cancelled" and "cannot be cancelled after it was shipped".
-    const exception = conditions(x).length > 0 && !(conditions(y).length > 0 && minus(x.topic, y.topic).length === 0);
+    const exception = EXCEPT.test(x.line.norm) || EXCEPT.test(y.line.norm) || conditions(x).length > 0 && !(conditions(y).length > 0 && minus(x.topic, y.topic).length === 0);
     if (!exception && sameWhen && sameSubject(x, y, 1, RULE_WORDS)) return turned ? clash('allowed-and-forbidden', clause(y, yes), clause(x, no)) : clash('allowed-and-forbidden', clause(x, no), clause(y, yes));
   }
 
@@ -377,7 +396,7 @@ export function judgePair(a: About, b: About): Finding | null {
 
   // The same verb, once with "not".
   for (const [x, y] of [[a, b], [b, a]] as const) {
-    for (const no of [...x.line.norm.slice(x.start, x.end).matchAll(/(?<!\p{L})(?:(?:does|do|is|are|will|must|should) not(?: be)?|(?:و|ف)?(?:لا|ما|لن))\s+(\p{L}{3,})/gu)]) {
+    for (const no of [...x.line.norm.slice(x.start, x.end).matchAll(/(?<!\p{L})(?:(?:does|do|is|are|will|must|should) not(?: be)?|no \p{L}+ (?:is|are|will be)|(?:و|ف)?(?:لا|ما|لن))\s+(\p{L}{3,})/gu)]) {
       const verb = canon(no[1] ?? '');
       const other = y.words.find((word) => canon(word.text) === verb);
       if (!other || verb.length < 2 || /(?<!\p{L})(?:not|لا|ما|لن|لم|غير)\s+(?:be )?$/u.test(y.line.norm.slice(0, other.start)) || EMPTY.has(no[1] ?? '')) continue;
@@ -412,7 +431,8 @@ export function judgeBounds(one: About): Finding | null {
   const between = /(?:between|بين) \d/.test(one.line.norm.slice(one.start, one.end));
   for (const low of list) {
     for (const high of list) {
-      if (low === high || (low.unit !== high.unit && low.unit !== 'number')) continue;
+      // From 22:00 to 06:00 is a night, not a mistake.
+      if (low === high || low.unit === 'clock' || high.unit === 'clock' || (low.unit !== high.unit && low.unit !== 'number')) continue;
       const wrong = between ? low.hit.start < high.hit.start && low.value > high.value : low.bound === 'least' && high.bound === 'most' && low.value > high.value;
       if (wrong) return { rule: 'minimum-above-maximum', kind: 'conflict', quotes: [said(one, low.hit), said(one, high.hit)] };
     }

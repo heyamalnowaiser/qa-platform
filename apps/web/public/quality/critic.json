@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-26T19:08:59.340Z",
+ "generatedAt": "2026-12-26T19:11:17.888Z",
  "rows": [
   {
    "set": 1,
@@ -236,35 +236,26 @@
       "untestable": 8
      },
      "found": {
-      "missing": 5,
-      "conflict": 1,
-      "untestable": 7
+      "missing": 8,
+      "conflict": 3,
+      "untestable": 8
      },
      "falseAlarms": {
       "missing": 0,
-      "conflict": 2,
+      "conflict": 0,
       "untestable": 0
      },
      "clean": 8,
-     "cleanAlarmed": 1,
+     "cleanAlarmed": 0,
      "missed": [
-      "en2-03 untestable: prominently",
-      "en2-09 missing: checks the prescription number",
-      "en2-10 missing: can be cancelled",
-      "en2-14 missing: compares the plate with the appointment list",
       "en2-15 conflict: 21 days <> 14 days",
       "en2-16 conflict: no driver can be added <> can add a second driver",
-      "en2-17 conflict: must carry a police report number <> can leave the police report number blank",
-      "en2-18 conflict: Only the branch manager <> A cashier voids",
       "en2-20 conflict: refunded in full <> no money is returned",
       "en2-21 conflict: added to the next month's allowance <> is deleted",
       "en2-21 conflict: in GB <> a whole number of MB",
       "en2-22 conflict: 40 students <> 35 seats"
      ],
-     "wrong": [
-      "en2-09 minimum-above-maximum: 10 <> 00",
-      "en2-25 allowed-and-forbidden: cannot be borrowed <> can borrow one reference book at a time, for 1 day"
-     ]
+     "wrong": []
     },
     "ar": {
      "sets": 30,
@@ -275,34 +266,27 @@
       "untestable": 9
      },
      "found": {
-      "missing": 6,
-      "conflict": 2,
-      "untestable": 7
+      "missing": 7,
+      "conflict": 3,
+      "untestable": 9
      },
      "falseAlarms": {
-      "missing": 1,
-      "conflict": 1,
+      "missing": 0,
+      "conflict": 0,
       "untestable": 0
      },
      "clean": 8,
-     "cleanAlarmed": 1,
+     "cleanAlarmed": 0,
      "missed": [
-      "ar2-02 untestable: زحمة",
-      "ar2-06 untestable: يدعم",
       "ar2-12 missing: مبلغ التأمين",
-      "ar2-14 missing: يقارن النظام الوزن الفعلي",
       "ar2-15 conflict: ٣٠ يومًا <> ٤٥ يومًا",
       "ar2-16 conflict: يقدر العميل يضيف أصناف <> يتقفل التعديل عليه",
-      "ar2-18 conflict: مدير المطالبات فقط <> يعتمد موظف خدمة العملاء",
       "ar2-20 conflict: يُعاد الطلب إلى الصيدلية <> يُترك الطلب عند الباب",
       "ar2-21 conflict: أقل من 21 سنة <> 18 سنة",
       "ar2-21 conflict: سائق إضافي واحد <> 3 سائقين إضافيين",
       "ar2-22 conflict: مرة واحدة فقط <> ثلاثة تذكيرات"
      ],
-     "wrong": [
-      "ar2-09 failure-not-said: تكون الوصفة الطبية صالحة",
-      "ar2-27 opposite-results: ولا يرى <> يرى"
-     ]
+     "wrong": []
     }
    }
   }

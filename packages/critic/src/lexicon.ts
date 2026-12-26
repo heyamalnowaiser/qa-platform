@@ -12,13 +12,13 @@ export const QUALITY: Pair = {
   en: [
     'fast(?:er|est)?|quick(?:er|est|ly)?|rapid(?:ly)?|speedy|responsive(?:ly)?|slow(?:ly)?',
     'eas(?:y|ier|iest|ily)|simpl(?:e|er|y)|intuitive(?:ly)?|user-friendly|friendly|convenient(?:ly)?|effortless(?:ly)?|straightforward|comfortabl[ey]|usable',
-    'attractive(?:ly)?|beautiful(?:ly)?|nice(?:ly)?|modern|elegant(?:ly)?|professional(?:ly)?|appealing|pleasant|stylish|eye-catching|clean (?:design|look|layout|interface)',
+    'prominent(?:ly)?|attractive(?:ly)?|beautiful(?:ly)?|nice(?:ly)?|modern|elegant(?:ly)?|professional(?:ly)?|appealing|pleasant|stylish|eye-catching|clean (?:design|look|layout|interface)',
     'good|great|excellent|better|best(?! before)|well-designed|high[- ]quality|high (?:performance|quality|availability)|robust|reliabl[ey]|stable|efficient(?:ly)?|smooth(?:ly)?|seamless(?:ly)?|flexibl[ey]|scalable|powerful',
     'secure(?:ly)?|safe(?:ly)?|appropriate(?:ly)?|suitabl[ey]|proper(?:ly)?|adequate(?:ly)?|acceptabl[ey]|reasonabl[ey]|sufficient(?:ly)?|optimal(?:ly)?|satisfactory|satisf(?:ied|ying)|meaningful|relevant|useful|helpful|normally|minimal|noticeabl[ey]|sensible|sensibly|correctly formatted',
     'clearly|clear (?:message|messages|error|errors|text|texts|instruction|instructions|explanation|way|wording|language|label|labels|warning|and \\p{L}+)|understandable|readable|legible',
   ].join('|'),
   ar: [
-    '(?:ال)?(?:سريع|بطيء?|سهل|بسيط|سلس|مرن|مريح|جذاب|جميل|حلو|انيق|عصري|احترافي|ممتاز|جيد|رايع|كويس|زين|مرتب(?!(?:ه)? (?:حسب|ابجدي|تصاعدي|تنازلي|من|وفق|زمني))|واضح|مفهوم|مقروي?|موثوق|مستقر|ملايم|معقول|مناسب|لايق|متجاوب|بديهي)(?:ه|ا)?',
+    '(?:ال)?(?:سريع|بطيء?|سهل|بسيط|سلس|مرن|مريح|جذاب|جميل|حلو|انيق|عصري|احترافي|ممتاز|جيد|رايع|كويس|زين|مرتب(?!(?:ه)? (?:حسب|ابجدي|تصاعدي|تنازلي|من|وفق|زمني))|واضح|مفهوم|مزدحم(?:ه)?|زحمه|مقروي?|موثوق|مستقر|ملايم|معقول|مناسب|لايق|متجاوب|بديهي)(?:ه|ا)?',
     'مقبول(?:ه)?|كاف(?:ي|يه)?|امن(?:ه)?(?= (?:و|,|\\.|$))',
     'ب(?:سهوله|سرعه|سلاسه|وضوح|كفاءه|كفاه|فعاليه|جوده|بساطه|احترافيه|مرونه|امان|يسر)|(?:ال)?جوده (?:ال)?عاليه|عالي(?:ه)? (?:ال)?(?:جوده|كفاه|اداء|ادا)|(?:ال)?اداء? (?:ال)?(?:عالي|قوي)|افضل (?:تجربه|شكل|اداء?|طريقه|جوده)|باحسن|باسهل|(?:ال)?سهوله (?:ال)?استخدام',
     '(?:بشكل|بصوره|بطريقه) (?:صحيح|سليم|طبيعي|افضل|لطيف|ودي|فعال|امن|لبق|مثالي)(?:ه)?',
@@ -55,7 +55,7 @@ export const OPEN_LIST: Pair = {
 /** Verbs that say no result anyone could look at. */
 export const NO_RESULT: Pair = {
   en: 'handles?|deals? with|takes? care of|takes? into account|considers?|caters? (?:for|to)|copes? with|accommodates?|improves?|enhances?|optimi[sz]es?|facilitates?|streamlines?|boosts?|(?:be )?optimi[sz]ed|supports? (?:the )?(?:users?|customers?|business|operations?|process|team|employees?|staff)|manages?(?= (?:errors?|exceptions?|failures?|problems?|the load|load|traffic|everything))|works? (?:well|as expected|correctly|properly|fine|normally)|behaves? (?:well|as expected|correctly|normally)|(?:correctly|as expected)(?=[.;,]|$)',
-  ar: '(?:ي|ت)تعامل (?:ال\\p{L}+ )?مع|التعامل مع|(?:ي|ت)عالج(?: (?:ال)?(?:اخطاء?|مشاكل|حالات|استثناءات))|معالجه (?:ال)?(?:اخطاء?|مشاكل|حالات|استثناءات)|(?:ي|ت)حسن|تحسين|(?:ي|ت)طور|تطوير|(?:ي|ت)سهل|تسهيل|(?:ي|ت)راعي|مراعاه|(?:ي|ت)اخذ (?:بعين الاعتبار|في الاعتبار|بالاعتبار)|(?:ي|ت)هتم ب\\p{L}+|(?:ي|ت)عزز|تعزيز|(?:ي|ت)دعم (?:ال)?(?:مستخدمين|عملاء?|موظفين|عمليات|اعمال)|(?:ي|ت)خدم (?:ال)?(?:مستخدمين|عملاء?|موظفين)|كما هو متوقع|كالمتوقع',
+  ar: '(?:ي|ت)دعم (?:ال)?(?:نظام|تطبيق|منصه)(?= [^,.]* في )|(?:ي|ت)تعامل (?:ال\\p{L}+ )?مع|التعامل مع|(?:ي|ت)عالج(?: (?:ال)?(?:اخطاء?|مشاكل|حالات|استثناءات))|معالجه (?:ال)?(?:اخطاء?|مشاكل|حالات|استثناءات)|(?:ي|ت)حسن|تحسين|(?:ي|ت)طور|تطوير|(?:ي|ت)سهل|تسهيل|(?:ي|ت)راعي|مراعاه|(?:ي|ت)اخذ (?:بعين الاعتبار|في الاعتبار|بالاعتبار)|(?:ي|ت)هتم ب\\p{L}+|(?:ي|ت)عزز|تعزيز|(?:ي|ت)دعم (?:ال)?(?:مستخدمين|عملاء?|موظفين|عمليات|اعمال)|(?:ي|ت)خدم (?:ال)?(?:مستخدمين|عملاء?|موظفين)|كما هو متوقع|كالمتوقع',
 };
 
 export const LIMIT: Pair = {
@@ -75,11 +75,11 @@ export const POINTER: Pair = {
 };
 
 export const VALIDATES: Pair = {
-  en: 'validat(?:e|es|ed|ion)(?: \\p{L}+){0,8}|verif(?:y|ies|ied)(?: \\p{L}+){0,3}|(?:system|app|page|form|service|site|it|which|and) checks? (?:that|whether|if|the|for)(?: \\p{L}+){0,8}|(?:is|are|be) checked(?: (?:against|for|before|with)(?: \\p{L}+){0,2})?|must (?:be (?:valid|unique|correct|verified|approved by the bank)|match(?: \\p{L}+){0,3})',
-  ar: '(?:ي|ت)تحقق (?:ال\\p{L}+ )?من(?: \\p{L}+){0,3}|التحقق من(?: \\p{L}+){0,3}|(?:ي|ت)تاكد (?:ال\\p{L}+ )?(?:من|ان)(?: \\p{L}+){0,3}|التاكد من(?: \\p{L}+){0,3}|(?:ي|ت)فحص (?:ال\\p{L}+ )?(?:\\p{L}+ ?){1,2}|(?:ي|ت)كون (?:\\p{L}+ ){1,4}(?:صحيحا?|صالحا?|صحيحه|صالحه|فريدا?|فريده|مطابقا?|مطابقه)|(?:ي|ت)(?:طابق|تطابق)(?: \\p{L}+){0,3}',
+  en: '(?:system|app|gate|service|site|scanner|it|which|and) compares?(?: \\p{L}+){1,8}|validat(?:e|es|ed|ion)(?: \\p{L}+){0,8}|verif(?:y|ies|ied)(?: \\p{L}+){0,3}|(?:system|app|page|form|service|site|it|which|and) checks? (?:that|whether|if|the|for)(?: \\p{L}+){0,8}|(?:is|are|be) checked(?: (?:against|for|before|with)(?: \\p{L}+){0,2})?|must (?:be (?:valid|unique|correct|verified|approved by the bank)|match(?: \\p{L}+){0,3})',
+  ar: '(?:ي|ت)قارن(?: \\p{L}+){1,3}|(?:ي|ت)تحقق (?:ال\\p{L}+ )?من(?: \\p{L}+){0,3}|التحقق من(?: \\p{L}+){0,3}|(?:ي|ت)تاكد (?:ال\\p{L}+ )?(?:من|ان)(?: \\p{L}+){0,3}|التاكد من(?: \\p{L}+){0,3}|(?:ي|ت)فحص (?:ال\\p{L}+ )?(?:\\p{L}+ ?){1,2}|(?:ي|ت)كون (?:\\p{L}+ ){1,4}(?:صحيحا?|صالحا?|صحيحه|صالحه|فريدا?|فريده|مطابقا?|مطابقه)|(?:ي|ت)(?:طابق|تطابق)(?: \\p{L}+){0,3}',
 };
 export const FAILURE: Pair = {
-  en: "otherwise|or else|else|if (?:not|it is not|it does not|they do not)|invalid|incorrect|wrong|reject\\p{L}*|refus\\p{L}*|errors?|fail\\p{L}*|(?:does|do|is|are|did) ?n[o']t|cannot|already (?:used|exists?|registered|taken|in use)|declin\\p{L}*|denied|blocked|mismatch|expired|missing|unless|not (?:found|valid|match\\p{L}*|registered|accepted|allowed|saved|sent)|warning|different|empty|unknown",
+  en: "otherwise|or else|else|if (?:not|it is not|it does not|they do not)|invalid|incorrect|wrong|reject\\p{L}*|refus\\p{L}*|errors?|fail\\p{L}*|(?:does|do|is|are|did) ?n[o']t|cannot|already (?:used|exists?|registered|taken|in use)|declin\\p{L}*|denied|blocked|mismatch|expired|missing|unless|not (?:found|valid|match\\p{L}*|registered|accepted|allowed|saved|sent)|warning|(?:is|are) different|empty|unknown",
   ar: '(?:ال)?خطا|اخطاء?|(?:ي|ت)رفض|رفض|مرفوض(?:ه)?|غير (?:صحيح|صالح|مطابق|موجود|مسجل|متطابق|متوفر|مقبول)(?:ه)?|خاطي(?:ه)?|غلط|والا|(?:و)?الا (?:ف|ي|ت)\\p{L}+|اذا لم|اذا ما|اذا كان(?:ت)? غير|ان لم|لم (?:ي|ت)\\p{L}+|لا (?:ي|ت)\\p{L}+|ما (?:ي|ت)\\p{L}+|(?:ي|ت)فشل|فشل(?:ت)?|تعذر|(?:ي|ت)منع|مكرر(?:ه)?|مسجل(?:ه)? (?:مسبقا|من قبل)|مستخدم(?:ه)? من قبل|منته(?:ي|يه)|تنبيه|تحذير|وفي حال عدم|عند عدم|ناقص(?:ه)?|فارغ(?:ه)?|مختلف(?:ه)?',
 };
 

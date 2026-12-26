@@ -71,9 +71,11 @@ export interface Word {
   number: number | null;
 }
 
+const WORD = new RegExp(String.raw`${LABEL}|\d+(?:[.,]\d+)*%?|\p{L}[\p{L}\p{N}'-]*`, 'gu');
+
 /** The words of a line, each with a light stem. A quoted label is kept as one word of its own, so that two labels are not taken for the same. */
 export function wordsOf(line: Line): Word[] {
-  return [...line.norm.matchAll(/[\u0001]|\d+(?:[.,]\d+)*%?|\p{L}[\p{L}\p{N}'-]*/gu)].map((m) => {
+  return [...line.norm.matchAll(WORD)].map((m) => {
     const start = m.index;
     const end = start + m[0].length;
     if (m[0] === LABEL) return { text: LABEL, stem: labelAt(line, start), start, end, number: null };
