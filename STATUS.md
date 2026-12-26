@@ -2,7 +2,40 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-26 (Stage 6 is complete, delivered in three parts; see "Stage 6: result")
+Last updated: 2026-12-26 (Stage 7, part A of three; see "Stage 7")
+
+## Stage 7: stand-out features 1 to 3 (in progress, 2026-12-26)
+
+| Part | What | State |
+|---|---|---|
+| A | Prove it can fail | DONE with the pull request that brings this line |
+| B | False-heal rate beside heal success | not started |
+| C | Trust Score | not started |
+
+### Part A: what exists
+
+- **Library, button "Prove it can fail"**, on the site and in the local app, in both languages. The app is broken on purpose in the test browser (a press does nothing, a page does not open, a page shows only an error), one break at a time, and the test runs again. The answer is proven, weak or not proven, with the check that noticed nothing and what to add.
+- A run that only stopped, could not decide, or failed at another step is called no proof.
+- The answer is kept beside the test and goes when a step changes. Normal results, history, issues and Home do not change. Work saved by earlier versions opens as before.
+
+### Part A: measured (`npm run benchmark:proof`, 2026-12-26, both engines)
+
+| Known beforehand | Tests (Arabic and English) | Right in the Lab | Right in the local app |
+|---|---|---|---|
+| Strong | 20 | 20 | 20 |
+| Weak | 20 | 20 | 20 |
+| Does not pass by itself | 8 | 8 | 8 |
+
+- We wrote this set together with the feature: it is development evidence, not an exam. Two of its examples were replaced while it was written, because the seeded bug behind them gives "inconclusive" and so could not show whether the test is strong; the feature had not been asked about them yet.
+- On the 80 benchmark tests, where nobody marked the answer beforehand: 75 proven, 4 weak, 1 not proven, the same in both engines. The 4 weak ones (S10 and S11) check a number that stays the same when the button is dead.
+
+### Part A: what it does not do
+
+- Three kinds of break only. "Proven" is not "notices every bug".
+- A test about a press that must change nothing comes out weak.
+- Not measured on real websites. On a site that must not be changed, a test with a step that sends data comes out "not proven".
+- In the Lab, an app whose own code listens on the window before ours could still hear a swallowed press; the break is then judged by what happened, but this was not seen in our demo apps.
+- Web tests only; not in the command line or MCP.
 
 ## Stage 6: result (2026-12-26)
 
@@ -532,7 +565,7 @@ Checked again by hand on the live link:
 | 4 | Android | DONE (2026-12-25): recorded emulator runs published, 1100 of 1100 results as expected in 10 rounds, on our own demo app only; see "Stage 4: Android, result" |
 | 5 | iOS | DONE (2026-12-26): recorded simulator runs published, 1119 of 1120 results as expected in 10 rounds, on our own demo app only; see "Stage 5: iOS, result" |
 | 6 | Manual testing and reports, CLI, MCP | DONE (2026-12-26), waiting for the owner to accept it; see "Stage 6: result" |
-| 7 | Stand-out features 1 to 3 | not started |
+| 7 | Stand-out features 1 to 3 | IN PROGRESS: part A done (see above) |
 | 8 | Stand-out features 4 to 6 | not started |
 | 9 | Stand-out features 7 to 10, plus chosen new ideas | not started |
 | 10 | Hardening and final proof | not started |

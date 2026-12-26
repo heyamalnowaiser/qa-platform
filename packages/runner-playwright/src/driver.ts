@@ -38,6 +38,8 @@ export interface PlaywrightDriverOptions {
   loadMs?: number;
   /** Take a picture with every piece of evidence. On by default. */
   screenshots?: boolean;
+  /** This driver is used to prove that a test can fail: its pages can be given a fault (FaultSite in @qa/proof). */
+  faults?: boolean;
 }
 
 type Agent = PageAgent;
@@ -74,6 +76,10 @@ export class PlaywrightDriver implements Driver {
   private popups: Page[] = [];
   /** The address the attempt has just loaded from a clean start; opening it again at once would only load it twice. */
   private fresh: string | null = null;
+  /** The press in hand is being swallowed by a fault. */
+  private ignoring = false;
+  /** A fault was put into this attempt: from here on no press may send anything, whatever the user allows in ordinary runs. */
+  private faulted = false;
 
   constructor(private readonly options: PlaywrightDriverOptions) {
     this.base = new URL(options.baseUrl);
@@ -97,8 +103,40 @@ export class PlaywrightDriver implements Driver {
     return target.href;
   }
 
-  private mayWrite(stepId: string): boolean {
+  private allowed(stepId: string): boolean {
     return this.options.writes === 'allow' || (this.options.approved?.has(stepId) ?? false);
+  }
+
+  private mayWrite(stepId: string): boolean {
+    return !this.faulted && this.allowed(stepId);
+  }
+
+  /* ---------- Faults, only for "prove it can fail" (FaultSite in @qa/proof) ---------- */
+
+  async ignore(): Promise<void> {
+    if (!this.options.faults) throw new Error('This driver was not opened for faults');
+    this.faulted = true;
+    this.ignoring = true;
+    await this.ask('ignore');
+  }
+
+  async heed(): Promise<boolean> {
+    this.ignoring = false;
+    return (await this.ask<boolean>('heed')) === true;
+  }
+
+  async failPage(): Promise<void> {
+    if (!this.options.faults) throw new Error('This driver was not opened for faults');
+    this.faulted = true;
+    await this.ask('failPage');
+  }
+
+  async mendPage(): Promise<void> {
+    await this.ask('mendPage');
+  }
+
+  async pageFailed(): Promise<boolean> {
+    return (await this.ask<boolean>('pageFailed')) === true;
   }
 
   /** Every request passes here. Two rules: the address bar stays on the named site, and an unapproved step sends nothing. */
@@ -139,10 +177,13 @@ export class PlaywrightDriver implements Driver {
     this.left = null;
     this.errors = [];
     this.popups = [];
+    this.ignoring = false;
+    this.faulted = false;
     const context = await this.options.newContext();
     this.context = context;
     this.pictures = new PictureTaker(context);
     await context.addInitScript({ content: this.options.agentSource });
+    if (this.options.faults) await context.addInitScript((name) => (window as unknown as Record<string, Agent>)[name]?.faultsReady(), AGENT_GLOBAL);
     await context.route('**/*', (route) => this.guard(route));
     const page = await context.newPage();
     this.current = page;
@@ -331,7 +372,9 @@ export class PlaywrightDriver implements Driver {
         const risk = riskOfClick(probe.info, step.target.name);
         // A bot check is never approved away: it is there for a person.
         if (risk === 'bot-check') return { status: 'held', locator: probe.locator, note: { code: 'bot-check', params: { where: step.target.name } } };
-        if (risk && !approved) return { status: 'held', locator: probe.locator, note: { code: RISK_NOTE[risk], params: { name: step.target.name, why: risk } } };
+        // A press that a fault swallows sends nothing, so on a site that may be changed it needs no hold. The gate below stays shut all the same.
+        const swallowed = this.ignoring && this.allowed(step.id);
+        if (risk && !approved && !swallowed) return { status: 'held', locator: probe.locator, note: { code: RISK_NOTE[risk], params: { name: step.target.name, why: risk } } };
         const handle = await this.element();
         if (!handle) return { status: 'not-found', note: { code: 'clickable-not-found', params: { name: step.target.name } } };
         try {

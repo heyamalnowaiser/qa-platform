@@ -1,6 +1,7 @@
 import { chromium, type Browser, type BrowserContext } from '@playwright/test';
 import type { CheckResult } from '@qa/checks';
 import { robotsRules, runTest, type RunEvent, type RunResult, type Step, type TestCase } from '@qa/core';
+import { proveTest, type Proof } from '@qa/proof';
 import { exploreSite } from '@qa/explorer';
 import { detectLocale } from '@qa/language';
 import { PlaywrightDriver, sameSite } from '@qa/runner-playwright';
@@ -15,7 +16,7 @@ import type { Project, SiteData, Store } from './store';
  * test, or a sign-in window. Every job works on one project, which is one website the user named.
  */
 
-export type JobKind = 'explore' | 'run' | 'login' | 'check';
+export type JobKind = 'explore' | 'run' | 'login' | 'check' | 'prove';
 export type Send = (event: Record<string, unknown>) => void;
 
 interface Job {
@@ -105,8 +106,8 @@ export class Engine {
     };
   }
 
-  private driver(project: Project, approved: readonly string[] = []): PlaywrightDriver {
-    return new PlaywrightDriver({ baseUrl: project.origin, agentSource: this.agentSource, newContext: this.contextFor(project), writes: project.writes, approved: new Set(approved) });
+  private driver(project: Project, approved: readonly string[] = [], faults = false): PlaywrightDriver {
+    return new PlaywrightDriver({ ...(faults ? { faults, screenshots: false } : {}), baseUrl: project.origin, agentSource: this.agentSource, newContext: this.contextFor(project), writes: project.writes, approved: new Set(approved) });
   }
 
   async explore(project: Project, maxPages: number, send: Send): Promise<void> {
@@ -201,6 +202,27 @@ export class Engine {
       throw secrets.size > 0 && error instanceof Error && !(error instanceof Busy) ? new Error(hideEverywhere(error.message, secrets.values())) : error;
     } finally {
       await inner.close();
+      this.job = null;
+    }
+  }
+
+  /**
+   * Proves that a test can fail: runs it as it is, then with one fault at a time in the page of the test
+   * browser. No step is approved here, so on a site that must not be changed a press that sends data is held
+   * exactly as always. Nothing of these runs is saved, and no page text is sent back: only the proof.
+   */
+  async prove(project: Project, test: TestCase, send: Send, secrets: ReadonlyMap<string, string> = new Map()): Promise<Proof | null> {
+    const job = this.begin('prove', project.id);
+    const driver = this.driver(project, [], true);
+    job.cancel = () => driver.close();
+    try {
+      const proof = await proveTest(withSecrets(test, secrets), driver, { stopped: () => job.stopped, onEvent: (event) => send(event.type === 'fault' ? { type: 'fault', n: event.n, of: event.of } : { type: event.type }) });
+      send(proof ? { type: 'done', proof } : { type: 'stopped' });
+      return proof;
+    } catch (error) {
+      throw secrets.size > 0 && error instanceof Error && !(error instanceof Busy) ? new Error(hideEverywhere(error.message, secrets.values())) : error;
+    } finally {
+      await driver.close();
       this.job = null;
     }
   }

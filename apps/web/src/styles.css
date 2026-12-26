@@ -325,3 +325,17 @@ textarea.code { width: 100%; max-height: none; white-space: pre; resize: vertica
 .bar-failed { background: var(--failed); }
 .bar-inconclusive { background: var(--saffron-mark); }
 .bar-blocked { background: var(--blocked); }
+
+/* ---------- Stage 7: prove it can fail ---------- */
+.proof { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+.proof-answer .cards { margin: 0; padding: 0; list-style: none; }
+.proof h2 { text-transform: none; letter-spacing: 0; color: var(--ink); }
+.proof-cell { display: grid; gap: 8px; justify-items: start; }
+/* On a phone each saved test is a block of its own: a sideways table would hide "Run" behind the edge. */
+@media (max-width: 640px) {
+  .stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .stack, .stack tbody, .stack tr, .stack td { display: block; }
+  .stack tr { border-block-end: 1px solid var(--line); padding-block: 8px; }
+  .stack td { border: 0; padding: 4px 0; }
+  .stack td[data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: 0.85rem; font-weight: 600; margin-block-end: 4px; }
+}

@@ -1,6 +1,7 @@
 import { CHECKS_KEPT, parseChecks, type CheckResult } from '@qa/checks';
 import type { Cause, Locale, Note, ReasonCode, ResolvedLocator, Result, RunResult, TestCase } from '@qa/core';
 import type { GlossaryEntry } from '@qa/language';
+import { isCurrent, parseProof, type Proof } from '@qa/proof';
 import type { ScenarioType } from '@qa/scenarios';
 import { caseFrom, newId, parseCases, parseFeatures, parseSessions, sessionFrom, lastSessions, sessionResult, type CaseDraft, type Feature, type ManualCase, type ManualSession, type SessionStep } from './manual';
 import type { KeyValueStore } from './storage';
@@ -42,6 +43,8 @@ export interface SavedTest {
   /** The feature and requirements this test covers, when the user said so. */
   featureId?: string;
   requirementIds?: string[];
+  /** What "Prove it can fail" found, for the steps as they were then. Kept apart from `history`: its runs are not runs of the test. */
+  proof?: Proof;
 }
 
 export type IssueKind = 'failed-check' | 'finding' | 'judgement' | 'manual' | 'page-check';
@@ -167,6 +170,8 @@ export function parseWorkspace(raw: string): Workspace | null {
       if (text(t.scenarioId, 80)) saved.scenarioId = t.scenarioId;
       if (text(t.featureId, 80)) saved.featureId = t.featureId;
       if (Array.isArray(t.requirementIds)) saved.requirementIds = t.requirementIds.filter((r): r is string => text(r, 80));
+      const proof = parseProof(t.proof);
+      if (proof) saved.proof = proof;
       ws.tests.push(saved);
     }
   }
@@ -272,6 +277,8 @@ export class WorkspaceStore {
   saveTest(test: TestCase, type: ScenarioType = 'automation', scenarioId?: string): SavedTest {
     const existing = this.test(test.id);
     if (existing) {
+      // Another step, another name or another typed value: what was proven about the old test says nothing about this one.
+      if (JSON.stringify([existing.test.startPath, existing.test.steps]) !== JSON.stringify([test.startPath, test.steps])) delete existing.proof;
       existing.test = test;
       existing.title = test.title;
       this.commit();
@@ -288,6 +295,15 @@ export class WorkspaceStore {
     const saved = this.test(id);
     if (!saved) return;
     change(saved);
+    this.commit();
+  }
+
+  /** Keeps what "Prove it can fail" found. The test's last run and its history are not touched. */
+  recordProof(id: string, proof: Proof): void {
+    const saved = this.test(id);
+    // The test may have been edited or removed while its proof was running.
+    if (!saved || !isCurrent(proof, saved.test)) return;
+    saved.proof = proof;
     this.commit();
   }
 

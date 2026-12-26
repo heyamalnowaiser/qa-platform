@@ -5,6 +5,7 @@ import { t } from './i18n';
 import { createLab, isRunning } from './lab';
 import { isLocal } from './local';
 import { checksPage, checksRunning } from './checks';
+import { proofRunning } from './prove';
 import { reportPage } from './report';
 import { leaveManual, manualPage } from './manual';
 import { homePage, laterPage, libraryPage, qualityPage, runsPage } from './pages';
@@ -46,7 +47,7 @@ function mount(): void {
 
   const langButton = h('button', { type: 'button', class: 'ghost', lang: locale === 'ar' ? 'en' : 'ar', 'aria-label': t(locale, 'langSwitchLabel'), 'data-testid': 'lang-switch' }, t(locale, 'langSwitch'));
   langButton.addEventListener('click', () => {
-    if (isRunning() || checksRunning()) return;
+    if (isRunning() || checksRunning() || proofRunning()) return;
     locale = locale === 'ar' ? 'en' : 'ar';
     store.set('locale', locale);
     mount();
@@ -106,7 +107,7 @@ function mount(): void {
     lab.hidden = route !== 'lab';
     other.hidden = route === 'lab';
     if (route !== 'manual') leaveManual();
-    const page = route === 'home' ? homePage(locale) : route === 'manual' ? manualPage(locale, showRoute) : route === 'checks' ? checksPage(locale, BASE, showRoute) : route === 'report' ? reportPage(locale) : route === 'library' ? libraryPage(locale, showRoute) : route === 'quality' ? qualityPage(locale, BASE) : route === 'runs' ? runsPage(locale, BASE) : route === 'android' || route === 'ios' ? phonePage(locale, BASE, route) : route === 'later' ? laterPage(locale) : route === 'settings' ? settingsPage(locale, mount) : '';
+    const page = route === 'home' ? homePage(locale) : route === 'manual' ? manualPage(locale, showRoute) : route === 'checks' ? checksPage(locale, BASE, showRoute) : route === 'report' ? reportPage(locale) : route === 'library' ? libraryPage(locale, BASE, showRoute) : route === 'quality' ? qualityPage(locale, BASE) : route === 'runs' ? runsPage(locale, BASE) : route === 'android' || route === 'ios' ? phonePage(locale, BASE, route) : route === 'later' ? laterPage(locale) : route === 'settings' ? settingsPage(locale, mount) : '';
     other.replaceChildren(page);
   };
   // Home and Library show saved work, so they follow it as it changes (a run finishing, an import).

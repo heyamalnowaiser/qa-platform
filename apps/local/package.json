@@ -11,6 +11,7 @@
     "@qa/core": "0.1.0",
     "@qa/explorer": "0.1.0",
     "@qa/language": "0.1.0",
+    "@qa/proof": "0.1.0",
     "@qa/provider-openrouter": "0.1.0",
     "@qa/reports": "0.1.0",
     "@qa/runner-playwright": "0.1.0",

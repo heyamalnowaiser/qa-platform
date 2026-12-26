@@ -13,16 +13,17 @@ const ALLOWED = {
   'packages/runner-playwright': ['@qa/core', '@qa/checks', '@qa/runner-web'],
   'packages/runner-mobile': ['@qa/core'],
   'packages/provider-openrouter': ['@qa/core'],
+  'packages/proof': ['@qa/core'],
   'packages/explorer': ['@qa/core', '@qa/language'],
   'packages/scenarios': ['@qa/core', '@qa/language'],
-  'packages/workspace': ['@qa/core', '@qa/checks', '@qa/language', '@qa/scenarios'],
-  'packages/reports': ['@qa/core', '@qa/checks', '@qa/workspace'],
+  'packages/workspace': ['@qa/core', '@qa/checks', '@qa/proof', '@qa/language', '@qa/scenarios'],
+  'packages/reports': ['@qa/core', '@qa/checks', '@qa/proof', '@qa/workspace'],
   'packages/authoring': ['@qa/core', '@qa/codegen', '@qa/explorer', '@qa/language', '@qa/workspace'],
-  'apps/local': ['@qa/core', '@qa/authoring', '@qa/checks', '@qa/explorer', '@qa/language', '@qa/runner-playwright', '@qa/runner-web', '@qa/provider-openrouter', '@qa/workspace', '@qa/reports'],
-  'apps/web': ['@qa/core', '@qa/authoring', '@qa/checks', '@qa/language', '@qa/codegen', '@qa/runner-web', '@qa/explorer', '@qa/scenarios', '@qa/workspace', '@qa/reports'],
+  'apps/local': ['@qa/core', '@qa/proof', '@qa/authoring', '@qa/checks', '@qa/explorer', '@qa/language', '@qa/runner-playwright', '@qa/runner-web', '@qa/provider-openrouter', '@qa/workspace', '@qa/reports'],
+  'apps/web': ['@qa/core', '@qa/proof', '@qa/authoring', '@qa/checks', '@qa/language', '@qa/codegen', '@qa/runner-web', '@qa/explorer', '@qa/scenarios', '@qa/workspace', '@qa/reports'],
 };
 // Engine packages must stay free of browser-only or Node-only runtime imports.
-const NO_PLATFORM = ['packages/core', 'packages/language', 'packages/codegen', 'packages/explorer', 'packages/scenarios', 'packages/provider-openrouter', 'packages/workspace', 'packages/reports', 'packages/checks', 'packages/authoring'];
+const NO_PLATFORM = ['packages/core', 'packages/language', 'packages/codegen', 'packages/explorer', 'packages/scenarios', 'packages/provider-openrouter', 'packages/workspace', 'packages/reports', 'packages/checks', 'packages/authoring', 'packages/proof'];
 
 function files(dir) {
   const out = [];

@@ -5,3 +5,4 @@ export * from './meaning';
 export * from './missing';
 export * from './cover';
 export * from './look';
+export * from './faults';
