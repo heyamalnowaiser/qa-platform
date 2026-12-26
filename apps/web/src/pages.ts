@@ -12,6 +12,7 @@ import { isLocal } from './local';
 import { heldOutQuality } from './quality-held';
 import { localQuality } from './quality-local';
 import { falseHealsBeside, healQuality } from './quality-heals';
+import { criticQuality } from './quality-critic';
 import { proofQuality } from './quality-proof';
 import { healBox } from './heals';
 import { trustAbout, trustView } from './trust';
@@ -485,6 +486,6 @@ export function qualityPage(locale: Locale, base: string): HTMLElement {
     .catch(() => {
       slot.replaceChildren(h('p', { class: 'state error', role: 'alert' }, t(locale, 'qError')));
     });
-  page.append(healQuality(locale, base, (at) => dateText(locale, at)), proofQuality(locale, base, (at) => dateText(locale, at)), localQuality(locale, base, (at) => dateText(locale, at)));
+  page.append(healQuality(locale, base, (at) => dateText(locale, at)), proofQuality(locale, base, (at) => dateText(locale, at)), criticQuality(locale, base, (at) => dateText(locale, at)), localQuality(locale, base, (at) => dateText(locale, at)));
   return page;
 }

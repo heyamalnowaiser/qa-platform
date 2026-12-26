@@ -1,0 +1,75 @@
+{
+ "en": {
+  "sets": 30,
+  "lines": 94,
+  "problems": {
+   "missing": 8,
+   "conflict": 9,
+   "untestable": 8
+  },
+  "found": {
+   "missing": 6,
+   "conflict": 3,
+   "untestable": 8
+  },
+  "falseAlarms": {
+   "missing": 0,
+   "conflict": 1,
+   "untestable": 0
+  },
+  "clean": 8,
+  "cleanAlarmed": 1,
+  "missed": [
+   "en3-13 missing: maximum size",
+   "en3-13 missing: grace period",
+   "en3-15 conflict: 15:00 <> 14:00",
+   "en3-16 conflict: 3 minutes <> 10 minutes",
+   "en3-17 conflict: can change the delivery address <> nobody can edit it",
+   "en3-20 conflict: SAR 500 <> SAR 200",
+   "en3-21 conflict: marked \"Not completed\" <> marks the course \"Completed\"",
+   "en3-22 conflict: escalated to the HR manager <> approved automatically"
+  ],
+  "wrong": [
+   "en3-27 different-values: 30 minutes <> 60 minutes"
+  ]
+ },
+ "ar": {
+  "sets": 30,
+  "lines": 90,
+  "problems": {
+   "missing": 8,
+   "conflict": 9,
+   "untestable": 8
+  },
+  "found": {
+   "missing": 4,
+   "conflict": 5,
+   "untestable": 6
+  },
+  "falseAlarms": {
+   "missing": 1,
+   "conflict": 1,
+   "untestable": 2
+  },
+  "clean": 8,
+  "cleanAlarmed": 1,
+  "missed": [
+   "ar3-04 untestable: عدداً كبيراً",
+   "ar3-05 untestable: متابعة",
+   "ar3-08 missing: الحد اليومي للتحويل",
+   "ar3-11 missing: الملحق رقم (4)",
+   "ar3-12 missing: يتم تعديل سعر المنتج",
+   "ar3-13 missing: النسبة المطلوبة",
+   "ar3-18 conflict: مدير المدرسة وحده <> يعتمدها وكيل المدرسة",
+   "ar3-20 conflict: يجددها تلقائي <> ما تتجدد إلا بطلب جديد",
+   "ar3-21 conflict: 50 وحدة <> 20 وحدة",
+   "ar3-22 conflict: عند تأكيد الحجز <> عند المغادرة"
+  ],
+  "wrong": [
+   "ar3-03 open-list: مثل",
+   "ar3-04 no-result: يدعم التطبيق",
+   "ar3-11 points-elsewhere: في الملحق",
+   "ar3-27 different-values: 20 دورة <> 8 دورات"
+  ]
+ }
+}

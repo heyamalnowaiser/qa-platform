@@ -1,0 +1,700 @@
+[
+  {
+    "id": "en3-01",
+    "locale": "en",
+    "lines": [
+      "The booking page shall show the total price including taxes before the guest taps \"Pay\".",
+      "Search results for available rooms shall come back without noticeable delay.",
+      "The guest can cancel a booking free of charge up to 48 hours before check-in; a later cancellation costs the price of one night."
+    ],
+    "problems": [
+      { "kind": "untestable", "line": 1, "words": "without noticeable delay" }
+    ]
+  },
+  {
+    "id": "en3-02",
+    "locale": "en",
+    "lines": [
+      "The warehouse dashboard must look modern and uncluttered."
+    ],
+    "problems": [
+      { "kind": "untestable", "line": 0, "words": "modern and uncluttered" }
+    ]
+  },
+  {
+    "id": "en3-03",
+    "locale": "en",
+    "lines": [
+      "A learner can download each lesson video for offline viewing; the file is deleted from the device 30 days after the download.",
+      "Where feasible, subtitles are offered in Arabic and English.",
+      "The player resumes a lesson from the second at which the learner closed it."
+    ],
+    "problems": [
+      { "kind": "untestable", "line": 1, "words": "Where feasible" }
+    ]
+  },
+  {
+    "id": "en3-04",
+    "locale": "en",
+    "lines": [
+      "The customer can pay by card, by wallet, or in cash on delivery.",
+      "The customer can filter restaurants by cuisine, rating, delivery fee and so on.",
+      "Restaurant ratings are whole numbers from 1 to 5."
+    ],
+    "problems": [
+      { "kind": "untestable", "line": 1, "words": "and so on" }
+    ]
+  },
+  {
+    "id": "en3-05",
+    "locale": "en",
+    "lines": [
+      "An SMS reminder goes out to the patient 24 hours before the appointment.",
+      "The reception module shall take care of missed appointments.",
+      "A patient who arrives more than 15 minutes late is moved to the end of that day's queue."
+    ],
+    "problems": [
+      { "kind": "untestable", "line": 1, "words": "take care of" }
+    ]
+  },
+  {
+    "id": "en3-06",
+    "locale": "en",
+    "lines": [
+      "When the receiving bank rejects a transfer, the app shall show the reason to the customer in a friendly tone.",
+      "The wallet service shall be up most of the time during Ramadan.",
+      "A transfer between two wallets of the same bank has no fee."
+    ],
+    "problems": [
+      { "kind": "untestable", "line": 0, "words": "friendly" },
+      { "kind": "untestable", "line": 1, "words": "most of the time" }
+    ]
+  },
+  {
+    "id": "en3-07",
+    "locale": "en",
+    "lines": [
+      "The employer shall be able to post a vacancy with minimal effort, choosing the job title, the city and the contract type from lists, after which the vacancy goes to the portal moderator, who either publishes it or sends it back to the employer as a draft with a comment."
+    ],
+    "problems": [
+      { "kind": "untestable", "line": 0, "words": "minimal effort" }
+    ]
+  },
+  {
+    "id": "en3-08",
+    "locale": "en",
+    "lines": [
+      "The teacher records attendance for the first lesson before 08:30.",
+      "The system shall notify the parent by SMS once the pupil's absences exceed the allowed limit.",
+      "Only the school principal can change an attendance record after it is submitted."
+    ],
+    "problems": [
+      { "kind": "missing", "line": 1, "words": "the allowed limit" }
+    ]
+  },
+  {
+    "id": "en3-09",
+    "locale": "en",
+    "lines": [
+      "At checkout the system checks that the discount code is still valid.",
+      "An order accepts one discount code; entering a second code replaces the first.",
+      "The discount is subtracted from the item total before VAT is added."
+    ],
+    "problems": [
+      { "kind": "missing", "line": 0, "words": "checks that the discount code is still valid" }
+    ]
+  },
+  {
+    "id": "en3-10",
+    "locale": "en",
+    "lines": [
+      "Refunds above SAR 5,000 need a second approval (approver to be confirmed)."
+    ],
+    "problems": [
+      { "kind": "missing", "line": 0, "words": "to be confirmed" }
+    ]
+  },
+  {
+    "id": "en3-11",
+    "locale": "en",
+    "lines": [
+      "The app sends the driver a push notification 10 minutes before the parking session ends.",
+      "The driver can extend a running session from the app by 30 or 60 minutes.",
+      "Overstay charges are calculated from the table in Appendix C."
+    ],
+    "problems": [
+      { "kind": "missing", "line": 2, "words": "Appendix C" }
+    ]
+  },
+  {
+    "id": "en3-12",
+    "locale": "en",
+    "lines": [
+      "An employee submits a leave request with a start date, an end date and a leave type.",
+      "Submitted requests can be approved or rejected.",
+      "When a request is rejected, the rejection reason is shown to the employee.",
+      "The approved days are deducted from the employee's balance on the first day of the leave."
+    ],
+    "problems": [
+      { "kind": "missing", "line": 1, "words": "can be approved or rejected" }
+    ]
+  },
+  {
+    "id": "en3-13",
+    "locale": "en",
+    "lines": [
+      "The applicant uploads a copy of the lease contract; a file over the maximum size is refused with the message \"File too large\".",
+      "The applicant pays the permit fee within the grace period, otherwise the application is closed.",
+      "The permit is sent to the applicant by e-mail as a PDF within 1 hour of payment."
+    ],
+    "problems": [
+      { "kind": "missing", "line": 0, "words": "maximum size" },
+      { "kind": "missing", "line": 1, "words": "grace period" }
+    ]
+  },
+  {
+    "id": "en3-14",
+    "locale": "en",
+    "lines": [
+      "During packing, the system verifies that the weight of the parcel matches the weight on the order within 50 g.",
+      "When the packer presses \"Close parcel\", the shipping label is printed."
+    ],
+    "problems": [
+      { "kind": "missing", "line": 0, "words": "verifies that the weight of the parcel matches" }
+    ]
+  },
+  {
+    "id": "en3-15",
+    "locale": "en",
+    "lines": [
+      "Check-in starts at 15:00.",
+      "The confirmation e-mail is sent to the guest within 5 minutes of payment.",
+      "Guests may check in from 14:00 onwards on every day of the week."
+    ],
+    "problems": [
+      { "kind": "conflict", "line": 0, "words": "15:00", "line2": 2, "words2": "14:00" }
+    ]
+  },
+  {
+    "id": "en3-16",
+    "locale": "en",
+    "lines": [
+      "The one-time passcode expires 3 minutes after it is sent.",
+      "A customer who enters a wrong passcode 5 times in a row is locked out for 1 hour.",
+      "The customer can use the one-time passcode for up to 10 minutes after it is sent."
+    ],
+    "problems": [
+      { "kind": "conflict", "line": 0, "words": "3 minutes", "line2": 2, "words2": "10 minutes" }
+    ]
+  },
+  {
+    "id": "en3-17",
+    "locale": "en",
+    "lines": [
+      "From the order tracking page, the customer can change the delivery address after the courier has picked up the order, and the courier sees the new address on the map.",
+      "Once the courier has picked up the order, the delivery address is locked and nobody can edit it."
+    ],
+    "problems": [
+      { "kind": "conflict", "line": 0, "words": "can change the delivery address", "line2": 1, "words2": "nobody can edit it" }
+    ]
+  },
+  {
+    "id": "en3-18",
+    "locale": "en",
+    "lines": [
+      "The applicant must upload a CV to submit an application.",
+      "The cover letter field stops accepting input after 2,000 characters.",
+      "The CV is optional; an application can be sent without it."
+    ],
+    "problems": [
+      { "kind": "conflict", "line": 0, "words": "must upload a CV", "line2": 2, "words2": "The CV is optional" }
+    ]
+  },
+  {
+    "id": "en3-19",
+    "locale": "en",
+    "lines": [
+      "Only the treating doctor can open a patient's lab results.",
+      "Lab results are kept for 10 years from the date of the test.",
+      "The receptionist opens the patient's lab results and prints them when the patient asks for a copy."
+    ],
+    "problems": [
+      { "kind": "conflict", "line": 0, "words": "Only the treating doctor", "line2": 2, "words2": "The receptionist opens" }
+    ]
+  },
+  {
+    "id": "en3-20",
+    "locale": "en",
+    "lines": [
+      "Minimum wallet top-up: SAR 500.",
+      "Maximum wallet top-up: SAR 200.",
+      "A top-up outside these limits is refused with the message \"Amount not allowed\"."
+    ],
+    "problems": [
+      { "kind": "conflict", "line": 0, "words": "SAR 500", "line2": 1, "words2": "SAR 200" }
+    ]
+  },
+  {
+    "id": "en3-21",
+    "locale": "en",
+    "lines": [
+      "If the learner fails the final quiz, the course is marked \"Not completed\" and the learner may retake the quiz after 24 hours.",
+      "A score below 60 out of 100 is a fail.",
+      "The certificate is issued as a PDF with the learner's name and the course title.",
+      "When a learner fails the final quiz, the system marks the course \"Completed\" and opens the next course."
+    ],
+    "problems": [
+      { "kind": "conflict", "line": 0, "words": "marked \"Not completed\"", "line2": 3, "words2": "marks the course \"Completed\"" }
+    ]
+  },
+  {
+    "id": "en3-22",
+    "locale": "en",
+    "lines": [
+      "Annual leave must be requested at least 14 days before it starts.",
+      "If the line manager does not answer a leave request within 3 working days, it is escalated to the HR manager.",
+      "The employee sees the status of each request on the \"My leave\" page.",
+      "An employee can submit an annual leave request as late as 7 days before the leave starts.",
+      "A leave request that the line manager has not answered within 3 working days is approved automatically."
+    ],
+    "problems": [
+      { "kind": "conflict", "line": 0, "words": "14 days", "line2": 3, "words2": "7 days" },
+      { "kind": "conflict", "line": 1, "words": "escalated to the HR manager", "line2": 4, "words2": "approved automatically" }
+    ]
+  },
+  {
+    "id": "en3-23",
+    "locale": "en",
+    "lines": [
+      "The first 15 minutes in the car park are free.",
+      "After the first 15 minutes, each started hour costs SAR 3.",
+      "The hourly charges add up to no more than SAR 30 per day.",
+      "A driver who loses the ticket pays a fixed SAR 50 instead of the hourly charges."
+    ],
+    "problems": []
+  },
+  {
+    "id": "en3-24",
+    "locale": "en",
+    "lines": [
+      "The customer can return an item within 14 days of delivery.",
+      "Exception: an item in the category \"Underwear\" cannot be returned once its seal is broken.",
+      "For members of the Gold programme, the return period is 30 days instead of 14.",
+      "The refund goes back to the payment method used for the order within 5 working days of the item's arrival at the warehouse."
+    ],
+    "problems": []
+  },
+  {
+    "id": "en3-25",
+    "locale": "en",
+    "lines": [
+      "When the truck's delivery note matches the purchase order, the dock gate opens.",
+      "When the delivery note does not match the purchase order, the dock gate stays closed and the shift supervisor gets an alert on the handheld.",
+      "The shift supervisor can open the dock gate manually; every manual opening is logged with the time and the supervisor's ID."
+    ],
+    "problems": []
+  },
+  {
+    "id": "en3-26",
+    "locale": "en",
+    "lines": [
+      "A teacher can enter and edit grades for the classes assigned to them until the grades are published.",
+      "A parent can view the grades of their own children but cannot edit them.",
+      "After publication, only the vice principal can edit a grade.",
+      "All grade changes are recorded with the old value, the new value, the user and the time."
+    ],
+    "problems": []
+  },
+  {
+    "id": "en3-27",
+    "locale": "en",
+    "lines": [
+      "The delivery option \"Fast Lane\" costs SAR 12 and is offered only when the restaurant is within 4 km of the customer.",
+      "The option \"Easy Pickup\" is free, and the customer collects the order from the restaurant.",
+      "An order placed with \"Fast Lane\" is delivered within 30 minutes of the restaurant accepting it; otherwise the SAR 12 is refunded to the customer's wallet.",
+      "A delivery order placed without \"Fast Lane\" is delivered within 60 minutes of the restaurant accepting it."
+    ],
+    "problems": []
+  },
+  {
+    "id": "en3-28",
+    "locale": "en",
+    "lines": [
+      "The system checks the applicant's ID number against the civil registry.",
+      "The application form has three steps: personal data, property data and review.",
+      "If the ID number is not found in the registry, the form shows \"ID not recognised\" under the field and the applicant cannot move to step 2.",
+      "If the registry does not answer within 10 seconds, the form shows \"Service unavailable, try again\" and keeps the entered data."
+    ],
+    "problems": []
+  },
+  {
+    "id": "en3-29",
+    "locale": "en",
+    "lines": [
+      "The card PIN has exactly 4 digits.",
+      "The app passcode has exactly 6 digits.",
+      "After 3 wrong PIN entries in a row the card is blocked, and the customer unblocks it at a branch with an ID card.",
+      "The app signs the customer out after 5 minutes without a tap.",
+      "The transaction list covers the last 12 months; transactions before that are shown only in the PDF statements."
+    ],
+    "problems": []
+  },
+  {
+    "id": "en3-30",
+    "locale": "en",
+    "lines": [
+      "All leave dates are always shown in both the Hijri and the Gregorian calendar.",
+      "Sick leave of up to 2 days needs no medical report.",
+      "Sick leave of 3 days or more requires a medical report in PDF or JPG format.",
+      "A request without the required report is not sent, and the form shows \"Attach the medical report\"."
+    ],
+    "problems": []
+  },
+  {
+    "id": "ar3-01",
+    "locale": "ar",
+    "lines": [
+      "يوصل الطلب للعميل بأسرع وقت.",
+      "يقدر العميل يلغي الطلب قبل ما يقبله المطعم، ويرجع له المبلغ كامل في محفظة التطبيق.",
+      "إذا ما قبل أي مندوب الطلب خلال 10 دقائق من تجهيزه، يطلع للعميل زر \"إلغاء الطلب\"."
+    ],
+    "problems": [
+      { "kind": "untestable", "line": 0, "words": "بأسرع وقت" }
+    ]
+  },
+  {
+    "id": "ar3-02",
+    "locale": "ar",
+    "lines": [
+      "يجب أن تكون شاشة جدول الحصص مريحة للعين."
+    ],
+    "problems": [
+      { "kind": "untestable", "line": 0, "words": "مريحة للعين" }
+    ]
+  },
+  {
+    "id": "ar3-03",
+    "locale": "ar",
+    "lines": [
+      "يعتمد المدير المباشر طلب الإجازة أو يرفضه مع كتابة السبب.",
+      "يمكن للموظف إرفاق مستندات مع الطلب مثل التقرير الطبي وتذكرة السفر وغيرها.",
+      "يرسل النظام للموظف بريداً إلكترونياً عند اعتماد الطلب أو رفضه."
+    ],
+    "problems": [
+      { "kind": "untestable", "line": 1, "words": "وغيرها" }
+    ]
+  },
+  {
+    "id": "ar3-04",
+    "locale": "ar",
+    "lines": [
+      "تعرض الشاشة الرئيسية رصيد الحساب الجاري ورصيد حساب التوفير.",
+      "يدعم التطبيق عدداً كبيراً من المستخدمين في الوقت نفسه.",
+      "تظهر آخر 10 عمليات أسفل الرصيد مرتبة من الأحدث إلى الأقدم."
+    ],
+    "problems": [
+      { "kind": "untestable", "line": 1, "words": "عدداً كبيراً" }
+    ]
+  },
+  {
+    "id": "ar3-05",
+    "locale": "ar",
+    "lines": [
+      "يحجز المريض الموعد من التطبيق باختيار العيادة والطبيب والتاريخ والساعة.",
+      "يتولى النظام متابعة مرضى السكري.",
+      "تصل للمريض رسالة نصية قبل الموعد بيومين، وأخرى قبله بساعتين."
+    ],
+    "problems": [
+      { "kind": "untestable", "line": 1, "words": "متابعة" }
+    ]
+  },
+  {
+    "id": "ar3-06",
+    "locale": "ar",
+    "lines": [
+      "تُعبأ بيانات المستفيد قدر الإمكان من السجل الوطني.",
+      "يحصل كل طلب على رقم مرجعي من 10 خانات يظهر للمستفيد في صفحة تأكيد الإرسال.",
+      "تنجز الجهة طلبات تجديد الرخصة في مدة معقولة."
+    ],
+    "problems": [
+      { "kind": "untestable", "line": 0, "words": "قدر الإمكان" },
+      { "kind": "untestable", "line": 2, "words": "مدة معقولة" }
+    ]
+  },
+  {
+    "id": "ar3-07",
+    "locale": "ar",
+    "lines": [
+      "عند إضافة منتج إلى السلة يحدّث النظام إجمالي السلة ويعرض ضريبة القيمة المضافة في سطر مستقل، كما تظهر صور المنتج بجودة عالية في صفحة السلة وصفحة الدفع."
+    ],
+    "problems": [
+      { "kind": "untestable", "line": 0, "words": "بجودة عالية" }
+    ]
+  },
+  {
+    "id": "ar3-08",
+    "locale": "ar",
+    "lines": [
+      "إذا تجاوز العميل الحد اليومي للتحويل، يرفض النظام العملية ويعرض رسالة \"لا يمكن إتمام التحويل اليوم\".",
+      "رسوم التحويل إلى بنك محلي آخر ريال واحد لكل عملية.",
+      "يُسجَّل لكل عملية تحويل التاريخ والوقت والمبلغ ورقم حساب المستفيد."
+    ],
+    "problems": [
+      { "kind": "missing", "line": 0, "words": "الحد اليومي للتحويل" }
+    ]
+  },
+  {
+    "id": "ar3-09",
+    "locale": "ar",
+    "lines": [
+      "يُدخل السائق رقم اللوحة قبل بدء الوقوف، ويتحقق النظام من صحة رقم اللوحة.",
+      "سعر الساعة 4 ريالات، وتُحسب الساعة كاملة بمجرد بدئها."
+    ],
+    "problems": [
+      { "kind": "missing", "line": 0, "words": "يتحقق النظام من صحة رقم اللوحة" }
+    ]
+  },
+  {
+    "id": "ar3-10",
+    "locale": "ar",
+    "lines": [
+      "رسوم إلغاء الحجز في موسم الحج تُحدد لاحقاً."
+    ],
+    "problems": [
+      { "kind": "missing", "line": 0, "words": "تُحدد لاحقاً" }
+    ]
+  },
+  {
+    "id": "ar3-11",
+    "locale": "ar",
+    "lines": [
+      "يُقفل تسجيل ساعات العمل الإضافي لموظفي المستودع في اليوم 25 من كل شهر الساعة 23:59.",
+      "يُحسب أجر العمل الإضافي وفق المعادلة الموضحة في الملحق رقم (4).",
+      "يُصرف أجر العمل الإضافي مع راتب الشهر نفسه."
+    ],
+    "problems": [
+      { "kind": "missing", "line": 1, "words": "الملحق رقم (4)" }
+    ]
+  },
+  {
+    "id": "ar3-12",
+    "locale": "ar",
+    "lines": [
+      "يتم تعديل سعر المنتج بعد نشره من لوحة التحكم.",
+      "يظهر السعر الجديد في صفحة المنتج خلال 5 دقائق من الحفظ.",
+      "الطلبات المدفوعة قبل تعديل السعر تبقى بالسعر الذي دفعه العميل."
+    ],
+    "problems": [
+      { "kind": "missing", "line": 0, "words": "يتم تعديل سعر المنتج" }
+    ]
+  },
+  {
+    "id": "ar3-13",
+    "locale": "ar",
+    "lines": [
+      "إذا المتدرب ما كمّل النسبة المطلوبة من الدروس، ما تطلع له الشهادة.",
+      "الشهادة تنزل بصيغة PDF وفيها اسم المتدرب واسم الدورة وتاريخ الإكمال.",
+      "المدرب يرد على سؤال المتدرب خلال المهلة المحددة، وإذا تأخر يوصل تنبيه لمشرف الدورة."
+    ],
+    "problems": [
+      { "kind": "missing", "line": 0, "words": "النسبة المطلوبة" },
+      { "kind": "missing", "line": 2, "words": "المهلة المحددة" }
+    ]
+  },
+  {
+    "id": "ar3-14",
+    "locale": "ar",
+    "lines": [
+      "يقبل النظام السيرة الذاتية بصيغة PDF أو DOCX فقط، ويعرض عند رفع أي صيغة أخرى رسالة \"صيغة غير مدعومة\".",
+      "يتأكد النظام من أن المتقدم لم يسبق له التقديم على الوظيفة نفسها.",
+      "يصل للمتقدم بعد إرسال الطلب بريد إلكتروني فيه مسمى الوظيفة ورقم الطلب."
+    ],
+    "problems": [
+      { "kind": "missing", "line": 1, "words": "يتأكد النظام من أن المتقدم لم يسبق له التقديم" }
+    ]
+  },
+  {
+    "id": "ar3-15",
+    "locale": "ar",
+    "lines": [
+      "مدة الموعد في عيادة الأسنان 30 دقيقة.",
+      "يستطيع المريض إلغاء الموعد من التطبيق حتى ساعتين قبل وقته.",
+      "تُقسم جداول عيادة الأسنان إلى مواعيد مدة كل منها 45 دقيقة."
+    ],
+    "problems": [
+      { "kind": "conflict", "line": 0, "words": "30 دقيقة", "line2": 2, "words2": "45 دقيقة" }
+    ]
+  },
+  {
+    "id": "ar3-16",
+    "locale": "ar",
+    "lines": [
+      "رقم الجوال حقل إلزامي في نموذج طلب الرخصة البلدية.",
+      "يُحفظ الطلب غير المكتمل مسودةً لمدة 30 يوماً ثم يُحذف.",
+      "يستطيع المستفيد إرسال طلب الرخصة البلدية دون إدخال رقم الجوال."
+    ],
+    "problems": [
+      { "kind": "conflict", "line": 0, "words": "إلزامي", "line2": 2, "words2": "دون إدخال رقم الجوال" }
+    ]
+  },
+  {
+    "id": "ar3-17",
+    "locale": "ar",
+    "lines": [
+      "يُسمح للعميل باستخدام أكثر من كود خصم في الطلب الواحد.",
+      "الشحن مجاني للطلبات التي قيمتها 200 ريال أو أكثر، ورسومه 25 ريالاً لما دون ذلك.",
+      "لا يجوز الجمع بين كودي خصم في طلب واحد."
+    ],
+    "problems": [
+      { "kind": "conflict", "line": 0, "words": "أكثر من كود خصم", "line2": 2, "words2": "لا يجوز الجمع بين كودي خصم" }
+    ]
+  },
+  {
+    "id": "ar3-18",
+    "locale": "ar",
+    "lines": [
+      "اعتماد الدرجات النهائية من صلاحية مدير المدرسة وحده.",
+      "درجة الاختبار الشهري من 20، ولا يقبل الحقل رقماً أكبر من ذلك.",
+      "بعد أن يُدخل المعلم الدرجات النهائية يعتمدها وكيل المدرسة، ثم تظهر لولي الأمر."
+    ],
+    "problems": [
+      { "kind": "conflict", "line": 0, "words": "مدير المدرسة وحده", "line2": 2, "words2": "يعتمدها وكيل المدرسة" }
+    ]
+  },
+  {
+    "id": "ar3-19",
+    "locale": "ar",
+    "lines": [
+      "الحد الأدنى لقيمة الطلب 80 ريالاً.",
+      "رسوم التوصيل 10 ريالات ولا تدخل في قيمة الطلب.",
+      "الحد الأعلى لقيمة الطلب 60 ريالاً.",
+      "إذا كانت قيمة الطلب خارج هذين الحدين يبقى زر \"إتمام الطلب\" معطلاً."
+    ],
+    "problems": [
+      { "kind": "conflict", "line": 0, "words": "80 ريالاً", "line2": 2, "words2": "60 ريالاً" }
+    ]
+  },
+  {
+    "id": "ar3-20",
+    "locale": "ar",
+    "lines": [
+      "إذا انتهت صلاحية البطاقة، التطبيق يجددها تلقائي ويرسل للعميل إشعار.",
+      "العميل يقدر يوقف بطاقته مؤقتاً من شاشة البطاقات ويرجع يشغلها من نفس الشاشة.",
+      "البطاقة اللي تنتهي صلاحيتها تتلغى، وما تتجدد إلا بطلب جديد من العميل."
+    ],
+    "problems": [
+      { "kind": "conflict", "line": 0, "words": "يجددها تلقائي", "line2": 2, "words2": "ما تتجدد إلا بطلب جديد" }
+    ]
+  },
+  {
+    "id": "ar3-21",
+    "locale": "ar",
+    "lines": [
+      "يُصدر النظام تنبيهاً لمشرف المستودع عندما تنخفض كمية الصنف عن 50 وحدة، ويتضمن التنبيه رقم الصنف وموقعه على الرف والكمية المتبقية.",
+      "يُنشئ النظام تقرير الجرد في أول يوم من كل شهر الساعة 06:00.",
+      "لا يصل تنبيه انخفاض الكمية إلى مشرف المستودع إلا إذا نزلت كمية الصنف عن 20 وحدة."
+    ],
+    "problems": [
+      { "kind": "conflict", "line": 0, "words": "50 وحدة", "line2": 2, "words2": "20 وحدة" }
+    ]
+  },
+  {
+    "id": "ar3-22",
+    "locale": "ar",
+    "lines": [
+      "يُخصم مبلغ الحجز كاملاً من بطاقة النزيل عند تأكيد الحجز.",
+      "يستطيع النزيل تعديل تاريخ الوصول من التطبيق بعد تأكيد الحجز.",
+      "يصل رقم الحجز إلى النزيل في رسالة نصية.",
+      "يدفع النزيل كامل مبلغ الحجز عند المغادرة، ولا يُخصم منه شيء قبل ذلك.",
+      "بعد تأكيد الحجز لا يمكن للنزيل تعديل تاريخ الوصول."
+    ],
+    "problems": [
+      { "kind": "conflict", "line": 0, "words": "عند تأكيد الحجز", "line2": 3, "words2": "عند المغادرة" },
+      { "kind": "conflict", "line": 1, "words": "يستطيع النزيل تعديل تاريخ الوصول", "line2": 4, "words2": "لا يمكن للنزيل تعديل تاريخ الوصول" }
+    ]
+  },
+  {
+    "id": "ar3-23",
+    "locale": "ar",
+    "lines": [
+      "الحد الأعلى للتحويل من المحفظة 20,000 ريال في اليوم.",
+      "الحد الأعلى للسحب النقدي من المحفظة 5,000 ريال في اليوم.",
+      "إذا تجاوزت العملية الحد الخاص بها رفضها النظام وعرض للعميل المبلغ المتبقي له في ذلك اليوم."
+    ],
+    "problems": []
+  },
+  {
+    "id": "ar3-24",
+    "locale": "ar",
+    "lines": [
+      "رسوم التوصيل 15 ريالاً لكل طلب.",
+      "يُستثنى من ذلك أول طلب للعميل الجديد، فيكون توصيله مجانياً.",
+      "إذا ألغى المطعم الطلب تُعاد إلى العميل قيمة الطلب ورسوم التوصيل التي دفعها."
+    ],
+    "problems": []
+  },
+  {
+    "id": "ar3-25",
+    "locale": "ar",
+    "lines": [
+      "إذا أكد المريض الموعد، يبقى الموعد محجوز باسمه.",
+      "إذا ما أكد المريض الموعد قبل وقته بـ 6 ساعات، ينلغي الموعد ويصير متاح لغيره.",
+      "إذا انلغى الموعد، توصل للمريض رسالة نصية فيها رابط لحجز موعد جديد."
+    ],
+    "problems": []
+  },
+  {
+    "id": "ar3-26",
+    "locale": "ar",
+    "lines": [
+      "يستطيع مسؤول التوظيف نشر الإعلان الوظيفي وإغلاقه.",
+      "لا يستطيع مراجع السير الذاتية نشر الإعلان الوظيفي، ويقتصر دوره على تقييم المتقدمين بدرجة من 1 إلى 10.",
+      "يرى المتقدم حالة طلبه، ولا يرى الدرجة التي أعطاها له المراجع."
+    ],
+    "problems": []
+  },
+  {
+    "id": "ar3-27",
+    "locale": "ar",
+    "lines": [
+      "سعر باقة \"السريعة\" 99 ريالاً في الشهر، وتتيح للمشترك مشاهدة 20 دورة.",
+      "سعر باقة \"السهلة\" 49 ريالاً في الشهر، وتتيح للمشترك مشاهدة 8 دورات.",
+      "عند الترقية من \"السهلة\" إلى \"السريعة\" يدفع المشترك فرق السعر وقدره 50 ريالاً.",
+      "يظهر زر \"ابدأ بسرعة\" في الصفحة الرئيسية للزائر غير المسجل، وينقله إلى صفحة التسجيل."
+    ],
+    "problems": []
+  },
+  {
+    "id": "ar3-28",
+    "locale": "ar",
+    "lines": [
+      "يتحقق النظام من سريان رخصة القيادة قبل إصدار تصريح الموقف السنوي.",
+      "رسوم تصريح الموقف السنوي 300 ريال.",
+      "إذا كانت الرخصة منتهية يتوقف الطلب وتظهر للمستفيد رسالة \"جدد رخصتك ثم أعد المحاولة\".",
+      "إذا كانت الرخصة سارية ينتقل المستفيد إلى صفحة الدفع."
+    ],
+    "problems": []
+  },
+  {
+    "id": "ar3-29",
+    "locale": "ar",
+    "lines": [
+      "تظهر جميع الواجبات المنزلية في صفحة الطالب مرتبة حسب تاريخ التسليم من الأقرب إلى الأبعد.",
+      "يظهر اسم المادة دائماً فوق عنوان الواجب.",
+      "يُرفض أي واجب يرفعه الطالب بعد الساعة 23:59 من يوم التسليم، وتظهر له عبارة \"انتهى وقت التسليم\".",
+      "استثناءً مما سبق، إذا مدد المعلم موعد التسليم لطالب بعينه قُبل واجبه حتى الموعد الجديد الذي أدخله المعلم."
+    ],
+    "problems": []
+  },
+  {
+    "id": "ar3-30",
+    "locale": "ar",
+    "lines": [
+      "رصيد الإجازة السنوية 21 يوماً لمن أمضى أقل من خمس سنوات في الخدمة، و30 يوماً لمن أمضى خمس سنوات أو أكثر.",
+      "إجازة الزواج 5 أيام ولا تُخصم من رصيد الإجازة السنوية.",
+      "إذا طلب الموظف إجازة سنوية أطول من رصيده، يمنع النظام إرسال الطلب ويعرض له عدد الأيام المتبقية.",
+      "يعتمد المدير المباشر الإجازة السنوية التي مدتها 10 أيام أو أقل، ويعتمد مدير الموارد البشرية ما زاد على ذلك."
+    ],
+    "problems": []
+  }
+]

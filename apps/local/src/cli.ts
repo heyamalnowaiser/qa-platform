@@ -3,8 +3,9 @@ import { extname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { REPORT_MAX } from '@qa/authoring';
 import { CHECK_KINDS, RUNS_IN, type CheckKind } from '@qa/checks';
-import type { Locale, Result } from '@qa/core';
-import { bugAnswerLabel, checkName, resultLabel, toCsv, toXlsx, workTables, TABLE_IDS, type TableId } from '@qa/reports';
+import { hideSecrets, type Locale, type Result } from '@qa/core';
+import type { CriticLine, Critique } from '@qa/critic';
+import { bugAnswerLabel, checkName, critiqueLines, critiqueOf, critiqueText, requirementLines, resultLabel, toCsv, toXlsx, workTables, TABLE_IDS, type TableId } from '@qa/reports';
 import { projectFrom } from './address';
 import { Desk, DeskError } from './desk';
 import { Busy, Engine } from './engine';
@@ -33,6 +34,9 @@ const HELP = `QA Platform, command line
                                  --expected "<words>"  when the report does not say it
                                  --yes   the close guesses are right
                                  --save  keep the test, tied to the report
+  critic <file|->                read requirements by rules, one per line, without AI
+                                 critic --project <project>  reads the ones kept in a project
+                                 Nothing is changed. Exit code 2 when there is something to look at.
   check <project> [path]         check a page: ${CHECK_KINDS.join(', ')}
                                  --kinds a,b   --phone (375 wide)
                                  --status 200 --contains text --field a.b --equals value   (for api)
@@ -46,7 +50,7 @@ const HELP = `QA Platform, command line
   A test that asks for a password reads it from QA_SECRET_<STEP>, for example QA_SECRET_S3.
   A step that would send or change data on a real site is never done from here.`;
 
-const OPTIONS = { lang: { type: 'string' }, expected: { type: 'string' }, yes: { type: 'boolean' }, save: { type: 'boolean' }, kinds: { type: 'string' }, phone: { type: 'boolean' }, status: { type: 'string' }, contains: { type: 'string' }, field: { type: 'string' }, equals: { type: 'string' }, out: { type: 'string' }, table: { type: 'string' }, pages: { type: 'string' }, help: { type: 'boolean', short: 'h' } } as const;
+const OPTIONS = { project: { type: 'string' }, lang: { type: 'string' }, expected: { type: 'string' }, yes: { type: 'boolean' }, save: { type: 'boolean' }, kinds: { type: 'string' }, phone: { type: 'boolean' }, status: { type: 'string' }, contains: { type: 'string' }, field: { type: 'string' }, equals: { type: 'string' }, out: { type: 'string' }, table: { type: 'string' }, pages: { type: 'string' }, help: { type: 'boolean', short: 'h' } } as const;
 const CODE: Record<Result, number> = { passed: 0, failed: 1, inconclusive: 2, blocked: 2 };
 
 class Usage extends Error {}
@@ -106,6 +110,24 @@ async function main(): Promise<number> {
       if (!desk.store.project(made.id)) desk.store.saveProject(made);
       print(`${made.id}  ${made.origin}${made.startPath}`, made.writes === 'allow' ? 'On this computer: tests may press and type freely.' : 'A real site: reading only. A step that would send or change data is held.');
       return 0;
+    }
+    if (command === 'critic') {
+      if (!wanted === !flags.project) throw new Usage('Which requirements? critic <file|-> or critic --project <project>');
+      let lines: CriticLine[];
+      let critique: Critique;
+      let hide: string[] = [];
+      if (flags.project) {
+        const target = desk.project(flags.project);
+        const work = desk.work(target);
+        [lines, critique, hide] = [requirementLines(work, target.id), critiqueOf(work, target.id), [...desk.hidden(target)]];
+      } else {
+        const file = resolve(process.env.INIT_CWD ?? process.cwd(), wanted ?? '');
+        if (wanted !== '-' && !existsSync(file)) throw new Usage(`There is no file ${file}`);
+        ({ lines, critique } = critiqueText(readFileSync(wanted === '-' ? 0 : file, 'utf8')));
+      }
+      if (lines.length === 0) throw new Usage(flags.project ? 'No requirement is written in this project.' : 'There is no line to read.');
+      print(...critiqueLines(locale, lines, critique).map((line) => hideSecrets(line, hide)));
+      return critique.findings.length > 0 || critique.read.length === 0 ? 2 : 0;
     }
     if (!['explore', 'show', 'tests', 'run', 'say', 'bug', 'check', 'report'].includes(command)) throw new Usage(`Unknown command: ${command}`);
     if (!wanted) throw new Usage(`Which project? ${command} <project>`);

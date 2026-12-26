@@ -354,3 +354,16 @@ textarea.code { width: 100%; max-height: none; white-space: pre; resize: vertica
 .bug-line.used { border-color: var(--passed); }
 .bug-line details > * + * { margin-top: 6px; }
 .builder textarea { width: 100%; }
+
+/* Stage 8: the requirement critic */
+.critic-sources { border: 1px solid var(--line); border-radius: 8px; margin: 0 0 12px; padding: 8px 12px; display: grid; gap: 4px; min-inline-size: 0; }
+.editor[data-testid="critic"] > .chips { margin-block: 12px; }
+.critic-source { display: flex; gap: 8px; align-items: center; min-block-size: 44px; }
+.critic-result { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.critic-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.critic-finding { border-inline-start: 3px solid var(--inconclusive); padding-inline-start: 12px; display: grid; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.critic-finding.conflict { border-color: var(--failed); }
+.critic-finding p { margin: 0; }
+.critic-finding mark { background: transparent; color: inherit; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.critic-edit > * + * { margin-top: 8px; }
+.critic-edit textarea { width: 100%; }

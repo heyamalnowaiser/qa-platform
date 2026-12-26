@@ -1,7 +1,7 @@
 import { askText, missingText, noteOfLine, roleLabel, type ReportReading } from '@qa/authoring';
 import type { CheckResult } from '@qa/checks';
 import { hideSecrets, type Locale, type Result, type RunResult, type StepStatus } from '@qa/core';
-import { bugAnswerLabel, bugAnswerWhy, causeLabel, checkName, checkNote, coverageOf, ENOUGH_RUNS, foundText, healSummary, issueTitle, noteText, reasonText, resultLabel, stamp, steadinessOf, trendOf, trustOf, trustWords } from '@qa/reports';
+import { bugAnswerLabel, bugAnswerWhy, criticCounts, criticSay, critiqueOf, findingLine, causeLabel, checkName, checkNote, coverageOf, ENOUGH_RUNS, foundText, healSummary, issueTitle, noteText, reasonText, resultLabel, stamp, steadinessOf, trendOf, trustOf, trustWords } from '@qa/reports';
 import { healStats, homeSummary, latestChecks, savedBugAnswer, type BugAnswer, type Workspace } from '@qa/workspace';
 import type { Ran } from './desk';
 
@@ -110,6 +110,7 @@ export function trustLines(locale: Locale, ws: Workspace, appId: string, hide: r
 export function reportLines(locale: Locale, ws: Workspace, appId: string, hide: readonly string[]): string[] {
   const summary = homeSummary(ws, appId);
   const cover = coverageOf(ws, appId);
+  const critique = critiqueOf(ws, appId);
   const trend = trendOf(ws, appId);
   const steady = steadinessOf(ws, appId);
   const checks = latestChecks(ws, appId);
@@ -128,6 +129,7 @@ export function reportLines(locale: Locale, ws: Workspace, appId: string, hide: 
     ...(heals.proposed > 0 ? healSummary(locale, heals) : []),
     ...trustLines(locale, ws, appId, hide),
     ...(guards.length > 0 ? [word(locale, 'bugTests'), ...guards.map((one) => { const bug = savedBugAnswer(one); return hideSecrets(`- ${one.title}: ${bug ? bugAnswerLabel(locale, bug) : word(locale, 'notRunYet')}`, [...hide]); })] : []),
+    ...(cover.requirements.total > 0 ? [criticSay(locale, 'title'), criticCounts(locale, critique), ...critique.findings.map((one) => hideSecrets(`- ${findingLine(locale, one)}`, [...hide]))] : []),
     word(locale, 'checks', { n: checks.length }),
     ...checks.map((check) => `- ${resultLabel(locale, check.result)}: ${checkName(locale, check.kind)} (/${check.address})`),
     word(locale, 'bugs', { n: issues.length }),

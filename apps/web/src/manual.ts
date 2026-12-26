@@ -2,6 +2,7 @@ import type { Locale } from '@qa/core';
 import { caseProblems, lastSessions, MANUAL_RESULTS, newId, picturesOf, sessionCounts, sessionResult, type CaseDraft, type CaseKind, type Feature, type ManualCase, type ManualResult, type ManualSession, type Requirement, type SavedTest, type SessionStep, type Severity } from '@qa/workspace';
 import { stamp } from '@qa/reports';
 import { coverPicker } from './cover';
+import { criticBox } from './critic';
 import { exportBox } from './exports';
 import { noteText, resultLabel, t, type StringKey } from './i18n';
 import { dropPictures, keepPicture, picturesView } from './pictures';
@@ -472,7 +473,11 @@ export function manualPage(locale: Locale, rerender: () => void): HTMLElement {
   }
   page.append(slot);
 
-  const featureBox = h('details', { class: 'editor', open: state.featuresOpen, 'data-testid': 'features' }, h('summary', {}, tr('mFeatures', { n: features.length })), h('p', { class: 'muted' }, tr('mFeaturesHelp')), h('div', { class: 'cards' }, featureForm(null), ...features.map(featureForm)));
+  // An accepted wording is saved at once; the forms below have to show it, without closing what is open.
+  const formsOf = (): HTMLElement[] => [featureForm(null), ...workspace.value.features.filter((f) => f.appId === profile.id).map(featureForm)];
+  const forms = h('div', { class: 'cards' }, ...formsOf());
+  page.append(criticBox(locale, profile.id, () => forms.replaceChildren(...formsOf())));
+  const featureBox = h('details', { class: 'editor', open: state.featuresOpen, 'data-testid': 'features' }, h('summary', {}, tr('mFeatures', { n: features.length })), h('p', { class: 'muted' }, tr('mFeaturesHelp')), forms);
   featureBox.addEventListener('toggle', () => (state.featuresOpen = featureBox.open));
   page.append(featureBox);
 

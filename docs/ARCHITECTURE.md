@@ -17,8 +17,10 @@ packages/workspace   the user's saved work: tests, runs, issues, features, manua
 packages/checks      page checks: what was seen in, verdict out (pure)      (imports core)
 packages/proof       "prove it can fail": which breaks fit a test, what counts as
                      proof, the record that is kept (pure)                 (imports core)
+packages/critic      the requirement critic: rules, findings, known-answer score
+                     (pure)                                      (imports core, language)
 packages/reports     result words, tables, Excel, CSV, bug reports, words of the
-                     checks, coverage, trend, steadiness, proof in words (imports core, workspace, checks, proof)
+                     checks, coverage, trend, steadiness, proof in words (imports core, workspace, checks, proof, critic)
 packages/authoring   a test in words and as code, secrets sealed out of it, and the
                      issue a run leaves behind      (imports core, codegen, explorer, language, workspace)
 packages/runner-playwright  the local engine: the Lab's page code inside a real browser,
@@ -147,6 +149,17 @@ pasted text or kept issue -> readReport (each line: used | noted | ask | left ou
 - **`workspace/bug.ts`** turns a normal verdict into one of five answers (`bugAnswer`) and into the result it counts with (`resultOf`). The link is `SavedTest.fromBug`: the issue, the quoted texts of the bug, and when the bug was seen with which steps. Work saved earlier has no such field and opens as before.
 - **Screens and words:** `apps/web/src/from-bug.ts` (third way to write in the Lab), `reports/bug-words.ts`. The local app's `bug` command and the MCP tool `test_from_bug_report` call the same functions; only the command line can save.
 - **Known reports:** `apps/web/src/bug-set/reports.ts`, each run on the clean app, with its bug, and clean again. Rules: decisions 126 to 135.
+
+## Requirement critic (Stage 8)
+
+```
+pasted lines or kept requirements -> lineOf (one form of each letter, labels blanked, map back to the exact words)
+   -> judgeLine (one line) + judgePair (two statements) -> findings -> words (reports/critic-words.ts) -> the person accepts, or not
+```
+
+- **`critic/single.ts`** holds the one-line rules, **`critic/pairs.ts`** the ones that hold two lines against each other. Word lists are in `lexicon.ts`, in English and Arabic side by side.
+- **`critic/score.ts`** compares findings with sets of known answers (`benchmark/critic/`); `npm run benchmark:critic` writes `quality/critic.json`. A test fails when the published numbers are not what the rules give.
+- **Screens and words:** `apps/web/src/critic.ts` (By hand page), `quality-critic.ts`; the `critic` command and the MCP tool `review_requirements` use the same functions. Rules: decisions 136 to 141.
 
 ## Test model (`packages/core/src/model.ts`)
 
