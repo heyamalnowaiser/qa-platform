@@ -107,6 +107,8 @@ for (const [locale, text, answer] of [['en', 'Your cart', 'proven'], ['ar', 'Pro
     await expect(page.getByTestId('proof-answer')).toHaveAttribute('data-proof', answer, WAIT);
     await expect(page.getByTestId('proof-fault')).toHaveCount(1);
     await expect(page.getByTestId('proof-advice')).toHaveCount(answer === 'weak' ? 1 : 0);
+    // Proven or weak, one run is too little for a Trust Score, and that is said instead of a number.
+    await expect(row.getByTestId('trust')).toHaveAttribute('data-trust', 'not-enough');
     await page.reload();
     await expect(row.locator('[data-proof]')).toHaveAttribute('data-proof', answer);
     expect(await row.locator('td').nth(2).innerText()).toBe(lastRun);

@@ -4,7 +4,7 @@ A chat-first QA teammate for web and mobile. Describe a test in plain Arabic or 
 
 **Live:** https://heyamalnowaiser.github.io/qa-platform/
 
-## What works today (Stages 1 to 6)
+## What works today (Stages 1 to 7)
 
 - A live lab in the browser that understands everyday Arabic and English with rules (no AI): it matches your words to the app's real buttons, fields, pages and texts, shows what it understood, asks one short question about an unclear part, and never runs a guess.
 - A real in-page runner on two demo apps (a shop and a clinic) with seeded bugs, step-by-step evidence, replay, and verdicts (passed, failed, inconclusive, blocked) with the likely cause shown separately.
@@ -20,6 +20,7 @@ A chat-first QA teammate for web and mobile. Describe a test in plain Arabic or 
 - **Testing by hand (Stage 6, part A):** features and requirements, test cases and checklists, a guided session with notes and pictures that can be paused, bug reports, and Excel and CSV files that open right in Arabic. A person's result is always marked as manual.
 - **Page checks and a report (Stage 6, part B):** layout, accessibility, hidden errors, broken links, Arabic, and speed on the site and in the local app; visual change and API answers in the local app. A printable report with coverage, runs by day and steadiness, counted from saved runs only.
 - **Command line and MCP server (Stage 6, part C):** the local engine from a terminal, and for AI assistants through MCP, with the same rules: only websites the user added, real sites read-only, passwords hidden.
+- **Can the test itself be trusted? (Stage 7):** "Prove it can fail" breaks the app on purpose in the test browser and shows whether a saved test notices; false repairs are measured and shown beside repair success; a Trust Score per test, always with its parts and reasons, or "not enough data".
 
 What does not exist yet is listed on the site's "Coming later" page and in `STATUS.md`. The public live site is the demo and tests the demo apps only; testing any website works from the local app.
 

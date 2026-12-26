@@ -13,6 +13,7 @@ import { localQuality } from './quality-local';
 import { falseHealsBeside, healQuality } from './quality-heals';
 import { proofQuality } from './quality-proof';
 import { healBox } from './heals';
+import { trustAbout, trustView } from './trust';
 import { currentProfile, lexiconFor, workspace } from './session';
 import { h } from './ui';
 import { exportWorkspace, homeSummary, importWorkspace, picturesOf, type SavedTest } from './workspace';
@@ -157,7 +158,7 @@ export function homePage(locale: Locale): HTMLElement {
   const needsEmpty = pageChecks.length + byHandOpen.length + byHandBad.length + neverRun.length + unclear.length + firstManual.length + manual.length === 0;
 
   const [answerKey, whyKey, tone] = RELEASE_KEY[summary.release];
-  const release = h('div', { class: 'answer-card', 'data-testid': 'home-release', 'data-release': summary.release }, h('h2', {}, tr('homeRelease')), h('p', {}, h('strong', { class: `stamp ${tone}` }, tr(answerKey))), h('p', {}, tr(whyKey)), h('p', { class: 'muted' }, tr('homeCounts', summary.counts)));
+  const release = h('div', { class: 'answer-card', 'data-testid': 'home-release', 'data-release': summary.release }, h('h2', {}, tr('homeRelease')), h('p', {}, h('strong', { class: `stamp ${tone}` }, tr(answerKey))), h('p', {}, tr(whyKey, { where: tr('homeBroken') })), h('p', { class: 'muted' }, tr('homeCounts', summary.counts)));
   if (summary.oldestRun !== null) release.append(h('p', { class: 'muted' }, tr('homeOldest', { date: dateText(locale, summary.oldestRun) })));
 
   const actions = h('div', { class: 'chips' });
@@ -324,11 +325,12 @@ export function libraryPage(locale: Locale, base: string, rerender: () => void):
           h('td', {}, h('span', { class: 'tag' }, tr(TYPE_LABEL[saved.type]))),
           h('td', {}, result, run ? h('div', { class: 'muted' }, dateText(locale, run.at)) : null, run?.note && run.result !== 'passed' ? h('div', { class: 'muted', dir: 'auto' }, noteText(locale, run.note)) : null),
           h('td', { 'data-label': tr('pfColumn') }, proof.cell(saved)),
+          h('td', { 'data-label': tr('trTitle') }, saved.type === 'automation' && saved.test.steps.length > 0 ? trustView(locale, saved, false) : null),
           h('td', {}, actions, features.length > 0 && saved.type === 'automation' ? covers(saved) : null),
         ),
       );
     }
-    page.append(h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': tr('libTitle') }, h('table', { class: 'stack', 'data-testid': 'library-table' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, tr('libTest')), h('th', { scope: 'col' }, tr('libType')), h('th', { scope: 'col' }, tr('libLast')), h('th', { scope: 'col' }, tr('pfColumn')), h('th', { scope: 'col' }, tr('libActions')))), body)));
+    page.append(trustAbout(locale), h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': tr('libTitle') }, h('table', { class: 'stack', 'data-testid': 'library-table' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, tr('libTest')), h('th', { scope: 'col' }, tr('libType')), h('th', { scope: 'col' }, tr('libLast')), h('th', { scope: 'col' }, tr('pfColumn')), h('th', { scope: 'col' }, tr('trTitle')), h('th', { scope: 'col' }, tr('libActions')))), body)));
   }
 
   const repairs = healBox(locale, rerender);

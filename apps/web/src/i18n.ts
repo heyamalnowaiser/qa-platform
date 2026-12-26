@@ -303,6 +303,10 @@ const S = {
   libLast: ['Last run', 'آخر تشغيل'],
   libType: ['Type', 'النوع'],
   libActions: ['Actions', 'إجراءات'],
+  trTitle: ['Trust Score', 'درجة الثقة'],
+  trWhy: ['Why this score', 'ليش هذي الدرجة'],
+  trNext: ['What raises it most:', 'أكثر شيء يرفعها:'],
+  trReport: ['How far can each test be relied on?', 'قد إيش نقدر نعتمد على كل اختبار؟'],
   pfColumn: ['Can it fail?', 'يقدر يفشل؟'],
   pfTitle: ['What is "Prove it can fail"?', 'وش يعني "أثبتي إنه يفشل"؟'],
   pfIntro: [
@@ -569,9 +573,10 @@ const S = {
   relNoEvidence: ['Not enough evidence', 'الدليل ما يكفي'],
   relNoEvidenceWhy: ['There is no saved automation test with a passing run yet, so nothing supports a yes or a no.', 'ما فيه اختبار أتمتة محفوظ ونجح إلى الآن، فما فيه شيء يدعم إيه أو لا.'],
   relNo: ['No', 'لا'],
-  relNoWhy: ['Something is failing or an issue is open. See "What is broken".', 'فيه شيء فاشل أو مشكلة مفتوحة. شوفي "وش الخربان".'],
+  relNoWhy: ['Something is failing or an issue is open. See "{where}".', 'فيه شيء فاشل أو مشكلة مفتوحة. شوفي "{where}".'],
   relReview: ['Needs review', 'يحتاج مراجعة'],
   relReviewWhy: ['Nothing is failing, but some things are not settled. See "What needs you".', 'ما فيه شيء فاشل، لكن فيه أشياء ما انحسمت. شوفي "وش يحتاجك".'],
+  rpReviewWhy: ['Nothing is failing, but some things are not settled. They are listed on the Home page, under "What needs you".', 'ما فيه شيء فاشل، لكن فيه أشياء ما انحسمت. تلقينها في صفحة الرئيسية، تحت "وش يحتاجك".'],
   relYes: ['Yes, on this evidence', 'إيه، حسب هذا الدليل'],
   relYesWhy: ['Every saved automation test passed in its last run and no issue is open. This covers only what the saved tests check.', 'كل اختبارات الأتمتة المحفوظة نجحت في آخر تشغيل وما فيه مشكلة مفتوحة. وهذا يغطي بس اللي تتحقق منه الاختبارات المحفوظة.'],
   homeCounts: ['{tests} automation tests: {passed} passed, {failed} failed, {other} no verdict, {notRun} not run.', '{tests} اختبار أتمتة: {passed} ناجح، {failed} فاشل، {other} بدون حكم، {notRun} ما اشتغل.'],
@@ -1040,7 +1045,6 @@ export function scenarioTypeReason(locale: Locale, reason: { code: string; param
 
 /** Not connected yet. Shown on one page, never as a dead button. */
 export const LATER: ReadonlyArray<{ stage: number; en: string; ar: string }> = [
-  { stage: 7, en: 'Trust Score', ar: 'درجة الثقة' },
   { stage: 8, en: 'Requirement critic, bug report to test, tester personalities', ar: 'ناقد المتطلبات، تحويل تقرير الخطأ إلى اختبار، وشخصيات المختبرين' },
   { stage: 9, en: 'Failure simulation, change-aware testing, release advisor, coding-agent loop', ar: 'محاكاة الأعطال، الاختبار حسب التغيير، مستشار الإطلاق، وحلقة وكيل البرمجة' },
   { stage: 10, en: 'Real AI models: the place is prepared and switched off (an OpenRouter adapter tested only against a fake server). Nothing uses AI today.', ar: 'نماذج ذكاء اصطناعي حقيقية: المكان مجهّز ومقفول (وصلة OpenRouter مختبرة على خادم وهمي بس). ما فيه شيء يستخدم الذكاء الاصطناعي اليوم.' },

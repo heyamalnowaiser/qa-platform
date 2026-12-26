@@ -1,8 +1,10 @@
 import { hideSecrets, type Locale } from '@qa/core';
-import { lastSessions, sessionResult, type Issue, type IssueKind, type ManualResult, type SavedRun, type Workspace } from '@qa/workspace';
+import { lastSessions, sessionResult, type Issue, type IssueKind, type ManualResult, type SavedRun, type SavedTest, type Workspace } from '@qa/workspace';
 import { checkName, checkNote } from './check-words';
 import { healDecisionLabel, healReviewLabel } from './heal-words';
 import type { Cell, Sheet } from './sheet';
+import { trustOf } from './trust';
+import { trustWords } from './trust-words';
 import { noteText, pick, resultLabel, type Pair } from './words';
 
 /** The user's work as tables: the one source for the Excel file, the CSV files and the command line. */
@@ -58,6 +60,9 @@ const W = {
   test: ['Test', 'الاختبار'],
   runs: ['Runs kept', 'التشغيلات المحفوظة'],
   why: ['Why', 'السبب'],
+  trust: ['Trust Score (of 100)', 'درجة الثقة (من 100)'],
+  trustWhy: ['Why this score', 'ليش هذي الدرجة'],
+  trustNext: ['What raises it most', 'أكثر شيء يرفعها'],
   neverRun: ['Never run', 'ما اشتغل'],
   ref: ['Reference', 'المرجع'],
   requirement: ['Requirement', 'المتطلب'],
@@ -132,9 +137,15 @@ export function workTables(ws: Workspace, options: TableOptions): Record<TableId
     s.steps.map((step, i): Cell[] => [n + 1, s.title, w(s.status === 'finished' ? 'finished' : 'unfinished'), stamp(s.startedAt), i + 1, step.action, step.expected, manualResultLabel(locale, step.result), w('person'), step.note, step.pictureId ? w('yes') : '', stamp(step.at)]),
   );
   const bugRows = mine(ws.issues).map((issue, n): Cell[] => [n + 1, issueTitle(locale, issue), w(issue.status), issue.severity ? w(issue.severity) : '', foundText(locale, issue.kind), featureName(issue.featureId), issue.steps.map((step, i) => `${i + 1}. ${step}`).join('\n'), issue.expected ?? '', (issue.evidence ?? []).join('\n'), issue.count, stamp(issue.firstSeen), stamp(issue.lastSeen)]);
+  /** The number for sorting, or the words when there is none; never without the reasons beside it. */
+  const trustCells = (t: SavedTest): Cell[] => {
+    const trust = trustOf(t, ws.heals);
+    const words = trustWords(locale, trust);
+    return [trust.score ?? words.label, [...words.parts.map((part) => `${part.name}${part.points ? ` (${part.points})` : ''}: ${part.why}`), ...(words.cap ? [words.cap] : [])].join('\n'), words.next];
+  };
   const testRows = mine(ws.tests)
     .filter((t) => t.type === 'automation')
-    .map((t): Cell[] => [t.title, featureName(t.featureId), reqNames(t.requirementIds), runText(t.lastRun), t.lastRun ? w('machine') : '', t.lastRun?.note && t.lastRun.result !== 'passed' ? noteText(locale, t.lastRun.note) : '', stamp(t.lastRun?.at), t.history.length]);
+    .map((t): Cell[] => [t.title, featureName(t.featureId), reqNames(t.requirementIds), runText(t.lastRun), t.lastRun ? w('machine') : '', t.lastRun?.note && t.lastRun.result !== 'passed' ? noteText(locale, t.lastRun.note) : '', stamp(t.lastRun?.at), t.history.length, ...trustCells(t)]);
   const requirementRows = features.flatMap((f) =>
     f.requirements.map((r): Cell[] => [f.name, r.ref, r.text, mine(ws.tests).filter((t) => t.type === 'automation' && t.requirementIds?.includes(r.id)).map((t) => `${t.title}: ${runText(t.lastRun)}`).join('\n'), cases.filter((c) => c.requirementIds.includes(r.id)).map((c) => { const s = last.get(c.id); return `${c.title}: ${s ? resultLabel(locale, sessionResult(s)) : w('neverRun')}`; }).join('\n')]),
   );
@@ -145,7 +156,7 @@ export function workTables(ws: Workspace, options: TableOptions): Record<TableId
     cases: clean({ name: w('cases'), columns: cols('case', 'kind', 'feature', 'reqs', 'priority', 'before', 'stepNo', 'action', 'expected', 'lastResult', 'when'), rows: caseRows }),
     sessions: clean({ name: w('sessions'), columns: cols('session', 'case', 'state', 'started', 'stepNo', 'action', 'expected', 'result', 'source', 'note', 'picture', 'when'), rows: sessionRows }),
     bugs: clean({ name: w('bugs'), columns: cols('id', 'what', 'state', 'severity', 'found', 'feature', 'steps', 'expected', 'evidence', 'times', 'first', 'last'), rows: bugRows }),
-    tests: clean({ name: w('tests'), columns: cols('test', 'feature', 'reqs', 'lastResult', 'source', 'why', 'when', 'runs'), rows: testRows }),
+    tests: clean({ name: w('tests'), columns: cols('test', 'feature', 'reqs', 'lastResult', 'source', 'why', 'when', 'runs', 'trust', 'trustWhy', 'trustNext'), rows: testRows }),
     requirements: clean({ name: w('requirements'), columns: cols('feature', 'ref', 'requirement', 'autoTests', 'manualCases'), rows: requirementRows }),
     checks: clean({ name: w('checks'), columns: cols('check', 'page', 'width', 'result', 'why', 'problems', 'when'), rows: checkRows }),
     heals: clean({ name: w('heals'), columns: cols('test', 'oldName', 'newName', 'decision', 'review', 'when'), rows: healRows }),

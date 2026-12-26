@@ -79,6 +79,10 @@ test('command line: add, explore, test in words, save, run again, check, report 
   expect(report.out).toContain('Automated tests: 2. Passed 1, failed 1');
   expect(report.out).toContain('Runs kept: 4, on 1 day(s).');
   expect(report.out).toContain('Not enough runs to speak of a trend');
+  // The same score and reasons as on the page: too few runs, so no number.
+  expect(report.out).toContain('Trust in each test');
+  expect(report.out).toContain(': Not enough data');
+  expect(report.out).toMatch(/Same answer every time: \d run\(s\) kept; at least 5 are needed/);
   // The failure of three runs is one issue.
   expect(report.out).toContain('Open issues: 1');
   const file = join(home, 'work.xlsx');

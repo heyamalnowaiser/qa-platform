@@ -7,3 +7,5 @@ export * from './check-words';
 export * from './stats';
 export * from './proof-words';
 export * from './heal-words';
+export * from './trust';
+export * from './trust-words';

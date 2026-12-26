@@ -3,6 +3,7 @@ import { checkName, checkNote, coverageOf, ENOUGH_RUNS, issueTitle, resultLabel,
 import { exportBox, hiddenValues } from './exports';
 import { healLines } from './heals';
 import { t, type StringKey } from './i18n';
+import { trustAbout, trustView } from './trust';
 import { currentProfile, currentProject, workspace } from './session';
 import { h } from './ui';
 import { homeSummary, latestChecks } from './workspace';
@@ -14,7 +15,7 @@ const stamp = (at: number): string => `\u2066${plainStamp(at)}\u2069`;
 
 const RESULTS: readonly Result[] = ['passed', 'failed', 'inconclusive', 'blocked'];
 const COVER: Record<CoverState, [StringKey, string]> = { passed: ['rpCovPassed', 'passed'], failed: ['rpCovFailed', 'failed'], unclear: ['rpCovUnclear', 'inconclusive'], partly: ['rpCovPartly', 'inconclusive'], 'not-run': ['rpCovNotRun', ''], nothing: ['rpCovNothing', ''] };
-const RELEASE = { 'no-evidence': ['relNoEvidence', 'relNoEvidenceWhy', 'inconclusive'], no: ['relNo', 'relNoWhy', 'failed'], 'needs-review': ['relReview', 'relReviewWhy', 'inconclusive'], yes: ['relYes', 'relYesWhy', 'passed'] } as const;
+const RELEASE = { 'no-evidence': ['relNoEvidence', 'relNoEvidenceWhy', 'inconclusive'], no: ['relNo', 'relNoWhy', 'failed'], 'needs-review': ['relReview', 'rpReviewWhy', 'inconclusive'], yes: ['relYes', 'relYesWhy', 'passed'] } as const;
 
 export function reportPage(locale: Locale): HTMLElement {
   const tr = (key: StringKey, params?: Record<string, string | number>): string => t(locale, key, params);
@@ -68,9 +69,10 @@ export function reportPage(locale: Locale): HTMLElement {
     h('p', { class: 'muted' }, project ? h('bdi', { dir: 'ltr' }, project.info.origin + project.info.startPath) : tr('rpDemo'), ` \u00B7 ${tr('rpMade', { at: stamp(Date.now()) })}`),
     h('div', { class: 'chips no-print' }, print),
     h('p', { class: 'muted no-print' }, tr('rpPrintHint')),
-    section('homeRelease', h('p', { 'data-testid': 'report-release', 'data-release': summary.release }, h('strong', { class: `stamp ${tone}` }, tr(answer))), h('p', {}, tr(why)), h('p', {}, tr('homeCounts', summary.counts)), h('p', {}, tr('rpByHand', { n: byHand, open: summary.needsYou.byHandOpen.length, bad: summary.needsYou.byHandBad.length })), summary.oldestRun === null ? null : h('p', { class: 'muted' }, tr('homeOldest', { date: stamp(summary.oldestRun) }))),
+    section('homeRelease', h('p', { 'data-testid': 'report-release', 'data-release': summary.release }, h('strong', { class: `stamp ${tone}` }, tr(answer))), h('p', { 'data-testid': 'report-why' }, tr(why, { where: tr('rpBugs') })), h('p', {}, tr('homeCounts', summary.counts)), h('p', {}, tr('rpByHand', { n: byHand, open: summary.needsYou.byHandOpen.length, bad: summary.needsYou.byHandBad.length })), summary.oldestRun === null ? null : h('p', { class: 'muted' }, tr('homeOldest', { date: stamp(summary.oldestRun) }))),
     section(
       'rpBugs',
+      summary.broken.tests.length === 0 ? null : h('div', { 'data-testid': 'report-failed-tests' }, h('p', {}, h('strong', {}, tr('homeBrokenTests', { n: summary.broken.tests.length }))), h('ul', { class: 'mini-steps' }, ...summary.broken.tests.map((one) => h('li', { dir: 'auto' }, safe(one.title))))),
       issues.length === 0
         ? h('p', { class: 'state', 'data-testid': 'report-no-bugs' }, tr('rpNoBugs'))
         : table(tr('rpBugs'), [tr('rpWhat'), tr('severity'), tr('rpSeen'), tr('rpLast')], issues.map((issue) => h('tr', {}, h('th', { scope: 'row', dir: 'auto' }, safe(issueTitle(locale, issue)), issue.kind === 'manual' ? h('span', { class: 'tag' }, tr('mByPerson')) : null), h('td', {}, issue.severity ? tr(({ high: 'prioHigh', medium: 'prioMedium', low: 'prioLow' } as const)[issue.severity]) : '-'), h('td', { class: 'num' }, String(issue.count)), h('td', {}, stamp(issue.lastSeen)))), 'report-bugs'),
@@ -84,6 +86,7 @@ export function reportPage(locale: Locale): HTMLElement {
     ),
     section('rpTrend', trend.runs === 0 ? h('p', { class: 'state', 'data-testid': 'report-no-runs' }, tr('rpNoRuns')) : trendTable, trend.runs > 0 && !trend.enough ? h('p', { class: 'honest', 'data-testid': 'report-few-runs' }, tr('rpFewRuns', { n: trend.runs, least: ENOUGH_RUNS })) : null),
     section('rpSteadyTitle', steady.length === 0 ? h('p', { class: 'state' }, tr('rpNoTests')) : table(tr('rpSteadyTitle'), [tr('runsTest'), tr('rpRuns'), tr('rpAnswer')], steadyRows, 'report-steady'), steady.some((one) => one.state === 'changes') ? h('p', { class: 'muted' }, tr('rpChangesNote')) : null),
+    section('trReport', steady.length === 0 ? h('p', { class: 'state' }, tr('rpNoTests')) : trustAbout(locale), ...steady.map((one) => h('div', { class: 'trust-row' }, h('h3', { dir: 'auto' }, safe(one.test.title)), trustView(locale, one.test, true)))),
     section('hlTitle', healLines(locale)),
     section(
       'ckTitle',

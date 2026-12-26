@@ -2,15 +2,17 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-26 (Stage 7, part B of three; see "Stage 7")
+Last updated: 2026-12-26 (Stage 7, all three parts; see "Stage 7")
 
-## Stage 7: stand-out features 1 to 3 (in progress, 2026-12-26)
+## Stage 7: stand-out features 1 to 3 (2026-12-26)
+
+Delivered in three parts, each a pull request of its own. The owner has not accepted the stage yet.
 
 | Part | What | State |
 |---|---|---|
 | A | Prove it can fail | DONE: [pull request 18](https://github.com/heyamalnowaiser/qa-platform/pull/18) |
-| B | False-heal rate beside heal success | DONE with the pull request that brings this line |
-| C | Trust Score | not started |
+| B | False-heal rate beside heal success | DONE: [pull request 19](https://github.com/heyamalnowaiser/qa-platform/pull/19) |
+| C | Trust Score | DONE with the pull request that brings this line |
 
 ### Part A: what exists
 
@@ -62,6 +64,21 @@ Last updated: 2026-12-26 (Stage 7, part B of three; see "Stage 7")
 - We wrote all these cases ourselves. No false repair in 55 repairs after the fix does not mean that there is none on a real website; that was not measured.
 - The local app uses the same repair rules; that a repair works there is tested, but its false rate was not measured apart.
 - Repairs accepted before this version left no record, so they are not in the list. The newest 300 are kept.
+
+### Part C: what exists
+
+- **Trust Score of each saved web test**, out of 100, from recorded facts only: proof that it can fail (35), quality of its evidence (25), same answer every time (25), repairs in it (15). Rules and reasons: decisions 120 to 125.
+- Always with its parts, the reason for each, and the one thing that would raise it most. In the Library, the Report, the "Automated tests" table (Excel and CSV), the command line and MCP, from the same function.
+- Below 5 runs of the test as it is now: "not enough data", no number. Never proven: 69 at most. Weak, using a wrong element, or mostly without a verdict: 49 at most.
+- It is about the test, not the product, and no verdict, Home answer or release answer reads it.
+- **Also corrected:** the report told the reader to look at sections that exist only on Home. It now names "Open bugs", which is on the report and also lists the tests that failed; for things not settled it names the Home page.
+
+### Part C: what it does not do
+
+- The weights are our judgement. That a test with a higher score is wrong less often was not measured; nobody has enough history for it yet.
+- Runs saved by earlier versions do not count, because they did not record which steps ran. Old tests start at "not enough data".
+- "True before the press already" is known only for checks that a text is visible after a press or typing.
+- Web tests only; not for cases by hand or the phone runs.
 
 ## Stage 6: result (2026-12-26)
 

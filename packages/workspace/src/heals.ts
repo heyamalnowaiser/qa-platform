@@ -1,3 +1,4 @@
+import type { TestCase } from '@qa/core';
 /**
  * The repairs healing proposed in the user's own work, and what became of each. The engine cannot know
  * whether a repair was right: that is known only when a person says so. Accepting one is not saying so,
@@ -22,6 +23,8 @@ export interface HealRecord {
   review?: HealReview;
   reviewedAt?: number;
 }
+/** Does the test still use this repair? */
+export const healInUse = (heal: HealRecord, saved: { id: string; test: TestCase }): boolean => heal.testId === saved.id && heal.decision === 'accepted' && saved.test.steps.some((step) => step.id === heal.stepId && step.kind === heal.kind && step.target.name === heal.to);
 export type ProposedHeal = Pick<HealRecord, 'stepId' | 'kind' | 'from' | 'to'>;
 
 /** Repairs kept: enough for years of ordinary use, small enough for a browser's storage. */
