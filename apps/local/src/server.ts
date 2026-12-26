@@ -2,11 +2,12 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { extname, join } from 'node:path';
-import { cleanAddress, routeOf } from '@qa/core';
 import { isPicture, isPictureId } from '@qa/workspace';
 import { MODELS } from '@qa/provider-openrouter';
 import { approvedIds, Busy, checkTest, Engine, type Send } from './engine';
 import { checkOrder } from './checks';
+import { projectFrom } from './address';
+import { takeIn } from './inbox';
 import { runSecrets, scrubStored } from './secrets';
 import { isSafeId, PING, refusalFor, safeFilePath } from './guard';
 import { dataDir, Store, type Project } from './store';
@@ -86,36 +87,14 @@ function stream(res: ServerResponse): { send: Send; end: () => void } {
   };
 }
 
-const isLoopback = (hostname: string): boolean => hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]' || hostname.endsWith('.localhost');
-
-function hash(text: string): string {
-  let h = 2166136261;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return (h >>> 0).toString(36);
-}
-
-/** Turns what the user typed into a project. Only web addresses; a name typed without "https://" gets it. */
+/** The project of what the user typed. The app itself is never one. */
 function projectFor(typed: unknown): Project {
-  if (typeof typed !== 'string' || typed.trim().length === 0 || typed.length > 500) throw new Refused(400, 'bad-address');
-  const text = typed.trim();
-  const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : `${/^(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(text) ? 'http' : 'https'}://${text}`;
-  const address = cleanAddress(withScheme);
-  if (!address) throw new Refused(400, 'bad-address');
-  const url = new URL(address);
-  if (!url.hostname.includes('.') && !isLoopback(url.hostname)) throw new Refused(400, 'bad-address');
-  // The local app never tests itself: that would be a loop, and its token must not reach a test browser.
-  if (isLoopback(url.hostname) && Number(url.port || 80) === port) throw new Refused(400, 'own-address');
-  const origin = `${url.origin}/`;
-  const startPath = routeOf(address);
-  const existing = store.projects().find((project) => project.origin === origin && project.startPath === startPath);
+  const found = projectFrom(typed, port);
+  if (typeof found === 'string') throw new Refused(400, found);
+  const existing = store.projects().find((project) => project.origin === found.origin && project.startPath === found.startPath);
   if (existing) return existing;
-  const slug = url.host.toLowerCase().replace(/^www\./, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'site';
-  const project: Project = { id: `${slug}-${hash(origin + startPath)}`, name: `${url.host.replace(/^www\./, '')}${startPath ? `/${startPath}` : ''}`.slice(0, 60), origin, startPath, writes: isLoopback(url.hostname) ? 'allow' : 'ask', createdAt: Date.now() };
-  store.saveProject(project);
-  return project;
+  store.saveProject(found);
+  return found;
 }
 
 function projectOf(id: string | undefined): Project {
@@ -189,7 +168,11 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string): Pro
   const project = projectOf(id);
 
   if (!action) {
-    if (method === 'GET') return json(res, 200, { project: store.info(project.id), site: store.site(project.id), workspace: store.workspace(project.id) });
+    if (method === 'GET') {
+      // What the command line or an AI assistant did since the last visit joins the saved work here, before the page reads it.
+      takeIn(store, project.id);
+      return json(res, 200, { project: store.info(project.id), site: store.site(project.id), workspace: store.workspace(project.id) });
+    }
     if (method === 'PATCH') {
       const change = await body(req);
       if (change.writes === 'ask' || change.writes === 'allow') project.writes = change.writes;

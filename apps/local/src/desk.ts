@@ -1,0 +1,223 @@
+import { bareProfile, failureIssue, questionText, sayStep, sealSecrets, secretByName, secretFieldOf, secretSteps, siteFindingIssue, tellStep, type About } from '@qa/authoring';
+import type { CheckKind, CheckResult } from '@qa/checks';
+import { hideSecrets, type Locale, type Result, type RunResult, type Step, type TestCase } from '@qa/core';
+import type { SiteData } from '@qa/explorer';
+import { buildTestCase, lexiconFromMap, understand, type Understanding } from '@qa/language';
+import { baselineKey, knownPasswords, locatorsOf, summariseRun, type Workspace } from '@qa/workspace';
+import { isLoopback } from './address';
+import { WIDTHS, type CheckOrder, type WidthName } from './checks';
+import { checkTest, type Engine } from './engine';
+import { isRelativePath } from './guard';
+import { putAway, workOf } from './inbox';
+import { hideEverywhere, runSecrets } from './secrets';
+import type { Project, ProjectInfo, Store } from './store';
+
+/**
+ * What the command line and MCP can do, on the same engine, language rules, verdicts, issues and
+ * saved work as the page. It decides nothing by itself: a step that would change something on a real
+ * site is never approved here, and no picture is accepted here.
+ */
+
+export interface Ran {
+  test: TestCase;
+  run: RunResult;
+  /** The run and its issue were kept with the project. Only saved tests are. */
+  kept: boolean;
+  /** The steps in words, without a secret value. */
+  lines: string[];
+}
+export type Said =
+  | { kind: 'unclear'; questions: string[] }
+  /** Something was matched by a close guess: these are the steps, and nothing ran. */
+  | { kind: 'confirm'; lines: string[] }
+  | { kind: 'ran'; ran: Ran; assumption: string[] };
+
+/** A refusal with a code the caller words. */
+export class DeskError extends Error {
+  constructor(
+    readonly code: 'no-project' | 'many-projects' | 'no-test' | 'many-tests' | 'bad-test' | 'needs-secret' | 'bad-path' | 'stopped' | 'failed',
+    readonly detail = '',
+  ) {
+    super(detail ? `${code}: ${detail}` : code);
+  }
+}
+
+export class Desk {
+  constructor(
+    readonly store: Store,
+    private readonly engine: Engine,
+  ) {}
+
+  projects(): ProjectInfo[] {
+    return this.store.projects();
+  }
+
+  /** By id, or by a part of its name when only one project has it. Never by an address that is not a project yet. */
+  project(wanted: string): Project {
+    const all = this.projects();
+    const exact = all.find((one) => one.id === wanted || one.name === wanted);
+    if (exact) return this.careful(exact);
+    const near = wanted.trim() === '' ? [] : all.filter((one) => one.id.includes(wanted) || one.name.includes(wanted));
+    if (near.length > 1) throw new DeskError('many-projects', near.map((one) => one.id).join(', '));
+    if (!near[0]) throw new DeskError('no-project', wanted);
+    return this.careful(near[0]);
+  }
+
+  /** On a real site every step that would change something is held here, even when the user lets the app do them: nobody is watching the screen. */
+  private careful(project: Project): Project {
+    return isLoopback(new URL(project.origin).hostname) ? project : { ...project, writes: 'ask' };
+  }
+
+  work(project: Project): Workspace {
+    return workOf(this.store, project.id).value;
+  }
+
+  private about(project: Project): { about: About; site: SiteData | null; lexicon: ReturnType<typeof lexiconFromMap> | undefined } {
+    const site = this.store.site(project.id);
+    const lexicon = site ? lexiconFromMap(site.map) : undefined;
+    return { about: { profile: site?.profile ?? bareProfile(project), isSecret: secretByName(lexicon) }, site, lexicon };
+  }
+
+  /** What exploring saw, for whoever writes a test in words. All of it is text from the website. */
+  describe(project: Project, locale: Locale): { explored: boolean; pages: Array<{ name: string; path: string }>; buttons: string[]; links: string[]; fields: Array<{ name: string; secret: boolean }> } {
+    const { about, site, lexicon } = this.about(project);
+    const surveys = site?.map.states.map((state) => state.survey) ?? [];
+    const unique = (values: string[]): string[] => [...new Set(values)];
+    return {
+      explored: !!site,
+      pages: about.profile.pages.map((page) => ({ name: page.names[locale][0] ?? page.id, path: `/${page.route}` })),
+      buttons: unique(surveys.flatMap((survey) => survey.buttons)),
+      links: unique(surveys.flatMap((survey) => survey.links)),
+      fields: unique(surveys.flatMap((survey) => survey.fields.map((field) => field.name))).map((name) => ({ name, secret: lexicon?.fields.some((field) => field.name === name && field.secret) ?? false })),
+    };
+  }
+
+  /** Every value that must not be printed for this project. */
+  hidden(project: Project): string[] {
+    return knownPasswords(this.work(project), []);
+  }
+
+  /** Saved tests with their last result. A title may quote what the test types, so it is cleaned. */
+  savedTests(project: Project): Array<{ id: string; title: string; type: string; last: Result | null }> {
+    const hide = this.hidden(project);
+    return this.work(project).tests.filter((one) => one.appId === project.id).map((one) => ({ id: one.id, title: hideSecrets(one.title, hide), type: one.type, last: one.lastRun?.result ?? null }));
+  }
+
+  private async ask<T>(job: (send: (event: Record<string, unknown>) => void) => Promise<unknown>, pick: (event: Record<string, unknown>) => T | undefined, follow?: (event: Record<string, unknown>) => void): Promise<T> {
+    let found: T | undefined;
+    let stopped = false;
+    await job((event) => {
+      if (event.type === 'stopped') stopped = true;
+      found = pick(event) ?? found;
+      follow?.(event);
+    });
+    if (found === undefined) throw new DeskError(stopped ? 'stopped' : 'failed');
+    return found;
+  }
+
+  /** One run, exactly as the page does it: secrets sealed, nothing approved, a failure kept as an issue. */
+  private async execute(project: Project, given: TestCase, secrets: Readonly<Record<string, string>>, onStep?: (line: string, status: string) => void): Promise<{ test: TestCase; run: RunResult; values: string[] }> {
+    const { about } = this.about(project);
+    const sealed = sealSecrets(given, secretFieldOf(about, given));
+    const test = checkTest(sealed.test, project);
+    if (!test || test.steps.length === 0) throw new DeskError('bad-test');
+    const values = runSecrets({ ...secrets, ...Object.fromEntries(sealed.values) }, test.steps);
+    if (!values.ok) throw new DeskError('needs-secret', test.steps.filter((step) => step.kind === 'fill' && step.secret === 'ask' && !(step.id in secrets) && !sealed.values.has(step.id)).map((step) => step.id).join(', '));
+    const run = await this.ask(
+      (send) => this.engine.run(project, test, [], false, send, values.values),
+      (event) => (event.type === 'done' ? (event.run as RunResult) : undefined),
+      (event) => {
+        if (event.type !== 'step-end') return;
+        const record = event.record as RunResult['attempts'][number]['steps'][number];
+        const step = test.steps[record.index];
+        if (step) onStep?.(tellStep(about, test, step), record.status);
+      },
+    );
+    // A secret field nobody knew of shows itself when the browser types into it. From here on its value is out of the test.
+    const met = secretSteps(run);
+    const again = sealSecrets(test, (name) => test.steps.some((step) => step.kind === 'fill' && step.target.name === name && met.has(step.id)));
+    const all = [...values.values.values(), ...again.values.values()].filter((value) => value !== '');
+    return { test: again.test, run: hideEverywhere(run, all), values: all };
+  }
+
+  private wordsOf(project: Project, test: TestCase, run: RunResult, values: readonly string[]): string[] {
+    const { about } = this.about(project);
+    return test.steps.map((step) => hideSecrets(tellStep(about, test, step, run), [...values]));
+  }
+
+  async runSaved(project: Project, wanted: string, secrets: Readonly<Record<string, string>> = {}, onStep?: (line: string, status: string) => void): Promise<Ran> {
+    const tests = this.work(project).tests.filter((one) => one.appId === project.id);
+    const near = tests.filter((one) => one.id === wanted);
+    const found = near.length > 0 ? near : tests.filter((one) => wanted.trim() !== '' && one.title.includes(wanted));
+    if (found.length > 1) throw new DeskError('many-tests', found.map((one) => one.id).join(', '));
+    const saved = found[0];
+    if (!saved) throw new DeskError('no-test', wanted);
+    const { test, run, values } = await this.execute(project, saved.test, secrets, onStep);
+    const { about } = this.about(project);
+    const issue = failureIssue(about, test, run, saved);
+    putAway(this.store, project.id, { kind: 'run', testId: test.id, run: summariseRun(test, run), ...(run.verdict.result === 'passed' ? { locators: locatorsOf(run) } : {}), ...(issue ? { issue: hideEverywhere(issue, values) } : {}) });
+    return { test, run, kept: true, lines: this.wordsOf(project, test, run, values) };
+  }
+
+  /** A test in everyday words. What is not clear is asked, never guessed. */
+  async say(project: Project, text: string, options: { locale: Locale; confirmed?: boolean; save?: boolean; onStep?: (line: string, status: string) => void }): Promise<Said> {
+    const { locale } = options;
+    const { about, lexicon } = this.about(project);
+    const u: Understanding = understand(text, { profile: about.profile, locale, glossary: this.work(project).glossary, ...(lexicon ? { lexicon } : {}) });
+    const say = (step: Omit<Step, 'id'>): string => sayStep(about.profile, locale, { id: '', ...step } as Step, step.kind === 'fill');
+    if (u.kind !== 'test') return { kind: 'unclear', questions: [questionText(locale, 'no-action', text.slice(0, 200))] };
+    const questions = u.parts.flatMap((part) => (part.status === 'question' ? [`${questionText(locale, part.question.code, part.question.term, part.question.detail)}${part.question.options.length > 0 ? ` (${part.question.options.slice(0, 6).map((option) => option.label).join(' | ')})` : ''}`] : []));
+    const test = buildTestCase(u, about.profile);
+    if (questions.length > 0 || !test) return { kind: 'unclear', questions };
+    if (u.needsConfirm && !options.confirmed) return { kind: 'confirm', lines: test.steps.map((step) => say(step)) };
+    const done = await this.execute(project, test, {}, options.onStep);
+    if (options.save) {
+      putAway(this.store, project.id, { kind: 'test', test: done.test });
+      const issue = failureIssue(about, done.test, done.run);
+      putAway(this.store, project.id, { kind: 'run', testId: done.test.id, run: summariseRun(done.test, done.run), ...(done.run.verdict.result === 'passed' ? { locators: locatorsOf(done.run) } : {}), ...(issue ? { issue: hideEverywhere(issue, done.values) } : {}) });
+    }
+    return { kind: 'ran', ran: { test: done.test, run: done.run, kept: options.save === true, lines: this.wordsOf(project, done.test, done.run, done.values) }, assumption: u.assumption?.steps.map((step) => say(step)) ?? [] };
+  }
+
+  async check(project: Project, input: { path?: string; kinds: readonly CheckKind[]; size: WidthName; locale: Locale; api?: CheckOrder['api'] }, onCheck?: (check: CheckResult) => void): Promise<CheckResult[]> {
+    // "/products" is a path here; "//other.site" is another website written short.
+    const path = (input.path ?? project.startPath).replace(/^\/(?!\/)/, '');
+    if (!isRelativePath(path)) throw new DeskError('bad-path', input.path);
+    const before = this.work(project).baselines[baselineKey(path, WIDTHS[input.size].width)]?.pictureId;
+    const results: CheckResult[] = [];
+    await this.engine.check(project, { kinds: [...input.kinds], path, size: input.size, locale: input.locale, ...(before ? { before } : {}), ...(input.api ? { api: input.api } : {}) }, (event) => {
+      if (event.type !== 'checked') return;
+      const check = event.check as CheckResult;
+      results.push(check);
+      // Kept one by one: what was finished is not lost when the rest is stopped.
+      putAway(this.store, project.id, { kind: 'check', check });
+      onCheck?.(check);
+    });
+    return results;
+  }
+
+  /** Reads the site as the page's "Explore" does. What it found is kept as issues, one per cause. */
+  async explore(project: Project, maxPages: number, locale: Locale, onPage?: (pages: number, last: string) => void): Promise<{ site: SiteData; kept: boolean }> {
+    const result = await this.ask(
+      (send) => this.engine.explore(project, maxPages, send),
+      (event) => (event.type === 'done' ? { site: event.site as SiteData, kept: event.kept === true } : undefined),
+      (event) => {
+        if (event.type === 'progress') onPage?.(Number(event.pages), String(event.last ?? ''));
+      },
+    );
+    if (result.kept) {
+      const { about } = this.about(project);
+      const at = Date.now();
+      for (const finding of result.site.findings) putAway(this.store, project.id, { kind: 'issue', at, issue: siteFindingIssue(about, locale, finding) });
+    }
+    return result;
+  }
+
+  stop(): Promise<boolean> {
+    return this.engine.stop();
+  }
+
+  close(): Promise<void> {
+    return this.engine.close();
+  }
+}

@@ -11,8 +11,8 @@ Delivered in three parts, each a pull request of its own that leaves the live si
 | Part | What | State |
 |---|---|---|
 | A | Manual cases and checklists, guided sessions, bug reports, Excel and CSV | DONE: [pull request 15](https://github.com/heyamalnowaiser/qa-platform/pull/15), merged as `8cd86dc` |
-| B | Check types (SPEC section 9), printable report, coverage, trends and flakiness | code complete, on its pull request |
-| C | Command line and MCP server on the local engine | not started |
+| B | Check types (SPEC section 9), printable report, coverage, trends and flakiness | on [pull request 16](https://github.com/heyamalnowaiser/qa-platform/pull/16) |
+| C | Command line and MCP server on the local engine | code complete, on its pull request |
 
 ### Part A: what exists
 
@@ -51,6 +51,19 @@ Delivered in three parts, each a pull request of its own that leaves the live si
 - Speed: numbers of this device and connection, not of real visitors. In the Lab the page opens inside a frame with files the browser may have kept.
 - API: reading (GET) only.
 - One page at a time. The local app uses the sign-in you saved for that site, if there is one.
+
+### Part C: what exists
+
+- **Command line** (`npm run qa -- --help`): add, explore, show, tests, run, say, check, report (also to Excel or CSV), with exit codes a script can use.
+- **MCP server** (`node apps/local/qa.mjs mcp`): nine tools for an AI assistant. It tests only websites the user added, and offers nothing that decides for the person.
+- **How it was checked:** both were started as programs of their own against the demo shop in a real browser; MCP was spoken by the official SDK client (`e2e/local/outside.spec.ts`). A demo password was not in any output or any file kept. A step that would send data was held and no POST reached the site. Text on a page that asks to be obeyed came back marked as data.
+- Results appear in the app when the project is opened or reloaded.
+
+### Part C: what it does not do
+
+- It was not tried inside a commercial AI assistant, because no account is linked. It was tried with the official client.
+- Not for the demo apps inside the public page, and not for phones.
+- One job at a time in one program. The app and the command line can each run a browser at the same time.
 
 ## Stage 5: iOS, result (2026-12-25)
 

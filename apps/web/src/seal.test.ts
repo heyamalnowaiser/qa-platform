@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { TestCase } from '@qa/core';
 import { generatePlaywright, parsePlaywright } from '@qa/codegen';
 import { shopProfile } from './profiles/shop';
-import { DUMMY_SECRET, exportable, privateValues, reportLines, restoreSteps, sealSecrets, veilText } from './seal';
-import { stepsFromCode } from './sync';
+import { DUMMY_SECRET, exportable, privateValues, reportLines, restoreSteps, sealSecrets, veilText } from '@qa/authoring';
+import { stepsFromCode } from '@qa/authoring';
 
 const test: TestCase = {
   id: 't1',

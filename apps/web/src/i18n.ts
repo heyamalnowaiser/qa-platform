@@ -1,5 +1,4 @@
 import type { Locale } from '@qa/core';
-import type { QuestionCode } from '@qa/language';
 
 export { causeLabel, noteText, reasonText, resultLabel } from '@qa/reports';
 
@@ -748,7 +747,6 @@ const S = {
   secretAskTitle: ['This test needs a value that is never saved.', 'هذا الاختبار يحتاج قيمة ما تنحفظ أبداً.'],
   secretAskWhy: ['Type it for this run. It is kept in this page only until you leave, shown as dots, and left out of the saved test, the evidence, the pictures and the exported code.', 'اكتبيها لهذا التشغيل. تبقى في هذي الصفحة بس لين تطلعين، تظهر كنقاط، وما تدخل في الاختبار المحفوظ ولا الأدلة ولا الصور ولا الكود المصدَّر.'],
   secretRun: ['Run with this value', 'شغّلي بهذي القيمة'],
-  isSeenOn: ['Seen {count} time(s) on {pages} page(s): {list}', 'انشاف {count} مرة في {pages} صفحة: {list}'],
   bOwnValue: ['your own value', 'قيمة من عندك'],
   bEmptyValue: ['(leave it empty)', '(اتركيه فاضي)'],
   bOpen: ['Open a page', 'افتح صفحة'],
@@ -895,28 +893,8 @@ export function t(locale: Locale, key: StringKey, params: Record<string, string 
   return text.replace(/\{(\w+)\}/g, (_m, name: string) => String(params[name] ?? ''));
 }
 
-const QUESTION: Record<QuestionCode, readonly [string, string]> = {
-  'which-button': ['Which button or link do you mean by "{term}"?', 'أي زر أو رابط تقصدين بـ "{term}"؟'],
-  'which-field': ['Which field do you mean by "{term}"?', 'أي حقل تقصدين بـ "{term}"؟'],
-  'which-text': ['Which text on the screen do you mean by "{term}"?', 'أي نص في الشاشة تقصدين بـ "{term}"؟'],
-  'which-label': ['Which value do you mean by "{term}"?', 'أي قيمة تقصدين بـ "{term}"؟'],
-  'which-page': ['Which page do you mean by "{term}"?', 'أي صفحة تقصدين بـ "{term}"؟'],
-  'which-feature': ['Which part of the app do you mean by "{term}"?', 'أي جزء من التطبيق تقصدين بـ "{term}"؟'],
-  'unknown-words': ['I do not know "{term}". Can I ignore it, or does it mean something in the app?', 'ما أعرف "{term}". أتجاهلها، أو لها معنى في التطبيق؟'],
-  'no-action': ['What should I do here: "{term}"?', 'وش أسوي هنا: "{term}"؟'],
-  'what-value': ['What should I type{term}?', 'وش أكتب{term}؟'],
-  'how-many': ['How many "{term}"?', 'كم "{term}"؟'],
-  'count-out-of-range': ['The app profile supports 1 to {detail} here. How many?', 'ملف التطبيق يدعم من 1 إلى {detail} هنا. كم؟'],
-  'what-action': ['What should I do first? I only understood "look at what happens", and I never run on that alone.', 'وش أسوي أول؟ فهمت بس "شوفي وش يصير"، وما أشغّل شي على هذا بس.'],
-  'unsupported-check': ['"{term}" is too general to check as "not". Which exact text must not appear?', '"{term}" كلمة عامة ما أقدر أتحقق منها بالنفي. أي نص بالضبط المفروض ما يظهر؟'],
-};
 const pick = (pair: readonly [string, string], locale: Locale): string => pair[locale === 'ar' ? 1 : 0];
 const fill = (text: string, params: Record<string, string>): string => text.replace(/\{(\w+)\}/g, (_m, name: string) => params[name] ?? '');
-
-export function questionText(locale: Locale, code: QuestionCode, term: string, detail = ''): string {
-  const shown = code === 'what-value' && term ? (locale === 'ar' ? ` في "${term}"` : ` in "${term}"`) : term;
-  return fill(pick(QUESTION[code], locale), { term: shown, detail });
-}
 
 const SCENARIO_WHY: Record<string, readonly [string, string]> = {
   'core-flow': ['This is a main flow. If it breaks, users cannot do the basic thing.', 'هذا مسار أساسي. لو خرب، المستخدم ما يقدر يسوي الشيء الأساسي.'],
@@ -990,7 +968,6 @@ export function scenarioTypeReason(locale: Locale, reason: { code: string; param
 
 /** Not connected yet. Shown on one page, never as a dead button. */
 export const LATER: ReadonlyArray<{ stage: number; en: string; ar: string }> = [
-  { stage: 6, en: 'Command line (CLI) and MCP server for the local engine. Testing any website already works from the local app on your own computer.', ar: 'سطر الأوامر (CLI) وخادم MCP للمحرك المحلي. اختبار أي موقع يشتغل من الحين من التطبيق المحلي على جهازك.' },
   { stage: 7, en: 'Trust Score, prove-it-can-fail and false-heal rate', ar: 'درجة الثقة، إثبات أن الاختبار يقدر يفشل، ومعدل الإصلاح الخاطئ' },
   { stage: 8, en: 'Requirement critic, bug report to test, tester personalities', ar: 'ناقد المتطلبات، تحويل تقرير الخطأ إلى اختبار، وشخصيات المختبرين' },
   { stage: 9, en: 'Failure simulation, change-aware testing, release advisor, coding-agent loop', ar: 'محاكاة الأعطال، الاختبار حسب التغيير، مستشار الإطلاق، وحلقة وكيل البرمجة' },
