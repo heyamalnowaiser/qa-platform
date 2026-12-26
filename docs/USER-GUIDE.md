@@ -32,8 +32,24 @@ The engine works with rules and the app's real vocabulary. It is not AI and neve
 - **Issues**: product bugs found by failed checks, by exploring, or reported by you, each with steps to reproduce and a re-run button. A finding from exploring also shows what the screen showed and where it comes from: a general rule (sums, counts, the item you chose, an empty or made-up value accepted, the same value sent twice, a change with no message, state lost after a reload), the app profile (a known flow did not end the way the profile says), or a comparison with a known-good version. The Lab never compares: it has no known-good map of the demo apps.
 - **Healing**: when a button or field was renamed and the new name clearly means the same, the Lab proposes the repair and shows that no check changes. Nothing is repaired until you accept. When it is not clear, or the button is really gone, nothing is pressed in its place and you see the closest names on the screen.
 - **Home**: what is broken, what needs you, and whether the saved tests say you can release. With no saved runs it says there is not enough evidence.
-- **Library**: saved tests, run all, export, import, reset, and the **project glossary**, where you teach the platform your own words ("the green one" = the Checkout button).
+- **Library**: saved tests, run all, export, import, reset, Excel and CSV, and the **project glossary**, where you teach the platform your own words ("the green one" = the Checkout button).
+- **By hand**: test cases and checklists that a person works through (see "Testing by hand" below).
 - **Quality**: the benchmark numbers, with sample sizes and every failure.
+
+## Testing by hand
+
+Open the page **By hand** ("يدوي").
+
+1. **New test case** (what to do and what must happen) or **New checklist** (things to look at). Under **Features and requirements** you can name a feature and list its requirements, one per line; a case can then say which ones it covers. In the Library, "What it covers" does the same for an automated test.
+2. **Start** shows one step at a time. Choose passed, failed, blocked or skip, add a note or a picture. Everything is saved as you go. **Pause and leave**, or just close the browser: **Continue** opens the same step.
+3. On a failed step, **Write a bug report**. If that step already has an open bug, you are asked whether it is the same one. All bugs are in the Lab under **Issues**, where **Copy the bug report** and **Download** give a text you can paste into any bug tracker.
+4. **Finish.** A finished session cannot be changed. If a step was skipped or has no result, the session is "inconclusive".
+
+A result here is always marked "Manual: judged by a person". It never counts as recorded evidence.
+
+**Excel and CSV:** open "Take it to Excel" on the By hand page or in the Library. The Excel file holds everything and is the best choice. "CSV that opens in Excel" works on Arabic and English computers; "CSV with commas" is for other programs and may open in one column in Excel. A text that starts with `=`, `+`, `-` or `@` gets an apostrophe in front, so Excel cannot run it as a formula.
+
+**Passwords** are left out of Excel, CSV, bug reports and the Library's export file. After importing that file, a test that typed your own password asks for it when you run it. A password inside a picture is not hidden: do not attach such a picture.
 
 ## Android
 

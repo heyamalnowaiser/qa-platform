@@ -1,0 +1,534 @@
+import type { Cause, Locale, Note, ReasonCode, ResolvedLocator, Result, RunResult, TestCase } from '@qa/core';
+import type { GlossaryEntry } from '@qa/language';
+import type { ScenarioType } from '@qa/scenarios';
+import { caseFrom, newId, parseCases, parseFeatures, parseSessions, sessionFrom, lastSessions, sessionResult, type CaseDraft, type Feature, type ManualCase, type ManualSession, type SessionStep } from './manual';
+import type { KeyValueStore } from './storage';
+
+/**
+ * Everything the user owns: their glossary, saved tests, issues and scenario
+ * decisions. It lives behind the KeyValueStore interface, so a server database
+ * can replace the browser later. It can be exported, imported and reset.
+ */
+
+export interface SavedRun {
+  at: number;
+  result: Result;
+  cause: Cause | null;
+  reason: ReasonCode;
+  attempts: number;
+  /** 1-based number of the step the verdict points at, when there is one. */
+  failedStep?: number;
+  note?: Note;
+  /** Number of locator repairs the user accepted before this run. */
+  healed?: number;
+}
+
+export interface SavedTest {
+  id: string;
+  title: string;
+  locale: Locale;
+  appId: string;
+  test: TestCase;
+  type: ScenarioType;
+  scenarioId?: string;
+  createdAt: number;
+  lastRun?: SavedRun;
+  history: SavedRun[];
+  /** How each step found its element in the last passing run. Used for code and for healing. */
+  locators?: Record<string, ResolvedLocator>;
+  /** Code the user edited that could not be turned back into steps. It is kept, never overwritten. */
+  customCode?: string;
+  /** The feature and requirements this test covers, when the user said so. */
+  featureId?: string;
+  requirementIds?: string[];
+}
+
+export type IssueKind = 'failed-check' | 'finding' | 'judgement' | 'manual';
+export const ISSUE_KINDS: readonly IssueKind[] = ['failed-check', 'finding', 'judgement', 'manual'];
+export type Severity = 'high' | 'medium' | 'low';
+
+export interface Issue {
+  id: string;
+  /** Two reports with the same fingerprint are the same issue. */
+  fingerprint: string;
+  kind: IssueKind;
+  appId: string;
+  locale: Locale;
+  what: Note;
+  /** Plain-language steps that reproduce it from a fresh start. */
+  steps: string[];
+  /** What the screen showed when it was seen (its messages and labelled values), for a finding from exploring. */
+  evidence?: string[];
+  /** Where a finding from exploring comes from: a general rule, the app profile, or a comparison with a known-good map. */
+  basis?: 'general' | 'profile' | 'known-good';
+  testIds: string[];
+  /** What should have happened, for an issue a person filed from a manual step. */
+  expected?: string;
+  /** Set by the user; never guessed. */
+  severity?: Severity;
+  /** Where the screen was when it was seen. */
+  address?: string;
+  /** Pictures a person attached, kept beside the workspace. */
+  pictureIds?: string[];
+  featureId?: string;
+  requirementIds?: string[];
+  count: number;
+  firstSeen: number;
+  lastSeen: number;
+  status: 'open' | 'closed';
+}
+
+export interface Workspace {
+  version: 2;
+  glossary: GlossaryEntry[];
+  tests: SavedTest[];
+  issues: Issue[];
+  /** Scenario id to the user's decision. */
+  scenarios: Record<string, 'accepted' | 'rejected'>;
+  /** Added in Stage 6. Work saved before it simply has none of these. */
+  features: Feature[];
+  cases: ManualCase[];
+  sessions: ManualSession[];
+}
+
+const KEY = 'workspace';
+/** Runs kept per test: enough to see a trend, small enough for a browser's storage. */
+export const HISTORY = 50;
+
+export const emptyWorkspace = (): Workspace => ({ version: 2, glossary: [], tests: [], issues: [], scenarios: {}, features: [], cases: [], sessions: [] });
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isLocale = (v: unknown): v is Locale => v === 'en' || v === 'ar';
+const text = (v: unknown, max = 2000): v is string => typeof v === 'string' && v.length <= max;
+
+const STEP_KINDS = new Set(['open', 'click', 'fill', 'expectVisible', 'expectHidden', 'expectValue', 'observe']);
+
+function validTest(v: unknown): v is TestCase {
+  if (!isObject(v) || !text(v.id, 80) || !text(v.title) || !isLocale(v.locale) || !text(v.appId, 80) || !text(v.startPath, 300) || !text(v.source, 5000) || !Array.isArray(v.steps)) return false;
+  // Only relative paths inside the site are accepted, so an imported file cannot point a test at another origin.
+  if (/^[a-z][a-z0-9+.-]*:|^\/\//i.test(v.startPath)) return false;
+  return v.steps.length <= 200 && v.steps.every((s) => isObject(s) && text(s.id, 20) && typeof s.kind === 'string' && STEP_KINDS.has(s.kind) && (s.kind !== 'open' || (text(s.path, 300) && !/^[a-z][a-z0-9+.-]*:|^\/\//i.test(s.path))));
+}
+
+const strings = (v: unknown, max = 2000): string[] => (Array.isArray(v) ? v.filter((item): item is string => typeof item === 'string').map((item) => item.slice(0, max)) : []);
+const count = (v: unknown, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
+
+function parseIssue(i: unknown): Issue | null {
+  if (!isObject(i) || !text(i.id, 80) || !text(i.fingerprint, 8000) || !isObject(i.what) || typeof i.what.code !== 'string' || !Array.isArray(i.steps) || !isLocale(i.locale) || !text(i.appId, 80)) return null;
+  const params = isObject(i.what.params) ? Object.fromEntries(Object.entries(i.what.params).filter((pair): pair is [string, string] => typeof pair[1] === 'string')) : {};
+  const kind = ISSUE_KINDS.find((k) => k === i.kind);
+  if (!kind) return null;
+  const issue: Issue = { id: i.id, fingerprint: i.fingerprint, kind, appId: i.appId, locale: i.locale, what: { code: i.what.code, params }, steps: strings(i.steps, 4000), testIds: strings(i.testIds, 80), count: Math.max(1, count(i.count, 1)), firstSeen: count(i.firstSeen, 0), lastSeen: count(i.lastSeen, 0), status: i.status === 'closed' ? 'closed' : 'open' };
+  if (Array.isArray(i.evidence)) issue.evidence = strings(i.evidence, 8000);
+  if (i.basis === 'general' || i.basis === 'profile' || i.basis === 'known-good') issue.basis = i.basis;
+  if (typeof i.expected === 'string') issue.expected = i.expected.slice(0, 4000);
+  if (i.severity === 'high' || i.severity === 'medium' || i.severity === 'low') issue.severity = i.severity;
+  if (typeof i.address === 'string') issue.address = i.address.slice(0, 2000);
+  if (Array.isArray(i.pictureIds)) issue.pictureIds = strings(i.pictureIds, 60);
+  if (text(i.featureId, 80)) issue.featureId = i.featureId;
+  if (Array.isArray(i.requirementIds)) issue.requirementIds = strings(i.requirementIds, 80);
+  return issue;
+}
+
+/** Reads untrusted JSON (an import file or old storage) into a workspace, dropping anything malformed. */
+export function parseWorkspace(raw: string): Workspace | null {
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!isObject(data) || data.version !== 2) return null;
+  const ws = emptyWorkspace();
+  if (Array.isArray(data.glossary)) {
+    for (const g of data.glossary) {
+      if (isObject(g) && text(g.term, 200) && isLocale(g.locale) && text(g.value, 300) && typeof g.kind === 'string' && ['button', 'field', 'text', 'label', 'page', 'ignore'].includes(g.kind)) ws.glossary.push({ term: g.term, locale: g.locale, kind: g.kind as GlossaryEntry['kind'], value: g.value });
+    }
+  }
+  if (Array.isArray(data.tests)) {
+    for (const t of data.tests) {
+      if (!isObject(t) || !validTest(t.test) || !text(t.id, 80) || !text(t.title)) continue;
+      const type: ScenarioType = t.type === 'manual' || t.type === 'first-manual' ? t.type : 'automation';
+      const saved: SavedTest = { id: t.id, title: t.title, locale: t.test.locale, appId: t.test.appId, test: t.test, type, createdAt: typeof t.createdAt === 'number' ? t.createdAt : 0, history: Array.isArray(t.history) ? (t.history as SavedRun[]).slice(-HISTORY) : [] };
+      if (isObject(t.lastRun)) saved.lastRun = t.lastRun as unknown as SavedRun;
+      if (isObject(t.locators)) saved.locators = t.locators as Record<string, ResolvedLocator>;
+      if (text(t.customCode, 100_000)) saved.customCode = t.customCode;
+      if (text(t.scenarioId, 80)) saved.scenarioId = t.scenarioId;
+      if (text(t.featureId, 80)) saved.featureId = t.featureId;
+      if (Array.isArray(t.requirementIds)) saved.requirementIds = t.requirementIds.filter((r): r is string => text(r, 80));
+      ws.tests.push(saved);
+    }
+  }
+  if (Array.isArray(data.issues)) {
+    for (const i of data.issues) {
+      const issue = parseIssue(i);
+      if (issue) ws.issues.push(issue);
+    }
+  }
+  ws.features = parseFeatures(data.features);
+  ws.cases = parseCases(data.cases);
+  ws.sessions = parseSessions(data.sessions);
+  if (isObject(data.scenarios)) {
+    for (const [id, decision] of Object.entries(data.scenarios)) if (decision === 'accepted' || decision === 'rejected') ws.scenarios[id] = decision;
+  }
+  return ws;
+}
+
+type Listener = () => void;
+
+export class WorkspaceStore {
+  private data: Workspace;
+  private readonly listeners = new Set<Listener>();
+
+  private key = KEY;
+
+  constructor(private readonly store: KeyValueStore) {
+    const raw = store.get(KEY);
+    this.data = (raw ? parseWorkspace(raw) : null) ?? emptyWorkspace();
+  }
+
+  /**
+   * Switches to the saved work of one website project, or back to the demo apps' own (null).
+   * Each project keeps its own tests, runs, issues and glossary; nothing is shared between them.
+   */
+  open(projectId: string | null): void {
+    this.key = projectId ? `${KEY}:${projectId}` : KEY;
+    const raw = this.store.get(this.key);
+    this.data = (raw ? parseWorkspace(raw) : null) ?? emptyWorkspace();
+    for (const listener of [...this.listeners]) listener();
+  }
+
+  get value(): Workspace {
+    return this.data;
+  }
+
+  subscribe(listener: Listener): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  private commit(): void {
+    this.store.set(this.key, JSON.stringify(this.data));
+    for (const listener of [...this.listeners]) listener();
+  }
+
+  /** The work as it is stored here, passwords included. A file that leaves the app is made by `exportWorkspace`. */
+  exportJson(): string {
+    return JSON.stringify(this.data, null, 1);
+  }
+
+  /** Replaces everything with the file's content. Returns false, and changes nothing, when the file is not a workspace. */
+  importJson(raw: string): boolean {
+    const parsed = parseWorkspace(raw);
+    if (!parsed) return false;
+    this.replace(parsed);
+    return true;
+  }
+
+  /** Replaces everything with work that was already read and checked. */
+  replace(next: Workspace): void {
+    this.data = next;
+    this.commit();
+  }
+
+  reset(): void {
+    this.data = emptyWorkspace();
+    this.commit();
+  }
+
+  /* ---------- Glossary ---------- */
+
+  addGlossary(entry: GlossaryEntry): void {
+    const term = entry.term.trim();
+    if (!term) return;
+    this.data.glossary = [...this.data.glossary.filter((g) => !(g.locale === entry.locale && g.term.toLowerCase() === term.toLowerCase())), { ...entry, term }];
+    this.commit();
+  }
+
+  removeGlossary(term: string, locale: Locale): void {
+    this.data.glossary = this.data.glossary.filter((g) => !(g.locale === locale && g.term === term));
+    this.commit();
+  }
+
+  /* ---------- Tests ---------- */
+
+  test(id: string): SavedTest | undefined {
+    return this.data.tests.find((t) => t.id === id);
+  }
+
+  saveTest(test: TestCase, type: ScenarioType = 'automation', scenarioId?: string): SavedTest {
+    const existing = this.test(test.id);
+    if (existing) {
+      existing.test = test;
+      existing.title = test.title;
+      this.commit();
+      return existing;
+    }
+    const saved: SavedTest = { id: test.id, title: test.title, locale: test.locale, appId: test.appId, test, type, createdAt: Date.now(), history: [] };
+    if (scenarioId) saved.scenarioId = scenarioId;
+    this.data.tests.push(saved);
+    this.commit();
+    return saved;
+  }
+
+  updateTest(id: string, change: (test: SavedTest) => void): void {
+    const saved = this.test(id);
+    if (!saved) return;
+    change(saved);
+    this.commit();
+  }
+
+  removeTest(id: string): void {
+    this.data.tests = this.data.tests.filter((t) => t.id !== id);
+    this.commit();
+  }
+
+  /** Records a run on a saved test. A test that is not saved is left alone. */
+  recordRun(test: TestCase, run: RunResult, healed = 0): void {
+    const saved = this.test(test.id);
+    if (!saved) return;
+    saved.lastRun = summariseRun(test, run, healed);
+    saved.history = [...saved.history, saved.lastRun].slice(-HISTORY);
+    if (run.verdict.result === 'passed') saved.locators = locatorsOf(run);
+    this.commit();
+  }
+
+  /* ---------- Issues ---------- */
+
+  /** Adds an issue, or counts it again when the same one was already reported. */
+  reportIssue(issue: Omit<Issue, 'id' | 'count' | 'firstSeen' | 'lastSeen' | 'status'>): Issue {
+    const now = Date.now();
+    const known = this.data.issues.find((i) => i.fingerprint === issue.fingerprint);
+    if (known) {
+      known.count += 1;
+      known.lastSeen = now;
+      known.status = 'open';
+      for (const id of issue.testIds) if (!known.testIds.includes(id)) known.testIds.push(id);
+      if (issue.evidence) known.evidence = issue.evidence;
+      if (issue.address) known.address = issue.address;
+      if (issue.expected && !known.expected) known.expected = issue.expected;
+      if (issue.severity) known.severity = issue.severity;
+      if (issue.pictureIds) known.pictureIds = [...new Set([...(known.pictureIds ?? []), ...issue.pictureIds])];
+      this.commit();
+      return known;
+    }
+    const created: Issue = { ...issue, id: `i-${now.toString(36)}-${this.data.issues.length + 1}`, count: 1, firstSeen: now, lastSeen: now, status: 'open' };
+    this.data.issues.push(created);
+    this.commit();
+    return created;
+  }
+
+  setIssueStatus(id: string, status: Issue['status']): void {
+    const issue = this.data.issues.find((i) => i.id === id);
+    if (!issue) return;
+    issue.status = status;
+    this.commit();
+  }
+
+  updateIssue(id: string, change: { severity: Severity | undefined }): void {
+    const issue = this.data.issues.find((i) => i.id === id);
+    if (!issue) return;
+    if (change.severity) issue.severity = change.severity;
+    else delete issue.severity;
+    this.commit();
+  }
+
+  /* ---------- Features and requirements ---------- */
+
+  saveFeature(feature: Omit<Feature, 'id'> & { id?: string }): Feature {
+    const made: Feature = { ...feature, id: feature.id ?? newId('f'), name: feature.name.trim(), requirements: feature.requirements.filter((r) => r.text.trim()).map((r) => ({ id: r.id || newId('r'), ref: r.ref.trim(), text: r.text.trim() })) };
+    const at = this.data.features.findIndex((f) => f.id === made.id);
+    if (at >= 0) this.data.features[at] = made;
+    else this.data.features.push(made);
+    // A requirement that was taken out must not stay behind as a dead link.
+    const kept = new Set(this.data.features.flatMap((f) => f.requirements.map((r) => r.id)));
+    for (const linked of [...this.data.tests, ...this.data.cases]) if (linked.requirementIds) linked.requirementIds = linked.requirementIds.filter((id) => kept.has(id));
+    this.commit();
+    return made;
+  }
+
+  /** Removes a feature. Its cases and tests stay, without the link. */
+  removeFeature(id: string): void {
+    this.data.features = this.data.features.filter((f) => f.id !== id);
+    for (const linked of [...this.data.tests, ...this.data.cases]) {
+      if (linked.featureId !== id) continue;
+      delete linked.featureId;
+      linked.requirementIds = [];
+    }
+    this.commit();
+  }
+
+  /* ---------- Manual cases ---------- */
+
+  saveCase(draft: CaseDraft): ManualCase {
+    const at = draft.id ? this.data.cases.findIndex((c) => c.id === draft.id) : -1;
+    const made = caseFrom(draft, Date.now(), at >= 0 ? this.data.cases[at] : undefined);
+    if (at >= 0) this.data.cases[at] = made;
+    else this.data.cases.push(made);
+    this.commit();
+    return made;
+  }
+
+  duplicateCase(id: string, title: (old: string) => string): ManualCase | null {
+    const from = this.data.cases.find((c) => c.id === id);
+    if (!from) return null;
+    const now = Date.now();
+    const copy: ManualCase = { ...structuredClone(from), id: newId('mc', now), title: title(from.title), createdAt: now, updatedAt: now };
+    this.data.cases.splice(this.data.cases.indexOf(from) + 1, 0, copy);
+    this.commit();
+    return copy;
+  }
+
+  /** Moves a case one place among the cases the user is looking at. */
+  moveCase(id: string, beside: string): void {
+    const from = this.data.cases.findIndex((c) => c.id === id);
+    const to = this.data.cases.findIndex((c) => c.id === beside);
+    const [one] = from >= 0 && to >= 0 ? this.data.cases.splice(from, 1) : [];
+    if (!one) return;
+    this.data.cases.splice(to, 0, one);
+    this.commit();
+  }
+
+  /** Removes a case. What was tested with it stays: a session holds its own copy of the steps. */
+  removeCase(id: string): void {
+    this.data.cases = this.data.cases.filter((c) => c.id !== id);
+    this.commit();
+  }
+
+  /* ---------- Manual sessions ---------- */
+
+  session(id: string): ManualSession | undefined {
+    return this.data.sessions.find((s) => s.id === id);
+  }
+
+  /** Starts a session, or goes on with the one of this case that was not finished. */
+  startSession(caseId: string): ManualSession | null {
+    const open = this.data.sessions.find((s) => s.caseId === caseId && s.status !== 'finished');
+    if (open) return this.changeSession(open.id, (s) => (s.status = 'running'));
+    const testCase = this.data.cases.find((c) => c.id === caseId);
+    if (!testCase || testCase.steps.length === 0) return null;
+    const session = sessionFrom(testCase, Date.now());
+    this.data.sessions.push(session);
+    this.commit();
+    return session;
+  }
+
+  /** Changes a session that is still open. A finished one is a record and stays as it is. */
+  changeSession(id: string, change: (session: ManualSession) => void): ManualSession | null {
+    const session = this.session(id);
+    if (!session || session.status === 'finished') return null;
+    change(session);
+    session.updatedAt = Date.now();
+    this.commit();
+    return session;
+  }
+
+  recordStep(id: string, stepId: string, change: Partial<Pick<SessionStep, 'result' | 'note' | 'pictureId' | 'issueId'>>): ManualSession | null {
+    return this.changeSession(id, (session) => {
+      const step = session.steps.find((s) => s.id === stepId);
+      if (!step) return;
+      Object.assign(step, change);
+      if (step.pictureId === undefined || step.pictureId === '') delete step.pictureId;
+      step.at = Date.now();
+    });
+  }
+
+  pauseSession(id: string): void {
+    this.changeSession(id, (session) => {
+      if (session.status === 'running') session.pauses += 1;
+      session.status = 'paused';
+    });
+  }
+
+  finishSession(id: string): void {
+    this.changeSession(id, (session) => {
+      session.status = 'finished';
+      session.finishedAt = Date.now();
+    });
+  }
+
+  removeSession(id: string): void {
+    this.data.sessions = this.data.sessions.filter((s) => s.id !== id);
+    this.commit();
+  }
+
+  /* ---------- Scenarios ---------- */
+
+  decideScenario(id: string, decision: 'accepted' | 'rejected' | null): void {
+    if (decision === null) delete this.data.scenarios[id];
+    else this.data.scenarios[id] = decision;
+    this.commit();
+  }
+}
+
+export function locatorsOf(run: RunResult): Record<string, ResolvedLocator> {
+  const out: Record<string, ResolvedLocator> = {};
+  const cited = run.attempts.find((a) => a.number === run.verdict.citedAttempt);
+  for (const record of cited?.steps ?? []) if (record.locator) out[record.stepId] = record.locator;
+  return out;
+}
+
+export function summariseRun(test: TestCase, run: RunResult, healed = 0): SavedRun {
+  const { verdict } = run;
+  const summary: SavedRun = { at: run.finishedAt, result: verdict.result, cause: verdict.cause, reason: verdict.reason, attempts: verdict.attempts };
+  if (verdict.failedStepId) {
+    const index = test.steps.findIndex((s) => s.id === verdict.failedStepId);
+    if (index >= 0) summary.failedStep = index + 1;
+    const record = run.attempts.find((a) => a.number === verdict.citedAttempt)?.steps.find((r) => r.stepId === verdict.failedStepId);
+    if (record) summary.note = record.note;
+  }
+  if (healed > 0) summary.healed = healed;
+  return summary;
+}
+
+/* ---------- Home: three plain answers, each from recorded runs only ---------- */
+
+export type ReleaseAnswer = 'no-evidence' | 'no' | 'needs-review' | 'yes';
+
+export interface HomeSummary {
+  /** Saved tests whose last run failed as a product bug, and open issues. */
+  broken: { tests: SavedTest[]; issues: Issue[] };
+  /** Things only the user can settle. */
+  needsYou: { neverRun: SavedTest[]; unclear: SavedTest[]; firstManual: SavedTest[]; manual: SavedTest[]; byHandOpen: ManualCase[]; byHandBad: ManualCase[] };
+  release: ReleaseAnswer;
+  counts: { tests: number; passed: number; failed: number; other: number; notRun: number };
+  /** The oldest "last run" among the tests that count, so the answer shows how fresh it is. */
+  oldestRun: number | null;
+}
+
+export function homeSummary(ws: Workspace, appId: string): HomeSummary {
+  const tests = ws.tests.filter((t) => t.appId === appId);
+  const auto = tests.filter((t) => t.type === 'automation');
+  const issues = ws.issues.filter((i) => i.appId === appId && i.status === 'open');
+  const failed = auto.filter((t) => t.lastRun?.result === 'failed');
+  const passed = auto.filter((t) => t.lastRun?.result === 'passed');
+  const neverRun = auto.filter((t) => !t.lastRun);
+  const unclear = auto.filter((t) => t.lastRun && (t.lastRun.result === 'inconclusive' || t.lastRun.result === 'blocked'));
+  const firstManual = tests.filter((t) => t.type === 'first-manual' && !ws.cases.some((c) => c.fromTestId === t.id));
+  // A suggestion that became a written case is counted as that case, not twice.
+  const cases = ws.cases.filter((c) => c.appId === appId);
+  const written = new Set(cases.map((c) => c.fromTestId));
+  const manual = tests.filter((t) => t.type === 'manual' && !written.has(t.id));
+  const last = lastSessions(ws.sessions);
+  const saidOf = (c: ManualCase): Result | null => { const session = last.get(c.id); return session ? sessionResult(session) : null; };
+  const byHandBad = cases.filter((c) => saidOf(c) === 'failed' || saidOf(c) === 'blocked');
+  const byHandOpen = cases.filter((c) => saidOf(c) === null || saidOf(c) === 'inconclusive');
+  const runs = auto.flatMap((t) => (t.lastRun ? [t.lastRun.at] : []));
+  let release: ReleaseAnswer;
+  if (auto.length === 0 || passed.length === 0) release = failed.length > 0 || issues.length > 0 ? 'no' : 'no-evidence';
+  else if (failed.length > 0 || issues.length > 0) release = 'no';
+  else if (neverRun.length > 0 || unclear.length > 0 || firstManual.length > 0 || byHandBad.length > 0 || byHandOpen.length > 0) release = 'needs-review';
+  else release = 'yes';
+  return {
+    broken: { tests: failed, issues },
+    needsYou: { neverRun, unclear, firstManual, manual, byHandOpen, byHandBad },
+    release,
+    counts: { tests: auto.length, passed: passed.length, failed: failed.length, other: unclear.length, notRun: neverRun.length },
+    oldestRun: runs.length > 0 ? Math.min(...runs) : null,
+  };
+}
+
+/** Every picture that something still points at. The rest can go. */
+export function picturesOf(ws: Workspace): Set<string> {
+  return new Set([...ws.sessions.flatMap((s) => s.steps.flatMap((step) => step.pictureId ?? [])), ...ws.issues.flatMap((i) => i.pictureIds ?? [])]);
+}

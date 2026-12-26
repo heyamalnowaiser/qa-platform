@@ -12,8 +12,10 @@ import { isLocal, localApi, LocalError } from './local';
 import { CLINIC_SAMPLES, SAMPLES } from './samples';
 import { allProfiles, allProjects, closeProject, currentProfile, currentProject, demoVariant, lexiconFor, mapFor, openProject, rememberExploration, rememberSite, scenariosFor, selectProfile, workspace } from './session';
 import { diffLines, planLines, sayStep, stepsFromCode, stepsFromPlan, withSteps, type DiffLine, type Problem } from './sync';
+import { downloadBug, copyBug } from './exports';
+import { picturesView } from './pictures';
 import { h } from './ui';
-import type { Issue } from './workspace';
+import type { Issue, Severity } from './workspace';
 
 type Tab = 'scenarios' | 'steps' | 'code' | 'evidence' | 'issues';
 type Params = Record<string, string | number>;
@@ -137,7 +139,7 @@ const CATEGORY_KEY = { happy: 'catHappy', negative: 'catNegative', edge: 'catEdg
 const TYPE_KEY = { manual: 'typeManual', automation: 'typeAutomation', 'first-manual': 'typeFirstManual' } as const;
 const PRIORITY_KEY = { high: 'prioHigh', medium: 'prioMedium', low: 'prioLow' } as const;
 const KIND_KEY = { button: 'kindButton', field: 'kindField', text: 'kindText', label: 'kindLabel', page: 'kindPage' } as const;
-const ISSUE_KIND_KEY = { 'failed-check': 'isKindCheck', finding: 'isKindFinding', judgement: 'isKindJudgement' } as const;
+const ISSUE_KIND_KEY = { 'failed-check': 'isKindCheck', finding: 'isKindFinding', judgement: 'isKindJudgement', manual: 'isKindManual' } as const;
 
 function shortHash(text: string): string {
   let hash = 2166136261;
@@ -183,10 +185,11 @@ export function createLab(options: LabOptions): HTMLElement {
   const tell = (test: TestCase, step: Step, run?: RunResult | null): string => reportLines({ ...test, steps: [step] }, profile, [...new Set([...kept(test, run), ...(step.kind === 'fill' && step.value !== '' && secretFieldOf(test, run)(step.target.name) ? [step.value] : [])])])[0] ?? '';
   const codeOf = (test: TestCase, run?: RunResult | null, passing?: RunResult): ReturnType<typeof generatePlaywright> => generatePlaywright(exportable(test, kept(test, run)), passing);
   /** Reports an issue with every such value out of its words and out of its key. */
-  const report = (test: TestCase, run: RunResult | null, issue: Pick<Issue, 'fingerprint' | 'kind' | 'what'>, steps: Step[] = test.steps): Issue => {
+  const report = (test: TestCase, run: RunResult | null, issue: Pick<Issue, 'fingerprint' | 'kind' | 'what' | 'evidence' | 'expected' | 'address'>, steps: Step[] = test.steps): Issue => {
     const values = kept(test, run);
     const what = { code: issue.what.code, params: Object.fromEntries(Object.entries(issue.what.params).map(([name, text]) => [name, hideSecrets(text, values)])) };
-    return workspace.reportIssue({ ...issue, what, fingerprint: hideSecrets(issue.fingerprint, values), appId: test.appId, locale: test.locale, steps: reportLines({ ...test, steps }, profile, values), testIds: [test.id] });
+    const covers = workspace.test(test.id);
+    return workspace.reportIssue({ ...issue, ...(issue.evidence ? { evidence: issue.evidence.map((line) => hideSecrets(line, values)) } : {}), ...(issue.expected ? { expected: hideSecrets(issue.expected, values) } : {}), ...(issue.address ? { address: hideSecrets(issue.address, values) } : {}), ...(covers?.featureId ? { featureId: covers.featureId, requirementIds: [...(covers.requirementIds ?? [])] } : {}), what, fingerprint: hideSecrets(issue.fingerprint, values), appId: test.appId, locale: test.locale, steps: reportLines({ ...test, steps }, profile, values), testIds: [test.id] });
   };
   /** The steps of a test whose value is asked for at every run and has not been typed in this visit. */
   const missingSecrets = (test: TestCase): Step[] => test.steps.filter((step) => step.kind === 'fill' && step.secret === 'ask' && !state.secrets.get(test.id)?.has(step.id));
@@ -1091,7 +1094,13 @@ export function createLab(options: LabOptions): HTMLElement {
       const steps = h('ol', { class: 'mini-steps' });
       for (const step of issue.steps) steps.append(h('li', { dir: 'auto' }, step));
       const actions = h('div', { class: 'chips' });
-      if (issue.steps.length > 0 && issue.locale === locale) actions.append(button(tr('isRerun'), 'secondary', () => runIssue(issue), { 'data-testid': 'issue-rerun' }));
+      if (issue.steps.length > 0 && issue.locale === locale && issue.kind !== 'manual') actions.append(button(tr('isRerun'), 'secondary', () => runIssue(issue), { 'data-testid': 'issue-rerun' }));
+      const copied = h('span', { class: 'muted', role: 'status' });
+      actions.append(button(tr('bugCopy'), 'secondary', () => void copyBug(locale, issue).then((ok) => (copied.textContent = tr(ok ? 'bugCopied' : 'bugCopyFailed'))), { 'data-testid': 'bug-copy' }), button(tr('bugDownload'), 'ghost', () => downloadBug(locale, issue), { 'data-testid': 'bug-download' }));
+      const severity = h('select', { 'aria-label': tr('severity'), 'data-testid': 'issue-severity' });
+      for (const [value, label] of [['', 'severityNone'], ['high', 'prioHigh'], ['medium', 'prioMedium'], ['low', 'prioLow']] as const) severity.append(h('option', { value, selected: (issue.severity ?? '') === value }, `${tr('severity')}: ${tr(label)}`));
+      severity.addEventListener('change', () => workspace.updateIssue(issue.id, { severity: severity.value === '' ? undefined : (severity.value as Severity) }));
+      actions.append(severity);
       actions.append(button(tr(issue.status === 'open' ? 'isClose' : 'isReopen'), 'ghost', () => workspace.setIssueStatus(issue.id, issue.status === 'open' ? 'closed' : 'open')));
       list.append(
         h(
@@ -1099,10 +1108,13 @@ export function createLab(options: LabOptions): HTMLElement {
           { class: `scenario issue ${issue.status}`, 'data-issue': issue.kind },
           h('div', { class: 'scenario-tags' }, h('span', { class: 'tag' }, tr(ISSUE_KIND_KEY[issue.kind])), h('span', { class: `pill ${issue.status === 'open' ? 'failed' : 'passed'}` }, tr(issue.status === 'open' ? 'isOpen' : 'isClosed')), h('span', { class: 'muted' }, tr('isSeen', { n: issue.count }))),
           h('p', { class: 'scenario-text', dir: 'auto' }, noteText(locale, issue.what)),
-          h('details', {}, h('summary', {}, tr('isSteps')), steps),
-          ...(issue.evidence && issue.evidence.length > 0 ? [h('details', { 'data-testid': 'issue-evidence' }, h('summary', {}, tr('isEvidence')), h('ul', { class: 'mini-steps' }, ...issue.evidence.map((line) => h('li', { dir: 'auto' }, line))))] : []),
-          ...(issue.basis ? [h('p', { class: 'muted', 'data-basis': issue.basis }, tr(issue.basis === 'general' ? 'isBasisGeneral' : issue.basis === 'profile' ? 'isBasisProfile' : 'isBasisGood'))] : []),
+          ...(issue.kind === 'manual' ? [h('p', { class: 'muted', 'data-testid': 'issue-by-hand' }, tr('mByPerson'))] : []),
+          h('details', {}, h('summary', {}, tr('isSteps')), steps, ...(issue.expected ? [h('p', { class: 'muted', dir: 'auto' }, `${tr('mExpected')}: ${issue.expected}`)] : [])),
+          ...(issue.evidence && issue.evidence.length > 0 ? [h('details', { 'data-testid': 'issue-evidence' }, h('summary', {}, tr(issue.kind === 'manual' ? 'isNoted' : 'isEvidence')), h('ul', { class: 'mini-steps' }, ...issue.evidence.map((line) => h('li', { dir: 'auto' }, line))))] : []),
+          ...(issue.pictureIds && issue.pictureIds.length > 0 ? [picturesView(locale, issue.pictureIds)] : []),
           actions,
+          copied,
+          ...(issue.basis ? [h('p', { class: 'muted', 'data-basis': issue.basis }, tr(issue.basis === 'general' ? 'isBasisGeneral' : issue.basis === 'profile' ? 'isBasisProfile' : 'isBasisGood'))] : []),
         ),
       );
     }
@@ -1133,6 +1145,9 @@ export function createLab(options: LabOptions): HTMLElement {
     renderQuick();
   };
 
+  /** What the screen showed at the failed check, as short lines: enough to recognise it, not the whole page. */
+  const screenLines = (text: string): string[] => text.split('\n').map((line) => line.trim().slice(0, 300)).filter(Boolean).slice(0, 40);
+
   const reportFailure = (test: TestCase, run: RunResult): Issue | undefined => {
     const { verdict } = run;
     if (verdict.result !== 'failed' || verdict.cause !== 'product-bug' || !verdict.failedStepId) return undefined;
@@ -1140,7 +1155,7 @@ export function createLab(options: LabOptions): HTMLElement {
     const step = test.steps[index];
     const record = run.attempts.find((a) => a.number === verdict.citedAttempt)?.steps.find((r) => r.stepId === verdict.failedStepId);
     if (!step || !record) return undefined;
-    return report(test, run, { fingerprint: `${test.appId}|${test.locale}|check|${stepSignature(step)}|${record.note.code}|${record.note.params.actual ?? ''}`, kind: 'failed-check', what: record.note }, test.steps.slice(0, index + 1));
+    return report(test, run, { fingerprint: `${test.appId}|${test.locale}|check|${stepSignature(step)}|${record.note.code}|${record.note.params.actual ?? ''}`, kind: 'failed-check', what: record.note, expected: tell(test, step, run), evidence: screenLines(record.evidence.visibleText), address: record.evidence.url }, test.steps.slice(0, index + 1));
   };
 
   /** Said from the test itself: the event of a step never repeats what is typed. */
@@ -1179,10 +1194,13 @@ export function createLab(options: LabOptions): HTMLElement {
 
   async function execute(test: TestCase, live: boolean, healing: boolean): Promise<{ run: RunResult; heals: Heal[]; stops: HealStop[] }> {
     if (site) return executeOnSite(site.info.id, test, live, healing);
+    // A value that was left out of an export file is typed again for the run; it goes into this copy only.
+    const held = state.secrets.get(test.id);
+    const ready: TestCase = held ? { ...test, steps: test.steps.map((step) => (step.kind === 'fill' && step.secret === 'ask' ? { ...step, value: held.get(step.id) ?? '' } : step)) } : test;
     const dom = new DomDriver(host, live ? { onTarget: point } : {});
     const driver = healing ? new HealingDriver(dom) : dom;
     const current = state.current;
-    const run = await runTest(test, driver, {
+    const run = await runTest(ready, driver, {
       stepDelayMs: live ? 160 : 0,
       onEvent: (event) => {
         if (!live || !current) return;
@@ -1255,7 +1273,7 @@ export function createLab(options: LabOptions): HTMLElement {
     if (state.running) return;
     let test = seal(given);
     // A value that is never saved has to be typed again before the run: a replay after a new visit lands here.
-    if (site && missingSecrets(test).length > 0) {
+    if (missingSecrets(test).length > 0) {
       state.messages.push({ role: 'secret-ask', test, vague, done: false });
       renderChat();
       return;

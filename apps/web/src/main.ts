@@ -4,12 +4,13 @@ import { applyTheme, brand, type Theme } from './brand';
 import { t } from './i18n';
 import { createLab, isRunning } from './lab';
 import { isLocal } from './local';
+import { leaveManual, manualPage } from './manual';
 import { homePage, laterPage, libraryPage, qualityPage, runsPage } from './pages';
 import { bootLocal, localStore, store, workspace } from './session';
 import { settingsPage } from './settings';
 import { h, trustedSvg } from './ui';
 
-type Route = 'lab' | 'home' | 'library' | 'quality' | 'runs' | 'android' | 'ios' | 'later' | 'settings';
+type Route = 'lab' | 'home' | 'manual' | 'library' | 'quality' | 'runs' | 'android' | 'ios' | 'later' | 'settings';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -26,7 +27,7 @@ function initialTheme(): Theme {
 function routeFromHash(): Route {
   const hash = window.location.hash.replace(/^#\//, '');
   if (hash === 'settings') return isLocal ? 'settings' : 'lab';
-  return hash === 'home' || hash === 'library' || hash === 'quality' || hash === 'runs' || hash === 'android' || hash === 'ios' || hash === 'later' ? hash : 'lab';
+  return hash === 'home' || hash === 'manual' || hash === 'library' || hash === 'quality' || hash === 'runs' || hash === 'android' || hash === 'ios' || hash === 'later' ? hash : 'lab';
 }
 
 let locale = initialLocale();
@@ -59,6 +60,7 @@ function mount(): void {
   const links: Array<[Route, string, string]> = [
     ['home', '#/home', t(locale, 'navHome')],
     ['lab', '#/', t(locale, 'navLab')],
+    ['manual', '#/manual', t(locale, 'navManual')],
     ['library', '#/library', t(locale, 'navLibrary')],
     ['quality', '#/quality', t(locale, 'navQuality')],
     ['runs', '#/runs', t(locale, 'navRuns')],
@@ -83,12 +85,10 @@ function mount(): void {
       langButton.disabled = busy;
     },
   });
-  const saveProblem = h('p', { class: 'honest', role: 'alert', 'data-testid': 'save-problem', hidden: true }, t(locale, 'localSaveFailed'));
-  if (localStore) {
-    localStore.onError = () => {
-      saveProblem.hidden = false;
-    };
-  }
+  const saveProblem = h('p', { class: 'honest', role: 'alert', 'data-testid': 'save-problem', hidden: true }, t(locale, isLocal ? 'localSaveFailed' : 'browserSaveFailed'));
+  (localStore ?? store).onError = () => {
+    saveProblem.hidden = false;
+  };
   const other = h('div', { id: 'page' });
   const main = h('main', { id: 'main', tabindex: '-1' }, lab, other);
 
@@ -101,7 +101,8 @@ function mount(): void {
     // The lab stays mounted so a run and the app under test survive navigation.
     lab.hidden = route !== 'lab';
     other.hidden = route === 'lab';
-    const page = route === 'home' ? homePage(locale) : route === 'library' ? libraryPage(locale, showRoute) : route === 'quality' ? qualityPage(locale, BASE) : route === 'runs' ? runsPage(locale, BASE) : route === 'android' || route === 'ios' ? phonePage(locale, BASE, route) : route === 'later' ? laterPage(locale) : route === 'settings' ? settingsPage(locale, mount) : '';
+    if (route !== 'manual') leaveManual();
+    const page = route === 'home' ? homePage(locale) : route === 'manual' ? manualPage(locale, showRoute) : route === 'library' ? libraryPage(locale, showRoute) : route === 'quality' ? qualityPage(locale, BASE) : route === 'runs' ? runsPage(locale, BASE) : route === 'android' || route === 'ios' ? phonePage(locale, BASE, route) : route === 'later' ? laterPage(locale) : route === 'settings' ? settingsPage(locale, mount) : '';
     other.replaceChildren(page);
   };
   // Home and Library show saved work, so they follow it as it changes (a run finishing, an import).

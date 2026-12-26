@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RunResult, TestCase } from '@qa/core';
 import type { KeyValueStore } from './storage';
-import { homeSummary, parseWorkspace, WorkspaceStore } from './workspace';
+import { emptyWorkspace, homeSummary, parseWorkspace, WorkspaceStore } from './workspace';
 
 class MemoryStore implements KeyValueStore {
   data = new Map<string, string>();
@@ -34,7 +34,7 @@ describe('workspace: save, export, import, reset', () => {
     ws.decideScenario('sc-1', 'rejected');
     const file = ws.exportJson();
     ws.reset();
-    expect(ws.value).toEqual({ version: 2, glossary: [], tests: [], issues: [], scenarios: {} });
+    expect(ws.value).toEqual(emptyWorkspace());
     expect(ws.importJson(file)).toBe(true);
     expect(ws.value.tests[0]?.lastRun).toMatchObject({ result: 'failed', cause: 'product-bug', failedStep: 1 });
     expect(ws.value.scenarios).toEqual({ 'sc-1': 'rejected' });

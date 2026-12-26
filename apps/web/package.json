@@ -13,7 +13,9 @@
     "@qa/core": "0.1.0",
     "@qa/explorer": "0.1.0",
     "@qa/language": "0.1.0",
+    "@qa/reports": "0.1.0",
     "@qa/runner-web": "0.1.0",
-    "@qa/scenarios": "0.1.0"
+    "@qa/scenarios": "0.1.0",
+    "@qa/workspace": "0.1.0"
   }
 }

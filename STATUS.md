@@ -2,7 +2,38 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-26 (Stage 5, iOS, is done; see "Stage 5: iOS, result")
+Last updated: 2026-12-26 (Stage 6 is in progress, delivered in three parts; see "Stage 6: progress")
+
+## Stage 6: progress (started 2026-12-26)
+
+Delivered in three parts, each a pull request of its own that leaves the live site working. Continue with the first part that is not DONE.
+
+| Part | What | State |
+|---|---|---|
+| A | Manual cases and checklists, guided sessions, bug reports, Excel and CSV | code complete, on its pull request |
+| B | Check types (SPEC section 9), printable report, coverage, trends and flakiness | not started |
+| C | Command line and MCP server on the local engine | not started |
+
+### Part A: what exists
+
+- **Page "By hand"** (`#/manual`, on the site and in the local app): features with requirements; test cases and checklists (create, edit, copy, reorder, search, filter, delete); saved suggestions of the kind "manual" can be turned into a case with one press.
+- **Guided session:** one step at a time with passed, failed, blocked or skipped, a note and a picture. Every answer is saved at once. It pauses, and a closed browser goes on at the same step. A finished session is a record and cannot be changed. A skipped or untouched step makes the session "inconclusive", never "passed".
+- **A person's result is marked as a person's** on the page, in the bug report and in every file. It never makes Home say "yes"; an unfinished or failed manual case stops a "yes".
+- **Bug reports** from a failed manual step go into the same deduplicated issues. When the step already has an open bug, the page asks whether it is the same one. Every issue can be copied or downloaded as a report (Markdown) with steps, expected result and evidence. Issues from failed checks now also keep what the screen showed.
+- **Excel and CSV:** five tables (cases, manual results, bugs, automated tests, requirements).
+- **The export file of the library no longer contains passwords.** Until now it did: a test that types one was exported with it. A demo account's password comes back at import; any other is asked for at the next run.
+
+### Part A: how the files were checked
+
+- Read back by another program (`read-excel-file`) in unit tests and in the browser tests, and by a small CSV reader written apart from the writer.
+- Opened once in real Excel (Arabic, Saudi region) by hand-run script on 2026-12-26: Arabic right, sheets right to left, 0 formulas in 5 sheets of each language.
+- **A normal comma CSV does not open in columns in Excel on a computer with the Saudi region**, because Excel splits by ";" there. So the default CSV is written the way Excel reads everywhere (UTF-16 with tabs); a comma CSV is offered for other programs and named so.
+
+### Part A: what it does not do
+
+- Pictures are not looked at: a password inside a picture is not hidden. The page says so.
+- Pictures stay on the device (browser database, or the project folder of the local app). They travel only in the library's export file, not in Excel or CSV.
+- Work is on one device. There is no sharing between people.
 
 ## Stage 5: iOS, result (2026-12-25)
 
@@ -470,7 +501,7 @@ Checked again by hand on the live link:
 | 3 | Held-out benchmark only | DONE (2026-12-24): scored and published, 9 of 16 targets met; scored again after the Stage 3X fixes, 9 of 16; see "Held-out exam, run 2" |
 | 4 | Android | DONE (2026-12-25): recorded emulator runs published, 1100 of 1100 results as expected in 10 rounds, on our own demo app only; see "Stage 4: Android, result" |
 | 5 | iOS | DONE (2026-12-26): recorded simulator runs published, 1119 of 1120 results as expected in 10 rounds, on our own demo app only; see "Stage 5: iOS, result" |
-| 6 | Manual testing and reports, CLI, MCP | not started (next) |
+| 6 | Manual testing and reports, CLI, MCP | in progress; see "Stage 6: progress" |
 | 7 | Stand-out features 1 to 3 | not started |
 | 8 | Stand-out features 4 to 6 | not started |
 | 9 | Stand-out features 7 to 10, plus chosen new ideas | not started |

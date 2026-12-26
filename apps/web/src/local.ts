@@ -1,6 +1,7 @@
 import type { RunEvent, RunResult, TestCase } from '@qa/core';
 import type { SiteData, SiteProjectInfo } from '@qa/explorer';
 import type { Heal, HealStop } from '@qa/runner-web';
+import type { PictureStore } from '@qa/workspace';
 import type { KeyValueStore } from './storage';
 
 /**
@@ -118,5 +119,24 @@ export class LocalWorkspaceStore implements KeyValueStore {
 
   remove(key: string): void {
     this.cache.delete(key);
+  }
+}
+
+/** Pictures a person attached, kept in the project's folder on this computer. */
+export class LocalPictures implements PictureStore {
+  constructor(private readonly name: string) {}
+
+  private path = (id: string): string => `/api/pictures/${this.name}/${id}`;
+
+  async put(id: string, dataUrl: string): Promise<void> {
+    await call('PUT', this.path(id), { value: dataUrl });
+  }
+
+  async get(id: string): Promise<string | null> {
+    return (await call<{ value: string | null }>('GET', this.path(id))).value;
+  }
+
+  async remove(ids: readonly string[]): Promise<void> {
+    for (const id of ids) await call('DELETE', this.path(id));
   }
 }

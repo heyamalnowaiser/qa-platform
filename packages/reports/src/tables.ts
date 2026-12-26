@@ -1,0 +1,136 @@
+import { hideSecrets, type Locale } from '@qa/core';
+import { lastSessions, sessionResult, type Issue, type IssueKind, type ManualResult, type SavedRun, type Workspace } from '@qa/workspace';
+import type { Cell, Sheet } from './sheet';
+import { noteText, pick, resultLabel, type Pair } from './words';
+
+/** The user's work as tables: the one source for the Excel file, the CSV files and the command line. */
+
+export type TableId = 'cases' | 'sessions' | 'bugs' | 'tests' | 'requirements';
+export const TABLE_IDS: readonly TableId[] = ['cases', 'sessions', 'bugs', 'tests', 'requirements'];
+
+const W = {
+  cases: ['Manual cases', 'الحالات اليدوية'],
+  sessions: ['Manual results', 'نتائج يدوية'],
+  bugs: ['Bugs', 'الأخطاء'],
+  tests: ['Automated tests', 'الاختبارات الآلية'],
+  requirements: ['Requirements', 'المتطلبات'],
+  case: ['Case', 'الحالة'],
+  kind: ['Kind', 'النوع'],
+  kindCase: ['Test case', 'حالة اختبار'],
+  kindChecklist: ['Checklist', 'قائمة تحقق'],
+  feature: ['Feature', 'الميزة'],
+  reqs: ['Requirements', 'المتطلبات'],
+  priority: ['Priority', 'الأولوية'],
+  high: ['High', 'عالية'],
+  medium: ['Medium', 'متوسطة'],
+  low: ['Low', 'منخفضة'],
+  before: ['Before you start', 'قبل البدء'],
+  stepNo: ['Step', 'الخطوة'],
+  action: ['What to do', 'وش تسوين'],
+  expected: ['What must happen', 'وش المفروض يصير'],
+  lastResult: ['Last result', 'آخر نتيجة'],
+  result: ['Result', 'النتيجة'],
+  source: ['Who judged', 'مين حكم'],
+  person: ['A person, by hand', 'شخص، يدوياً'],
+  machine: ['The engine, from recorded evidence', 'المحرك، من دليل مسجّل'],
+  note: ['Note', 'ملاحظة'],
+  picture: ['Picture attached', 'صورة مرفقة'],
+  yes: ['Yes', 'نعم'],
+  when: ['When', 'متى'],
+  session: ['Session', 'الجلسة'],
+  started: ['Started', 'بدأت'],
+  state: ['State', 'الوضع'],
+  finished: ['Finished', 'منتهية'],
+  unfinished: ['Not finished', 'غير منتهية'],
+  id: ['Number', 'الرقم'],
+  what: ['What is wrong', 'وش الغلط'],
+  open: ['Open', 'مفتوحة'],
+  closed: ['Closed', 'مغلقة'],
+  severity: ['Severity', 'الخطورة'],
+  found: ['How it was found', 'كيف انلقى'],
+  steps: ['Steps to reproduce', 'خطوات إعادة المشكلة'],
+  evidence: ['Evidence', 'الدليل'],
+  times: ['Times seen', 'عدد المرات'],
+  first: ['First seen', 'أول مرة'],
+  last: ['Last seen', 'آخر مرة'],
+  test: ['Test', 'الاختبار'],
+  runs: ['Runs kept', 'التشغيلات المحفوظة'],
+  why: ['Why', 'السبب'],
+  neverRun: ['Never run', 'ما اشتغل'],
+  ref: ['Reference', 'المرجع'],
+  requirement: ['Requirement', 'المتطلب'],
+  autoTests: ['Automated tests', 'اختبارات آلية'],
+  manualCases: ['Manual cases', 'حالات يدوية'],
+  skipped: ['Skipped', 'متروكة'],
+  notDone: ['Not done', 'ما انعملت'],
+} as const satisfies Record<string, Pair>;
+type Word = keyof typeof W;
+
+const FOUND: Record<IssueKind, Pair> = {
+  'failed-check': ['A test failed twice', 'اختبار فشل مرتين'],
+  finding: ['Exploring', 'الاستكشاف'],
+  judgement: ['A person judged it', 'حكم شخص'],
+  manual: ['Testing by hand', 'اختبار يدوي'],
+};
+export const foundText = (locale: Locale, kind: IssueKind): string => pick(FOUND[kind], locale);
+
+export function manualResultLabel(locale: Locale, result: ManualResult | null): string {
+  if (result === null) return pick(W.notDone, locale);
+  return result === 'skipped' ? pick(W.skipped, locale) : resultLabel(locale, result);
+}
+
+/** One fixed form, the user's own clock: "2026-12-26 14:05". It sorts as text and reads the same everywhere. */
+export function stamp(at: number | undefined): string {
+  if (!at) return '';
+  const d = new Date(at);
+  if (Number.isNaN(d.getTime())) return '';
+  const two = (n: number): string => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`;
+}
+
+export interface TableOptions {
+  locale: Locale;
+  appId: string;
+  /** Passwords that must not leave with the file. */
+  hide: readonly string[];
+}
+
+/** The issue in one line, without a hidden value. */
+export const issueTitle = (locale: Locale, issue: Issue): string => noteText(locale, issue.what);
+
+export function workTables(ws: Workspace, options: TableOptions): Record<TableId, Sheet> {
+  const { locale, appId, hide } = options;
+  const w = (key: Word): string => pick(W[key], locale);
+  const mine = <T extends { appId: string }>(items: readonly T[]): T[] => items.filter((item) => item.appId === appId);
+  const features = mine(ws.features);
+  const featureName = (id: string | undefined): string => features.find((f) => f.id === id)?.name ?? '';
+  const requirement = new Map(features.flatMap((f) => f.requirements.map((r) => [r.id, r] as const)));
+  const reqNames = (list: readonly string[] | undefined): string => (list ?? []).flatMap((id) => { const r = requirement.get(id); return r ? [r.ref || r.text] : []; }).join('\n');
+  const last = lastSessions(ws.sessions);
+  const cases = mine(ws.cases);
+  const clean = (sheet: Sheet): Sheet => ({ ...sheet, rows: sheet.rows.map((row) => row.map((cell): Cell => (typeof cell === 'string' ? hideSecrets(cell, hide) : cell))) });
+  const runText = (run: SavedRun | undefined): string => (run ? resultLabel(locale, run.result) : w('neverRun'));
+
+  const caseRows = cases.flatMap((c) => {
+    const session = last.get(c.id);
+    return c.steps.map((step, i): Cell[] => [c.title, w(c.kind === 'checklist' ? 'kindChecklist' : 'kindCase'), featureName(c.featureId), reqNames(c.requirementIds), w(c.priority), c.before, i + 1, step.action, step.expected, session ? resultLabel(locale, sessionResult(session)) : w('neverRun'), stamp(session?.finishedAt)]);
+  });
+  const sessionRows = mine(ws.sessions).flatMap((s, n) =>
+    s.steps.map((step, i): Cell[] => [n + 1, s.title, w(s.status === 'finished' ? 'finished' : 'unfinished'), stamp(s.startedAt), i + 1, step.action, step.expected, manualResultLabel(locale, step.result), w('person'), step.note, step.pictureId ? w('yes') : '', stamp(step.at)]),
+  );
+  const bugRows = mine(ws.issues).map((issue, n): Cell[] => [n + 1, issueTitle(locale, issue), w(issue.status), issue.severity ? w(issue.severity) : '', foundText(locale, issue.kind), featureName(issue.featureId), issue.steps.map((step, i) => `${i + 1}. ${step}`).join('\n'), issue.expected ?? '', (issue.evidence ?? []).join('\n'), issue.count, stamp(issue.firstSeen), stamp(issue.lastSeen)]);
+  const testRows = mine(ws.tests)
+    .filter((t) => t.type === 'automation')
+    .map((t): Cell[] => [t.title, featureName(t.featureId), reqNames(t.requirementIds), runText(t.lastRun), t.lastRun ? w('machine') : '', t.lastRun?.note && t.lastRun.result !== 'passed' ? noteText(locale, t.lastRun.note) : '', stamp(t.lastRun?.at), t.history.length]);
+  const requirementRows = features.flatMap((f) =>
+    f.requirements.map((r): Cell[] => [f.name, r.ref, r.text, mine(ws.tests).filter((t) => t.type === 'automation' && t.requirementIds?.includes(r.id)).map((t) => `${t.title}: ${runText(t.lastRun)}`).join('\n'), cases.filter((c) => c.requirementIds.includes(r.id)).map((c) => { const s = last.get(c.id); return `${c.title}: ${s ? resultLabel(locale, sessionResult(s)) : w('neverRun')}`; }).join('\n')]),
+  );
+  const cols = (...keys: Word[]): string[] => keys.map(w);
+  return {
+    cases: clean({ name: w('cases'), columns: cols('case', 'kind', 'feature', 'reqs', 'priority', 'before', 'stepNo', 'action', 'expected', 'lastResult', 'when'), rows: caseRows }),
+    sessions: clean({ name: w('sessions'), columns: cols('session', 'case', 'state', 'started', 'stepNo', 'action', 'expected', 'result', 'source', 'note', 'picture', 'when'), rows: sessionRows }),
+    bugs: clean({ name: w('bugs'), columns: cols('id', 'what', 'state', 'severity', 'found', 'feature', 'steps', 'expected', 'evidence', 'times', 'first', 'last'), rows: bugRows }),
+    tests: clean({ name: w('tests'), columns: cols('test', 'feature', 'reqs', 'lastResult', 'source', 'why', 'when', 'runs'), rows: testRows }),
+    requirements: clean({ name: w('requirements'), columns: cols('feature', 'ref', 'requirement', 'autoTests', 'manualCases'), rows: requirementRows }),
+  };
+}

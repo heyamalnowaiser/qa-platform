@@ -1,14 +1,17 @@
 import type { Locale, TestCase } from '@qa/core';
 import { buildTestCase, understand, type GlossaryEntry } from '@qa/language';
+import { coverPicker, type Covers } from './cover';
+import { DEMO_PASSWORDS, EXAMPLE_VALUES, exportBox, saveFile } from './exports';
 import { LATER, measureLabel, noteText, resultLabel, t, type StringKey } from './i18n';
 import { labApi } from './lab';
+import { allPictures, dropPictures, pictures } from './pictures';
 import { SAMPLES, STARTER_IDS } from './samples';
 import { isLocal } from './local';
 import { heldOutQuality } from './quality-held';
 import { localQuality } from './quality-local';
 import { currentProfile, lexiconFor, workspace } from './session';
 import { h } from './ui';
-import { homeSummary } from './workspace';
+import { exportWorkspace, homeSummary, importWorkspace, picturesOf, type SavedTest } from './workspace';
 
 interface CloudTest {
   title: string;
@@ -138,12 +141,15 @@ export function homePage(locale: Locale): HTMLElement {
   const brokenEmpty = summary.broken.tests.length + summary.broken.issues.length === 0;
 
   const needs = h('ul', { class: 'answers' });
-  const { neverRun, unclear, firstManual, manual } = summary.needsYou;
+  const { neverRun, unclear, firstManual, manual, byHandOpen, byHandBad } = summary.needsYou;
+  if (byHandBad.length > 0) needs.append(line(tr('homeByHandBad', { n: byHandBad.length }), byHandBad.map((c) => c.title)));
   if (neverRun.length > 0) needs.append(line(tr('homeNeverRun', { n: neverRun.length }), neverRun.map((s) => s.title)));
   if (unclear.length > 0) needs.append(line(tr('homeUnclear', { n: unclear.length }), unclear.map((s) => s.title)));
   if (firstManual.length > 0) needs.append(line(tr('homeFirstManual', { n: firstManual.length }), firstManual.map((s) => s.title)));
   if (manual.length > 0) needs.append(line(tr('homeManual', { n: manual.length }), manual.map((s) => s.title)));
-  const needsEmpty = neverRun.length + unclear.length + firstManual.length + manual.length === 0;
+  if (byHandOpen.length > 0) needs.append(line(tr('homeByHandOpen', { n: byHandOpen.length }), byHandOpen.map((c) => c.title)));
+  if (manual.length + byHandOpen.length + byHandBad.length > 0) needs.append(h('li', {}, h('a', { href: '#/manual' }, tr('mTitle'))));
+  const needsEmpty = byHandOpen.length + byHandBad.length + neverRun.length + unclear.length + firstManual.length + manual.length === 0;
 
   const [answerKey, whyKey, tone] = RELEASE_KEY[summary.release];
   const release = h('div', { class: 'answer-card', 'data-testid': 'home-release', 'data-release': summary.release }, h('h2', {}, tr('homeRelease')), h('p', {}, h('strong', { class: `stamp ${tone}` }, tr(answerKey))), h('p', {}, tr(whyKey)), h('p', { class: 'muted' }, tr('homeCounts', summary.counts)));
@@ -208,6 +214,18 @@ export function libraryPage(locale: Locale, rerender: () => void): HTMLElement {
     void labApi.runTests(list);
   };
 
+  const features = workspace.value.features.filter((f) => f.appId === profile.id);
+  const covers = (saved: SavedTest): HTMLElement => {
+    const value: Covers = { ...(saved.featureId ? { featureId: saved.featureId } : {}), requirementIds: [...(saved.requirementIds ?? [])] };
+    const keep = (): void =>
+      workspace.updateTest(saved.id, (test) => {
+        if (value.featureId) test.featureId = value.featureId;
+        else delete test.featureId;
+        test.requirementIds = [...value.requirementIds];
+      });
+    return h('details', { 'data-testid': 'library-covers' }, h('summary', {}, tr('libCovers')), coverPicker(locale, value, keep));
+  };
+
   const tools = h('div', { class: 'chips' });
   const runnable = tests.filter((s) => s.type === 'automation' && s.test.steps.length > 0);
   if (runnable.length > 0) {
@@ -230,23 +248,34 @@ export function libraryPage(locale: Locale, rerender: () => void): HTMLElement {
   if (profile.id === 'dukkan') tools.append(starter);
   const exportButton = h('button', { type: 'button', class: 'secondary', 'data-testid': 'library-export' }, tr('libExport'));
   exportButton.addEventListener('click', () => {
-    const url = URL.createObjectURL(new Blob([workspace.exportJson()], { type: 'application/json' }));
-    const link = h('a', { href: url, download: 'qa-platform-workspace.json' });
-    link.click();
-    URL.revokeObjectURL(url);
+    void allPictures().then((pictures) => {
+      const { text, asks } = exportWorkspace(workspace.value, DEMO_PASSWORDS, pictures, EXAMPLE_VALUES);
+      saveFile('qa-platform-workspace.json', text, 'application/json');
+      status.textContent = asks > 0 ? tr('libExportedAsks', { n: asks }) : tr('libExported');
+    });
   });
   const file = h('input', { type: 'file', accept: 'application/json,.json', id: 'import-file', class: 'visually-hidden', 'data-testid': 'library-import' });
   file.addEventListener('change', () => {
     const chosen = file.files?.[0];
     if (!chosen) return;
-    void chosen.text().then((text) => say(workspace.importJson(text) ? 'libImported' : 'libImportBad'));
+    void chosen.text().then(async (text) => {
+      const read = importWorkspace(text, DEMO_PASSWORDS);
+      if (!read) return say('libImportBad');
+      const before = picturesOf(workspace.value);
+      for (const [id, picture] of Object.entries(read.pictures)) await pictures().put(id, picture).catch(() => undefined);
+      workspace.replace(read.workspace);
+      dropPictures(before);
+      say('libImported');
+    });
   });
   const importLabel = h('label', { for: 'import-file', class: 'button secondary', title: tr('libImportLabel') }, tr('libImport'));
   const reset = h('button', { type: 'button', class: 'ghost', 'data-testid': 'library-reset' }, tr('libReset'));
   const confirm = h('div', { class: 'confirm', hidden: true, role: 'alertdialog', 'aria-label': tr('libReset') }, h('p', {}, tr(isLocal ? 'libResetAskLocal' : 'libResetAsk')));
   const yes = h('button', { type: 'button', class: 'danger', 'data-testid': 'library-reset-yes' }, tr('libResetYes'));
   yes.addEventListener('click', () => {
+    const before = picturesOf(workspace.value);
     workspace.reset();
+    dropPictures(before);
     say('libResetDone');
   });
   const no = h('button', { type: 'button', class: 'ghost' }, tr('cancel'));
@@ -286,12 +315,14 @@ export function libraryPage(locale: Locale, rerender: () => void): HTMLElement {
           h('td', { dir: 'auto' }, saved.title, h('br'), h('span', { class: 'muted' }, saved.locale === 'ar' ? 'العربية' : 'English')),
           h('td', {}, h('span', { class: 'tag' }, tr(TYPE_LABEL[saved.type]))),
           h('td', {}, result, run ? h('div', { class: 'muted' }, dateText(locale, run.at)) : null, run?.note && run.result !== 'passed' ? h('div', { class: 'muted', dir: 'auto' }, noteText(locale, run.note)) : null),
-          h('td', {}, actions),
+          h('td', {}, actions, features.length > 0 && saved.type === 'automation' ? covers(saved) : null),
         ),
       );
     }
     page.append(h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': tr('libTitle') }, h('table', { 'data-testid': 'library-table' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, tr('libTest')), h('th', { scope: 'col' }, tr('libType')), h('th', { scope: 'col' }, tr('libLast')), h('th', { scope: 'col' }, tr('libActions')))), body)));
   }
+
+  page.append(exportBox(locale));
 
   /* Glossary */
   const glossary = workspace.value.glossary.filter((g) => g.locale === locale);

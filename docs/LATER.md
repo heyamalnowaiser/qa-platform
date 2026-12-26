@@ -10,7 +10,8 @@ Nothing here is needed for the product to work today. Each item sits behind an i
 | Testing the user's own Android or iOS app, and writing phone tests in the chat | It needs an emulator on the user's computer (for iOS a Mac) or a cloud run they start, and a map of the app for the language rules | `AndroidDriver` and `IosDriver` in `packages/runner-mobile` already take any app id; missing are a way to hand over an app, exploring through `survey()`, and healing |
 | Two-finger gestures, permission questions, web pages inside an app | Not needed by the demo app, so not proven | New `DeviceStep` kinds in `packages/core/src/model.ts` and methods on `Phone` |
 | Push notifications on mobile | Needs signing and store accounts | Mobile driver |
-| Server database, sign-in, teams, billing | Not in this release | `KeyValueStore` in `apps/web/src/storage.ts`; see "Adding a server later" in `docs/ARCHITECTURE.md` |
+| Sharing manual work between people, assigning a session to someone | There is no server and no sign-in; work is on one device and travels as an export file | The server database below |
+| Server database, sign-in, teams, billing | Not in this release | `KeyValueStore` in `packages/workspace/src/storage.ts`; see "Adding a server later" in `docs/ARCHITECTURE.md` |
 | A dedicated secret scanner in CI (for example gitleaks) | The built-in pattern scan plus GitHub secret scanning cover this release | `scripts/scan-secrets.mjs` and the CI workflow |
 | Self-hosted fonts for Arabic | System fonts are used to keep the site free of third-party requests | `--font` in `apps/web/src/styles.css` |
 

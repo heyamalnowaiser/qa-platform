@@ -12,6 +12,9 @@ packages/runner-web  in-page Driver for a same-origin page, healing        (impo
 packages/codegen     Playwright TypeScript generator and reader; Android and iOS code   (imports core)
 packages/explorer    walks an app through a Driver and draws its map       (imports core, language)
 packages/scenarios   scenario suggestions from a profile and a map         (imports core, language)
+packages/workspace   the user's saved work: tests, runs, issues, features, manual
+                     cases and sessions; export and import      (imports core, language, scenarios)
+packages/reports     result words, tables, Excel, CSV, bug reports         (imports core, workspace)
 packages/runner-playwright  the local engine: the Lab's page code inside a real browser,
                      a Node Driver around it, and the safety rules         (imports core, runner-web)
 packages/runner-mobile  the Android and iOS Drivers: read a screen, find by exact name,
@@ -30,7 +33,7 @@ scripts              boundary check, secret scan, cloud-results builder, parity 
                      local build, desktop icon, real-site proof
 ```
 
-Planned modules, added in their stage: `evidence`, `reports`, `cli`, `mcp`.
+Planned modules, added in their stage: `cli`, `mcp`.
 
 ## The local app (Stage 2X)
 
@@ -77,6 +80,14 @@ ios.yml: bundle the suite on Linux -> on a Mac, for one language: build the app 
 - `AppiumSession` holds what both phones do in exactly the same way through Appium; `AppiumPhone` and `AppiumIosPhone` add the rest.
 - `e2e/mobile/bench.ts` runs the suite, keeps the evidence and searches it for secrets. Each phone hands it a small `Bench`: how to connect, film, read logs and break the tool.
 - Decisions 77 and later hold the reasons.
+
+## Manual testing and files (Stage 6)
+
+- **Saved work is a package** (`packages/workspace`), no longer part of the site, so the site, the reports, the command line and MCP read the same work with the same rules. `apps/web/src/workspace.ts` only passes it on. The version stays 2: features, cases and sessions are added lists, and work without them opens as before.
+- **A session holds its own copy of the steps.** Editing or deleting a case never changes what was tested. `source: 'manual'` is set when a session is read, whatever the file says.
+- **Pictures** are kept beside the work behind `PictureStore`: IndexedDB in a browser, `pictures/` in the project folder of the local app. They are drawn again as JPEG first, which removes the hidden data of a photo and anything that is not a picture.
+- **Files are written by our own code** (`packages/reports`): an `.xlsx` is a zip of a few XML files. `sheet.ts` is the one place that disarms formulas, for both formats.
+- **What leaves the app holds no password** (`exchange.ts`, `apps/web/src/exports.ts`).
 
 ## Test model (`packages/core/src/model.ts`)
 
