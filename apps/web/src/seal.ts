@@ -46,7 +46,7 @@ export function sealSecrets(test: TestCase, isSecretField: (name: string) => boo
 /* ---------- What leaves the Lab: exported code and issue reports ---------- */
 
 /** The values the profile itself writes down: the demo account is public, in the profile and on the demo's own page. */
-function published(profile: AppProfile): Set<string> {
+export function published(profile: AppProfile): Set<string> {
   const quoted = profile.macros.flatMap((macro) => [...(macro.steps?.en ?? []), ...(macro.steps?.ar ?? [])]).flatMap((line) => [...line.matchAll(/"([^"]*)"/g)].map((match) => match[1] ?? ''));
   return new Set([...quoted, ...(profile.inputs ?? []).flatMap((input) => input.values)]);
 }

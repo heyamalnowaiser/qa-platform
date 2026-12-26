@@ -252,3 +252,32 @@ textarea.code { width: 100%; max-height: none; white-space: pre; resize: vertica
 .android-shot { display: block; max-width: 100%; width: auto; max-height: 460px; border: 1px solid var(--line); border-radius: 10px; }
 .android-problem { color: var(--failed); font-size: 0.88rem; }
 .android-text { overflow: auto; max-height: 320px; background: var(--sunken); border-radius: 8px; padding: 10px; font-size: 0.76rem; }
+
+/* ---------- Testing by hand ---------- */
+.button.secondary { border-color: var(--accent); }
+.builder-field input[type="text"], .builder-field textarea { width: 100%; }
+.card h2, .editor h2 { overflow-wrap: anywhere; }
+.cover { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.cover fieldset { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; display: grid; gap: 4px; margin: 0; min-width: 0; }
+.cover legend { font-size: 0.85rem; font-weight: 700; }
+.check { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; }
+.check span { overflow-wrap: anywhere; min-width: 0; }
+.check input { min-width: 18px; min-height: 18px; accent-color: var(--accent); }
+.case-steps { padding-inline-start: 22px; display: grid; gap: 14px; }
+.case-steps > li { min-width: 0; }
+.case-steps > li > * + * { margin-top: 8px; }
+.manual-session { gap: 14px; }
+.manual-session h2 { font-size: 1.15rem; color: var(--ink); letter-spacing: 0; text-transform: none; }
+.session-step { border-inline-start: 4px solid var(--accent); padding: 6px 14px; display: grid; gap: 6px; overflow-wrap: anywhere; }
+.session-step .scenario-text { font-size: 1.1rem; }
+.keep-lines { white-space: pre-line; overflow-wrap: anywhere; }
+.chip[class*="result-"] { min-height: 44px; padding: 8px 18px; font-weight: 700; }
+.chip.result-passed[aria-pressed="true"] { background: var(--passed); border-color: var(--passed); color: var(--surface); }
+.chip.result-failed[aria-pressed="true"] { background: var(--failed); border-color: var(--failed); color: var(--surface); }
+.chip.result-blocked[aria-pressed="true"] { background: var(--blocked); border-color: var(--blocked); color: var(--surface); }
+.session-overview { padding-inline-start: 22px; }
+.session-overview .cite { text-align: start; overflow-wrap: anywhere; }
+.session-overview [aria-current] { font-weight: 700; }
+.pill.blocked { color: var(--blocked); }
+.pictures { display: grid; gap: 8px; }
+.pictures .evidence-shot { max-height: 420px; }

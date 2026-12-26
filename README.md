@@ -4,7 +4,7 @@ A chat-first QA teammate for web and mobile. Describe a test in plain Arabic or 
 
 **Live:** https://heyamalnowaiser.github.io/qa-platform/
 
-## What works today (Stages 1 to 4)
+## What works today (Stages 1 to 5, and part of 6)
 
 - A live lab in the browser that understands everyday Arabic and English with rules (no AI): it matches your words to the app's real buttons, fields, pages and texts, shows what it understood, asks one short question about an unclear part, and never runs a guess.
 - A real in-page runner on two demo apps (a shop and a clinic) with seeded bugs, step-by-step evidence, replay, and verdicts (passed, failed, inconclusive, blocked) with the likely cause shown separately.
@@ -17,6 +17,7 @@ A chat-first QA teammate for web and mobile. Describe a test in plain Arabic or 
 
 - **Android (Stage 4):** the same test model and verdict rules on an Android emulator in GitHub Actions, with a small Arabic and English demo app, its seeded bugs, and generated WebdriverIO code that is run on the emulator too. The site shows the recorded results, pictures, videos, screen structure and logs apart from the web results.
 - **iOS (Stage 5):** the same demo app written for iOS, and the same tests, on an iPhone simulator on GitHub's free Mac machines, with their own page of recorded results. No Mac, iPhone or Apple account is needed.
+- **Testing by hand (Stage 6, part A):** features and requirements, test cases and checklists, a guided session with notes and pictures that can be paused, bug reports, and Excel and CSV files that open right in Arabic. A person's result is always marked as manual.
 
 What does not exist yet is listed on the site's "Coming later" page and in `STATUS.md`. The public live site is the demo and tests the demo apps only; testing any website works from the local app.
 

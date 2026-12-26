@@ -3,6 +3,7 @@ import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { extname, join } from 'node:path';
 import { cleanAddress, routeOf } from '@qa/core';
+import { isPicture, isPictureId } from '@qa/workspace';
 import { MODELS } from '@qa/provider-openrouter';
 import { approvedIds, Busy, checkTest, Engine, type Send } from './engine';
 import { runSecrets, scrubStored } from './secrets';
@@ -158,6 +159,20 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string): Pro
     }
     // A value that is asked for at every run is never written to disk, whatever the page sent.
     store.saveWorkspace(id, JSON.stringify(scrubStored(parsed)));
+    return json(res, 200, { saved: true });
+  }
+  if (head === 'pictures' && id && action) {
+    if (id !== 'demo') projectOf(id);
+    if (!isPictureId(action)) throw new Refused(400, 'bad-picture');
+    if (method === 'GET') return json(res, 200, { value: store.picture(id, action) });
+    if (method === 'DELETE') {
+      store.removePicture(id, action);
+      return json(res, 200, { removed: true });
+    }
+    if (method !== 'PUT') throw new Refused(405, 'bad-method');
+    const { value } = await body(req);
+    if (!isPicture(value)) throw new Refused(400, 'bad-picture');
+    store.savePicture(id, action, value);
     return json(res, 200, { saved: true });
   }
   if (head !== 'projects') throw new Refused(404, 'not-found');

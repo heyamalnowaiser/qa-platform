@@ -98,6 +98,31 @@ export class Store {
     renameSync(temp, file);
   }
 
+  /* ---------- Pictures a person attached to a manual step ---------- */
+
+  private pictureFile(name: string, picture: string): string {
+    if (!/^[a-z0-9][a-z0-9-]{0,59}$/.test(picture)) throw new Error('Not a picture id');
+    return join(name === 'demo' ? join(this.root, 'demo-pictures') : join(this.dir(name), 'pictures'), `${picture}.txt`);
+  }
+
+  picture(name: string, picture: string): string | null {
+    try {
+      return readFileSync(this.pictureFile(name, picture), 'utf8');
+    } catch {
+      return null;
+    }
+  }
+
+  savePicture(name: string, picture: string, dataUrl: string): void {
+    const file = this.pictureFile(name, picture);
+    mkdirSync(join(file, '..'), { recursive: true });
+    writeFileSync(file, dataUrl, { encoding: 'utf8', mode: 0o600 });
+  }
+
+  removePicture(name: string, picture: string): void {
+    rmSync(this.pictureFile(name, picture), { force: true });
+  }
+
   /* ---------- A sign-in the user made themselves. It never leaves this folder. ---------- */
 
   sessionFile(id: string): string {
