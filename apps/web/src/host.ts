@@ -12,6 +12,10 @@ export class IframeHost implements PageHost {
     return new URL(this.siteBase + path, window.location.origin);
   }
 
+  address(path: string): string {
+    return this.url(path).href;
+  }
+
   private nextLoad(): Promise<void> {
     return new Promise((resolve, reject) => {
       const timer = window.setTimeout(() => {

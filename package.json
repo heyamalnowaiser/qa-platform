@@ -31,6 +31,7 @@
     "desktop-icon": "node scripts/desktop-icon.mjs",
     "benchmark:held-out": "node benchmark/held-out/run.mjs",
     "benchmark:proof": "npm run build && npm run build:local && node scripts/run-with-env.mjs RUN_BENCHMARK=proof vitest run e2e/engine/proof-measure",
+    "benchmark:personas": "npm run build && npm run build:local && node scripts/run-with-env.mjs RUN_BENCHMARK=personas vitest run e2e/engine/persona-measure",
     "benchmark:critic": "node scripts/run-with-env.mjs RUN_BENCHMARK=critic vitest run e2e/engine/critic-measure",
     "benchmark:heals": "node scripts/run-with-env.mjs RUN_BENCHMARK=heals vitest run e2e/engine/heal-measure",
     "benchmark:local": "npm run build && npm run build:local && node scripts/run-with-env.mjs RUN_BENCHMARK=local vitest run e2e/engine"

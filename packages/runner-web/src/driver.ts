@@ -1,7 +1,8 @@
 import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, hideAcross, hideSecrets, holdsSecret, QUIET_MS, SETTLE_CAP_MS, unsupportedStep, valueMatches, type Driver, type Evidence, type PageSurvey, type Step, type StepObservation } from '@qa/core';
 import { PageFaults } from './faults';
 import { missingLabel } from './missing';
-import { clean, findClickable, findField, findVisibleText, isSecretField, labelledText, leafTexts, pictureOf, setFieldValue, surveyDocument, visibleText, type DomOptions, type Found } from './dom';
+import { browserAsks, linkTo, namelessOnScreen, sameAddress } from './persona';
+import { accessibleName, clean, findClickable, findField, findVisibleText, isSecretField, isVisible, labelledText, leafTexts, pictureOf, setFieldValue, surveyDocument, visibleText, type DomOptions, type Found } from './dom';
 
 /** Where the page under test lives. The web app backs this with an iframe. */
 export interface PageHost {
@@ -14,7 +15,13 @@ export interface PageHost {
   takeErrors?(): string[];
   /** Load the current address again, keeping what a browser keeps over a reload (storage, cookies). */
   reload?(): Promise<void>;
+  /** The full address of a path of the test, as the page itself would write it. */
+  address?(path: string): string;
 }
+
+type ClickStep = Extract<Step, { kind: 'click' }>;
+/** What came of a press, for the tester personalities (Pressed in @qa/personas). */
+type Pressed = StepObservation & { reacted?: boolean; fact?: { code: 'dead-link'; params: Record<string, string> } };
 
 export interface DomDriverOptions {
   timeoutMs?: number;
@@ -26,6 +33,10 @@ export interface DomDriverOptions {
   confirmMs?: number;
   /** How long the page must be still after it reacted. Defaults to the shared QUIET_MS. */
   quietMs?: number;
+  /** The pause between the two presses of a quick double press. */
+  doubleMs?: number;
+  /** How long the page is left alone after a press nobody waited for. */
+  calmMs?: number;
   /** Called with the element about to be used, so a UI can point at it. */
   onTarget?: (element: HTMLElement | null) => void;
 }
@@ -224,6 +235,76 @@ export class DomDriver implements Driver {
     return survey;
   }
 
+  /* ---------- Presses, also the ways a tester personality does them (PersonaSite in @qa/personas) ---------- */
+
+  /** A press nobody waited for: what the page does about it is still being watched. */
+  private pending: { settled(): Promise<boolean> } | null = null;
+
+  private pressable(name: string): Found | null {
+    const hit = findClickable(this.host.document(), name, this.dom);
+    return hit && !(hit.element as HTMLButtonElement).disabled ? hit : null;
+  }
+
+  async press(step: ClickStep, how: 'once' | 'twice' | 'no-wait' | 'keys'): Promise<Pressed> {
+    const { name } = step.target;
+    // A page cannot press real keys for the user: only a real browser can.
+    if (how === 'keys') return unsupportedStep(step, 'in-page');
+    const found = await this.waitFor<Found>(() => this.pressable(name));
+    // Shown but switched off is not the same as gone: nothing else may be pressed in its place.
+    if (!found) return { status: 'not-found', note: { code: findClickable(this.host.document(), name, this.dom) ? 'clickable-disabled' : 'clickable-not-found', params: { name } } };
+    return this.pressOn(found, name, how);
+  }
+
+  private async pressOn({ element, locator }: Found, name: string, how: 'once' | 'twice' | 'no-wait'): Promise<Pressed> {
+    this.options.onTarget?.(element);
+    element.scrollIntoView?.({ block: 'nearest' });
+    this.remember();
+    const watch = this.watch();
+    element.click();
+    if (how === 'twice') {
+      await sleep(this.options.doubleMs ?? 60);
+      // The second press is meant for the same control. When the app has taken it away by then, there is nothing to press.
+      if (isVisible(element, this.dom) && !(element as HTMLButtonElement).disabled) element.click();
+    }
+    const seen: StepObservation = { status: 'ok', locator, note: { code: 'clicked', params: { name } } };
+    if (how === 'no-wait') {
+      this.silent = false;
+      this.pending = watch;
+      return seen;
+    }
+    this.silent = !(await watch.settled());
+    return { ...seen, reacted: !this.silent || browserAsks(element) };
+  }
+
+  async answer(): Promise<void> {
+    const { pending } = this;
+    this.pending = null;
+    await sleep(this.options.calmMs ?? 600);
+    await pending?.settled();
+  }
+
+  async isThere(name: string): Promise<boolean> {
+    return this.pressable(name) !== null;
+  }
+
+  async follow(path: string): Promise<Pressed | 'here' | null> {
+    const target = this.host.address?.(path);
+    const at = (): string => this.host.document().location.href;
+    if (target === undefined || sameAddress(at(), target)) return 'here';
+    const link = linkTo(this.host.document(), target, this.dom);
+    if (!link) return null;
+    const name = accessibleName(link);
+    const before = at();
+    const seen = await this.pressOn({ element: link, locator: { strategy: 'role', role: 'link', name, exact: true } }, name, 'once');
+    if (seen.reacted === false && at() === before) return { ...seen, status: 'not-found', note: { code: 'dead-link', params: { name } }, fact: { code: 'dead-link', params: { name } } };
+    return seen;
+  }
+
+  async look(step: ClickStep | Extract<Step, { kind: 'fill' }>): Promise<{ code: 'no-words' | 'no-label'; params: Record<string, string> } | null> {
+    const code = namelessOnScreen(this.host.document(), step.kind, step.target.name, this.dom);
+    return code ? { code, params: { name: step.target.name } } : null;
+  }
+
   async perform(step: Step): Promise<StepObservation> {
     switch (step.kind) {
       case 'open': {
@@ -232,19 +313,8 @@ export class DomDriver implements Driver {
         return { status: 'ok', note: { code: 'opened', params: { path: step.path } } };
       }
       case 'click': {
-        const found = await this.waitFor<Found>(() => {
-          const hit = findClickable(this.host.document(), step.target.name, this.dom);
-          return hit && !(hit.element as HTMLButtonElement).disabled ? hit : null;
-        });
-        // Shown but switched off is not the same as gone: nothing else may be pressed in its place.
-        if (!found) return { status: 'not-found', note: { code: findClickable(this.host.document(), step.target.name, this.dom) ? 'clickable-disabled' : 'clickable-not-found', params: { name: step.target.name } } };
-        this.options.onTarget?.(found.element);
-        found.element.scrollIntoView?.({ block: 'nearest' });
-        this.remember();
-        const watch = this.watch();
-        found.element.click();
-        this.silent = !(await watch.settled());
-        return { status: 'ok', locator: found.locator, note: { code: 'clicked', params: { name: step.target.name } } };
+        const { reacted: _, ...seen } = await this.press(step, 'once');
+        return seen;
       }
       case 'fill': {
         const found = await this.waitFor<Found>(() => findField(this.host.document(), step.target.name, this.dom));

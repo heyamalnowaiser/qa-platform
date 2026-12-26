@@ -1,4 +1,4 @@
-import { accessibleName, clean, coverage, findClickable, findField, findVisibleText, isSecretField, isVisible, labelledText, leafTexts, lookAtArabic, lookAtLayout, lookAtLinks, missingLabel, PageFaults, surveyDocument, visibleText, type Coverage, type DomOptions, type MissingLabel, type PageArabic, type PageLayout } from '@qa/runner-web';
+import { accessibleName, browserAsks, clean, coverage, findClickable, findField, findVisibleText, isSecretField, isVisible, labelledText, leafTexts, linkTo, lookAtArabic, lookAtLayout, lookAtLinks, missingLabel, namelessOnScreen, PageFaults, surveyDocument, visibleText, type Coverage, type DomOptions, type MissingLabel, type PageArabic, type PageLayout } from '@qa/runner-web';
 import type { PageLink, PageSurvey, ResolvedLocator, ValueSpec } from '@qa/core';
 import { AGENT_GLOBAL } from './agent-name';
 import type { BotSample, ClickInfo } from './safety';
@@ -52,6 +52,18 @@ export interface ClickProbe {
   info: ClickInfo;
 }
 
+/** Where the keyboard focus stands. */
+export interface FocusSpot {
+  /** A number for this element, the same as long as it lives. 0: nothing on the page has the focus. */
+  id: number;
+  /** The focus is on the control that is wanted, or inside it. */
+  on: boolean;
+  /** The element has several stops of its own (a date, a player, a frame), so standing still on it is no trap. */
+  inner: boolean;
+  /** The wanted control and the focus are in one group that is moved through with the arrow keys. */
+  group: boolean;
+}
+
 export interface FieldProbe {
   locator: ResolvedLocator;
   secret: boolean;
@@ -59,7 +71,69 @@ export interface FieldProbe {
   tag: string;
 }
 
+const numbers = new WeakMap<Element, number>();
+let next = 1;
+/** Presses that are not meant for this element are swallowed while it is set. */
+let guarded: HTMLElement | null = null;
+const PRESSES = ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click', 'dblclick'] as const;
+const onlyGuarded = (event: Event): void => {
+  if (!guarded || (event.target instanceof Node && guarded.contains(event.target))) return;
+  event.stopImmediatePropagation();
+  event.preventDefault();
+};
+
+/** The element with the focus, also inside open shadow trees. */
+function focused(): Element | null {
+  let el = document.activeElement;
+  while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+  return el === document.body || el === document.documentElement ? null : el;
+}
+const GROUPS = '[role=tablist], [role=menu], [role=menubar], [role=listbox], [role=radiogroup], [role=tree], [role=grid], [role=toolbar]';
+const MANY_STOPS = 'iframe, frame, object, embed, video, audio, input[type=date], input[type=time], input[type=datetime-local], input[type=month], input[type=week]';
+
 const agent = {
+  /* For the tester personalities: they only read, except that a press meant for something else is swallowed. */
+  focus(): FocusSpot {
+    const el = focused();
+    if (!el) return { id: 0, on: false, inner: false, group: false };
+    if (!numbers.has(el)) numbers.set(el, next++);
+    const radio = (one: Element | null): string | null => (one instanceof HTMLInputElement && one.type === 'radio' ? one.name : null);
+    const group = !!target && ((el.closest(GROUPS) !== null && el.closest(GROUPS) === target.closest(GROUPS)) || (radio(target) !== null && radio(target) !== '' && radio(el) === radio(target)));
+    return { id: numbers.get(el) ?? 0, on: !!target && (el === target || target.contains(el)), inner: el.matches(MANY_STOPS) || el.tagName.includes('-'), group };
+  },
+  /** Is the wanted control part of a group that is moved through with the arrow keys? */
+  inGroup(): boolean {
+    return !!target && (target.closest(GROUPS) !== null || (target instanceof HTMLInputElement && target.type === 'radio'));
+  },
+  onlyTarget(): void {
+    guarded = target;
+    for (const name of PRESSES) window.addEventListener(name, onlyGuarded, true);
+  },
+  anyTarget(): void {
+    guarded = null;
+    for (const name of PRESSES) window.removeEventListener(name, onlyGuarded, true);
+  },
+  targetAlive(): boolean {
+    return guarded !== null && guarded.isConnected && isVisible(guarded, DOM) && (guarded as HTMLButtonElement).disabled !== true;
+  },
+  browserAsks(): boolean {
+    return target !== null && target.isConnected && browserAsks(target);
+  },
+  linkTo(address: string): ClickProbe | null {
+    const link = linkTo(document, address, DOM);
+    target = link;
+    return link && { locator: { strategy: 'role', role: 'link', name: accessibleName(link), exact: true }, disabled: false, info: clickInfo(link) };
+  },
+  /** Takes [what is done, name] as JSON. */
+  nameless(asked: string): 'no-words' | 'no-label' | null {
+    const [kind, name] = JSON.parse(asked) as ['click' | 'fill', string];
+    return namelessOnScreen(document, kind, name, DOM);
+  },
+  /** What a select holds now. */
+  chosen(): { value: string; label: string } {
+    return target instanceof HTMLSelectElement ? { value: target.value, label: clean(target.selectedOptions[0]?.textContent) } : { value: '', label: '' };
+  },
+
   /** Finds what the Lab would press for this name and keeps it for the driver to press. */
   click(name: string): ClickProbe | null {
     const found = findClickable(document, name, DOM);

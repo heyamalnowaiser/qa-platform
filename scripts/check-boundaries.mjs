@@ -15,6 +15,7 @@ const ALLOWED = {
   'packages/provider-openrouter': ['@qa/core'],
   'packages/proof': ['@qa/core'],
   'packages/critic': ['@qa/core', '@qa/language'],
+  'packages/personas': ['@qa/core', '@qa/proof'],
   'packages/explorer': ['@qa/core', '@qa/language'],
   'packages/scenarios': ['@qa/core', '@qa/language'],
   'packages/workspace': ['@qa/core', '@qa/checks', '@qa/proof', '@qa/language', '@qa/scenarios'],
@@ -24,7 +25,7 @@ const ALLOWED = {
   'apps/web': ['@qa/core', '@qa/critic', '@qa/proof', '@qa/authoring', '@qa/checks', '@qa/language', '@qa/codegen', '@qa/runner-web', '@qa/explorer', '@qa/scenarios', '@qa/workspace', '@qa/reports'],
 };
 // Engine packages must stay free of browser-only or Node-only runtime imports.
-const NO_PLATFORM = ['packages/core', 'packages/language', 'packages/codegen', 'packages/explorer', 'packages/scenarios', 'packages/provider-openrouter', 'packages/workspace', 'packages/reports', 'packages/checks', 'packages/authoring', 'packages/proof', 'packages/critic'];
+const NO_PLATFORM = ['packages/core', 'packages/language', 'packages/codegen', 'packages/explorer', 'packages/scenarios', 'packages/provider-openrouter', 'packages/workspace', 'packages/reports', 'packages/checks', 'packages/authoring', 'packages/proof', 'packages/critic', 'packages/personas'];
 
 function files(dir) {
   const out = [];
