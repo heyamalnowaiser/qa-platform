@@ -14,7 +14,9 @@ packages/explorer    walks an app through a Driver and draws its map       (impo
 packages/scenarios   scenario suggestions from a profile and a map         (imports core, language)
 packages/workspace   the user's saved work: tests, runs, issues, features, manual
                      cases and sessions; export and import      (imports core, language, scenarios)
-packages/reports     result words, tables, Excel, CSV, bug reports         (imports core, workspace)
+packages/checks      page checks: what was seen in, verdict out (pure)      (imports core)
+packages/reports     result words, tables, Excel, CSV, bug reports, words of the
+                     checks, coverage, trend and steadiness      (imports core, workspace, checks)
 packages/runner-playwright  the local engine: the Lab's page code inside a real browser,
                      a Node Driver around it, and the safety rules         (imports core, runner-web)
 packages/runner-mobile  the Android and iOS Drivers: read a screen, find by exact name,
@@ -88,6 +90,16 @@ ios.yml: bundle the suite on Linux -> on a Mac, for one language: build the app 
 - **Pictures** are kept beside the work behind `PictureStore`: IndexedDB in a browser, `pictures/` in the project folder of the local app. They are drawn again as JPEG first, which removes the hidden data of a photo and anything that is not a picture.
 - **Files are written by our own code** (`packages/reports`): an `.xlsx` is a zip of a few XML files. `sheet.ts` is the one place that disarms formulas, for both formats.
 - **What leaves the app holds no password** (`exchange.ts`, `apps/web/src/exports.ts`).
+
+## Page checks and the report (Stage 6)
+
+- **Looking and judging are apart.** `packages/runner-web/src/look.ts` and `packages/runner-playwright/src/look.ts` only write down what a page shows. `packages/checks` turns that into a verdict and never touches a page, so the Lab and the local app cannot disagree about the rules.
+- **One rule for every check:** a surely wrong thing is failed; a thing a person must decide is inconclusive; nothing to look at is inconclusive; a page that did not open is blocked. A check carries what it looked at and its limits.
+- **The Lab** (`apps/web/src/lab-checks.ts`) opens a demo page in a frame. **The local engine** (`apps/local/src/checks.ts`) opens a real browser with the same guards as every other job: one site, reading only.
+- **Links** are asked with HEAD, then GET. Other sites are never asked, robots.txt is kept, and an address that looks like an action (sign out, delete) is left alone. In an app with `#/` screens a link is compared with a made-up screen.
+- **Speed** first visits the page with the guards on. Only when it stayed on the site are five clean loads measured without them, because the guards slow a page down.
+- **Visual change** takes two pictures one after the other. What differs between them moves by itself and is left out; when that is more than a fifth of the page, nothing is judged. Accepted pictures are local and are not exported.
+- **The report** (`apps/web/src/report.ts`) draws `coverageOf`, `trendOf` and `steadinessOf` from `packages/reports/src/stats.ts`. They only count saved runs.
 
 ## Test model (`packages/core/src/model.ts`)
 

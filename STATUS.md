@@ -10,8 +10,8 @@ Delivered in three parts, each a pull request of its own that leaves the live si
 
 | Part | What | State |
 |---|---|---|
-| A | Manual cases and checklists, guided sessions, bug reports, Excel and CSV | code complete, on its pull request |
-| B | Check types (SPEC section 9), printable report, coverage, trends and flakiness | not started |
+| A | Manual cases and checklists, guided sessions, bug reports, Excel and CSV | DONE: [pull request 15](https://github.com/heyamalnowaiser/qa-platform/pull/15), merged as `8cd86dc` |
+| B | Check types (SPEC section 9), printable report, coverage, trends and flakiness | code complete, on its pull request |
 | C | Command line and MCP server on the local engine | not started |
 
 ### Part A: what exists
@@ -34,6 +34,23 @@ Delivered in three parts, each a pull request of its own that leaves the live si
 - Pictures are not looked at: a password inside a picture is not hidden. The page says so.
 - Pictures stay on the device (browser database, or the project folder of the local app). They travel only in the library's export file, not in Excel or CSV.
 - Work is on one device. There is no sharing between people.
+
+### Part B: what exists
+
+- **Page "Checks"** (`#/checks`): six checks in the Lab and the local app (layout, accessibility with axe-core, hidden errors, broken links, Arabic and right-to-left, speed over five loads) and two in the local app only (visual change against an accepted picture, API answer). **None on phones.** The page has a table that says so.
+- Every result says what was looked at and what was not. Surely wrong is "failed"; for a person to decide is "inconclusive"; a page that did not open is "blocked".
+- A finding can become a bug report in the same issues. A failed check stops Home from saying "yes". The Excel file has a sixth sheet, page checks.
+- **Page "Report"** (`#/report`): release answer, open bugs, coverage by feature and requirement with automated and manual results apart, runs by day, steadiness of each test, page checks. It prints. Without data, or with fewer than 5 runs on 2 days, it says so.
+- **How it was checked:** each check ran in a real browser on a page made to be fine and on a page with a fault put in on purpose (`e2e/fixtures/check-pages.ts`). These pages are our own, so this shows that the checks work, not how many faults they would find on other sites.
+
+### Part B: what it does not do
+
+- Accessibility: a machine finds only part of the problems. Rule names stay in English.
+- Hidden errors: only while the page opens.
+- Arabic: spelling, grammar and meaning are not judged.
+- Speed: numbers of this device and connection, not of real visitors. In the Lab the page opens inside a frame with files the browser may have kept.
+- API: reading (GET) only.
+- One page at a time. The local app uses the sign-in you saved for that site, if there is one.
 
 ## Stage 5: iOS, result (2026-12-25)
 

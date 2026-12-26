@@ -1,4 +1,4 @@
-import { accessibleName, clean, coverage, findClickable, findField, findVisibleText, isSecretField, isVisible, labelledText, leafTexts, missingLabel, surveyDocument, visibleText, type Coverage, type DomOptions, type MissingLabel } from '@qa/runner-web';
+import { accessibleName, clean, coverage, findClickable, findField, findVisibleText, isSecretField, isVisible, labelledText, leafTexts, lookAtArabic, lookAtLayout, lookAtLinks, missingLabel, surveyDocument, visibleText, type Coverage, type DomOptions, type MissingLabel, type PageArabic, type PageLayout } from '@qa/runner-web';
 import type { PageLink, PageSurvey, ResolvedLocator, ValueSpec } from '@qa/core';
 import { AGENT_GLOBAL } from './agent-name';
 import type { BotSample, ClickInfo } from './safety';
@@ -122,6 +122,21 @@ const agent = {
       out.push({ name, href });
     }
     return out;
+  },
+
+  /* For the page checks: they only read and measure. */
+  layout(): PageLayout {
+    return lookAtLayout(document, DOM);
+  },
+  arabic(): PageArabic {
+    return lookAtArabic(document, DOM);
+  },
+  everyLink(): ReturnType<typeof lookAtLinks> {
+    return lookAtLinks(document, DOM);
+  },
+  /** What is written on the screen, to tell one screen from another. */
+  screen(): string {
+    return leafTexts(document, DOM).join(' | ');
   },
 
   bot(): BotSample {

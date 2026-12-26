@@ -139,7 +139,7 @@ const CATEGORY_KEY = { happy: 'catHappy', negative: 'catNegative', edge: 'catEdg
 const TYPE_KEY = { manual: 'typeManual', automation: 'typeAutomation', 'first-manual': 'typeFirstManual' } as const;
 const PRIORITY_KEY = { high: 'prioHigh', medium: 'prioMedium', low: 'prioLow' } as const;
 const KIND_KEY = { button: 'kindButton', field: 'kindField', text: 'kindText', label: 'kindLabel', page: 'kindPage' } as const;
-const ISSUE_KIND_KEY = { 'failed-check': 'isKindCheck', finding: 'isKindFinding', judgement: 'isKindJudgement', manual: 'isKindManual' } as const;
+const ISSUE_KIND_KEY = { 'failed-check': 'isKindCheck', finding: 'isKindFinding', judgement: 'isKindJudgement', manual: 'isKindManual', 'page-check': 'isKindPage' } as const;
 
 function shortHash(text: string): string {
   let hash = 2166136261;
@@ -1094,7 +1094,7 @@ export function createLab(options: LabOptions): HTMLElement {
       const steps = h('ol', { class: 'mini-steps' });
       for (const step of issue.steps) steps.append(h('li', { dir: 'auto' }, step));
       const actions = h('div', { class: 'chips' });
-      if (issue.steps.length > 0 && issue.locale === locale && issue.kind !== 'manual') actions.append(button(tr('isRerun'), 'secondary', () => runIssue(issue), { 'data-testid': 'issue-rerun' }));
+      if (issue.steps.length > 0 && issue.locale === locale && issue.kind !== 'manual' && issue.kind !== 'page-check') actions.append(button(tr('isRerun'), 'secondary', () => runIssue(issue), { 'data-testid': 'issue-rerun' }));
       const copied = h('span', { class: 'muted', role: 'status' });
       actions.append(button(tr('bugCopy'), 'secondary', () => void copyBug(locale, issue).then((ok) => (copied.textContent = tr(ok ? 'bugCopied' : 'bugCopyFailed'))), { 'data-testid': 'bug-copy' }), button(tr('bugDownload'), 'ghost', () => downloadBug(locale, issue), { 'data-testid': 'bug-download' }));
       const severity = h('select', { 'aria-label': tr('severity'), 'data-testid': 'issue-severity' });

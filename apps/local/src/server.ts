@@ -6,6 +6,7 @@ import { cleanAddress, routeOf } from '@qa/core';
 import { isPicture, isPictureId } from '@qa/workspace';
 import { MODELS } from '@qa/provider-openrouter';
 import { approvedIds, Busy, checkTest, Engine, type Send } from './engine';
+import { checkOrder } from './checks';
 import { runSecrets, scrubStored } from './secrets';
 import { isSafeId, PING, refusalFor, safeFilePath } from './guard';
 import { dataDir, Store, type Project } from './store';
@@ -29,7 +30,7 @@ const COMMON = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-ref
 
 const store = new Store();
 const agentSource = readFileSync(join(HERE, 'page-agent.js'), 'utf8');
-const engine = new Engine(store, agentSource);
+const engine = new Engine(store, agentSource, readFileSync(join(HERE, 'axe.js'), 'utf8'));
 let port = 0;
 let lastRequest = Date.now();
 
@@ -226,6 +227,13 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string): Pro
     if (!secrets.ok) throw new Refused(400, 'needs-secret');
     const out = stream(res);
     await engine.run(project, test, approvedIds(input.approved, test.steps), input.healing === true, out.send, secrets.values).catch((error: unknown) => out.send({ type: 'error', message: messageOf(error) }));
+    return out.end();
+  }
+  if (action === 'check') {
+    const order = checkOrder(await body(req));
+    if (!order) throw new Refused(400, 'bad-check');
+    const out = stream(res);
+    await engine.check(project, order, out.send).catch((error: unknown) => out.send({ type: 'error', message: messageOf(error) }));
     return out.end();
   }
   if (action === 'login') {

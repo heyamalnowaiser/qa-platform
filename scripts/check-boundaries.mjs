@@ -8,19 +8,20 @@ const ALLOWED = {
   'packages/core': [],
   'packages/language': ['@qa/core'],
   'packages/codegen': ['@qa/core'],
+  'packages/checks': ['@qa/core'],
   'packages/runner-web': ['@qa/core'],
-  'packages/runner-playwright': ['@qa/core', '@qa/runner-web'],
+  'packages/runner-playwright': ['@qa/core', '@qa/checks', '@qa/runner-web'],
   'packages/runner-mobile': ['@qa/core'],
   'packages/provider-openrouter': ['@qa/core'],
   'packages/explorer': ['@qa/core', '@qa/language'],
   'packages/scenarios': ['@qa/core', '@qa/language'],
-  'packages/workspace': ['@qa/core', '@qa/language', '@qa/scenarios'],
-  'packages/reports': ['@qa/core', '@qa/workspace'],
-  'apps/local': ['@qa/core', '@qa/explorer', '@qa/language', '@qa/runner-playwright', '@qa/runner-web', '@qa/provider-openrouter', '@qa/workspace', '@qa/reports'],
-  'apps/web': ['@qa/core', '@qa/language', '@qa/codegen', '@qa/runner-web', '@qa/explorer', '@qa/scenarios', '@qa/workspace', '@qa/reports'],
+  'packages/workspace': ['@qa/core', '@qa/checks', '@qa/language', '@qa/scenarios'],
+  'packages/reports': ['@qa/core', '@qa/checks', '@qa/workspace'],
+  'apps/local': ['@qa/core', '@qa/checks', '@qa/explorer', '@qa/language', '@qa/runner-playwright', '@qa/runner-web', '@qa/provider-openrouter', '@qa/workspace', '@qa/reports'],
+  'apps/web': ['@qa/core', '@qa/checks', '@qa/language', '@qa/codegen', '@qa/runner-web', '@qa/explorer', '@qa/scenarios', '@qa/workspace', '@qa/reports'],
 };
 // Engine packages must stay free of browser-only or Node-only runtime imports.
-const NO_PLATFORM = ['packages/core', 'packages/language', 'packages/codegen', 'packages/explorer', 'packages/scenarios', 'packages/provider-openrouter', 'packages/workspace', 'packages/reports'];
+const NO_PLATFORM = ['packages/core', 'packages/language', 'packages/codegen', 'packages/explorer', 'packages/scenarios', 'packages/provider-openrouter', 'packages/workspace', 'packages/reports', 'packages/checks'];
 
 function files(dir) {
   const out = [];

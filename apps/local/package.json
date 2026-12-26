@@ -5,6 +5,7 @@
   "type": "module",
   "description": "QA Platform on your own computer: the same interface, driving a real browser on any site you name.",
   "dependencies": {
+    "@qa/checks": "0.1.0",
     "@qa/core": "0.1.0",
     "@qa/explorer": "0.1.0",
     "@qa/language": "0.1.0",
@@ -12,6 +13,9 @@
     "@qa/reports": "0.1.0",
     "@qa/runner-playwright": "0.1.0",
     "@qa/runner-web": "0.1.0",
-    "@qa/workspace": "0.1.0"
+    "@qa/workspace": "0.1.0",
+    "axe-core": "^4.14.1",
+    "pixelmatch": "^8.0.0",
+    "pngjs": "^7.0.0"
   }
 }

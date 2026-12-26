@@ -4,13 +4,15 @@ import { applyTheme, brand, type Theme } from './brand';
 import { t } from './i18n';
 import { createLab, isRunning } from './lab';
 import { isLocal } from './local';
+import { checksPage, checksRunning } from './checks';
+import { reportPage } from './report';
 import { leaveManual, manualPage } from './manual';
 import { homePage, laterPage, libraryPage, qualityPage, runsPage } from './pages';
 import { bootLocal, localStore, store, workspace } from './session';
 import { settingsPage } from './settings';
 import { h, trustedSvg } from './ui';
 
-type Route = 'lab' | 'home' | 'manual' | 'library' | 'quality' | 'runs' | 'android' | 'ios' | 'later' | 'settings';
+type Route = 'lab' | 'home' | 'manual' | 'checks' | 'report' | 'library' | 'quality' | 'runs' | 'android' | 'ios' | 'later' | 'settings';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -27,7 +29,7 @@ function initialTheme(): Theme {
 function routeFromHash(): Route {
   const hash = window.location.hash.replace(/^#\//, '');
   if (hash === 'settings') return isLocal ? 'settings' : 'lab';
-  return hash === 'home' || hash === 'manual' || hash === 'library' || hash === 'quality' || hash === 'runs' || hash === 'android' || hash === 'ios' || hash === 'later' ? hash : 'lab';
+  return hash === 'home' || hash === 'manual' || hash === 'checks' || hash === 'report' || hash === 'library' || hash === 'quality' || hash === 'runs' || hash === 'android' || hash === 'ios' || hash === 'later' ? hash : 'lab';
 }
 
 let locale = initialLocale();
@@ -44,7 +46,7 @@ function mount(): void {
 
   const langButton = h('button', { type: 'button', class: 'ghost', lang: locale === 'ar' ? 'en' : 'ar', 'aria-label': t(locale, 'langSwitchLabel'), 'data-testid': 'lang-switch' }, t(locale, 'langSwitch'));
   langButton.addEventListener('click', () => {
-    if (isRunning()) return;
+    if (isRunning() || checksRunning()) return;
     locale = locale === 'ar' ? 'en' : 'ar';
     store.set('locale', locale);
     mount();
@@ -61,7 +63,9 @@ function mount(): void {
     ['home', '#/home', t(locale, 'navHome')],
     ['lab', '#/', t(locale, 'navLab')],
     ['manual', '#/manual', t(locale, 'navManual')],
+    ['checks', '#/checks', t(locale, 'navChecks')],
     ['library', '#/library', t(locale, 'navLibrary')],
+    ['report', '#/report', t(locale, 'navReport')],
     ['quality', '#/quality', t(locale, 'navQuality')],
     ['runs', '#/runs', t(locale, 'navRuns')],
     ['android', '#/android', t(locale, 'navAndroid')],
@@ -102,7 +106,7 @@ function mount(): void {
     lab.hidden = route !== 'lab';
     other.hidden = route === 'lab';
     if (route !== 'manual') leaveManual();
-    const page = route === 'home' ? homePage(locale) : route === 'manual' ? manualPage(locale, showRoute) : route === 'library' ? libraryPage(locale, showRoute) : route === 'quality' ? qualityPage(locale, BASE) : route === 'runs' ? runsPage(locale, BASE) : route === 'android' || route === 'ios' ? phonePage(locale, BASE, route) : route === 'later' ? laterPage(locale) : route === 'settings' ? settingsPage(locale, mount) : '';
+    const page = route === 'home' ? homePage(locale) : route === 'manual' ? manualPage(locale, showRoute) : route === 'checks' ? checksPage(locale, BASE, showRoute) : route === 'report' ? reportPage(locale) : route === 'library' ? libraryPage(locale, showRoute) : route === 'quality' ? qualityPage(locale, BASE) : route === 'runs' ? runsPage(locale, BASE) : route === 'android' || route === 'ios' ? phonePage(locale, BASE, route) : route === 'later' ? laterPage(locale) : route === 'settings' ? settingsPage(locale, mount) : '';
     other.replaceChildren(page);
   };
   // Home and Library show saved work, so they follow it as it changes (a run finishing, an import).

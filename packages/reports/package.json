@@ -5,6 +5,7 @@
   "type": "module",
   "exports": "./src/index.ts",
   "dependencies": {
+    "@qa/checks": "0.1.0",
     "@qa/core": "0.1.0",
     "@qa/workspace": "0.1.0"
   }

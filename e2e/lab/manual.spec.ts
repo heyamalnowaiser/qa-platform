@@ -115,7 +115,7 @@ test('a case is written, tested by hand with a pause and a reload, and its bug a
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-file').click()]);
   expect(file.suggestedFilename()).toMatch(/\.xlsx$/);
   const sheets = await readXlsxFile(await bytes(file));
-  expect(sheets).toHaveLength(5);
+  expect(sheets).toHaveLength(6);
   const cells = sheets.flatMap((sheet) => sheet.data.flat()).map(String);
   expect(cells).toContain("'=مجموع السلة");
   expect(cells).toContain('المجموع 25 بدل 30');

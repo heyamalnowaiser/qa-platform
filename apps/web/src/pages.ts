@@ -141,15 +141,16 @@ export function homePage(locale: Locale): HTMLElement {
   const brokenEmpty = summary.broken.tests.length + summary.broken.issues.length === 0;
 
   const needs = h('ul', { class: 'answers' });
-  const { neverRun, unclear, firstManual, manual, byHandOpen, byHandBad } = summary.needsYou;
+  const { neverRun, unclear, firstManual, manual, byHandOpen, byHandBad, pageChecks } = summary.needsYou;
   if (byHandBad.length > 0) needs.append(line(tr('homeByHandBad', { n: byHandBad.length }), byHandBad.map((c) => c.title)));
+  if (pageChecks.length > 0) needs.append(h('li', {}, h('strong', {}, h('a', { href: '#/checks', 'data-testid': 'home-page-checks' }, tr('homePageChecks', { n: pageChecks.length })))));
   if (neverRun.length > 0) needs.append(line(tr('homeNeverRun', { n: neverRun.length }), neverRun.map((s) => s.title)));
   if (unclear.length > 0) needs.append(line(tr('homeUnclear', { n: unclear.length }), unclear.map((s) => s.title)));
   if (firstManual.length > 0) needs.append(line(tr('homeFirstManual', { n: firstManual.length }), firstManual.map((s) => s.title)));
   if (manual.length > 0) needs.append(line(tr('homeManual', { n: manual.length }), manual.map((s) => s.title)));
   if (byHandOpen.length > 0) needs.append(line(tr('homeByHandOpen', { n: byHandOpen.length }), byHandOpen.map((c) => c.title)));
   if (manual.length + byHandOpen.length + byHandBad.length > 0) needs.append(h('li', {}, h('a', { href: '#/manual' }, tr('mTitle'))));
-  const needsEmpty = byHandOpen.length + byHandBad.length + neverRun.length + unclear.length + firstManual.length + manual.length === 0;
+  const needsEmpty = pageChecks.length + byHandOpen.length + byHandBad.length + neverRun.length + unclear.length + firstManual.length + manual.length === 0;
 
   const [answerKey, whyKey, tone] = RELEASE_KEY[summary.release];
   const release = h('div', { class: 'answer-card', 'data-testid': 'home-release', 'data-release': summary.release }, h('h2', {}, tr('homeRelease')), h('p', {}, h('strong', { class: `stamp ${tone}` }, tr(answerKey))), h('p', {}, tr(whyKey)), h('p', { class: 'muted' }, tr('homeCounts', summary.counts)));
@@ -167,6 +168,7 @@ export function homePage(locale: Locale): HTMLElement {
   } else {
     actions.append(h('a', { class: 'button primary', href: '#/', 'data-testid': 'home-first' }, tr('homeFirst')));
   }
+  actions.append(h('a', { class: 'button secondary', href: '#/report' }, tr('navReport')));
   actions.append(h('a', { class: 'button secondary', href: '#/library' }, tr('homeOpenLibrary')));
 
   return h(

@@ -34,6 +34,7 @@ const W = {
   person: ['This was judged by a person testing by hand. It is not machine evidence.', 'هذا حكم شخص اختبر بيده. مو دليل من الآلة.'],
   machine: ['This comes from recorded steps. A failed check was seen twice before it was reported.', 'هذا من خطوات مسجّلة. التحقق الفاشل انشاف مرتين قبل ما ينكتب.'],
   finding: ['This was found while exploring, by a rule. Look at it once before fixing.', 'هذا انلقى أثناء الاستكشاف بقاعدة. شوفوه مرة قبل الإصلاح.'],
+  page: ['This comes from a page check that opened the page for real. Items marked for a person to decide are not surely wrong.', 'هذا من فحص فتح الصفحة فعلاً. واللي مكتوب إنه يحتاج نظرة شخص مو أكيد إنه غلط.'],
   hidden: ['Passwords are hidden as [hidden].', 'كلمات المرور مخفية بـ [hidden].'],
 } as const satisfies Record<string, Pair>;
 
@@ -92,7 +93,7 @@ export function bugReport(issue: Issue, ws: Workspace, options: BugOptions): str
     ...(issue.address ? ['', fact('address', `\`${issue.address.replace(/[`\s]+/g, ' ')}\``)] : []),
     ...(tests.length > 0 ? ['', `## ${w('tests')}`, '', ...tests.map((test) => `- ${inline(test)}`)] : []),
     '',
-    `_${w(issue.kind === 'manual' || issue.kind === 'judgement' ? 'person' : issue.kind === 'finding' ? 'finding' : 'machine')} ${w('hidden')}_`,
+    `_${w(issue.kind === 'manual' || issue.kind === 'judgement' ? 'person' : issue.kind === 'finding' ? 'finding' : issue.kind === 'page-check' ? 'page' : 'machine')} ${w('hidden')}_`,
     '',
   ];
   return hideSecrets(lines.join('\n'), hide);

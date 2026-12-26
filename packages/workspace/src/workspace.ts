@@ -1,3 +1,4 @@
+import { CHECKS_KEPT, parseChecks, type CheckResult } from '@qa/checks';
 import type { Cause, Locale, Note, ReasonCode, ResolvedLocator, Result, RunResult, TestCase } from '@qa/core';
 import type { GlossaryEntry } from '@qa/language';
 import type { ScenarioType } from '@qa/scenarios';
@@ -43,8 +44,8 @@ export interface SavedTest {
   requirementIds?: string[];
 }
 
-export type IssueKind = 'failed-check' | 'finding' | 'judgement' | 'manual';
-export const ISSUE_KINDS: readonly IssueKind[] = ['failed-check', 'finding', 'judgement', 'manual'];
+export type IssueKind = 'failed-check' | 'finding' | 'judgement' | 'manual' | 'page-check';
+export const ISSUE_KINDS: readonly IssueKind[] = ['failed-check', 'finding', 'judgement', 'manual', 'page-check'];
 export type Severity = 'high' | 'medium' | 'low';
 
 export interface Issue {
@@ -89,13 +90,23 @@ export interface Workspace {
   features: Feature[];
   cases: ManualCase[];
   sessions: ManualSession[];
+  /** Results of the page checks, oldest first. */
+  checks: CheckResult[];
+  /** The accepted picture of a page, by address and window width. */
+  baselines: Record<string, Baseline>;
 }
+
+export interface Baseline {
+  pictureId: string;
+  at: number;
+}
+export const baselineKey = (address: string, width: number): string => `${width}|${address}`;
 
 const KEY = 'workspace';
 /** Runs kept per test: enough to see a trend, small enough for a browser's storage. */
 export const HISTORY = 50;
 
-export const emptyWorkspace = (): Workspace => ({ version: 2, glossary: [], tests: [], issues: [], scenarios: {}, features: [], cases: [], sessions: [] });
+export const emptyWorkspace = (): Workspace => ({ version: 2, glossary: [], tests: [], issues: [], scenarios: {}, features: [], cases: [], sessions: [], checks: [], baselines: {} });
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isLocale = (v: unknown): v is Locale => v === 'en' || v === 'ar';
@@ -168,6 +179,8 @@ export function parseWorkspace(raw: string): Workspace | null {
   ws.features = parseFeatures(data.features);
   ws.cases = parseCases(data.cases);
   ws.sessions = parseSessions(data.sessions);
+  ws.checks = parseChecks(data.checks);
+  if (isObject(data.baselines)) for (const [key, b] of Object.entries(data.baselines)) if (key.length < 2100 && isObject(b) && typeof b.pictureId === 'string' && /^[a-z0-9][a-z0-9-]{0,59}$/.test(b.pictureId)) ws.baselines[key] = { pictureId: b.pictureId, at: count(b.at, 0) };
   if (isObject(data.scenarios)) {
     for (const [id, decision] of Object.entries(data.scenarios)) if (decision === 'accepted' || decision === 'rejected') ws.scenarios[id] = decision;
   }
@@ -452,6 +465,26 @@ export class WorkspaceStore {
     this.commit();
   }
 
+  /* ---------- Page checks ---------- */
+
+  recordCheck(check: CheckResult): void {
+    this.data.checks = [...this.data.checks, check].slice(-CHECKS_KEPT);
+    this.commit();
+  }
+
+  /** From now on this picture is how the page must look. A decision only a person makes. */
+  acceptPicture(check: CheckResult): void {
+    if (!check.pictureIds?.now) return;
+    this.data.baselines = { ...this.data.baselines, [baselineKey(check.address, check.width)]: { pictureId: check.pictureIds.now, at: Date.now() } };
+    this.commit();
+  }
+
+  /** Empties the list of check results. The accepted pictures stay. */
+  clearChecks(appId: string): void {
+    this.data.checks = this.data.checks.filter((check) => check.appId !== appId);
+    this.commit();
+  }
+
   /* ---------- Scenarios ---------- */
 
   decideScenario(id: string, decision: 'accepted' | 'rejected' | null): void {
@@ -489,7 +522,7 @@ export interface HomeSummary {
   /** Saved tests whose last run failed as a product bug, and open issues. */
   broken: { tests: SavedTest[]; issues: Issue[] };
   /** Things only the user can settle. */
-  needsYou: { neverRun: SavedTest[]; unclear: SavedTest[]; firstManual: SavedTest[]; manual: SavedTest[]; byHandOpen: ManualCase[]; byHandBad: ManualCase[] };
+  needsYou: { neverRun: SavedTest[]; unclear: SavedTest[]; firstManual: SavedTest[]; manual: SavedTest[]; byHandOpen: ManualCase[]; byHandBad: ManualCase[]; pageChecks: CheckResult[] };
   release: ReleaseAnswer;
   counts: { tests: number; passed: number; failed: number; other: number; notRun: number };
   /** The oldest "last run" among the tests that count, so the answer shows how fresh it is. */
@@ -513,22 +546,34 @@ export function homeSummary(ws: Workspace, appId: string): HomeSummary {
   const saidOf = (c: ManualCase): Result | null => { const session = last.get(c.id); return session ? sessionResult(session) : null; };
   const byHandBad = cases.filter((c) => saidOf(c) === 'failed' || saidOf(c) === 'blocked');
   const byHandOpen = cases.filter((c) => saidOf(c) === null || saidOf(c) === 'inconclusive');
+  // The newest result per page only: a page that was fixed and checked again is fine.
+  const pageChecks = latestChecks(ws, appId).filter((check) => check.result === 'failed');
   const runs = auto.flatMap((t) => (t.lastRun ? [t.lastRun.at] : []));
   let release: ReleaseAnswer;
   if (auto.length === 0 || passed.length === 0) release = failed.length > 0 || issues.length > 0 ? 'no' : 'no-evidence';
   else if (failed.length > 0 || issues.length > 0) release = 'no';
-  else if (neverRun.length > 0 || unclear.length > 0 || firstManual.length > 0 || byHandBad.length > 0 || byHandOpen.length > 0) release = 'needs-review';
+  else if (neverRun.length > 0 || unclear.length > 0 || firstManual.length > 0 || byHandBad.length > 0 || byHandOpen.length > 0 || pageChecks.length > 0) release = 'needs-review';
   else release = 'yes';
   return {
     broken: { tests: failed, issues },
-    needsYou: { neverRun, unclear, firstManual, manual, byHandOpen, byHandBad },
+    needsYou: { neverRun, unclear, firstManual, manual, byHandOpen, byHandBad, pageChecks },
     release,
     counts: { tests: auto.length, passed: passed.length, failed: failed.length, other: unclear.length, notRun: neverRun.length },
     oldestRun: runs.length > 0 ? Math.min(...runs) : null,
   };
 }
 
+/** Pictures of the visual check. They are the engine's, can be large, and stay on the device: an export file leaves them out. */
+export const checkPicturesOf = (ws: Workspace): string[] => [...ws.checks.flatMap((c) => Object.values(c.pictureIds ?? {})), ...Object.values(ws.baselines).map((b) => b.pictureId)];
+
+/** The newest result of each check on each page, language and width. */
+export function latestChecks(ws: Workspace, appId: string): CheckResult[] {
+  const last = new Map<string, CheckResult>();
+  for (const check of ws.checks) if (check.appId === appId) last.set(`${check.kind}|${check.address}|${check.width}`, check);
+  return [...last.values()];
+}
+
 /** Every picture that something still points at. The rest can go. */
 export function picturesOf(ws: Workspace): Set<string> {
-  return new Set([...ws.sessions.flatMap((s) => s.steps.flatMap((step) => step.pictureId ?? [])), ...ws.issues.flatMap((i) => i.pictureIds ?? [])]);
+  return new Set([...ws.sessions.flatMap((s) => s.steps.flatMap((step) => step.pictureId ?? [])), ...ws.issues.flatMap((i) => i.pictureIds ?? []), ...checkPicturesOf(ws)]);
 }

@@ -54,6 +54,9 @@ export function exportWorkspace(ws: Workspace, demo: readonly string[], pictures
   const open = new Set([...demo, ...examples]);
   const own = knownPasswords(ws, []).filter((value) => !open.has(value));
   const copy = structuredClone(ws);
+  // The visual check's pictures stay on this device, so nothing in the file may point at them.
+  copy.baselines = {};
+  for (const check of copy.checks) delete check.pictureIds;
   for (const saved of copy.tests) {
     const typed = passwordsOf(saved.test);
     let asked = false;

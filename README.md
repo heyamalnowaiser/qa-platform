@@ -18,6 +18,7 @@ A chat-first QA teammate for web and mobile. Describe a test in plain Arabic or 
 - **Android (Stage 4):** the same test model and verdict rules on an Android emulator in GitHub Actions, with a small Arabic and English demo app, its seeded bugs, and generated WebdriverIO code that is run on the emulator too. The site shows the recorded results, pictures, videos, screen structure and logs apart from the web results.
 - **iOS (Stage 5):** the same demo app written for iOS, and the same tests, on an iPhone simulator on GitHub's free Mac machines, with their own page of recorded results. No Mac, iPhone or Apple account is needed.
 - **Testing by hand (Stage 6, part A):** features and requirements, test cases and checklists, a guided session with notes and pictures that can be paused, bug reports, and Excel and CSV files that open right in Arabic. A person's result is always marked as manual.
+- **Page checks and a report (Stage 6, part B):** layout, accessibility, hidden errors, broken links, Arabic, and speed on the site and in the local app; visual change and API answers in the local app. A printable report with coverage, runs by day and steadiness, counted from saved runs only.
 
 What does not exist yet is listed on the site's "Coming later" page and in `STATUS.md`. The public live site is the demo and tests the demo apps only; testing any website works from the local app.
 

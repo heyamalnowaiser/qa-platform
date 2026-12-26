@@ -34,6 +34,8 @@ The engine works with rules and the app's real vocabulary. It is not AI and neve
 - **Home**: what is broken, what needs you, and whether the saved tests say you can release. With no saved runs it says there is not enough evidence.
 - **Library**: saved tests, run all, export, import, reset, Excel and CSV, and the **project glossary**, where you teach the platform your own words ("the green one" = the Checkout button).
 - **By hand**: test cases and checklists that a person works through (see "Testing by hand" below).
+- **Checks**: look at one page for layout, accessibility, hidden errors, broken links, Arabic, speed and more (see "Page checks" below).
+- **Report**: one page to read, print or save as PDF (see "The report" below).
 - **Quality**: the benchmark numbers, with sample sizes and every failure.
 
 ## Testing by hand
@@ -50,6 +52,35 @@ A result here is always marked "Manual: judged by a person". It never counts as 
 **Excel and CSV:** open "Take it to Excel" on the By hand page or in the Library. The Excel file holds everything and is the best choice. "CSV that opens in Excel" works on Arabic and English computers; "CSV with commas" is for other programs and may open in one column in Excel. A text that starts with `=`, `+`, `-` or `@` gets an apostrophe in front, so Excel cannot run it as a formula.
 
 **Passwords** are left out of Excel, CSV, bug reports and the Library's export file. After importing that file, a test that typed your own password asks for it when you run it. A password inside a picture is not hidden: do not attach such a picture.
+
+## Page checks
+
+Open **Checks**, choose a page and a window size, tick what to look for, and press "Check the page". Each check opens the page for real.
+
+| Check | What it looks for | Lab (public site) | Local app, your websites | Android and iPhone |
+|---|---|---|---|---|
+| Layout | sideways scroll, covered buttons, cut text, missing pictures, words like "undefined" | yes | yes | no |
+| Accessibility | what the axe-core rules can find by machine | yes | yes | no |
+| Hidden errors | script errors and files that did not arrive while the page opens | yes | yes | no |
+| Broken links | every link that stays on the same site | yes | yes | no |
+| Arabic and right-to-left | page direction, split letters, broken letters, words left in English, mixed digits | yes | yes | no |
+| Speed | five loads, the middle one is compared with Google's limits | yes | yes | no |
+| Visual change | the page against a picture you accepted | no | yes | no |
+| API answer | status, a text and a JSON field of one address, by reading only | no | yes | no |
+
+- **Failed** means something is surely wrong. **Inconclusive** means something needs your eyes, or there was nothing to judge (for example the Arabic check on an English page). **Blocked** means the page could not be opened or looked at. Every result says what was looked at and what was not.
+- **Visual change:** the first time there is nothing to compare with. Look at the picture and press "This is right". From then on a change is "failed" until you accept the new picture or the page goes back. Nothing accepts a picture by itself.
+- "Make it a bug report" puts a finding into the same issues as everything else.
+- The narrow window is a computer browser 375 pixels wide. It is not a phone.
+- A passed accessibility check is not a certificate. A machine finds only part of these problems.
+
+## The report
+
+Open **Report**. It shows whether the saved evidence allows a release, open bugs, coverage by feature and requirement, runs day by day, whether each test gives the same answer every time, and the newest page checks. Press "Print or save as PDF" and choose "Save as PDF" in the print window.
+
+- Coverage needs features and requirements: write them on the **By hand** page and link tests and cases to them.
+- Automated results and results by hand stand in separate columns and are never added together.
+- With fewer than 5 runs, or runs on one day only, it says "not enough runs" and claims no trend.
 
 ## Android
 
