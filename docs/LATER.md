@@ -5,7 +5,7 @@ Nothing here is needed for the product to work today. Each item sits behind an i
 | Item | Why it is off | Where it plugs in |
 |------|---------------|-------------------|
 | Real AI models | The owner has no AI account; nothing asks for one | `ModelProvider` in `packages/core/src/provider.ts`, completed for OpenRouter in `packages/provider-openrouter` (Stage 2X, switched off, tested only against a fake server). See "Switching real AI on" below |
-| Testing real sites from the hosted site | GitHub Pages serves static files only: no server and no remote browser | Works today from the local app on your own computer (Stage 2X, `docs/USER-GUIDE.md`)., from the command line and over MCP (Stage 6) |
+| Testing real sites from the hosted site | GitHub Pages serves static files only: no server and no remote browser | Works today from the local app on your own computer (Stage 2X, `docs/USER-GUIDE.md`), from the command line and over MCP (Stage 6) |
 | Real mobile devices | Needs a device farm (paid) | `Driver` implementations for Android and iOS; an emulator is used for Android (Stage 4) and a simulator for iOS (Stage 5) |
 | Testing the user's own Android or iOS app, and writing phone tests in the chat | It needs an emulator on the user's computer (for iOS a Mac) or a cloud run they start, and a map of the app for the language rules | `AndroidDriver` and `IosDriver` in `packages/runner-mobile` already take any app id; missing are a way to hand over an app, exploring through `survey()`, and healing |
 | Two-finger gestures, permission questions, web pages inside an app | Not needed by the demo app, so not proven | New `DeviceStep` kinds in `packages/core/src/model.ts` and methods on `Phone` |

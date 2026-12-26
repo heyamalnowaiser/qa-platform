@@ -2,17 +2,17 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-26 (Stage 6 is in progress, delivered in three parts; see "Stage 6: progress")
+Last updated: 2026-12-26 (Stage 6 is complete, delivered in three parts; see "Stage 6: result")
 
-## Stage 6: progress (started 2026-12-26)
+## Stage 6: result (2026-12-26)
 
-Delivered in three parts, each a pull request of its own that leaves the live site working. Continue with the first part that is not DONE.
+Delivered in three parts, each a pull request of its own that left the live site working. The owner has not accepted the stage yet.
 
 | Part | What | State |
 |---|---|---|
 | A | Manual cases and checklists, guided sessions, bug reports, Excel and CSV | DONE: [pull request 15](https://github.com/heyamalnowaiser/qa-platform/pull/15), merged as `8cd86dc` |
 | B | Check types (SPEC section 9), printable report, coverage, trends and flakiness | DONE: [pull request 16](https://github.com/heyamalnowaiser/qa-platform/pull/16), merged as `c17672a` |
-| C | Command line and MCP server on the local engine | code complete, on its pull request |
+| C | Command line and MCP server on the local engine | DONE: [pull request 17](https://github.com/heyamalnowaiser/qa-platform/pull/17) |
 
 ### Part A: what exists
 
@@ -531,7 +531,7 @@ Checked again by hand on the live link:
 | 3 | Held-out benchmark only | DONE (2026-12-24): scored and published, 9 of 16 targets met; scored again after the Stage 3X fixes, 9 of 16; see "Held-out exam, run 2" |
 | 4 | Android | DONE (2026-12-25): recorded emulator runs published, 1100 of 1100 results as expected in 10 rounds, on our own demo app only; see "Stage 4: Android, result" |
 | 5 | iOS | DONE (2026-12-26): recorded simulator runs published, 1119 of 1120 results as expected in 10 rounds, on our own demo app only; see "Stage 5: iOS, result" |
-| 6 | Manual testing and reports, CLI, MCP | in progress; see "Stage 6: progress" |
+| 6 | Manual testing and reports, CLI, MCP | DONE (2026-12-26), waiting for the owner to accept it; see "Stage 6: result" |
 | 7 | Stand-out features 1 to 3 | not started |
 | 8 | Stand-out features 4 to 6 | not started |
 | 9 | Stand-out features 7 to 10, plus chosen new ideas | not started |
