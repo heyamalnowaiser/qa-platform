@@ -1,3 +1,4 @@
+import { critiqueOf, findingLine } from './critic-words';
 import { hideSecrets, type Locale } from '@qa/core';
 import { lastSessions, sessionResult, type Issue, type IssueKind, type ManualResult, savedBugAnswer, type SavedTest, type Workspace } from '@qa/workspace';
 import { bugAnswerLabel } from './bug-words';
@@ -68,6 +69,9 @@ const W = {
   ref: ['Reference', 'المرجع'],
   requirement: ['Requirement', 'المتطلب'],
   autoTests: ['Automated tests', 'اختبارات آلية'],
+  criticNone: ['Nothing found with these rules', 'ما لقت القواعد شي'],
+  criticSkipped: ['Not judged', 'ما انحكم عليه'],
+  critic: ['Found by the requirement rules (no AI)', 'ملاحظات قواعد المتطلبات (بدون ذكاء اصطناعي)'],
   manualCases: ['Manual cases', 'حالات يدوية'],
   skipped: ['Skipped', 'متروكة'],
   checks: ['Page checks', 'فحوص الصفحات'],
@@ -159,8 +163,9 @@ export function workTables(ws: Workspace, options: TableOptions): Record<TableId
   const testRows = mine(ws.tests)
     .filter((t) => t.type === 'automation')
     .map((t): Cell[] => [t.title, featureName(t.featureId), reqNames(t.requirementIds), runText(t), t.lastRun ? w('machine') : '', t.lastRun?.note && t.lastRun.result !== 'passed' ? noteText(locale, t.lastRun.note) : '', stamp(t.lastRun?.at), t.history.length, bugOf(t), ...trustCells(t)]);
+  const critique = critiqueOf(ws, appId);
   const requirementRows = features.flatMap((f) =>
-    f.requirements.map((r): Cell[] => [f.name, r.ref, r.text, mine(ws.tests).filter((t) => t.type === 'automation' && t.requirementIds?.includes(r.id)).map((t) => `${t.title}: ${runText(t)}`).join('\n'), cases.filter((c) => c.requirementIds.includes(r.id)).map((c) => { const s = last.get(c.id); return `${c.title}: ${s ? resultLabel(locale, sessionResult(s)) : w('neverRun')}`; }).join('\n')]),
+    f.requirements.map((r): Cell[] => [f.name, r.ref, r.text, mine(ws.tests).filter((t) => t.type === 'automation' && t.requirementIds?.includes(r.id)).map((t) => `${t.title}: ${runText(t)}`).join('\n'), cases.filter((c) => c.requirementIds.includes(r.id)).map((c) => { const s = last.get(c.id); return `${c.title}: ${s ? resultLabel(locale, sessionResult(s)) : w('neverRun')}`; }).join('\n'), critique.findings.filter((one) => one.quotes.some((quote) => quote.line === r.id)).map((one) => findingLine(locale, one)).join('\n') || (critique.read.includes(r.id) ? w('criticNone') : w('criticSkipped'))]),
   );
   const checkRows = mine(ws.checks).map((check): Cell[] => [checkName(locale, check.kind), check.address || '/', check.width, resultLabel(locale, check.result), checkNote(locale, check.why), check.problems.map((problem) => checkNote(locale, problem)).join('\n'), stamp(check.at)]);
   const healRows = mine(ws.heals).map((heal): Cell[] => [heal.title, heal.from, heal.to, healDecisionLabel(locale, heal.decision), healReviewLabel(locale, heal.review), stamp(heal.at)]);
@@ -170,7 +175,7 @@ export function workTables(ws: Workspace, options: TableOptions): Record<TableId
     sessions: clean({ name: w('sessions'), columns: cols('session', 'case', 'state', 'started', 'stepNo', 'action', 'expected', 'result', 'source', 'note', 'picture', 'when'), rows: sessionRows }),
     bugs: clean({ name: w('bugs'), columns: cols('id', 'what', 'state', 'severity', 'found', 'feature', 'steps', 'expected', 'evidence', 'times', 'first', 'last'), rows: bugRows }),
     tests: clean({ name: w('tests'), columns: cols('test', 'feature', 'reqs', 'lastResult', 'source', 'why', 'when', 'runs', 'fromBug', 'trust', 'trustWhy', 'trustNext'), rows: testRows }),
-    requirements: clean({ name: w('requirements'), columns: cols('feature', 'ref', 'requirement', 'autoTests', 'manualCases'), rows: requirementRows }),
+    requirements: clean({ name: w('requirements'), columns: cols('feature', 'ref', 'requirement', 'autoTests', 'manualCases', 'critic'), rows: requirementRows }),
     checks: clean({ name: w('checks'), columns: cols('check', 'page', 'width', 'result', 'why', 'problems', 'when'), rows: checkRows }),
     heals: clean({ name: w('heals'), columns: cols('test', 'oldName', 'newName', 'decision', 'review', 'when'), rows: healRows }),
   };

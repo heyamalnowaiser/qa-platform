@@ -47,6 +47,11 @@ it.each(DEV)('%s', (text, rules) => {
   expect(criticize(linesOf(text)).findings.map((one) => `${one.rule}: ${one.quotes.map((q) => q.words).join(' <> ')}`).map((one) => one.split(':')[0])).toEqual(rules);
 });
 
+it('quotes a label at the end of a line whole', () => {
+  const { findings } = criticize(linesOf('مدير الفرع فقط يعتمد الاسترجاع.\nيعتمد الكاشير الاسترجاع من شاشة «الطلبات».'));
+  expect(findings.map((one) => one.quotes[1]?.words)).toEqual(['الكاشير الاسترجاع من شاشة «الطلبات»']);
+});
+
 /** Pairs that look alike and agree. A finding here is a false alarm. */
 it.each([
   'If the payment succeeds, the cart is emptied.\nIf the payment fails, the cart is kept.',

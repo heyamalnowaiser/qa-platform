@@ -121,6 +121,17 @@ To see it on the demo shop: after "Bug reproduced", follow the link in the answe
 
 Do not paste real passwords. One that is written as a password is hidden everywhere and asked for again later, but a secret in an ordinary sentence cannot be recognised.
 
+## Check the requirements
+
+Open **By hand**, then **Check the requirements**. Choose the requirements you already wrote for this app or website, or paste text, one requirement per line, and press **Find problems**.
+
+- Each finding marks the exact words, says why they are a problem, and asks one question. A conflict shows both lines.
+- Three kinds: something is missing, two lines disagree, or it cannot be tested as written.
+- Write a better wording in the box and press **Use this wording**. Only that line changes. Where you see `___`, put your own value first.
+- "I found nothing with these rules" does **not** mean that the requirements are good. The rules use no AI, and they miss more than half of the conflicts. The numbers are on the **Quality** page.
+
+The findings on written requirements also stand in the **Report** and on the "Requirements" sheet of the Excel file. Pasted text is not saved.
+
 ## Were the repairs right?
 
 When a button was renamed, the Lab proposes a repair and you accept or reject it. That decision does not say whether it was the right button. In the **Library**, under "Repairs in your tests", every repair is listed with the question "Was it really the same?".
@@ -219,11 +230,12 @@ npm run qa -- explore <project>
 npm run qa -- say <project> "Click \"Cart\", check that \"Your cart is empty\" is visible"
 npm run qa -- run <project> all
 npm run qa -- bug <project> report.txt --save
+npm run qa -- critic requirements.txt
 npm run qa -- check <project> --kinds accessibility,links
 npm run qa -- report <project> --out work.xlsx
 ```
 
-`npm run qa -- --help` lists everything. `--lang ar` answers in Arabic. The exit code is 0 for passed, 1 for failed, 2 for no verdict (inconclusive or blocked) and 3 when nothing could start, so a script can use it.
+`npm run qa -- --help` lists everything. `--lang ar` answers in Arabic. The exit code is 0 for passed, 1 for failed, 2 for no verdict (inconclusive or blocked) or something to look at in the requirements and 3 when nothing could start, so a script can use it.
 
 **AI assistants (MCP).** Any assistant that can start an MCP server can use QA Platform. In its settings:
 
@@ -233,7 +245,7 @@ npm run qa -- report <project> --out work.xlsx
 
 The assistant is a program of its own with its own account and cost. QA Platform calls no AI and needs no key. What a tool answers, including text from your website, goes to that assistant.
 
-- **An assistant can** list your websites, read one, run a saved test, run a test written in words or made from a bug report (not saved), check a page, and read the report and the open issues.
+- **An assistant can** list your websites, read one, run a saved test, run a test written in words or made from a bug report (not saved), check a page, review requirements by the rules, and read the report and the open issues.
 - **It cannot** add a website, approve a step that sends or changes data, accept a changed picture, or save, change or delete a test. These stay with you, in the app.
 - On a real site, a step that would send or change data is always held here, also for a site where you allowed it in the app. On your own computer (`localhost`) tests may press and type.
 - **Results** of saved tests and page checks appear in the app when you open or reload the project.
@@ -242,6 +254,7 @@ The assistant is a program of its own with its own account and cost. QA Platform
 ## What it cannot do yet
 
 - A bug report about looks, speed, or something that happens only sometimes cannot become a test: there is no exact text or number to check. The line is shown as not understood.
+- The requirement rules cannot say whether a requirement is right or forgotten, and they compare two lines only when the words are nearly the same.
 - The public live site tests the two demo apps only; testing any website works from the local app above.
 - The local app explores only the first pages it reaches (8, or 25 on request) and only what a visitor sees. Page names come from titles and link texts and can be clumsy.
 - A site that sends an action with a plain link (a GET request) is not stopped by the request check, only by the check on the button's name.

@@ -2,7 +2,7 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-26 (Stage 8, part A; see "Stage 8")
+Last updated: 2026-12-26 (Stage 8, part B; see "Stage 8")
 
 ## Stage 8: stand-out features 4 to 6 (2026-12-26)
 
@@ -10,8 +10,8 @@ Delivered in three parts, each a pull request of its own. The owner has not acce
 
 | Part | What | State |
 |---|---|---|
-| A | Bug report to test | DONE: this pull request |
-| B | Requirement critic | Not started |
+| A | Bug report to test | DONE: [pull request 22](https://github.com/heyamalnowaiser/qa-platform/pull/22) |
+| B | Requirement critic | DONE: this pull request |
 | C | Tester personalities | Not started |
 
 ### Part A: what exists
@@ -31,6 +31,31 @@ Delivered in three parts, each a pull request of its own. The owner has not acce
 - A bug about looks, speed, or one that shows only sometimes has nothing exact to check.
 - Not on phones. The MCP tool does not save the test; the app and the command line do.
 - A secret in an ordinary sentence cannot be recognised as one.
+
+### Part B: what exists
+
+- **By hand, "Check the requirements"**: reads pasted lines, or the requirements kept for the app or website, across its features. 18 rules, no AI. Each finding marks the exact words (both sides in a conflict), says why, and asks one question. Five rules can also propose a wording; "___" stands for a value only a person knows, and it cannot be accepted while it is there.
+- **It changes nothing by itself.** Each wording is accepted by the person, one line at a time.
+- With no finding it says "I found nothing with these rules", and always lists what it cannot judge.
+- Also in the Report, on the "Requirements" sheet (Excel, CSV), on the command line (`critic`) and in MCP (`review_requirements`). Not in the Lab: it needs no app to run against.
+
+### Part B: measured (`npm run benchmark:critic`, shown on the Quality page)
+
+Three sets of 60 short requirement lists, half Arabic, with 16 good lists in each. Another AI session wrote and marked each set without seeing the rules; no person checked the marks. The rules were in git before each set was opened.
+
+| First try, before any fix | Found | Missing | Conflicts | Not testable | False alarms | Good lists with an alarm |
+|---|---|---|---|---|---|---|
+| Set 1 | 23 of 48 | 6 of 16 | 1 of 14 | 16 of 18 | 6 | 2 of 16 |
+| Set 2 (after fixes from set 1) | 28 of 51 | 11 of 16 | 3 of 18 | 14 of 17 | 4 | 2 of 16 |
+| **Set 3 (the rules of today)** | **32 of 50** | 10 of 16 | **8 of 18** | 14 of 16 | **5** | **2 of 16** |
+
+No rule was changed after set 3 was opened. After fixes, sets 1 and 2 give 48 of 48 and 38 of 51 with no false alarm; that only shows that known mistakes were mended.
+
+### Part B: what it does not do
+
+- It misses more than half of the conflicts: two lines are compared only when they use nearly the same words.
+- It cannot tell whether a requirement is right, wanted, or absent altogether.
+- Real requirement documents written by people were not measured.
 
 ## Stage 7: stand-out features 1 to 3 (2026-12-26)
 

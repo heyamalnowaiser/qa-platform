@@ -1,5 +1,5 @@
 import { hideSecrets, type Locale, type Result } from '@qa/core';
-import { bugAnswerLabel, bugAnswerWhy, BUG_TONE, checkName, checkNote, coverageOf, ENOUGH_RUNS, issueTitle, resultLabel, stamp as plainStamp, steadinessOf, trendOf, type CoverRow, type CoverState, type Tally } from '@qa/reports';
+import { bugAnswerLabel, bugAnswerWhy, BUG_TONE, criticCounts, criticLimits, critiqueOf, findingLine, checkName, checkNote, coverageOf, ENOUGH_RUNS, issueTitle, resultLabel, stamp as plainStamp, steadinessOf, trendOf, type CoverRow, type CoverState, type Tally } from '@qa/reports';
 import { exportBox, hiddenValues } from './exports';
 import { healLines } from './heals';
 import { t, type StringKey } from './i18n';
@@ -27,6 +27,7 @@ export function reportPage(locale: Locale): HTMLElement {
   const safe = (text: string): string => hideSecrets(text, hidden);
   const summary = homeSummary(ws, profile.id);
   const cover = coverageOf(ws, profile.id);
+  const critique = critiqueOf(ws, profile.id);
   const trend = trendOf(ws, profile.id);
   const steady = steadinessOf(ws, profile.id);
   const checks = latestChecks(ws, profile.id).sort((a, b) => a.address.localeCompare(b.address) || a.kind.localeCompare(b.kind));
@@ -97,6 +98,18 @@ export function reportPage(locale: Locale): HTMLElement {
         : [h('p', { 'data-testid': 'report-cover-counts' }, tr('rpCoverCounts', cover.requirements)), table(tr('rpCover'), [tr('mFeature'), tr('rpState'), tr('rpMachine'), tr('rpPerson')], coverRows, 'report-cover')]),
       cover.unlinked.tests + cover.unlinked.cases > 0 ? h('p', { class: 'muted' }, tr('rpUnlinked', cover.unlinked)) : null,
     ),
+    ...(cover.requirements.total === 0
+      ? []
+      : [
+          section(
+            'crReport',
+            h('p', { 'data-testid': 'report-critic', 'data-findings': String(critique.findings.length) }, criticCounts(locale, critique)),
+            critique.findings.length === 0 ? null : h('div', {}, h('p', {}, h('strong', {}, tr('crReportLines', { n: critique.findings.length }))), h('ul', { class: 'mini-steps', 'data-testid': 'report-critic-list' }, ...critique.findings.map((one) => h('li', { dir: 'auto' }, safe(findingLine(locale, one)))))),
+            h('p', { class: 'muted' }, tr('crReportHow')),
+            h('p', { class: 'muted' }, tr('crLimits'), ':'),
+            h('ul', { class: 'mini-steps' }, ...criticLimits(locale).map((one) => h('li', { class: 'muted' }, one))),
+          ),
+        ]),
     section('rpTrend', trend.runs === 0 ? h('p', { class: 'state', 'data-testid': 'report-no-runs' }, tr('rpNoRuns')) : trendTable, trend.runs > 0 && !trend.enough ? h('p', { class: 'honest', 'data-testid': 'report-few-runs' }, tr('rpFewRuns', { n: trend.runs, least: ENOUGH_RUNS })) : null),
     section('rpSteadyTitle', steady.length === 0 ? h('p', { class: 'state' }, tr('rpNoTests')) : table(tr('rpSteadyTitle'), [tr('runsTest'), tr('rpRuns'), tr('rpAnswer')], steadyRows, 'report-steady'), steady.some((one) => one.state === 'changes') ? h('p', { class: 'muted' }, tr('rpChangesNote')) : null),
     section('trReport', steady.length === 0 ? h('p', { class: 'state' }, tr('rpNoTests')) : trustAbout(locale), ...steady.map((one) => h('div', { class: 'trust-row' }, h('h3', { dir: 'auto' }, safe(one.test.title)), trustView(locale, one.test, true)))),

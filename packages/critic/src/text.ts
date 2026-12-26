@@ -45,7 +45,8 @@ export function quote(line: Line, start: number, end: number): string {
   const from = line.at[start] ?? 0;
   const last = line.at[end - 1] ?? line.raw.length - 1;
   // Marks above and below Arabic letters were dropped; the ones that belong to the last letter are quoted with it.
-  let to = last + 1;
+  // A quoted label stands as one sign in the normal form; the quote holds all of it.
+  let to = line.norm[end - 1] === LABEL ? (line.at[end] ?? line.raw.length) : last + 1;
   while (to < line.raw.length && DROPPED.test(line.raw[to] ?? '')) to++;
   return line.raw.slice(from, to).trim();
 }
