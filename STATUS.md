@@ -2,14 +2,14 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-26 (Stage 7, part A of three; see "Stage 7")
+Last updated: 2026-12-26 (Stage 7, part B of three; see "Stage 7")
 
 ## Stage 7: stand-out features 1 to 3 (in progress, 2026-12-26)
 
 | Part | What | State |
 |---|---|---|
-| A | Prove it can fail | DONE with the pull request that brings this line |
-| B | False-heal rate beside heal success | not started |
+| A | Prove it can fail | DONE: [pull request 18](https://github.com/heyamalnowaiser/qa-platform/pull/18) |
+| B | False-heal rate beside heal success | DONE with the pull request that brings this line |
 | C | Trust Score | not started |
 
 ### Part A: what exists
@@ -36,6 +36,32 @@ Last updated: 2026-12-26 (Stage 7, part A of three; see "Stage 7")
 - Not measured on real websites. On a site that must not be changed, a test with a step that sends data comes out "not proven".
 - In the Lab, an app whose own code listens on the window before ours could still hear a swallowed press; the break is then judged by what happened, but this was not seen in our demo apps.
 - Web tests only; not in the command line or MCP.
+
+### Part B: what exists
+
+- **A false heal, defined:** a repair that used another element than the right one, also when the right answer was to stop; or a test that passed with a repair although a real bug was there. A missed repair is not a false one: the test stops and asks.
+- **Quality page:** repairs made and false repairs side by side, with sample sizes, in a section of their own and beside every older number of heal success.
+- **The user's own repairs** (Library, Report, "Repairs" sheet in Excel and CSV, command line, MCP), in the Lab and the local app: each is listed with "Was it really the same?". Only a person's answer makes it right or wrong; until then it is "not reviewed". A repair called wrong can be taken out of the test with one press. These numbers are never mixed with the measured ones.
+
+### Part B: measured (`npm run benchmark:heals`, 2026-12-26, in the Lab's engine)
+
+| Cases with a known answer | Renamed, repaired right | False repairs | Gone, rightly stopped |
+|---|---|---|---|
+| New set, first try, before any fix | 16 of 24 | **1 of 17 repairs** | 23 of 24 |
+| New set, after fixing what it found | 16 of 24 | 0 of 16 | 24 of 24 |
+| Second older set | 13 of 16 | 0 of 13 | 20 of 20 |
+| First older set (the rules were built on it) | 26 of 26 | 0 of 26 | 26 of 26 |
+
+- The first try is the fair number. The false repair filled "from date" into "to date" in Arabic; it is fixed. The 8 missed renames were left as they are.
+- Renames in the demo apps: 84 test runs needed a repair, 87 repairs, 0 false.
+- A rename together with a real bug the test notices: 132 runs over 34 bugs. Before the repair is accepted, none passed and none said "failed": all 132 said "inconclusive" or "blocked", because the repair itself may be the reason. After accepting it, all 132 said "failed". No bug was hidden.
+- Held-out exam, not run again: on its 6 traps, 4 false repairs before the Stage 2X fixes and 0 after. This now stands beside its heal success.
+
+### Part B: what it does not do
+
+- We wrote all these cases ourselves. No false repair in 55 repairs after the fix does not mean that there is none on a real website; that was not measured.
+- The local app uses the same repair rules; that a repair works there is tested, but its false rate was not measured apart.
+- Repairs accepted before this version left no record, so they are not in the list. The newest 300 are kept.
 
 ## Stage 6: result (2026-12-26)
 
@@ -194,6 +220,7 @@ The owner asked to score the exam once more on the fixed engine, before Stage 4.
 | All bugs wrongly passed, under 3% | 1.9% | 1.9% | 52 | met |
 | Correct behaviour wrongly failed, under 3% | 0% | 0% | 96 runs | met |
 | Harmless changes survived, at least 90% | 65% | **75%** | 20 changes | **MISSED** |
+| False repairs in the same exam (traps) | 4 | **0** | 6 traps | no target |
 | Checks changed by healing, 0 | 0 | 0 | 1054 runs | met |
 | Exploring finds seeded bugs, at least 70%, English app | 87.5% | 87.5% | 40 | met |
 | Exploring finds seeded bugs, at least 70%, Arabic app | 87.5% | 87.5% | 40 | met |
@@ -282,6 +309,7 @@ The held-out benchmark was written and committed with its expected answers (`34c
 | All bugs wrongly passed, under 3% | 1.9% | 52 | met |
 | Correct behaviour wrongly failed, under 3% | 0% | 96 runs | met |
 | Harmless changes survived, at least 90% | 65% | 20 changes | **MISSED** |
+| False repairs in the same exam (traps) | 4 | 6 traps | no target |
 | Checks changed by healing, 0 | 0 | 1054 runs | met |
 | Exploring finds seeded bugs, at least 70%, English app | 87.5% | 40 | met |
 | Exploring finds seeded bugs, at least 70%, Arabic app | 87.5% | 40 | met |
@@ -625,6 +653,7 @@ Run with `npm run benchmark`; published as it is on the Quality page (`apps/web/
 | Seeded bugs wrongly passed | below 3% | 0% | 40 | MET |
 | Correct behaviours wrongly failed (behaviour x language) | below 3% | 0% | 80 | MET |
 | Harmless UI changes survived (with or without a repair) | at least 90% | 100% | 10 | MET |
+| False repairs on the same changes (measured in Stage 7) | none set | 0 | 87 repairs | no target |
 | Repairs made (auto-accepted in the benchmark) | none set | 73 | 10 | no target |
 | Checks changed by healing | exactly 0 | 0 | 10 | MET |
 | New everyday sentences handled correctly on the first try (newest unseen set) | at least 95% | 35% | 60 | **MISSED** |

@@ -1,6 +1,7 @@
 import { hideSecrets, type Locale, type Result } from '@qa/core';
 import { checkName, checkNote, coverageOf, ENOUGH_RUNS, issueTitle, resultLabel, stamp as plainStamp, steadinessOf, trendOf, type CoverRow, type CoverState, type Tally } from '@qa/reports';
 import { exportBox, hiddenValues } from './exports';
+import { healLines } from './heals';
 import { t, type StringKey } from './i18n';
 import { currentProfile, currentProject, workspace } from './session';
 import { h } from './ui';
@@ -83,6 +84,7 @@ export function reportPage(locale: Locale): HTMLElement {
     ),
     section('rpTrend', trend.runs === 0 ? h('p', { class: 'state', 'data-testid': 'report-no-runs' }, tr('rpNoRuns')) : trendTable, trend.runs > 0 && !trend.enough ? h('p', { class: 'honest', 'data-testid': 'report-few-runs' }, tr('rpFewRuns', { n: trend.runs, least: ENOUGH_RUNS })) : null),
     section('rpSteadyTitle', steady.length === 0 ? h('p', { class: 'state' }, tr('rpNoTests')) : table(tr('rpSteadyTitle'), [tr('runsTest'), tr('rpRuns'), tr('rpAnswer')], steadyRows, 'report-steady'), steady.some((one) => one.state === 'changes') ? h('p', { class: 'muted' }, tr('rpChangesNote')) : null),
+    section('hlTitle', healLines(locale)),
     section(
       'ckTitle',
       checks.length === 0

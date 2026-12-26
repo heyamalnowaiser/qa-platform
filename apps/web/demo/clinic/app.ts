@@ -52,7 +52,7 @@ const T = {
 } as const;
 
 /** Harmless changes for the benchmark: the words on the screen move, the behaviour does not. */
-const RENAMED = {
+export const RENAMED = {
   en: { applyInsurance: 'Apply', pay: 'Confirm and pay now', signIn: 'Enter', insurance: 'Insurance card number' },
   ar: { applyInsurance: 'تطبيق', pay: 'تأكيد ودفع الآن', signIn: 'ادخل', insurance: 'رقم بطاقة التأمين' },
 } as const;

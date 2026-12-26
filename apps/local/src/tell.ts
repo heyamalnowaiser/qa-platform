@@ -1,7 +1,7 @@
 import type { CheckResult } from '@qa/checks';
 import { hideSecrets, type Locale, type Result, type RunResult, type StepStatus } from '@qa/core';
-import { causeLabel, checkName, checkNote, coverageOf, ENOUGH_RUNS, foundText, issueTitle, noteText, reasonText, resultLabel, stamp, steadinessOf, trendOf } from '@qa/reports';
-import { homeSummary, latestChecks, type Workspace } from '@qa/workspace';
+import { causeLabel, checkName, checkNote, coverageOf, ENOUGH_RUNS, foundText, healSummary, issueTitle, noteText, reasonText, resultLabel, stamp, steadinessOf, trendOf } from '@qa/reports';
+import { healStats, homeSummary, latestChecks, type Workspace } from '@qa/workspace';
 import type { Ran } from './desk';
 
 /** Results as plain text, for a terminal and for an AI assistant. Same words as the page and its files. */
@@ -82,6 +82,7 @@ export function reportLines(locale: Locale, ws: Workspace, appId: string, hide: 
   const steady = steadinessOf(ws, appId);
   const checks = latestChecks(ws, appId);
   const issues = issueLines(locale, ws, appId, hide);
+  const heals = healStats(ws.heals.filter((one) => one.appId === appId));
   const count = (state: string): number => steady.filter((one) => one.state === state).length;
   return [
     `${word(locale, 'release')} ${word(locale, `rel-${summary.release}`)}`,
@@ -91,6 +92,7 @@ export function reportLines(locale: Locale, ws: Workspace, appId: string, hide: 
     word(locale, 'runs', { n: trend.runs, days: trend.days.length }),
     ...(trend.enough ? [] : [word(locale, 'few', { least: ENOUGH_RUNS })]),
     ...(steady.length > 0 ? [word(locale, 'steady', { steady: count('steady'), changes: count('changes'), few: count('not-enough') })] : []),
+    ...(heals.proposed > 0 ? healSummary(locale, heals) : []),
     word(locale, 'checks', { n: checks.length }),
     ...checks.map((check) => `- ${resultLabel(locale, check.result)}: ${checkName(locale, check.kind)} (/${check.address})`),
     word(locale, 'bugs', { n: issues.length }),

@@ -1,3 +1,4 @@
+import { HEALS_KEPT, parseHeals, type HealDecision, type HealRecord, type HealReview, type ProposedHeal } from './heals';
 import { CHECKS_KEPT, parseChecks, type CheckResult } from '@qa/checks';
 import type { Cause, Locale, Note, ReasonCode, ResolvedLocator, Result, RunResult, TestCase } from '@qa/core';
 import type { GlossaryEntry } from '@qa/language';
@@ -97,6 +98,8 @@ export interface Workspace {
   checks: CheckResult[];
   /** The accepted picture of a page, by address and window width. */
   baselines: Record<string, Baseline>;
+  /** Added in Stage 7: every repair that was proposed, oldest first, and what a person said about it. */
+  heals: HealRecord[];
 }
 
 export interface Baseline {
@@ -109,7 +112,7 @@ const KEY = 'workspace';
 /** Runs kept per test: enough to see a trend, small enough for a browser's storage. */
 export const HISTORY = 50;
 
-export const emptyWorkspace = (): Workspace => ({ version: 2, glossary: [], tests: [], issues: [], scenarios: {}, features: [], cases: [], sessions: [], checks: [], baselines: {} });
+export const emptyWorkspace = (): Workspace => ({ version: 2, glossary: [], tests: [], issues: [], scenarios: {}, features: [], cases: [], sessions: [], checks: [], baselines: {}, heals: [] });
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isLocale = (v: unknown): v is Locale => v === 'en' || v === 'ar';
@@ -185,6 +188,7 @@ export function parseWorkspace(raw: string): Workspace | null {
   ws.cases = parseCases(data.cases);
   ws.sessions = parseSessions(data.sessions);
   ws.checks = parseChecks(data.checks);
+  ws.heals = parseHeals(data.heals);
   if (isObject(data.baselines)) for (const [key, b] of Object.entries(data.baselines)) if (key.length < 2100 && isObject(b) && typeof b.pictureId === 'string' && /^[a-z0-9][a-z0-9-]{0,59}$/.test(b.pictureId)) ws.baselines[key] = { pictureId: b.pictureId, at: count(b.at, 0) };
   if (isObject(data.scenarios)) {
     for (const [id, decision] of Object.entries(data.scenarios)) if (decision === 'accepted' || decision === 'rejected') ws.scenarios[id] = decision;
@@ -327,6 +331,57 @@ export class WorkspaceStore {
     if (last) saved.lastRun = last;
     if (locators && last === summary) saved.locators = locators;
     this.commit();
+  }
+
+  /* ---------- Repairs ---------- */
+
+  /** Writes down the repairs that were proposed for a test, saved or not. The same proposal still waiting is not written twice. */
+  recordHeals(test: TestCase, heals: readonly ProposedHeal[], now = Date.now()): string[] {
+    const ids = heals.map((heal) => {
+      const known = this.data.heals.find((one) => one.decision === 'waiting' && one.testId === test.id && one.stepId === heal.stepId && one.from === heal.from && one.to === heal.to);
+      if (known) {
+        known.at = now;
+        return known.id;
+      }
+      const id = newId('h');
+      this.data.heals.push({ id, at: now, testId: test.id, title: test.title, appId: test.appId, stepId: heal.stepId, kind: heal.kind, from: heal.from, to: heal.to, decision: 'waiting' });
+      return id;
+    });
+    this.data.heals = this.data.heals.slice(-HEALS_KEPT);
+    this.commit();
+    return ids;
+  }
+
+  decideHeals(ids: readonly string[], decision: Exclude<HealDecision, 'waiting'>): void {
+    for (const one of this.data.heals) if (ids.includes(one.id)) one.decision = decision;
+    this.commit();
+  }
+
+  /** What a person says about a repair. `undefined` takes it back: not reviewed. */
+  reviewHeal(id: string, review: HealReview | undefined, now = Date.now()): void {
+    const one = this.data.heals.find((heal) => heal.id === id);
+    if (!one) return;
+    if (review) Object.assign(one, { review, reviewedAt: now });
+    else {
+      delete one.review;
+      delete one.reviewedAt;
+    }
+    this.commit();
+  }
+
+  /** The saved test that still uses the new name of this repair, if there is one. */
+  usesHeal(heal: HealRecord): SavedTest | undefined {
+    const saved = this.test(heal.testId);
+    return heal.decision === 'accepted' && saved?.test.steps.some((step) => step.id === heal.stepId && step.kind === heal.kind && step.target.name === heal.to) ? saved : undefined;
+  }
+
+  /** Gives the step its old name again. The repair stays in the list with what was said about it. */
+  undoHeal(id: string): boolean {
+    const heal = this.data.heals.find((one) => one.id === id);
+    const saved = heal && this.usesHeal(heal);
+    if (!heal || !saved) return false;
+    this.saveTest({ ...saved.test, steps: saved.test.steps.map((step) => (step.id === heal.stepId && (step.kind === 'click' || step.kind === 'fill') ? { ...step, target: { ...step.target, name: heal.from } } : step)) });
+    return true;
   }
 
   /* ---------- Issues ---------- */

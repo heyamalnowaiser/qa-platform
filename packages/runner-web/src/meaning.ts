@@ -188,6 +188,13 @@ export function sameControl(wanted: string, candidate: string): Relation {
   return 'different';
 }
 
+/** "From date" and "To date": the first word alone says which end of a range a field is. */
+const RANGE: Record<string, 'from' | 'to'> = { from: 'from', to: 'to', من: 'from', الي: 'to' };
+const rangeEnd = (name: string): 'from' | 'to' | undefined => {
+  const [first, ...rest] = words(name);
+  return first !== undefined && rest.length > 0 && Object.hasOwn(RANGE, first) ? RANGE[first] : undefined;
+};
+
 /** The same for the name of a field. A field that is typed into by mistake gives a false result, so only clear cases count. */
 export function sameField(wanted: string, candidate: string): boolean {
   // A hint in brackets, a star or "(optional)" is not part of the name.
@@ -198,6 +205,7 @@ export function sameField(wanted: string, candidate: string): boolean {
     const { found, rest } = take(plain, THING_PHRASES, true);
     return { known: new Set([...found, ...rest.filter((word) => !FILLERS.has(word)).map(singular)]), numbers: row.filter((word) => /\d/.test(word)).join(' ') };
   };
+  if (rangeEnd(wanted) !== rangeEnd(candidate)) return false;
   const a = read(wanted);
   const b = read(candidate);
   if (a.known.size === 0 || a.numbers !== b.numbers) return false;

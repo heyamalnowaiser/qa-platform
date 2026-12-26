@@ -125,6 +125,11 @@ saved test -> planFaults -> run as it is (must pass)
 - **Screens and words.** `apps/web/src/prove.ts` is the part of the Library page; `reports/proof-words.ts` holds the sentences once, for every place that shows them. The local app adds one route, `/api/projects/:id/prove`.
 - **Measured** by `npm run benchmark:proof` in both engines, written to `quality/proof.json` and shown on the Quality page.
 
+## False heals (Stage 7)
+
+- **Known answers:** `runner-web/heal-safety-cases.ts` (new set), scored by `heal-score.ts`; the renames of the demo apps; and each rename together with each seeded bug, to see whether a repair hides the bug. `npm run benchmark:heals` writes `quality/heals.json`, shown by `apps/web/src/quality-heals.ts`.
+- **The user's own repairs:** `packages/workspace/src/heals.ts`, a list in the saved work. The Lab writes a proposal and the decision; only a person sets `review`. `reports/heal-words.ts` makes the sentences for the Library, the Report, the command line and MCP. Nothing of this is mixed with the measured numbers.
+
 ## Test model (`packages/core/src/model.ts`)
 
 - `TestCase`: id, title, locale, app id, start path, the plain-language source, and `Step[]`.
