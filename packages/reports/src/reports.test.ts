@@ -15,14 +15,20 @@ function readCsv(text: string, separator: string): string[][] {
   let quoted = false;
   for (let i = 0; i < text.length; i++) {
     const c = text[i] ?? '';
-    if (quoted) {
-      if (c === '"' && text[i + 1] === '"') (cell += '"'), i++;
-      else if (c === '"') quoted = false;
-      else cell += c;
-    } else if (c === '"' && cell === '') quoted = true;
-    else if (c === separator) rows.at(-1)?.push(cell), (cell = '');
-    else if (c === '\r' && text[i + 1] === '\n') rows.at(-1)?.push(cell), (cell = ''), rows.push([]), i++;
-    else cell += c;
+    if (quoted && c === '"' && text[i + 1] === '"') {
+      cell += '"';
+      i++;
+    } else if (quoted && c === '"') quoted = false;
+    else if (quoted) cell += c;
+    else if (c === '"' && cell === '') quoted = true;
+    else if (c === separator || (c === '\r' && text[i + 1] === '\n')) {
+      rows.at(-1)?.push(cell);
+      cell = '';
+      if (c === '\r') {
+        rows.push([]);
+        i++;
+      }
+    } else cell += c;
   }
   rows.pop();
   return rows;
@@ -132,8 +138,10 @@ describe('bug report', () => {
   });
 
   it('says so when a person judged it, and when nothing was recorded', () => {
-    const { evidence: _e, expected: _x, ...rest } = issue;
-    const text = bugReport({ ...rest, kind: 'manual', steps: [] }, emptyWorkspace(), options);
+    const bare: Issue = { ...issue, kind: 'manual', steps: [] };
+    delete bare.evidence;
+    delete bare.expected;
+    const text = bugReport(bare, emptyWorkspace(), options);
     expect(text).toContain('It is not machine evidence');
     expect(text).toContain('No steps were recorded');
     expect(text).toContain('Not stated');
