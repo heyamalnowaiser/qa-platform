@@ -10,10 +10,11 @@ on:
       - '.github/workflows/android.yml'
       - 'apps/android-demo/**'
       - 'e2e/android/**'
+      - 'e2e/mobile/**'
       - 'packages/core/src/**'
       - 'packages/codegen/src/**'
       - 'packages/runner-mobile/**'
-      - 'scripts/build-android.mjs'
+      - 'scripts/build-phone-suite.mjs'
   push:
     branches: ['android-runs/**']
 
@@ -90,7 +91,7 @@ jobs:
           npm ci --prefix e2e/android --no-audit --no-fund &
           tools=$!
           npm ci --no-audit --no-fund
-          node scripts/build-android.mjs
+          node scripts/build-phone-suite.mjs android
           wait "$tools"
       - name: Let the emulator use the machine's virtualisation
         run: |

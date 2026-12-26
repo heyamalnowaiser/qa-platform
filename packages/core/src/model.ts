@@ -177,7 +177,7 @@ export type ResolvedLocator =
   | { strategy: 'text'; text: string }
   | { strategy: 'labelled-value'; label: string }
   /** How a phone's own tools find it. "using" is a W3C WebDriver location strategy that Appium knows. */
-  | { strategy: 'native'; using: '-android uiautomator' | 'xpath'; value: string };
+  | { strategy: 'native'; using: '-android uiautomator' | '-ios class chain' | 'xpath'; value: string };
 
 /**
  * ok           the action happened / the check held

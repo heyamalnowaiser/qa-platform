@@ -1,5 +1,6 @@
 import { CONFIRM_MS, describeValue, HIDDEN_SETTLE_MS, hideSecrets, holdsSecret, SETTLE_CAP_MS, unsupportedStep, valueMatches, type DeviceStep, type Driver, type Evidence, type Note, type Step, type StepObservation } from '@qa/core';
 import { canScroll, couldBeValue, findControl, findField, findItem, findText, fingerprint, labelledText, locatorFor, parseScreen, secretBoxes, shownText, structureText, tidy, visibleText, type Box, type Match, type NativeLocator, type ScreenNode } from './screen';
+import { boxesInPixels, iosLocator, parseIosScreen } from './screen-ios';
 
 /** What the driver needs from a phone. The real one speaks to Appium (see ./appium); tests use a small fake. */
 export interface Phone {
@@ -7,7 +8,7 @@ export interface Phone {
   clean(): Promise<void>;
   openLink(link: string): Promise<void>;
   launch(): Promise<void>;
-  /** The current screen as UiAutomator XML. */
+  /** The current screen as the XML of the phone's own tool. */
   source(): Promise<string>;
   /** False when the item was gone by then; nothing was pressed. */
   tap(locator: NativeLocator): Promise<boolean>;
@@ -15,7 +16,8 @@ export interface Phone {
   /** Replaces the text of a field. "secret" keeps the value out of the tool's own log. */
   type(locator: NativeLocator, value: string, secret: boolean): Promise<boolean>;
   drag(from: { x: number; y: number }, to: { x: number; y: number }): Promise<void>;
-  pressKey(key: 'search' | 'done' | 'back'): Promise<void>;
+  /** False when the keyboard on the screen has no such key; nothing was pressed. */
+  pressKey(key: 'search' | 'done' | 'back'): Promise<boolean>;
   /** Turns the phone and answers how it is held now. */
   rotate(to: 'landscape' | 'portrait'): Promise<'landscape' | 'portrait'>;
   /** Leaves the app, waits, comes back. Answers whether the app was really behind and is in front again. */
@@ -30,7 +32,7 @@ export interface Phone {
 /** Covers these boxes, makes the picture small, and gives it as a data URL. */
 export type Painter = (pngBase64: string, cover: readonly Box[]) => Promise<string>;
 
-export interface AndroidDriverOptions {
+export interface PhoneDriverOptions {
   /** e.g. "demo.rihla"; shown as the address in the evidence. */
   app: string;
   paint?: Painter;
@@ -45,12 +47,14 @@ const MAX_SCROLLS = 15;
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
- * Runs the shared test model in an Android app. The rules are the web's: an exact name or nothing, a check
- * that holds after a touch the app did not react to is not a pass, and a tool that breaks throws, which the
- * runner reports as blocked. What is not on the screen is looked for by scrolling, as a person would.
+ * Runs the shared test model in an app on a phone. Everything here is the same on Android and iOS; how a screen is
+ * read, how an item is named to the tool, and what a phone cannot do at all is in the two small classes below.
+ * The rules are the web's: an exact name or nothing, a check that holds after a touch the app did not react to is
+ * not a pass, and a tool that breaks throws, which the runner reports as blocked. What is not on the screen is
+ * looked for by scrolling, as a person would.
  */
-export class AndroidDriver implements Driver {
-  readonly kind = 'android' as const;
+export abstract class PhoneDriver implements Driver {
+  abstract readonly kind: 'android' | 'ios';
   private readonly timeoutMs: number;
   private readonly pollMs: number;
   private readonly confirmMs: number;
@@ -66,14 +70,24 @@ export class AndroidDriver implements Driver {
   private readonly raw = new WeakMap<Evidence, string>();
 
   constructor(
-    private readonly phone: Phone,
-    private readonly options: AndroidDriverOptions,
+    protected readonly phone: Phone,
+    protected readonly options: PhoneDriverOptions,
   ) {
     this.timeoutMs = options.timeoutMs ?? 6000;
     this.pollMs = options.pollMs ?? 150;
     this.confirmMs = options.confirmMs ?? CONFIRM_MS;
     this.settleMs = options.settleMs ?? HIDDEN_SETTLE_MS;
   }
+
+  /** The items of a screen. Throws when the text is not a screen: a broken tool must not look like an empty app. */
+  protected abstract read(source: string): ScreenNode[];
+  protected abstract locate(nodes: readonly ScreenNode[], node: ScreenNode): NativeLocator;
+  /** Steps this phone has no way to do. They are reported, never imitated. */
+  protected abstract cannot(step: Step): boolean;
+  /** How far the edges of two items that touch may seem to overlap, because the tool rounds them. */
+  protected abstract readonly rounding: number;
+  /** Where to cover a picture, in the picture's own pixels. Null when the picture and the screen do not fit together. */
+  protected abstract inPixels(boxes: readonly Box[], nodes: readonly ScreenNode[], png: string): Box[] | null;
 
   async reset(startPath: string): Promise<void> {
     this.silent = false;
@@ -100,7 +114,7 @@ export class AndroidDriver implements Driver {
   }
 
   private async screen(): Promise<ScreenNode[]> {
-    return parseScreen(await this.phone.source());
+    return this.read(await this.phone.source());
   }
 
   async seesNow(text: string): Promise<boolean> {
@@ -205,18 +219,18 @@ export class AndroidDriver implements Driver {
         const code = problem === 'missing' ? missing : problem === 'disabled' ? 'clickable-disabled' : 'name-ambiguous';
         return { status: 'not-found', note: { code, params: { name } } };
       }
-      const locator = locatorFor(nodes, node);
+      const locator = this.locate(nodes, node);
       if (await this.watched(nodes, () => act(locator, node))) return { status: 'ok', locator, note: done };
     }
     return { status: 'not-found', note: { code: missing, params: { name } } };
   }
 
   async perform(step: Step): Promise<StepObservation> {
-    if (this.foreign) return unsupportedStep(step, 'android');
+    if (this.foreign || this.cannot(step)) return unsupportedStep(step, this.kind);
     switch (step.kind) {
       case 'open': {
         // An address of a website means nothing to an app: said so, not skipped.
-        if (!LINK.test(step.path)) return unsupportedStep(step, 'android');
+        if (!LINK.test(step.path)) return unsupportedStep(step, this.kind);
         await this.phone.openLink(step.path);
         this.silent = false;
         // The link was handed over; what it opened is for the checks to say.
@@ -236,7 +250,7 @@ export class AndroidDriver implements Driver {
           secret ||= node.password;
           // Remembered before it is typed: the app may print it back at once.
           if (secret) this.protect([step.value]);
-          locator = locatorFor(nodes, node);
+          locator = this.locate(nodes, node);
           if (!(await this.phone.type(locator, step.value, secret))) locator = null;
         }
         if (!locator) return { status: 'not-found', note: { code: 'field-not-found', params: { name: step.target.name } } };
@@ -310,10 +324,7 @@ export class AndroidDriver implements Driver {
         return { status: 'ok', note: { code: 'scrolled', params: { to: step.to } } };
       }
       case 'pressKey':
-        await this.watched(await this.screen(), async () => {
-          await this.phone.pressKey(step.key);
-          return true;
-        });
+        if (!(await this.watched(await this.screen(), () => this.phone.pressKey(step.key)))) return { status: 'not-found', note: { code: 'key-not-found', params: { key: step.key } } };
         return { status: 'ok', note: { code: 'key-pressed', params: { key: step.key } } };
       case 'rotate': {
         this.held = await this.phone.rotate(step.to);
@@ -354,7 +365,7 @@ export class AndroidDriver implements Driver {
         const params = { first: step.first, second: step.second };
         // Without both, once each and in one row, nothing can be said about their order.
         if (!value || value.a.top >= value.b.bottom || value.b.top >= value.a.bottom) return { status: 'not-found', note: { code: 'order-unclear', params } };
-        const right = step.direction === 'ltr' ? value.a.right <= value.b.left : value.a.left >= value.b.right;
+        const right = step.direction === 'ltr' ? value.a.right <= value.b.left + this.rounding : value.a.left >= value.b.right - this.rounding;
         const where = { ...params, side: value.a.left < value.b.left ? 'left' : 'right' };
         return right ? this.confirmed({ status: 'ok', note: { code: 'order-right', params: where } }) : { status: 'check-failed', note: { code: 'order-wrong', params: where } };
       }
@@ -394,16 +405,21 @@ export class AndroidDriver implements Driver {
     let safe = true;
     if (this.options.paint) {
       const { paint } = this.options;
-      if (secrets.length === 0) picture = await paint(await this.phone.picture(), secretBoxes(nodes, []));
-      else {
+      if (secrets.length === 0) {
+        const shot = await this.phone.picture();
+        const cover = this.inPixels(secretBoxes(nodes, []), nodes, shot);
+        if (cover) picture = await paint(shot, cover);
+        else safe = false;
+      } else {
         // The boxes are only right when the screen held still around the picture, and the keyboard may show what was typed.
         safe = false;
         for (let i = 0; i < 3 && !safe; i++) {
           if (await this.phone.keyboardShown()) break;
           const shot = await this.phone.picture();
           const after = await this.screen();
-          if (fingerprint(after) === fingerprint(nodes)) {
-            picture = await paint(shot, secretBoxes(nodes, secrets));
+          const cover = this.inPixels(secretBoxes(nodes, secrets), nodes, shot);
+          if (cover && fingerprint(after) === fingerprint(nodes)) {
+            picture = await paint(shot, cover);
             safe = true;
           }
           nodes = after;
@@ -421,5 +437,43 @@ export class AndroidDriver implements Driver {
     else if (!safe) evidence.pictureLeftOut = 'secret';
     this.raw.set(evidence, nodes.flatMap((node) => [node.text, node.description, node.hint]).join('\n'));
     return evidence;
+  }
+}
+
+export class AndroidDriver extends PhoneDriver {
+  readonly kind = 'android' as const;
+  protected readonly rounding = 0;
+  protected read(source: string): ScreenNode[] {
+    return parseScreen(source);
+  }
+  protected locate(nodes: readonly ScreenNode[], node: ScreenNode): NativeLocator {
+    return locatorFor(nodes, node);
+  }
+  protected cannot(): boolean {
+    return false;
+  }
+  /** Android measures the screen in the pixels of the picture. */
+  protected inPixels(boxes: readonly Box[]): Box[] {
+    return [...boxes];
+  }
+}
+
+export class IosDriver extends PhoneDriver {
+  readonly kind = 'ios' as const;
+  /** Places are given in whole points, two or three pixels each. */
+  protected readonly rounding = 1;
+  protected read(source: string): ScreenNode[] {
+    return parseIosScreen(source);
+  }
+  protected locate(nodes: readonly ScreenNode[], node: ScreenNode): NativeLocator {
+    return iosLocator(nodes, node);
+  }
+  /** An iPhone has no Back button, and Apple's tool offers none. A swipe or a button of the app would be something else. */
+  protected cannot(step: Step): boolean {
+    return step.kind === 'pressKey' && step.key === 'back';
+  }
+  /** iOS measures the screen in points, a picture has two or three pixels for each. */
+  protected inPixels(boxes: readonly Box[], nodes: readonly ScreenNode[], png: string): Box[] | null {
+    return boxesInPixels(boxes, nodes, png);
   }
 }

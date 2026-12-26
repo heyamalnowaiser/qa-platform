@@ -9,19 +9,21 @@ packages/core        test model, Driver interface, runner, verdict rules, value 
                      model-provider interface (off)                        (imports nothing)
 packages/language    Arabic/English rule-based understanding               (imports core)
 packages/runner-web  in-page Driver for a same-origin page, healing        (imports core)
-packages/codegen     Playwright TypeScript generator and reader; Android code   (imports core)
+packages/codegen     Playwright TypeScript generator and reader; Android and iOS code   (imports core)
 packages/explorer    walks an app through a Driver and draws its map       (imports core, language)
 packages/scenarios   scenario suggestions from a profile and a map         (imports core, language)
 packages/runner-playwright  the local engine: the Lab's page code inside a real browser,
                      a Node Driver around it, and the safety rules         (imports core, runner-web)
-packages/runner-mobile  the Android Driver: reads a screen, finds by exact name,
-                     speaks to a phone through Appium                     (imports core)
+packages/runner-mobile  the Android and iOS Drivers: read a screen, find by exact name,
+                     speak to a phone through Appium                      (imports core)
 packages/provider-openrouter  AI adapter, switched off, fake-server tests  (imports core)
 apps/web             the site: Lab, Home, Library, Quality, demo apps      (imports the packages above)
 apps/local           the local app: a 127.0.0.1 server that serves apps/web
                      and runs the local engine                             (imports the packages above)
 apps/android-demo    "Rihla", the Android demo app (Java, debug build only)
-e2e/android          the Android suite and the tools only its cloud job installs
+apps/ios-demo        the same app for iOS (Swift, simulator build only)
+e2e/mobile           the suite and its bench, shared by both phones
+e2e/android, e2e/ios  what each phone needs, and the tools only its cloud job installs
 e2e                  Playwright suites: drive the Lab, run its generated code, check parity,
                      drive the local app; e2e/engine compares the two engines
 scripts              boundary check, secret scan, cloud-results builder, parity check,
@@ -50,16 +52,31 @@ desktop icon -> apps/local/start.mjs -> apps/local/dist/server.mjs (127.0.0.1 on
 
 ```
 android.yml: build the app once -> per round and language: fresh emulator -> e2e/android/dist/run.mjs
-  suite.ts (tests as steps) -> core.runTest -> AndroidDriver -> Phone (Appium client) -> UiAutomator2 -> the app
+  e2e/mobile/suite.ts (tests as steps) -> core.runTest -> AndroidDriver -> Phone (Appium client) -> UiAutomator2 -> the app
                                    |                \- screen.ts: XML -> items -> find, compare, describe, cover
                                    \- verdict and evidence -> codegen.generateAndroid -> node --test on the same emulator
-  out/ -> artifact -> scripts/publish-android.mjs -> apps/web/public/android -> the Android page
+  out/ -> artifact -> scripts/publish-phone.mjs android -> apps/web/public/android -> the Android page
 ```
 
 - The runner, the verdict rules and the secret hiding are the web's own code (`packages/core`). The driver adds only what a phone needs.
 - `Phone` is the seam to the tool: `AppiumPhone` in the cloud, `FakePhone` in unit tests.
 - `Evidence.structure` is the screen as an indented tree, with secrets hidden.
-- Decisions 68 to 75 hold the reasons.
+- Decisions 68 to 76 hold the reasons.
+
+## iOS (Stage 5)
+
+```
+ios.yml: bundle the suite on Linux -> on a Mac, for one language: build the app -> e2e/ios/rounds.sh: per round a fresh simulator -> e2e/ios/dist/run.mjs
+  e2e/mobile/suite.ts -> core.runTest -> IosDriver -> Phone (Appium client) -> XCUITest -> the app
+                                   |          \- screen-ios.ts: XML -> the same items as on Android
+                                   \- verdict and evidence -> codegen.generateIos -> node --test on the same simulator
+  out/ -> artifact -> scripts/publish-phone.mjs ios -> apps/web/public/ios -> the iOS page
+```
+
+- `PhoneDriver` is one class for both phones: every rule, wait, search and picture cover. `AndroidDriver` and `IosDriver` say only how a screen is read, how an item is named to the tool, where a box lies in the picture, and which steps the phone cannot do.
+- `AppiumSession` holds what both phones do in exactly the same way through Appium; `AppiumPhone` and `AppiumIosPhone` add the rest.
+- `e2e/mobile/bench.ts` runs the suite, keeps the evidence and searches it for secrets. Each phone hands it a small `Bench`: how to connect, film, read logs and break the tool.
+- Decisions 77 and later hold the reasons.
 
 ## Test model (`packages/core/src/model.ts`)
 

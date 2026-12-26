@@ -16,6 +16,7 @@ A chat-first QA teammate for web and mobile. Describe a test in plain Arabic or 
 - **The local app (Stage 2X): the same interface on your own computer, testing any website in a real browser.** Explore a site by reading only, get suggested scenarios, write a test or build it without typing from the site's real buttons and fields, run it, see evidence and screenshots, save, replay and export Playwright code. Read-only by default on real sites; each website is its own project.
 
 - **Android (Stage 4):** the same test model and verdict rules on an Android emulator in GitHub Actions, with a small Arabic and English demo app, its seeded bugs, and generated WebdriverIO code that is run on the emulator too. The site shows the recorded results, pictures, videos, screen structure and logs apart from the web results.
+- **iOS (Stage 5):** the same demo app written for iOS, and the same tests, on an iPhone simulator on GitHub's free Mac machines, with their own page of recorded results. No Mac, iPhone or Apple account is needed.
 
 What does not exist yet is listed on the site's "Coming later" page and in `STATUS.md`. The public live site is the demo and tests the demo apps only; testing any website works from the local app.
 
@@ -31,7 +32,7 @@ npm run benchmark  # run the visible benchmark and rewrite the Quality numbers
 npm run dev        # http://localhost:5173/qa-platform/
 npm run local      # the local app: opens QA Platform in your browser from this computer
 npm run desktop-icon     # Windows: puts a "QA Platform" icon on the desktop
-node scripts/publish-android.mjs <folder>  # puts downloaded Android rounds on the site
+node scripts/publish-phone.mjs android|ios <folder>  # puts downloaded phone rounds on the site
 npm run benchmark:local  # the seeded-bug benchmark on the local engine, compared with the Lab
 ```
 

@@ -2,7 +2,52 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-25 (Stage 4, Android, is done; see "Stage 4: Android, result")
+Last updated: 2026-12-26 (Stage 5, iOS, is done; see "Stage 5: iOS, result")
+
+## Stage 5: iOS, result (2026-12-25)
+
+**Real tests of a real iOS app on an iPhone simulator are published on the site, on their own page, "iOS".** The page says that they are recordings from a simulator, not something running in the browser. No real iPhone, no Mac of the owner's, no Apple account and no paid service was used.
+
+**The whole suite ran 10 times on the final code, each time on fresh simulators: 1119 of 1120 results were as expected.** There are 112 different results, each repeated 10 times; repeating shows that they are steady, it does not make them 1120 independent proofs.
+
+| Measure | As expected | Sample |
+|---|---|---|
+| Tests pass on the correct app | 280 of 280 | 28 tests x 10 rounds |
+| Tests fail when the bug they target is on | 220 of 220 | 22 (12 bugs in Arabic, 10 in English) x 10 |
+| The verdict rules hold | 119 of 120 | 12 (6 rules, 2 languages) x 10 |
+| Generated code passes on the correct app | 280 of 280 | 28 scripts x 10 |
+| The same generated code fails when the bug is on | 220 of 220 | 22 x 10 |
+
+**Unexpected results in these 10 rounds: one.** In round 2, in Arabic, the test that crashes the app on purpose ended "blocked" instead of "inconclusive" on its second attempt. The log shows why: iOS needed 10 seconds to clear the crashed app away, and for that time the tool cannot read a screen. We allow it 10 seconds, which was enough for the other 39 crashes in these rounds. The verdict stayed on the safe side: it was never "passed". This is published as it is. The allowance was not raised afterwards, because then these rounds would no longer be from the final code.
+
+The test tool was restarted once per round and language, on purpose, by the test that breaks it, and once more after the result above. The trial rounds before the final code did have failures; they are described below.
+
+- **Tested commit:** `622b174`. **Run:** [GitHub Actions 51809582537](https://github.com/heyamalnowaiser/qa-platform/actions/runs/51809582537), 2026-12-25, iPhone 17 with iOS 26.5, GitHub's free standard Mac. The commits after it change only documents and the published results. The site shows the pictures, videos, screen structure, logs and code of round 1, plus those of every unexpected test.
+- **Two of its four jobs were started a second time.** GitHub had no Mac for them within 15 minutes and dropped them before they ran anything. They were started again by hand in the same run. No job that ran a test was started again.
+- **Time:** 24 to 35 minutes for one round in one language, plus up to 11 minutes for starting a new simulator. Five rounds in a row take one Mac about 3 hours. A pull request that touches iOS runs one round (about 45 minutes); other pull requests do not start it. The web and Android checks do not wait for it.
+- **Covered:** taps, long press, swipe, scroll, keyboard and its Search key, turning the phone, leaving and coming back, links into the app, no network, Arabic right to left, and signing in with a hidden password.
+- **Shared with Android:** the runner, the verdict rules, the evidence, the hiding of secrets and one test suite. 11 of the 14 tests are the same step for step. The other three (turning the phone, wrong password, shown password) close the keyboard with its Done key, because an iPhone has no Back button.
+- **Verdict rules, shown on the simulator:** the five of Android, and a sixth: a step that asks for Back is "blocked: not supported on iOS". Nothing else is done in its place.
+- **Android after the change to the shared code:** 110 of 110 as expected in [one round](https://github.com/heyamalnowaiser/qa-platform/actions/runs/51817522693). Its published results were not touched.
+
+**The app and its bugs were written by this project.** The numbers show that the engine works and is steady. They do not say how many unknown bugs it would find in another app.
+
+**What had to be fixed on the way (decision 84 has all seven causes):**
+
+- In the [first full round](https://github.com/heyamalnowaiser/qa-platform/actions/runs/51735688964) 22 of 58 results were not as expected: the screen was read in the moment after a start, when iOS had not finished starting the app, and lists that spring back confused the scrolling of the generated code.
+- Later rounds showed rarer cases, about 1 in 100. Reading the screen of an app that is just leaving can hang for a minute (4 of 25 tries in a trial). Now only the name of the app in front is asked for (0 of 25).
+- Two rounds were lost before their first test, because a new simulator keeps the whole Mac busy for minutes and the test tool did not start in time. The largest load, Apple's photo analysis, is now switched off, and the tool gets three minutes. In the [rounds before that change](https://github.com/heyamalnowaiser/qa-platform/actions/runs/51780813165) 14 of 15 rounds were fully as expected and the other never reached its first test.
+- One black screen and one lost tap, both in the first test on a new simulator, were not explained with certainty. The overload is the likely cause. Neither came back.
+
+**What does not work on iOS:**
+
+- Everything listed for Android below: no writing of iOS tests in the chat, no testing of your own app, no exploring, suggested scenarios or repair of renamed buttons.
+- Back: iOS has none. The step is reported as unsupported.
+- "No network" is real, but it is made by taking the whole cloud Mac off the network, because a simulator has no switch of its own. The demo app has no server: sending the saved booking is imitated by the app.
+- Not tried: a real iPhone, an iPad, other iOS versions and sizes, two-finger gestures, notifications, camera, location, permission questions, web pages inside an app, games.
+- A test that types a password has no video, and pictures taken while the keyboard is open are left out.
+- A crashed app that iOS needs more than 10 seconds to clear away gives "blocked" instead of "inconclusive" (once in 20 rounds of one language). Raising the allowance to 30 seconds is the known next step.
+- GitHub has few free Macs in busy hours: 11 of 35 jobs were dropped on this day without running. A pull request that touches iOS can need a second start for that reason.
 
 ## Stage 4: Android, result (2026-12-25)
 
@@ -424,8 +469,8 @@ Checked again by hand on the live link:
 | 2X | The local app: QA Platform on the owner's computer, testing any website (added by the owner, before Stage 3) | CLOSED (2026-12-24): built and published, with the follow-up; see "Stage 2X: result" and "Stage 2X follow-up" |
 | 3 | Held-out benchmark only | DONE (2026-12-24): scored and published, 9 of 16 targets met; scored again after the Stage 3X fixes, 9 of 16; see "Held-out exam, run 2" |
 | 4 | Android | DONE (2026-12-25): recorded emulator runs published, 1100 of 1100 results as expected in 10 rounds, on our own demo app only; see "Stage 4: Android, result" |
-| 5 | iOS | not started (next) |
-| 6 | Manual testing and reports, CLI, MCP | not started |
+| 5 | iOS | DONE (2026-12-26): recorded simulator runs published, 1119 of 1120 results as expected in 10 rounds, on our own demo app only; see "Stage 5: iOS, result" |
+| 6 | Manual testing and reports, CLI, MCP | not started (next) |
 | 7 | Stand-out features 1 to 3 | not started |
 | 8 | Stand-out features 4 to 6 | not started |
 | 9 | Stand-out features 7 to 10, plus chosen new ideas | not started |

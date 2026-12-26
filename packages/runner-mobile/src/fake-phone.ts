@@ -37,6 +37,7 @@ export class FakePhone implements Phone {
   broken = false;
   turned: 'landscape' | 'portrait' | null = null;
   switches = true;
+  lacksKey = false;
   leaves = true;
   /** The app whose screen is shown. */
   front = 'demo.app';
@@ -71,8 +72,9 @@ export class FakePhone implements Phone {
   async drag(from: { x: number; y: number }, to: { x: number; y: number }): Promise<void> {
     await this.act(`drag ${from.x},${from.y} ${to.x},${to.y}`);
   }
-  async pressKey(key: string): Promise<void> {
-    await this.act(`key ${key}`);
+  async pressKey(key: string): Promise<boolean> {
+    if (this.lacksKey) return false;
+    return await this.act(`key ${key}`);
   }
   async rotate(to: 'landscape' | 'portrait'): Promise<'landscape' | 'portrait'> {
     await this.act(`rotate ${to}`);
