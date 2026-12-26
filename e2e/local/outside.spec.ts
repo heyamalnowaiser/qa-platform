@@ -85,7 +85,7 @@ test('command line: add, explore, test in words, save, run again, check, report 
   expect((await qa(home, ['report', id, '--out', file, '--lang', 'ar'])).code).toBe(0);
   expect((await qa(home, ['report', id, '--out', file])).code).toBe(3);
   const sheets = await readXlsxFile(file);
-  expect(sheets).toHaveLength(6);
+  expect(sheets).toHaveLength(7);
   expect(sheets.flatMap((sheet) => sheet.data.flat()).map(String).join('\n')).toContain('Your cart is empty');
 });
 

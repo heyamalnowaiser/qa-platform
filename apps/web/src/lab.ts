@@ -13,6 +13,7 @@ import { CLINIC_SAMPLES, SAMPLES } from './samples';
 import { allProfiles, allProjects, closeProject, currentProfile, currentProject, demoVariant, lexiconFor, mapFor, openProject, rememberExploration, rememberSite, scenariosFor, selectProfile, workspace } from './session';
 import { downloadBug, copyBug } from './exports';
 import { picturesView } from './pictures';
+import { healReview } from './heals';
 import { h } from './ui';
 import type { Issue, Severity } from './workspace';
 
@@ -42,6 +43,8 @@ interface VerdictMessage {
 
 interface HealMessage {
   role: 'heal';
+  /** The same repairs in the list of the saved work. */
+  records: string[];
   test: TestCase;
   heals: Heal[];
   /** Steps left alone because nothing on the screen was clearly the same control. */
@@ -503,7 +506,7 @@ export function createLab(options: LabOptions): HTMLElement {
     box.append(diff, h('p', { 'data-testid': 'heal-checks' }, tr('healChecks')), h('p', {}, tr('healResult', { result: resultLabel(locale, message.run.verdict.result) })));
     if (message.state === 'open') {
       box.append(h('div', { class: 'chips' }, button(tr('healAccept'), 'secondary', () => acceptHeal(message), { 'data-testid': 'heal-accept' }), button(tr('healReject'), 'ghost', () => rejectHeal(message), { 'data-testid': 'heal-reject' })));
-    } else box.append(h('p', { class: 'muted' }, tr(message.state === 'accepted' ? 'healAccepted' : 'healRejected')));
+    } else box.append(h('p', { class: 'muted' }, tr(message.state === 'accepted' ? 'healAccepted' : 'healRejected')), ...message.records.map((id) => healReview(locale, id, renderChat)));
     return box;
   };
 
@@ -1279,7 +1282,7 @@ export function createLab(options: LabOptions): HTMLElement {
       // An element that is gone may only have been renamed. Look for its replacement, but change nothing yet.
       if (run.verdict.reason === 'element-not-found') {
         const repair = await execute(test, false, true);
-        state.messages.push({ role: 'heal', test, heals: repair.heals, stops: repair.stops, run: repair.heals.length > 0 ? repair.run : null, state: 'open' });
+        state.messages.push({ role: 'heal', records: repair.heals.length > 0 ? workspace.recordHeals(test, repair.heals) : [], test, heals: repair.heals, stops: repair.stops, run: repair.heals.length > 0 ? repair.run : null, state: 'open' });
       }
     } catch (error) {
       // The run did not happen (the local engine was busy, the browser could not start, it was stopped): said plainly, never shown as a verdict.
@@ -1352,6 +1355,7 @@ export function createLab(options: LabOptions): HTMLElement {
     });
     const healed: TestCase = { ...message.test, steps };
     message.state = 'accepted';
+    workspace.decideHeals(message.records, 'accepted');
     if (workspace.test(healed.id)) workspace.saveTest(healed);
     // The names are settled now. A run that did not pass with them is done again, so its result can be trusted.
     if (message.run.verdict.reason === 'repair-unproven') return void runTestCase(healed, false);
@@ -1366,6 +1370,7 @@ export function createLab(options: LabOptions): HTMLElement {
 
   function rejectHeal(message: HealMessage): void {
     message.state = 'rejected';
+    workspace.decideHeals(message.records, 'rejected');
     renderChat();
   }
 

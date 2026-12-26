@@ -1,4 +1,5 @@
 export * from './storage';
+export * from './heals';
 export * from './manual';
 export * from './workspace';
 export * from './exchange';

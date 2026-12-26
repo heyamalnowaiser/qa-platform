@@ -339,3 +339,5 @@ textarea.code { width: 100%; max-height: none; white-space: pre; resize: vertica
   .stack td { border: 0; padding: 4px 0; }
   .stack td[data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: 0.85rem; font-weight: 600; margin-block-end: 4px; }
 }
+.heal-review .chips { align-items: center; }
+.heal-box, .heal-review { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }

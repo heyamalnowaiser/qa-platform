@@ -10,7 +10,9 @@ import { SAMPLES, STARTER_IDS } from './samples';
 import { isLocal } from './local';
 import { heldOutQuality } from './quality-held';
 import { localQuality } from './quality-local';
+import { falseHealsBeside, healQuality } from './quality-heals';
 import { proofQuality } from './quality-proof';
+import { healBox } from './heals';
 import { currentProfile, lexiconFor, workspace } from './session';
 import { h } from './ui';
 import { exportWorkspace, homeSummary, importWorkspace, picturesOf, type SavedTest } from './workspace';
@@ -329,6 +331,8 @@ export function libraryPage(locale: Locale, base: string, rerender: () => void):
     page.append(h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': tr('libTitle') }, h('table', { class: 'stack', 'data-testid': 'library-table' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, tr('libTest')), h('th', { scope: 'col' }, tr('libType')), h('th', { scope: 'col' }, tr('libLast')), h('th', { scope: 'col' }, tr('pfColumn')), h('th', { scope: 'col' }, tr('libActions')))), body)));
   }
 
+  const repairs = healBox(locale, rerender);
+  if (repairs) page.append(repairs);
   page.append(exportBox(locale));
 
   /* Glossary */
@@ -411,13 +415,15 @@ function isQuality(value: unknown): value is QualityResults {
 
 const OP = { 'at-least': ['at least', 'على الأقل'], 'at-most': ['at most', 'على الأكثر'], below: ['below', 'أقل من'], exactly: ['exactly', 'بالضبط'] } as const;
 
-function renderQuality(locale: Locale, data: QualityResults): HTMLElement {
+function renderQuality(locale: Locale, base: string, data: QualityResults): HTMLElement {
   const tr = (key: StringKey, params?: Record<string, string | number>): string => t(locale, key, params);
   const show = (m: Pick<QualityMeasure, 'unit'>, value: number): string => (m.unit === 'percent' ? `${value}%` : String(value));
   const body = h('tbody');
   for (const measure of data.measures) {
     const status = measure.met === undefined ? h('span', { class: 'pill' }, tr('qNoTarget')) : h('span', { class: `pill ${measure.met ? 'passed' : 'failed'}`, 'data-met': String(measure.met) }, tr(measure.met ? 'qMet' : 'qMissed'));
     const cell = h('td', { dir: 'auto' }, measureLabel(locale, measure.id));
+    // Success alone would hide the price of it: the false repairs of the same runs always stand with it.
+    if (measure.id === 'harmless-healed') cell.append(falseHealsBeside(locale, base));
     if (measure.failures.length > 0) {
       const list = h('ul', { class: 'mini-steps' });
       for (const failure of measure.failures) list.append(h('li', { dir: 'auto' }, failure));
@@ -463,12 +469,12 @@ export function qualityPage(locale: Locale, base: string): HTMLElement {
     })
     .then((data) => {
       if (data === null) slot.replaceChildren(h('p', { class: 'state', 'data-testid': 'quality-empty' }, t(locale, 'qEmpty')));
-      else if (isQuality(data)) slot.replaceChildren(renderQuality(locale, data));
+      else if (isQuality(data)) slot.replaceChildren(renderQuality(locale, base, data));
       else throw new Error('unexpected shape');
     })
     .catch(() => {
       slot.replaceChildren(h('p', { class: 'state error', role: 'alert' }, t(locale, 'qError')));
     });
-  page.append(proofQuality(locale, base, (at) => dateText(locale, at)), localQuality(locale, base, (at) => dateText(locale, at)));
+  page.append(healQuality(locale, base, (at) => dateText(locale, at)), proofQuality(locale, base, (at) => dateText(locale, at)), localQuality(locale, base, (at) => dateText(locale, at)));
   return page;
 }

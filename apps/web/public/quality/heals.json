@@ -1,0 +1,94 @@
+{
+ "generatedAt": "2026-12-26T13:58:47.334Z",
+ "sets": [
+  {
+   "set": "safety-first",
+   "renames": 24,
+   "repaired": 16,
+   "gone": 24,
+   "refused": 23,
+   "heals": 17,
+   "falseHeals": 1,
+   "missed": [
+    "w-orders/ar",
+    "w-close/en",
+    "w-close/ar",
+    "w-profile/en",
+    "w-profile/ar",
+    "w-booking/en",
+    "w-results/ar",
+    "w-postcode/ar"
+   ],
+   "wrong": [
+    "x-to-date/ar: \"من تاريخ\" used #t"
+   ]
+  },
+  {
+   "set": "safety",
+   "renames": 24,
+   "repaired": 16,
+   "gone": 24,
+   "refused": 24,
+   "heals": 16,
+   "falseHeals": 0,
+   "missed": [
+    "w-orders/ar",
+    "w-close/en",
+    "w-close/ar",
+    "w-profile/en",
+    "w-profile/ar",
+    "w-booking/en",
+    "w-results/ar",
+    "w-postcode/ar"
+   ],
+   "wrong": []
+  },
+  {
+   "set": "fresh",
+   "renames": 16,
+   "repaired": 13,
+   "gone": 20,
+   "refused": 20,
+   "heals": 13,
+   "falseHeals": 0,
+   "missed": [
+    "f-update/en",
+    "f-update/ar",
+    "f-field-birth/ar"
+   ],
+   "wrong": []
+  },
+  {
+   "set": "older",
+   "renames": 26,
+   "repaired": 26,
+   "gone": 26,
+   "refused": 26,
+   "heals": 26,
+   "falseHeals": 0,
+   "missed": [],
+   "wrong": []
+  }
+ ],
+ "renames": {
+  "runs": 84,
+  "heals": 87,
+  "falseHeals": 0,
+  "wrong": []
+ },
+ "hidden": {
+  "runs": 132,
+  "bugs": 34,
+  "failed": 0,
+  "other": 132,
+  "passed": 0,
+  "list": []
+ },
+ "accepted": {
+  "runs": 132,
+  "failed": 132,
+  "other": 0,
+  "passed": 0,
+  "list": []
+ }
+}

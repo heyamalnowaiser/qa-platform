@@ -60,7 +60,7 @@ export interface DemoOptions {
 export const SHOP_DEFAULT_BUGS = ['B1', 'B2', 'B3'];
 
 /** Harmless changes for the benchmark: the words on the screen move, the behaviour does not. */
-const RENAMED = {
+export const RENAMED = {
   en: { apply: 'Apply coupon', checkout: 'Checkout now', loginButton: 'Sign in', coupon: 'Discount coupon code' },
   ar: { apply: 'تطبيق الكوبون', checkout: 'إتمام الطلب الآن', loginButton: 'تسجيل', coupon: 'كود كوبون الخصم' },
 } as const;

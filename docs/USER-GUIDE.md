@@ -100,6 +100,15 @@ A test that passes is only worth something if it would fail when the app breaks.
 - A test about a press that must change nothing comes out "weak", because an ignored press looks the same. Add a check that shows the press arrived.
 - It works for web tests only, not for the Android and iOS runs, and not from the command line or an AI assistant.
 
+## Were the repairs right?
+
+When a button was renamed, the Lab proposes a repair and you accept or reject it. That decision does not say whether it was the right button. In the **Library**, under "Repairs in your tests", every repair is listed with the question "Was it really the same?".
+
+- Until you answer, a repair is **not reviewed**. It is never counted as right.
+- If you say "wrong element" and the test still uses it, one button puts the old name back.
+- Both numbers, right and wrong, always stand together with how many they were counted on: in the Library, in the Report and in the "Repairs" sheet of the Excel file.
+- The **Quality** page shows something else: how often repairs are right and how often false on cases whose answer is known beforehand. Your own repairs are not mixed into it.
+
 ## Android
 
 Open **Android** in the menu. It shows recorded tests of a small demo app ("Rihla", a trip-booking app in Arabic and English) on an Android emulator in the cloud. Nothing there runs live in your browser, and no real phone was used. You do not need an Android phone or any program.

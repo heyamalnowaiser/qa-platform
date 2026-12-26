@@ -85,7 +85,7 @@ export interface Proof {
 }
 
 /** How a step was worded, and what it types (see below). */
-const NOT_MARKED = new Set(['source', 'viaMacro', 'value']);
+const NOT_MARKED = new Set(['source', 'viaMacro', 'value', 'secret']);
 
 /** A short mark of what a test does. Two tests with the same steps have the same mark; it cannot be turned back into the steps. */
 export function stepsMark(test: TestCase): string {

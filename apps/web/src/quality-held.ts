@@ -92,6 +92,8 @@ export function heldOutQuality(locale: Locale, base: string, dateText: (at: stri
       const old = before.measures.find((one) => one.id === m.id);
       if (!old) throw new Error(`Not in the first run: ${m.id}`);
       const cell = h('td', { dir: 'auto' }, LABEL[m.id]?.[at] ?? m.id);
+      const [trapsBefore, trapsAfter] = [before, after].map((run) => run.measures.find((one) => one.id === 'harmless-wrong-repairs'));
+      if (m.id === 'harmless-healed' && trapsBefore && trapsAfter) cell.append(h('p', { class: 'muted', 'data-testid': 'held-false-heals' }, tr('qhBesideHeld', { n: trapsAfter.sample, before: trapsBefore.value, after: trapsAfter.value })));
       if (old.failures.join('\n') === m.failures.join('\n')) {
         if (m.failures.length > 0) cell.append(failures('qHeldFailuresSame', m.failures));
       } else {
