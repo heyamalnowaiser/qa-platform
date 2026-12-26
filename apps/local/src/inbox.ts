@@ -14,7 +14,8 @@ import type { Store } from './store';
 
 export type Entry =
   | { kind: 'run'; testId: string; run: SavedRun; locators?: Record<string, ResolvedLocator>; issue?: NewIssue }
-  | { kind: 'test'; test: TestCase }
+  /** `bug`: it was made from a bug report. The report is kept as an issue, and the test is tied to it. */
+  | { kind: 'test'; test: TestCase; bug?: { at: number; saw: string[]; issue: NewIssue } }
   | { kind: 'issue'; at: number; issue: NewIssue }
   | { kind: 'check'; check: CheckResult };
 
@@ -51,7 +52,9 @@ function readEntry(line: string): Entry | null {
     // The reader of saved work is the one that knows what a test may hold.
     const test = value.test as TestCase | undefined;
     const read = parseWorkspace(JSON.stringify({ version: 2, tests: [{ id: test?.id, title: test?.title, test, createdAt: 0, history: [] }] }))?.tests[0];
-    return read ? { kind: 'test', test: read.test } : null;
+    const bug = isObject(value.bug) ? value.bug : null;
+    const issue = bug ? asIssue(bug.issue) : null;
+    return read ? { kind: 'test', test: read.test, ...(bug && issue && typeof bug.at === 'number' ? { bug: { at: bug.at, saw: Array.isArray(bug.saw) ? bug.saw.filter((one): one is string => typeof one === 'string').slice(0, 20) : [], issue } } : {}) } : null;
   }
   const run = value.run;
   if (value.kind !== 'run' || typeof value.testId !== 'string' || !isObject(run) || typeof run.at !== 'number' || !RESULTS.includes(String(run.result))) return null;
@@ -61,13 +64,15 @@ function readEntry(line: string): Entry | null {
 
 function apply(work: WorkspaceStore, entry: Entry): void {
   if (entry.kind === 'check') return work.recordCheck(entry.check);
+  // The same line read twice (the app was stopped in between) changes nothing.
+  if (entry.kind === 'test' && entry.bug) return void (work.test(entry.test.id)?.fromBug ?? work.saveBugTest(entry.test, entry.bug.saw, entry.bug.issue, entry.bug.at));
   if (entry.kind === 'test') return void (work.test(entry.test.id) ?? work.saveTest(entry.test));
   if (entry.kind === 'issue') return void work.reportIssue(entry.issue, entry.at);
   const saved = work.test(entry.testId);
   // The test was deleted since, or the same line is read twice (the app was stopped in between): a bug is not counted twice.
   if (!saved || saved.history.some((one) => one.at === entry.run.at)) return;
   work.recordSummary(entry.testId, entry.run, entry.locators);
-  if (entry.issue) work.reportIssue(entry.issue, entry.run.at);
+  if (entry.issue) work.reportFailureOf(entry.testId, entry.run.sawBug, entry.issue, entry.run.at);
 }
 
 class Memory implements KeyValueStore {

@@ -1,5 +1,5 @@
 import type { Result } from '@qa/core';
-import { lastSessions, sessionResult, type Feature, type ManualCase, type Requirement, type SavedRun, type SavedTest, type Workspace } from '@qa/workspace';
+import { resultOf, runCounts, lastSessions, sessionResult, type Feature, type ManualCase, type Requirement, type SavedRun, type SavedTest, type Workspace } from '@qa/workspace';
 
 /**
  * Coverage, trends and flakiness, counted from runs that are really stored. Where there is too little
@@ -55,7 +55,7 @@ export function coverageOf(ws: Workspace, appId: string): Coverage {
   const row = (mine: SavedTest[], byHand: ManualCase[]): CoverRow => {
     const machine = noTally();
     const person = noTally();
-    for (const test of mine) machine[test.lastRun?.result ?? 'none']++;
+    for (const test of mine) machine[resultOf(test) ?? 'none']++;
     for (const one of byHand) {
       const session = last.get(one.id);
       person[session ? sessionResult(session) : 'none']++;
@@ -107,7 +107,7 @@ export function trendOf(ws: Workspace, appId: string, most = 14): Trend {
     for (const run of sound(test.history)) {
       const day = dayOf(run.at);
       const row = days.get(day) ?? { day, runs: 0, passed: 0, failed: 0, inconclusive: 0, blocked: 0 };
-      row[run.result]++;
+      row[runCounts(test, run)]++;
       row.runs++;
       runs++;
       days.set(day, row);

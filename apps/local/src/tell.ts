@@ -1,7 +1,8 @@
+import { askText, missingText, noteOfLine, roleLabel, type ReportReading } from '@qa/authoring';
 import type { CheckResult } from '@qa/checks';
 import { hideSecrets, type Locale, type Result, type RunResult, type StepStatus } from '@qa/core';
-import { causeLabel, checkName, checkNote, coverageOf, ENOUGH_RUNS, foundText, healSummary, issueTitle, noteText, reasonText, resultLabel, stamp, steadinessOf, trendOf, trustOf, trustWords } from '@qa/reports';
-import { healStats, homeSummary, latestChecks, type Workspace } from '@qa/workspace';
+import { bugAnswerLabel, bugAnswerWhy, causeLabel, checkName, checkNote, coverageOf, ENOUGH_RUNS, foundText, healSummary, issueTitle, noteText, reasonText, resultLabel, stamp, steadinessOf, trendOf, trustOf, trustWords } from '@qa/reports';
+import { healStats, homeSummary, latestChecks, savedBugAnswer, type BugAnswer, type Workspace } from '@qa/workspace';
 import type { Ran } from './desk';
 
 /** Results as plain text, for a terminal and for an AI assistant. Same words as the page and its files. */
@@ -36,6 +37,10 @@ const W = {
   trust: ['Trust in each test (about the test, not about the website):', 'الثقة في كل اختبار (عن الاختبار، مو عن الموقع):'],
   raises: ['What raises it most', 'أكثر شيء يرفعها'],
   checks: ['Page checks, newest of each: {n}', 'فحوص الصفحات، آخر نتيجة لكل واحد: {n}'],
+  bugLines: ['The report, line by line:', 'البلاغ سطر سطر:'],
+  bugAsks: ['NEEDS YOU', 'ينتظرك'],
+  bugTests: ['Tests made from bug reports:', 'اختبارات من بلاغات أخطاء:'],
+  notRunYet: ['never run', 'ما اشتغل'],
   times: ['seen {n}, last {at}', 'انشافت {n}، آخرها {at}'],
 } as const satisfies Record<string, readonly [string, string]>;
 
@@ -47,6 +52,21 @@ const MARK: Record<StepStatus, string> = { ok: '+', 'check-failed': 'x', 'not-fo
 export function verdictLines(locale: Locale, run: RunResult): string[] {
   const { verdict } = run;
   return [`${resultLabel(locale, verdict.result)}. ${reasonText(locale, verdict.reason)}`, ...(verdict.cause ? [word(locale, 'cause', { cause: causeLabel(locale, verdict.cause) })] : []), word(locale, 'attempts', { n: verdict.attempts }), ...(verdict.reason === 'needs-approval' ? [word(locale, 'approve')] : [])];
+}
+
+/** What the run says about the bug report the test was made from. It comes before the verdict: a pass there is no success. */
+export const bugLines = (locale: Locale, bug: BugAnswer | undefined): string[] => (bug ? [`${bugAnswerLabel(locale, bug)}. ${bugAnswerWhy(locale, bug)}`] : []);
+
+/** Every line of a report and what became of it. It quotes the report. */
+export function readingLines(locale: Locale, reading: ReportReading, steps: readonly string[][]): string[] {
+  return [
+    word(locale, 'bugLines'),
+    ...reading.lines.flatMap((line, i) => {
+      const note = noteOfLine(locale, line);
+      return [`${line.id}. [${line.state === 'ask' ? word(locale, 'bugAsks') : line.role ? roleLabel(locale, line.role) : line.state}] ${line.said}`, ...(steps[i] ?? []).map((step) => `     > ${step}`), ...(line.state === 'ask' ? [`     ? ${askText(locale, line)}`] : note ? [`     ${note}`] : [])];
+    }),
+    ...reading.missing.map((what) => `? ${missingText(locale, what)}`),
+  ];
 }
 
 /** What was done and seen. It quotes the page. */
@@ -95,6 +115,7 @@ export function reportLines(locale: Locale, ws: Workspace, appId: string, hide: 
   const checks = latestChecks(ws, appId);
   const issues = issueLines(locale, ws, appId, hide);
   const heals = healStats(ws.heals.filter((one) => one.appId === appId));
+  const guards = ws.tests.filter((one) => one.appId === appId && one.fromBug);
   const count = (state: string): number => steady.filter((one) => one.state === state).length;
   return [
     `${word(locale, 'release')} ${word(locale, `rel-${summary.release}`)}`,
@@ -106,6 +127,7 @@ export function reportLines(locale: Locale, ws: Workspace, appId: string, hide: 
     ...(steady.length > 0 ? [word(locale, 'steady', { steady: count('steady'), changes: count('changes'), few: count('not-enough') })] : []),
     ...(heals.proposed > 0 ? healSummary(locale, heals) : []),
     ...trustLines(locale, ws, appId, hide),
+    ...(guards.length > 0 ? [word(locale, 'bugTests'), ...guards.map((one) => { const bug = savedBugAnswer(one); return hideSecrets(`- ${one.title}: ${bug ? bugAnswerLabel(locale, bug) : word(locale, 'notRunYet')}`, [...hide]); })] : []),
     word(locale, 'checks', { n: checks.length }),
     ...checks.map((check) => `- ${resultLabel(locale, check.result)}: ${checkName(locale, check.kind)} (/${check.address})`),
     word(locale, 'bugs', { n: issues.length }),

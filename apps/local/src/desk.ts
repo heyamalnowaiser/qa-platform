@@ -1,9 +1,10 @@
-import { bareProfile, failureIssue, questionText, sayStep, sealSecrets, secretByName, secretFieldOf, secretSteps, siteFindingIssue, tellStep, type About } from '@qa/authoring';
+import { bareProfile, failureIssue, questionText, readReport, reportIssue, testFromReport, type ReportReading, sayStep, sealSecrets, secretByName, secretFieldOf, secretSteps, siteFindingIssue, tellStep, type About } from '@qa/authoring';
 import type { CheckKind, CheckResult } from '@qa/checks';
 import { hideSecrets, type Locale, type Result, type RunResult, type Step, type TestCase } from '@qa/core';
 import type { SiteData } from '@qa/explorer';
-import { buildTestCase, lexiconFromMap, understand, type Understanding } from '@qa/language';
-import { baselineKey, knownPasswords, locatorsOf, summariseRun, type Workspace } from '@qa/workspace';
+import { buildTestCase, detectLocale, lexiconFromMap, understand, type Understanding } from '@qa/language';
+import { baselineKey, bugAnswer, knownPasswords, locatorsOf, resultOf, savedBugAnswer, summariseRun, type BugAnswer, type FromBug, type SavedRun, type Workspace } from '@qa/workspace';
+import { stepsMark } from '@qa/proof';
 import { isLoopback } from './address';
 import { WIDTHS, type CheckOrder, type WidthName } from './checks';
 import { checkTest, type Engine } from './engine';
@@ -25,7 +26,11 @@ export interface Ran {
   kept: boolean;
   /** The steps in words, without a secret value. */
   lines: string[];
+  /** For a test made from a bug report: what this run says about the bug. */
+  bug?: BugAnswer;
 }
+/** A bug report as it was read. Nothing ran unless every line was settled. */
+export type Reported = { kind: 'unclear'; reading: ReportReading; steps: string[][] } | { kind: 'confirm'; reading: ReportReading; steps: string[][] } | { kind: 'ran'; reading: ReportReading; steps: string[][]; ran: Ran };
 export type Said =
   | { kind: 'unclear'; questions: string[] }
   /** Something was matched by a close guess: these are the steps, and nothing ran. */
@@ -98,9 +103,9 @@ export class Desk {
   }
 
   /** Saved tests with their last result. A title may quote what the test types, so it is cleaned. */
-  savedTests(project: Project): Array<{ id: string; title: string; type: string; last: Result | null }> {
+  savedTests(project: Project): Array<{ id: string; title: string; type: string; last: Result | null; bug: BugAnswer | null }> {
     const hide = this.hidden(project);
-    return this.work(project).tests.filter((one) => one.appId === project.id).map((one) => ({ id: one.id, title: hideSecrets(one.title, hide), type: one.type, last: one.lastRun?.result ?? null }));
+    return this.work(project).tests.filter((one) => one.appId === project.id).map((one) => ({ id: one.id, title: hideSecrets(one.title, hide), type: one.type, last: resultOf(one), bug: savedBugAnswer(one) }));
   }
 
   private async ask<T>(job: (send: (event: Record<string, unknown>) => void) => Promise<unknown>, pick: (event: Record<string, unknown>) => T | undefined, follow?: (event: Record<string, unknown>) => void): Promise<T> {
@@ -166,8 +171,45 @@ export class Desk {
     const { test, run, values } = await this.execute(project, saved.test, secrets, onStep);
     const { about } = this.about(project);
     const issue = failureIssue(about, test, run, saved);
-    putAway(this.store, project.id, { kind: 'run', testId: test.id, run: summariseRun(test, run), ...(run.verdict.result === 'passed' ? { locators: locatorsOf(run) } : {}), ...(issue ? { issue: hideEverywhere(issue, values) } : {}) });
-    return { test, run, kept: true, lines: this.wordsOf(project, test, run, values) };
+    const summary = summariseRun(test, run, 0, saved.fromBug);
+    putAway(this.store, project.id, { kind: 'run', testId: test.id, run: summary, ...(run.verdict.result === 'passed' ? { locators: locatorsOf(run) } : {}), ...(issue ? { issue: hideEverywhere(issue, values) } : {}) });
+    return { test, run, kept: true, lines: this.wordsOf(project, test, run, values), ...(saved.fromBug ? { bug: this.bugOf(saved.fromBug, summary, test) } : {}) };
+  }
+
+  private bugOf(bug: Pick<FromBug, 'seen'>, summary: SavedRun, test: TestCase): BugAnswer {
+    return bugAnswer(bug, summary, summary.steps ?? stepsMark(test));
+  }
+
+  /**
+   * A written bug report as a regression test. The report is read line by line; while a line asks, nothing
+   * runs. The test checks what should happen, so a pass here means "did not reproduce", not success.
+   */
+  async fromReport(project: Project, text: string, options: { expected?: string; confirmed?: boolean; save?: boolean; onStep?: (line: string, status: string) => void }): Promise<Reported> {
+    const { about, lexicon } = this.about(project);
+    const context = { profile: about.profile, isSecret: about.isSecret, glossary: this.work(project).glossary, locale: detectLocale(text), ...(lexicon ? { lexicon } : {}) };
+    const given = options.expected ? { expected: options.expected } : {};
+    let reading = readReport(text, context, given);
+    // "Yes" is said to guesses only. A line that asks anything else has to be written differently by the person.
+    const yes: Record<string, { ok: true }> = {};
+    // Settling one guess can bring up the next one: a later line is read after the steps before it.
+    for (let left = reading.lines.length; options.confirmed && left > 0; left--) {
+      const guess = reading.lines.filter((line) => line.ask === 'confirm');
+      if (guess.length === 0) break;
+      for (const line of guess) yes[line.id] = { ok: true };
+      reading = readReport(text, context, { ...given, lines: yes });
+    }
+    const steps = reading.lines.map((line) => line.steps.map((step) => hideSecrets(sayStep(about.profile, reading.locale, { id: '', ...step } as Step, step.kind === 'fill' && (step.secret !== undefined || reading.values.includes(step.value))), reading.values)));
+    const made = testFromReport(reading, about.profile);
+    if (!made) return { kind: reading.missing.length === 0 && reading.lines.every((line) => line.state !== 'ask' || line.ask === 'confirm') ? 'confirm' : 'unclear', reading, steps };
+    const done = await this.execute(project, made.test, Object.fromEntries(made.values), options.onStep);
+    const known = this.work(project).tests.find((one) => one.id === done.test.id)?.fromBug;
+    const summary = summariseRun(done.test, done.run, 0, made);
+    if (options.save) {
+      putAway(this.store, project.id, { kind: 'test', test: done.test, bug: { at: Date.now(), saw: hideEverywhere(made.saw, done.values), issue: hideEverywhere(reportIssue(reading, { ...made, test: done.test }, about.profile), done.values) } });
+      const issue = failureIssue(about, done.test, done.run);
+      putAway(this.store, project.id, { kind: 'run', testId: done.test.id, run: summary, ...(done.run.verdict.result === 'passed' ? { locators: locatorsOf(done.run) } : {}), ...(issue ? { issue: hideEverywhere(issue, done.values) } : {}) });
+    }
+    return { kind: 'ran', reading, steps, ran: { test: done.test, run: done.run, kept: options.save === true, lines: this.wordsOf(project, done.test, done.run, done.values), bug: this.bugOf(known ?? {}, summary, done.test) } };
   }
 
   /** A test in everyday words. What is not clear is asked, never guessed. */

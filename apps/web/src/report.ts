@@ -1,12 +1,12 @@
 import { hideSecrets, type Locale, type Result } from '@qa/core';
-import { checkName, checkNote, coverageOf, ENOUGH_RUNS, issueTitle, resultLabel, stamp as plainStamp, steadinessOf, trendOf, type CoverRow, type CoverState, type Tally } from '@qa/reports';
+import { bugAnswerLabel, bugAnswerWhy, BUG_TONE, checkName, checkNote, coverageOf, ENOUGH_RUNS, issueTitle, resultLabel, stamp as plainStamp, steadinessOf, trendOf, type CoverRow, type CoverState, type Tally } from '@qa/reports';
 import { exportBox, hiddenValues } from './exports';
 import { healLines } from './heals';
 import { t, type StringKey } from './i18n';
 import { trustAbout, trustView } from './trust';
 import { currentProfile, currentProject, workspace } from './session';
 import { h } from './ui';
-import { homeSummary, latestChecks } from './workspace';
+import { homeSummary, latestChecks, savedBugAnswer } from './workspace';
 
 /** One report to read or print: only what is stored, and "not enough" where there is too little. */
 
@@ -57,6 +57,7 @@ export function reportPage(locale: Locale): HTMLElement {
   );
 
   const issues = summary.broken.issues;
+  const fromBugs = ws.tests.filter((one) => one.appId === profile.id && one.fromBug);
   const [answer, why, tone] = RELEASE[summary.release];
   const print = h('button', { type: 'button', class: 'primary', 'data-testid': 'report-print' }, tr('rpPrint'));
   print.addEventListener('click', () => window.print());
@@ -77,6 +78,18 @@ export function reportPage(locale: Locale): HTMLElement {
         ? h('p', { class: 'state', 'data-testid': 'report-no-bugs' }, tr('rpNoBugs'))
         : table(tr('rpBugs'), [tr('rpWhat'), tr('severity'), tr('rpSeen'), tr('rpLast')], issues.map((issue) => h('tr', {}, h('th', { scope: 'row', dir: 'auto' }, safe(issueTitle(locale, issue)), issue.kind === 'manual' ? h('span', { class: 'tag' }, tr('mByPerson')) : null), h('td', {}, issue.severity ? tr(({ high: 'prioHigh', medium: 'prioMedium', low: 'prioLow' } as const)[issue.severity]) : '-'), h('td', { class: 'num' }, String(issue.count)), h('td', {}, stamp(issue.lastSeen)))), 'report-bugs'),
     ),
+    ...(fromBugs.length === 0
+      ? []
+      : [
+          section(
+            'bgReportTitle',
+            table(tr('bgReportTitle'), [tr('runsTest'), tr('rpWhat'), tr('rpAnswer')], fromBugs.map((one) => {
+              const bug = savedBugAnswer(one);
+              const issue = ws.issues.find((each) => each.id === one.fromBug?.issueId);
+              return h('tr', { 'data-bug': bug ?? '' }, h('th', { scope: 'row', dir: 'auto' }, safe(one.title)), h('td', { dir: 'auto' }, issue ? safe(issueTitle(locale, issue)) : tr('bgNoIssue')), h('td', {}, h('span', { class: `pill ${bug ? BUG_TONE[bug] : ''}` }, bug ? bugAnswerLabel(locale, bug) : tr('libNever')), bug ? h('div', { class: 'muted' }, bugAnswerWhy(locale, bug)) : null));
+            }), 'report-from-bugs'),
+          ),
+        ]),
     section(
       'rpCover',
       ...(cover.features.length === 0

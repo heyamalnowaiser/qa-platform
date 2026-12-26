@@ -1,5 +1,6 @@
 import { hideSecrets, type Locale } from '@qa/core';
-import type { Issue, Workspace } from '@qa/workspace';
+import { savedBugAnswer, type Issue, type Workspace } from '@qa/workspace';
+import { bugAnswerLabel } from './bug-words';
 import { foundText, issueTitle, stamp } from './tables';
 import { pick, type Pair } from './words';
 
@@ -31,6 +32,10 @@ const W = {
   address: ['Address on the screen', 'العنوان وقتها'],
   pictures: ['Pictures attached in QA Platform: {n}', 'صور مرفقة في منصة الجودة: {n}'],
   tests: ['Tests that showed it', 'الاختبارات اللي أظهرته'],
+  regression: ['Regression test', 'اختبار يحرس المشكلة'],
+  notRun: ['not run yet', 'ما اشتغل بعد'],
+  written: ['What the report says', 'وش مكتوب في البلاغ'],
+  pasted: ['This is a report someone wrote. The machine has not judged it, except where a regression test says so.', 'هذا بلاغ كتبه شخص. الآلة ما حكمت عليه، إلا إذا قال اختبار يحرس المشكلة غير كذا.'],
   person: ['This was judged by a person testing by hand. It is not machine evidence.', 'هذا حكم شخص اختبر بيده. مو دليل من الآلة.'],
   machine: ['This comes from recorded steps. A failed check was seen twice before it was reported.', 'هذا من خطوات مسجّلة. التحقق الفاشل انشاف مرتين قبل ما ينكتب.'],
   finding: ['This was found while exploring, by a rule. Look at it once before fixing.', 'هذا انلقى أثناء الاستكشاف بقاعدة. شوفوه مرة قبل الإصلاح.'],
@@ -61,7 +66,8 @@ export function bugReport(issue: Issue, ws: Workspace, options: BugOptions): str
   const w = (key: keyof typeof W, params: Record<string, string | number> = {}): string => pick(W[key], locale).replace(/\{(\w+)\}/g, (_m, name: string) => String(params[name] ?? ''));
   const feature = ws.features.find((f) => f.id === issue.featureId);
   const requirements = (issue.requirementIds ?? []).flatMap((id) => feature?.requirements.filter((r) => r.id === id) ?? []);
-  const tests = issue.testIds.flatMap((id) => ws.tests.filter((t) => t.id === id).map((t) => t.title));
+  const guards = ws.tests.filter((t) => t.fromBug?.issueId === issue.id);
+  const tests = issue.testIds.flatMap((id) => ws.tests.filter((t) => t.id === id && !guards.includes(t)).map((t) => t.title));
   const title = issueTitle(locale, issue);
   const fact = (key: keyof typeof W, value: string): string => `- **${w(key)}:** ${value}`;
   const lines = [
@@ -86,14 +92,15 @@ export function bugReport(issue: Issue, ws: Workspace, options: BugOptions): str
     '',
     inline(title),
     '',
-    `## ${w(issue.kind === 'manual' ? 'noted' : 'evidence')}`,
+    `## ${w(issue.kind === 'manual' ? 'noted' : issue.kind === 'report' ? 'written' : 'evidence')}`,
     '',
     issue.evidence && issue.evidence.length > 0 ? block(issue.evidence) : w('noEvidence'),
     ...(issue.pictureIds && issue.pictureIds.length > 0 ? ['', w('pictures', { n: issue.pictureIds.length })] : []),
     ...(issue.address ? ['', fact('address', `\`${issue.address.replace(/[`\s]+/g, ' ')}\``)] : []),
+    ...(guards.length > 0 ? ['', `## ${w('regression')}`, '', ...guards.map((test) => { const answer = savedBugAnswer(test); return `- ${inline(test.title)}: ${answer ? bugAnswerLabel(locale, answer) : w('notRun')}`; })] : []),
     ...(tests.length > 0 ? ['', `## ${w('tests')}`, '', ...tests.map((test) => `- ${inline(test)}`)] : []),
     '',
-    `_${w(issue.kind === 'manual' || issue.kind === 'judgement' ? 'person' : issue.kind === 'finding' ? 'finding' : issue.kind === 'page-check' ? 'page' : 'machine')} ${w('hidden')}_`,
+    `_${w(issue.kind === 'manual' || issue.kind === 'judgement' ? 'person' : issue.kind === 'finding' ? 'finding' : issue.kind === 'page-check' ? 'page' : issue.kind === 'report' ? 'pasted' : 'machine')} ${w('hidden')}_`,
     '',
   ];
   return hideSecrets(lines.join('\n'), hide);

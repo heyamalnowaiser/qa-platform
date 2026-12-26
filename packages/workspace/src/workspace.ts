@@ -1,3 +1,4 @@
+import { noteSeen, parseFromBug, resultOf, sawBug, type FromBug } from './bug';
 import { healInUse, HEALS_KEPT, parseHeals, type HealDecision, type HealRecord, type HealReview, type ProposedHeal } from './heals';
 import { CHECKS_KEPT, parseChecks, type CheckResult } from '@qa/checks';
 import type { Cause, Locale, Note, ReasonCode, ResolvedLocator, Result, RunResult, TestCase } from '@qa/core';
@@ -28,6 +29,8 @@ export interface SavedRun {
   steps?: string;
   /** Checks that held but were true before the press already. */
   weakChecks?: number;
+  /** For a test made from a bug report: was a text of the report on the screen when it failed? Missing when the report names none. */
+  sawBug?: boolean;
 }
 
 export interface SavedTest {
@@ -50,10 +53,13 @@ export interface SavedTest {
   requirementIds?: string[];
   /** What "Prove it can fail" found, for the steps as they were then. Kept apart from `history`: its runs are not runs of the test. */
   proof?: Proof;
+  /** Set for a test made from a bug report: which one, and whether the bug was ever seen with these steps. */
+  fromBug?: FromBug;
 }
 
-export type IssueKind = 'failed-check' | 'finding' | 'judgement' | 'manual' | 'page-check';
-export const ISSUE_KINDS: readonly IssueKind[] = ['failed-check', 'finding', 'judgement', 'manual', 'page-check'];
+/** `report`: a bug report someone wrote elsewhere and pasted here. */
+export type IssueKind = 'failed-check' | 'finding' | 'judgement' | 'manual' | 'page-check' | 'report';
+export const ISSUE_KINDS: readonly IssueKind[] = ['failed-check', 'finding', 'judgement', 'manual', 'page-check', 'report'];
 export type Severity = 'high' | 'medium' | 'low';
 
 export interface Issue {
@@ -179,6 +185,8 @@ export function parseWorkspace(raw: string): Workspace | null {
       if (Array.isArray(t.requirementIds)) saved.requirementIds = t.requirementIds.filter((r): r is string => text(r, 80));
       const proof = parseProof(t.proof);
       if (proof) saved.proof = proof;
+      const bug = parseFromBug(t.fromBug);
+      if (bug) saved.fromBug = bug;
       ws.tests.push(saved);
     }
   }
@@ -322,7 +330,7 @@ export class WorkspaceStore {
 
   /** Records a run on a saved test. A test that is not saved is left alone. */
   recordRun(test: TestCase, run: RunResult, healed = 0): void {
-    this.recordSummary(test.id, summariseRun(test, run, healed), run.verdict.result === 'passed' ? locatorsOf(run) : undefined);
+    this.recordSummary(test.id, summariseRun(test, run, healed, this.test(test.id)?.fromBug), run.verdict.result === 'passed' ? locatorsOf(run) : undefined);
   }
 
   /** The same for a run that was summed up elsewhere (the command line). Whoever brings it makes sure that it comes once. */
@@ -334,6 +342,7 @@ export class WorkspaceStore {
     const last = saved.history.at(-1);
     if (last) saved.lastRun = last;
     if (locators && last === summary) saved.locators = locators;
+    if (saved.fromBug) noteSeen(saved.fromBug, summary, saved.test);
     this.commit();
   }
 
@@ -410,6 +419,31 @@ export class WorkspaceStore {
     this.data.issues.push(created);
     this.commit();
     return created;
+  }
+
+  /**
+   * Keeps a test made from a bug report, tied to its issue. The report itself becomes an issue when it was pasted.
+   * The same report again is the same issue and the same test: what was already seen with these steps stays.
+   */
+  saveBugTest(test: TestCase, saw: readonly string[], issue: { id: string } | Omit<Issue, 'id' | 'count' | 'firstSeen' | 'lastSeen' | 'status'>, now = Date.now()): { saved: SavedTest; issue: Issue | undefined } {
+    const known = 'id' in issue ? this.data.issues.find((i) => i.id === issue.id) : (this.data.issues.find((i) => i.fingerprint === issue.fingerprint) ?? this.reportIssue(issue, now));
+    const saved = this.saveTest(test);
+    saved.fromBug = { issueId: known?.id ?? '', at: now, saw: [...saw], ...(saved.fromBug?.seen ? { seen: saved.fromBug.seen } : {}) };
+    if (known && !known.testIds.includes(test.id)) known.testIds.push(test.id);
+    if (known?.featureId && !saved.featureId) {
+      saved.featureId = known.featureId;
+      saved.requirementIds = [...(known.requirementIds ?? [])];
+    }
+    this.commit();
+    return { saved, issue: known };
+  }
+
+  /** A failure of a test made from a bug report is that bug again, not a new issue. A failure that shows something else stays its own issue. */
+  reportFailureOf(testId: string, saw: boolean | undefined, issue: Omit<Issue, 'id' | 'count' | 'firstSeen' | 'lastSeen' | 'status'>, now = Date.now()): Issue {
+    const bug = this.test(testId)?.fromBug;
+    const known = bug && this.data.issues.find((i) => i.id === bug.issueId);
+    if (!bug || !known || saw === false) return this.reportIssue(issue, now);
+    return this.reportIssue({ ...issue, fingerprint: known.fingerprint, ...(known.kind === 'report' ? { evidence: known.evidence ?? [] } : {}) }, now);
   }
 
   setIssueStatus(id: string, status: Issue['status']): void {
@@ -583,7 +617,7 @@ export function locatorsOf(run: RunResult): Record<string, ResolvedLocator> {
   return out;
 }
 
-export function summariseRun(test: TestCase, run: RunResult, healed = 0): SavedRun {
+export function summariseRun(test: TestCase, run: RunResult, healed = 0, bug?: Pick<FromBug, 'saw'>): SavedRun {
   const { verdict } = run;
   const summary: SavedRun = { at: run.finishedAt, result: verdict.result, cause: verdict.cause, reason: verdict.reason, attempts: verdict.attempts, steps: stepsMark(test) };
   const weak = verdict.expectations.filter((one) => one.weak).length;
@@ -595,6 +629,8 @@ export function summariseRun(test: TestCase, run: RunResult, healed = 0): SavedR
     if (record) summary.note = record.note;
   }
   if (healed > 0) summary.healed = healed;
+  const saw = bug ? sawBug(bug, run) : undefined;
+  if (saw !== undefined) summary.sawBug = saw;
   return summary;
 }
 
@@ -618,9 +654,10 @@ export function homeSummary(ws: Workspace, appId: string): HomeSummary {
   const auto = tests.filter((t) => t.type === 'automation');
   const issues = ws.issues.filter((i) => i.appId === appId && i.status === 'open');
   const failed = auto.filter((t) => t.lastRun?.result === 'failed');
-  const passed = auto.filter((t) => t.lastRun?.result === 'passed');
+  // A test made from a bug report that passes without ever showing the bug is not good news: someone has to look.
+  const passed = auto.filter((t) => resultOf(t) === 'passed');
   const neverRun = auto.filter((t) => !t.lastRun);
-  const unclear = auto.filter((t) => t.lastRun && (t.lastRun.result === 'inconclusive' || t.lastRun.result === 'blocked'));
+  const unclear = auto.filter((t) => resultOf(t) === 'inconclusive' || resultOf(t) === 'blocked');
   const firstManual = tests.filter((t) => t.type === 'first-manual' && !ws.cases.some((c) => c.fromTestId === t.id));
   // A suggestion that became a written case is counted as that case, not twice.
   const cases = ws.cases.filter((c) => c.appId === appId);
