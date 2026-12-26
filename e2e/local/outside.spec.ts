@@ -137,7 +137,7 @@ test('MCP through the official client: tests only what the user added, answers w
   const { client, ask } = await assistant(home);
   try {
     const { tools } = await client.listTools();
-    expect(tools.map((tool) => tool.name).sort()).toEqual(['check_page', 'describe_site', 'explore_site', 'get_open_issues', 'get_report', 'list_projects', 'list_saved_tests', 'run_saved_test', 'test_in_words']);
+    expect(tools.map((tool) => tool.name).sort()).toEqual(['check_page', 'describe_site', 'explore_site', 'get_open_issues', 'get_report', 'list_projects', 'list_saved_tests', 'run_saved_test', 'test_from_bug_report', 'test_in_words']);
     // Nothing that decides for the person is offered, and no tool takes an address of a website.
     expect(JSON.stringify(tools.map((tool) => [tool.name, Object.keys(tool.inputSchema.properties ?? {})]))).not.toMatch(/approve|accept|delete|url|address/i);
     expect((await ask('list_projects')).text).toContain(id);

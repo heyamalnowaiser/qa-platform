@@ -1,16 +1,17 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { REPORT_MAX } from '@qa/authoring';
 import { CHECK_KINDS, RUNS_IN, type CheckKind } from '@qa/checks';
 import type { Locale, Result } from '@qa/core';
-import { checkName, resultLabel, toCsv, toXlsx, workTables, TABLE_IDS, type TableId } from '@qa/reports';
+import { bugAnswerLabel, checkName, resultLabel, toCsv, toXlsx, workTables, TABLE_IDS, type TableId } from '@qa/reports';
 import { projectFrom } from './address';
 import { Desk, DeskError } from './desk';
 import { Busy, Engine } from './engine';
 import { serveMcp } from './mcp';
 import { secretsFromEnv } from './secrets';
 import { Store } from './store';
-import { checkLines, evidenceLines, reportLines, verdictLines, word, worst } from './tell';
+import { bugLines, checkLines, evidenceLines, readingLines, reportLines, verdictLines, word, worst } from './tell';
 
 /** QA Platform in a terminal. Exit codes: 0 passed or done, 1 failed, 2 no verdict (inconclusive or blocked), 3 could not start. */
 
@@ -27,6 +28,11 @@ const HELP = `QA Platform, command line
   say <project> "<words>"        run a test in everyday Arabic or English
                                  --yes   run it when a word was matched by a close guess
                                  --save  keep the test and its result
+  bug <project> <file|->         make a test from a written bug report (- reads what is piped in)
+                                 It checks what should happen: it fails while the bug is there.
+                                 --expected "<words>"  when the report does not say it
+                                 --yes   the close guesses are right
+                                 --save  keep the test, tied to the report
   check <project> [path]         check a page: ${CHECK_KINDS.join(', ')}
                                  --kinds a,b   --phone (375 wide)
                                  --status 200 --contains text --field a.b --equals value   (for api)
@@ -40,7 +46,7 @@ const HELP = `QA Platform, command line
   A test that asks for a password reads it from QA_SECRET_<STEP>, for example QA_SECRET_S3.
   A step that would send or change data on a real site is never done from here.`;
 
-const OPTIONS = { lang: { type: 'string' }, yes: { type: 'boolean' }, save: { type: 'boolean' }, kinds: { type: 'string' }, phone: { type: 'boolean' }, status: { type: 'string' }, contains: { type: 'string' }, field: { type: 'string' }, equals: { type: 'string' }, out: { type: 'string' }, table: { type: 'string' }, pages: { type: 'string' }, help: { type: 'boolean', short: 'h' } } as const;
+const OPTIONS = { lang: { type: 'string' }, expected: { type: 'string' }, yes: { type: 'boolean' }, save: { type: 'boolean' }, kinds: { type: 'string' }, phone: { type: 'boolean' }, status: { type: 'string' }, contains: { type: 'string' }, field: { type: 'string' }, equals: { type: 'string' }, out: { type: 'string' }, table: { type: 'string' }, pages: { type: 'string' }, help: { type: 'boolean', short: 'h' } } as const;
 const CODE: Record<Result, number> = { passed: 0, failed: 1, inconclusive: 2, blocked: 2 };
 
 class Usage extends Error {}
@@ -101,7 +107,7 @@ async function main(): Promise<number> {
       print(`${made.id}  ${made.origin}${made.startPath}`, made.writes === 'allow' ? 'On this computer: tests may press and type freely.' : 'A real site: reading only. A step that would send or change data is held.');
       return 0;
     }
-    if (!['explore', 'show', 'tests', 'run', 'say', 'check', 'report'].includes(command)) throw new Usage(`Unknown command: ${command}`);
+    if (!['explore', 'show', 'tests', 'run', 'say', 'bug', 'check', 'report'].includes(command)) throw new Usage(`Unknown command: ${command}`);
     if (!wanted) throw new Usage(`Which project? ${command} <project>`);
     const project = desk.project(wanted);
     const step = (line: string, status: string): void => aside(`  [${status}] ${line}`);
@@ -123,7 +129,7 @@ async function main(): Promise<number> {
     }
     if (command === 'tests') {
       const tests = desk.savedTests(project);
-      print(...(tests.length === 0 ? ['No test is saved in this project.'] : tests.map((one) => `${one.id}  ${one.title}  ${one.last ? resultLabel(locale, one.last) : '-'}`)));
+      print(...(tests.length === 0 ? ['No test is saved in this project.'] : tests.map((one) => `${one.id}  ${one.title}  ${one.bug ? bugAnswerLabel(locale, one.bug) : one.last ? resultLabel(locale, one.last) : '-'}`)));
       return 0;
     }
     if (command === 'run') {
@@ -135,8 +141,9 @@ async function main(): Promise<number> {
       for (const id of ids) {
         try {
           const ran = await desk.runSaved(project, id, secretsFromEnv(), step);
-          results.push(ran.run.verdict.result);
-          print(`== ${ran.test.id}`, ...verdictLines(locale, ran.run), ...evidenceLines(locale, ran), word(locale, 'kept'), '');
+          // A report that did not reproduce is no pass.
+          results.push(ran.bug === 'not-reproduced' ? 'inconclusive' : ran.run.verdict.result);
+          print(`== ${ran.test.id}`, ...bugLines(locale, ran.bug), ...verdictLines(locale, ran.run), ...evidenceLines(locale, ran), word(locale, 'kept'), '');
         } catch (error) {
           // One test that cannot start does not hide the results of the others, and it is no pass either.
           if (ids.length === 1 || !(error instanceof DeskError) || error.code === 'stopped') throw error;
@@ -160,6 +167,21 @@ async function main(): Promise<number> {
       }
       print(...verdictLines(locale, said.ran.run), ...evidenceLines(locale, said.ran), ...(said.assumption.length > 0 ? ['Not checked, because you did not say it:', ...said.assumption.map((line) => `  ${line}`)] : []), word(locale, said.ran.kept ? 'kept' : 'notKept'));
       return CODE[said.ran.run.verdict.result];
+    }
+    if (command === 'bug') {
+      if (!rest) throw new Usage('Which report? bug <project> <file|->');
+      const file = resolve(process.env.INIT_CWD ?? process.cwd(), rest);
+      if (rest !== '-' && !existsSync(file)) throw new Usage(`There is no file ${file}`);
+      const text = readFileSync(rest === '-' ? 0 : file, 'utf8');
+      if (text.trim() === '' || text.length > REPORT_MAX) throw new Usage(text.trim() === '' ? 'The report is empty.' : `The report is longer than ${REPORT_MAX} characters.`);
+      const done = await desk.fromReport(project, text, { ...(flags.expected ? { expected: flags.expected } : {}), confirmed: flags.yes === true, save: flags.save === true, onStep: step });
+      print(...readingLines(locale, done.reading, done.steps), '');
+      if (done.kind !== 'ran') {
+        print(done.kind === 'confirm' ? 'Not run. Some lines were matched by a close guess. If the steps under them are right, add --yes.' : 'Not run. Write the lines marked with "?" more exactly ("should ..." for what must happen, "Actual: ..." for the bug), or take them out, and try again.');
+        return 3;
+      }
+      print(...bugLines(locale, done.ran.bug), ...verdictLines(locale, done.ran.run), ...evidenceLines(locale, done.ran), word(locale, done.ran.kept ? 'kept' : 'notKept'));
+      return done.ran.bug === 'not-reproduced' ? 2 : CODE[done.ran.run.verdict.result];
     }
     if (command === 'check') {
       const kinds = kindsOf(flags.kinds);

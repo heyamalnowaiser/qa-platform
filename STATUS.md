@@ -2,7 +2,35 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-26 (Stage 7, all three parts; see "Stage 7")
+Last updated: 2026-12-26 (Stage 8, part A; see "Stage 8")
+
+## Stage 8: stand-out features 4 to 6 (2026-12-26)
+
+Delivered in three parts, each a pull request of its own. The owner has not accepted the stage yet.
+
+| Part | What | State |
+|---|---|---|
+| A | Bug report to test | DONE: this pull request |
+| B | Requirement critic | Not started |
+| C | Tester personalities | Not started |
+
+### Part A: what exists
+
+- **Lab, "From a bug report"**, and "Make a test from it" on a kept issue, on the site and in the local app, in both languages. Every line of the report is listed as used, not for the test, waiting for the person, or left out by the person; nothing runs while one waits.
+- The test checks what should happen. The answer is reproduced, failed in another way, **did not reproduce**, fixed, or no answer. "Did not reproduce" is never shown or counted as passed.
+- The test is tied to its issue, and its failures count there. The answer is shown in the Lab, Issues, Library, Home, Report, bug report, Excel and CSV, command line (`bug`) and MCP (`test_from_bug_report`).
+- A password in the text is hidden on the screen and in everything that is kept.
+
+### Part A: measured (in the unit tests, 2026-12-26)
+
+- 8 written reports (5 English, 3 Arabic) about bugs that are seeded in the two demo apps. On the clean app 8 of 8 "did not reproduce"; with the bug 8 of 8 "reproduced"; clean again 8 of 8 "fixed". We wrote these reports and corrected the reader while writing them: this is development evidence, not an exam.
+
+### Part A: what it does not do
+
+- How often a stranger's report is read without a question was not measured. Loosely written reports will need answers.
+- A bug about looks, speed, or one that shows only sometimes has nothing exact to check.
+- Not on phones. The MCP tool does not save the test; the app and the command line do.
+- A secret in an ordinary sentence cannot be recognised as one.
 
 ## Stage 7: stand-out features 1 to 3 (2026-12-26)
 

@@ -1,6 +1,7 @@
 import type { Locale, TestCase } from '@qa/core';
 import { buildTestCase, understand, type GlossaryEntry } from '@qa/language';
 import { coverPicker, type Covers } from './cover';
+import { bugAnswerLabel, BUG_TONE } from '@qa/reports';
 import { DEMO_PASSWORDS, EXAMPLE_VALUES, exportBox, saveFile } from './exports';
 import { LATER, measureLabel, noteText, resultLabel, t, type StringKey } from './i18n';
 import { labApi } from './lab';
@@ -16,7 +17,7 @@ import { healBox } from './heals';
 import { trustAbout, trustView } from './trust';
 import { currentProfile, lexiconFor, workspace } from './session';
 import { h } from './ui';
-import { exportWorkspace, homeSummary, importWorkspace, picturesOf, type SavedTest } from './workspace';
+import { exportWorkspace, homeSummary, importWorkspace, picturesOf, savedBugAnswer, type SavedTest } from './workspace';
 
 interface CloudTest {
   title: string;
@@ -126,6 +127,12 @@ const RELEASE_KEY = {
   yes: ['relYes', 'relYesWhy', 'passed'],
 } as const;
 
+/** The report a test was made from, in one line. */
+const bugTitle = (locale: Locale, saved: SavedTest): string => {
+  const issue = workspace.value.issues.find((one) => one.id === saved.fromBug?.issueId);
+  return issue ? noteText(locale, issue.what) : t(locale, 'bgNoIssue');
+};
+
 export function homePage(locale: Locale): HTMLElement {
   const tr = (key: StringKey, params?: Record<string, string | number>): string => t(locale, key, params);
   const profile = currentProfile();
@@ -150,7 +157,7 @@ export function homePage(locale: Locale): HTMLElement {
   if (byHandBad.length > 0) needs.append(line(tr('homeByHandBad', { n: byHandBad.length }), byHandBad.map((c) => c.title)));
   if (pageChecks.length > 0) needs.append(h('li', {}, h('strong', {}, h('a', { href: '#/checks', 'data-testid': 'home-page-checks' }, tr('homePageChecks', { n: pageChecks.length })))));
   if (neverRun.length > 0) needs.append(line(tr('homeNeverRun', { n: neverRun.length }), neverRun.map((s) => s.title)));
-  if (unclear.length > 0) needs.append(line(tr('homeUnclear', { n: unclear.length }), unclear.map((s) => s.title)));
+  if (unclear.length > 0) needs.append(line(tr('homeUnclear', { n: unclear.length }), unclear.map((s) => { const bug = savedBugAnswer(s); return bug ? `${s.title}: ${bugAnswerLabel(locale, bug)}` : s.title; })));
   if (firstManual.length > 0) needs.append(line(tr('homeFirstManual', { n: firstManual.length }), firstManual.map((s) => s.title)));
   if (manual.length > 0) needs.append(line(tr('homeManual', { n: manual.length }), manual.map((s) => s.title)));
   if (byHandOpen.length > 0) needs.append(line(tr('homeByHandOpen', { n: byHandOpen.length }), byHandOpen.map((c) => c.title)));
@@ -302,7 +309,8 @@ export function libraryPage(locale: Locale, base: string, rerender: () => void):
     const body = h('tbody');
     for (const saved of tests) {
       const run = saved.lastRun;
-      const result = run ? h('span', { class: `pill ${run.result}`, 'data-result': run.result }, resultLabel(locale, run.result)) : h('span', { class: 'pill' }, tr('libNever'));
+      const bug = savedBugAnswer(saved);
+      const result = run ? h('span', { class: `pill ${bug ? BUG_TONE[bug] : run.result}`, 'data-result': run.result, ...(bug ? { 'data-bug': bug } : {}) }, bug ? bugAnswerLabel(locale, bug) : resultLabel(locale, run.result)) : h('span', { class: 'pill' }, tr('libNever'));
       const actions = h('div', { class: 'chips' });
       if (saved.test.steps.length > 0) {
         const runOne = h('button', { type: 'button', class: 'secondary', 'data-testid': 'library-run' }, tr('libRun'));
@@ -322,7 +330,7 @@ export function libraryPage(locale: Locale, base: string, rerender: () => void):
           'tr',
           { 'data-test': saved.id },
           h('td', { dir: 'auto' }, saved.title, h('br'), h('span', { class: 'muted' }, saved.locale === 'ar' ? 'العربية' : 'English')),
-          h('td', {}, h('span', { class: 'tag' }, tr(TYPE_LABEL[saved.type]))),
+          h('td', {}, h('span', { class: 'tag' }, tr(TYPE_LABEL[saved.type])), saved.fromBug ? h('span', { class: 'tag', 'data-testid': 'from-bug', title: bugTitle(locale, saved) }, tr('bgTag')) : null),
           h('td', {}, result, run ? h('div', { class: 'muted' }, dateText(locale, run.at)) : null, run?.note && run.result !== 'passed' ? h('div', { class: 'muted', dir: 'auto' }, noteText(locale, run.note)) : null),
           h('td', { 'data-label': tr('pfColumn') }, proof.cell(saved)),
           h('td', { 'data-label': tr('trTitle') }, saved.type === 'automation' && saved.test.steps.length > 0 ? trustView(locale, saved, false) : null),

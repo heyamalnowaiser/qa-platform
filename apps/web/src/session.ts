@@ -31,6 +31,16 @@ function readVariant(): string | undefined {
 }
 
 export const demoVariant = readVariant();
+/**
+ * The same demo page with the switches the Lab has now. A test made from a bug report has to be run with the bug
+ * on and with the bug off, so it follows the shop that is open, not the one it was written on.
+ */
+export function onThisVariant(path: string): string {
+  const [, base = '', query = '', route = ''] = /^([^?#]*)(?:\?([^#]*))?(#.*)?$/.exec(path) ?? [];
+  const kept = query.split('&').filter((part) => part !== '' && !/^(?:bugs|ui|latency)=/.test(part));
+  const all = [...kept, ...(demoVariant ? [demoVariant] : [])].join('&');
+  return `${base}${all ? `?${all}` : ''}${route}`;
+}
 const withVariant = (base: AppProfile): AppProfile => (demoVariant ? { ...base, variant: demoVariant } : base);
 
 let profile: AppProfile = withVariant(profileById(new URLSearchParams(typeof location === 'undefined' ? '' : location.search).get('app') ?? store.get('app') ?? ''));

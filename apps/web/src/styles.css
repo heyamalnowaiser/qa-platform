@@ -345,3 +345,12 @@ textarea.code { width: 100%; max-height: none; white-space: pre; resize: vertica
 .trust-row h3 { margin: 0 0 8px; font-size: 1rem; }
 .heal-review .chips { align-items: center; }
 .heal-box, .heal-review { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
+
+/* Stage 8: a bug report, line by line */
+.bug-lines { display: grid; gap: 8px; }
+.bug-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.bug-line { border-inline-start: 3px solid var(--line); padding-inline-start: 10px; display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.bug-line.ask { border-color: var(--inconclusive); }
+.bug-line.used { border-color: var(--passed); }
+.bug-line details > * + * { margin-top: 6px; }
+.builder textarea { width: 100%; }

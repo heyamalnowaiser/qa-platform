@@ -136,6 +136,18 @@ saved test -> planFaults -> run as it is (must pass)
 - **Recorded facts:** `SavedRun` keeps `steps` (the mark of `stepsMark`, without any typed value) and `weakChecks`; the proof and the list of repairs come from the two parts above. Runs without a mark, or with another one, are not counted.
 - Nothing reads the score: not the verdict, not Home, not the release answer. Rules and weights: decisions 120 to 125.
 
+## Bug report to test (Stage 8)
+
+```
+pasted text or kept issue -> readReport (each line: used | noted | ask | left out) -> answers of the person
+                          -> testFromReport (checks what should happen) -> saved test + issue -> ordinary run -> bugAnswer
+```
+
+- **`authoring/from-bug.ts`** is pure: it cuts the text into lines, gives each a role, and hands the words to `understand`. `bug-line-words.ts` says the result in both languages for the page, the command line and MCP.
+- **`workspace/bug.ts`** turns a normal verdict into one of five answers (`bugAnswer`) and into the result it counts with (`resultOf`). The link is `SavedTest.fromBug`: the issue, the quoted texts of the bug, and when the bug was seen with which steps. Work saved earlier has no such field and opens as before.
+- **Screens and words:** `apps/web/src/from-bug.ts` (third way to write in the Lab), `reports/bug-words.ts`. The local app's `bug` command and the MCP tool `test_from_bug_report` call the same functions; only the command line can save.
+- **Known reports:** `apps/web/src/bug-set/reports.ts`, each run on the clean app, with its bug, and clean again. Rules: decisions 126 to 135.
+
 ## Test model (`packages/core/src/model.ts`)
 
 - `TestCase`: id, title, locale, app id, start path, the plain-language source, and `Step[]`.

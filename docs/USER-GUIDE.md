@@ -100,6 +100,27 @@ A test that passes is only worth something if it would fail when the app breaks.
 - A test about a press that must change nothing comes out "weak", because an ignored press looks the same. Add a check that shows the press arrived.
 - It works for web tests only, not for the Android and iOS runs, and not from the command line or an AI assistant.
 
+## From a bug report to a test
+
+In the Lab, choose **From a bug report**, paste the report (Arabic or English) and press **Read the report**. For a bug the platform already keeps, open **Issues** and press **Make a test from it**.
+
+1. Every line of the report is listed with what became of it: a step, what should happen, what happened (the bug), or not for the test.
+2. Lines marked **Needs you** have a question. Answer it, word the line differently, or leave it out. Nothing runs before that.
+3. If the report does not say what should happen, you are asked. The platform does not make it up.
+4. **Keep the test and run it.** The test checks what *should* happen, and it is tied to the issue.
+
+| Answer | What it means |
+|---|---|
+| Bug reproduced | What should happen did not happen. The bug is there |
+| Failed in another way | It failed, but the text the report speaks of was not on the screen. Someone has to look |
+| Did not reproduce | The test passed, but the bug was never seen with these steps. **This is not a success** |
+| Fixed | The same steps showed the bug before, and now they do not. Closing the issue is up to you |
+| No answer yet | The run gave no verdict |
+
+To see it on the demo shop: after "Bug reproduced", follow the link in the answer to the shop with its bugs fixed, and run the test again from the Library.
+
+Do not paste real passwords. One that is written as a password is hidden everywhere and asked for again later, but a secret in an ordinary sentence cannot be recognised.
+
 ## Were the repairs right?
 
 When a button was renamed, the Lab proposes a repair and you accept or reject it. That decision does not say whether it was the right button. In the **Library**, under "Repairs in your tests", every repair is listed with the question "Was it really the same?".
@@ -197,6 +218,7 @@ npm run qa -- add localhost:3000
 npm run qa -- explore <project>
 npm run qa -- say <project> "Click \"Cart\", check that \"Your cart is empty\" is visible"
 npm run qa -- run <project> all
+npm run qa -- bug <project> report.txt --save
 npm run qa -- check <project> --kinds accessibility,links
 npm run qa -- report <project> --out work.xlsx
 ```
@@ -211,7 +233,7 @@ npm run qa -- report <project> --out work.xlsx
 
 The assistant is a program of its own with its own account and cost. QA Platform calls no AI and needs no key. What a tool answers, including text from your website, goes to that assistant.
 
-- **An assistant can** list your websites, read one, run a saved test, run a test written in words, check a page, and read the report and the open issues.
+- **An assistant can** list your websites, read one, run a saved test, run a test written in words or made from a bug report (not saved), check a page, and read the report and the open issues.
 - **It cannot** add a website, approve a step that sends or changes data, accept a changed picture, or save, change or delete a test. These stay with you, in the app.
 - On a real site, a step that would send or change data is always held here, also for a site where you allowed it in the app. On your own computer (`localhost`) tests may press and type.
 - **Results** of saved tests and page checks appear in the app when you open or reload the project.
@@ -219,6 +241,7 @@ The assistant is a program of its own with its own account and cost. QA Platform
 
 ## What it cannot do yet
 
+- A bug report about looks, speed, or something that happens only sometimes cannot become a test: there is no exact text or number to check. The line is shown as not understood.
 - The public live site tests the two demo apps only; testing any website works from the local app above.
 - The local app explores only the first pages it reaches (8, or 25 on request) and only what a visitor sees. Page names come from titles and link texts and can be clumsy.
 - A site that sends an action with a plain link (a GET request) is not stopped by the request check, only by the check on the button's name.

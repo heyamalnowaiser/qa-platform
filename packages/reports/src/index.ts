@@ -9,3 +9,4 @@ export * from './proof-words';
 export * from './heal-words';
 export * from './trust';
 export * from './trust-words';
+export * from './bug-words';

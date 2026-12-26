@@ -10,12 +10,15 @@ import { IframeHost } from './host';
 import { causeLabel, noteText, reasonText, resultLabel, scenarioTypeReason, scenarioWhy, t, type StringKey } from './i18n';
 import { isLocal, localApi, LocalError } from './local';
 import { CLINIC_SAMPLES, SAMPLES } from './samples';
-import { allProfiles, allProjects, closeProject, currentProfile, currentProject, demoVariant, lexiconFor, mapFor, openProject, rememberExploration, rememberSite, scenariosFor, selectProfile, workspace } from './session';
+import { allProfiles, allProjects, closeProject, currentProfile, currentProject, demoVariant, lexiconFor, mapFor, onThisVariant, openProject, rememberExploration, rememberSite, scenariosFor, selectProfile, workspace } from './session';
 import { downloadBug, copyBug } from './exports';
 import { picturesView } from './pictures';
+import { stepsMark } from '@qa/proof';
+import { createBugReader, resetBugReader } from './from-bug';
 import { healReview } from './heals';
 import { h } from './ui';
-import type { Issue, Severity } from './workspace';
+import { bugAnswerLabel, bugAnswerWhy, BUG_TONE } from '@qa/reports';
+import { savedBugAnswer, type BugAnswer, type Issue, type Severity } from './workspace';
 
 type Tab = 'scenarios' | 'steps' | 'code' | 'evidence' | 'issues';
 type Params = Record<string, string | number>;
@@ -39,6 +42,8 @@ interface VerdictMessage {
   vague: boolean;
   judged?: 'accepted' | 'rejected';
   issue?: Issue;
+  /** For a test made from a bug report: what this run says about the bug. */
+  bug?: BugAnswer;
 }
 
 interface HealMessage {
@@ -102,7 +107,7 @@ const state = {
   showRejected: false,
   playing: false,
   /** How the next test is made: written as a sentence, or picked from lists without typing. */
-  mode: 'write' as 'write' | 'pick',
+  mode: 'write' as 'write' | 'pick' | 'bug',
   /** Steps the user allowed on screen to send data to a real site, per test. Kept for this visit only: a new visit asks again. */
   approved: new Map<string, Set<string>>(),
   /** Values the user typed for "ask every run" steps, per test and step. In memory for this visit only; never saved, never shown. */
@@ -123,6 +128,7 @@ export function resetLab(): void {
   state.tab = 'steps';
   state.secrets.clear();
   state.veiled.clear();
+  resetBugReader();
 }
 
 export const isRunning = (): boolean => state.running;
@@ -141,7 +147,7 @@ const CATEGORY_KEY = { happy: 'catHappy', negative: 'catNegative', edge: 'catEdg
 const TYPE_KEY = { manual: 'typeManual', automation: 'typeAutomation', 'first-manual': 'typeFirstManual' } as const;
 const PRIORITY_KEY = { high: 'prioHigh', medium: 'prioMedium', low: 'prioLow' } as const;
 const KIND_KEY = { button: 'kindButton', field: 'kindField', text: 'kindText', label: 'kindLabel', page: 'kindPage' } as const;
-const ISSUE_KIND_KEY = { 'failed-check': 'isKindCheck', finding: 'isKindFinding', judgement: 'isKindJudgement', manual: 'isKindManual', 'page-check': 'isKindPage' } as const;
+const ISSUE_KIND_KEY = { 'failed-check': 'isKindCheck', finding: 'isKindFinding', judgement: 'isKindJudgement', manual: 'isKindManual', 'page-check': 'isKindPage', report: 'isKindReport' } as const;
 
 function shortHash(text: string): string {
   let hash = 2166136261;
@@ -378,10 +384,13 @@ export function createLab(options: LabOptions): HTMLElement {
   const verdictCard = (message: VerdictMessage): HTMLElement => {
     const { run, test } = message;
     const verdict = run.verdict;
-    const card = h('div', { class: `verdict ${verdict.result}`, 'data-testid': 'verdict', 'data-result': verdict.result, 'data-cause': verdict.cause ?? '', 'data-reason': verdict.reason });
+    const card = h('div', { class: `verdict ${verdict.result}`, 'data-testid': 'verdict', 'data-result': verdict.result, 'data-cause': verdict.cause ?? '', 'data-reason': verdict.reason, ...(message.bug ? { 'data-bug': message.bug } : {}) });
+    // A test made from a bug report answers another question first: is the bug there? A pass that never saw it carries no green stamp.
+    const { bug } = message;
     card.append(
-      h('div', { class: 'verdict-head' }, h('span', { class: 'label' }, tr('verdict')), h('strong', { class: `stamp ${verdict.result}` }, resultLabel(locale, verdict.result))),
-      h('p', {}, reasonText(locale, verdict.reason)),
+      h('div', { class: 'verdict-head' }, h('span', { class: 'label' }, tr('verdict')), h('strong', { class: `stamp ${bug ? BUG_TONE[bug] : verdict.result}` }, bug ? bugAnswerLabel(locale, bug) : resultLabel(locale, verdict.result))),
+      ...(bug ? [h('p', { 'data-testid': 'bug-answer' }, bugAnswerWhy(locale, bug)), h('p', { class: 'muted' }, `${resultLabel(locale, verdict.result)}: ${reasonText(locale, verdict.reason)}`)] : [h('p', {}, reasonText(locale, verdict.reason))]),
+      bug === 'reproduced' && !site ? h('p', {}, h('a', { href: `?app=${profile.id}&bugs=none#/library`, 'data-testid': 'bug-try-fixed' }, tr('bgTryFixed'))) : '',
     );
     if (verdict.cause) card.append(h('p', { class: 'cause' }, h('span', { class: 'label' }, `${tr('cause')}: `), h('strong', {}, causeLabel(locale, verdict.cause))));
     if (verdict.failedStepId) {
@@ -1085,7 +1094,19 @@ export function createLab(options: LabOptions): HTMLElement {
       const steps = h('ol', { class: 'mini-steps' });
       for (const step of issue.steps) steps.append(h('li', { dir: 'auto' }, step));
       const actions = h('div', { class: 'chips' });
-      if (issue.steps.length > 0 && issue.locale === locale && issue.kind !== 'manual' && issue.kind !== 'page-check') actions.append(button(tr('isRerun'), 'secondary', () => runIssue(issue), { 'data-testid': 'issue-rerun' }));
+      if (issue.steps.length > 0 && issue.locale === locale && issue.kind !== 'manual' && issue.kind !== 'page-check' && issue.kind !== 'report') actions.append(button(tr('isRerun'), 'secondary', () => runIssue(issue), { 'data-testid': 'issue-rerun' }));
+      // The test that guards this issue, or the way to make one. A page check has no steps to repeat.
+      const guards = workspace.value.tests.filter((one) => one.fromBug?.issueId === issue.id);
+      if (guards.length === 0 && issue.steps.length > 0 && issue.kind !== 'page-check') {
+        actions.append(button(tr('bgFromIssueButton'), 'secondary', () => {
+          state.mode = 'bug';
+          renderComposer();
+          bugReader.load(issue);
+          bugReader.element.scrollIntoView({ block: 'nearest' });
+          bugReader.element.querySelector<HTMLElement>('[data-testid="bug-lines"] [data-state="ask"], [data-testid="bug-make"]')?.focus();
+        }, { 'data-testid': 'issue-to-test' }));
+      }
+      for (const guard of guards) actions.append(button(tr('bgGuardRun'), 'secondary', () => void runTestCase(guard.test, false), { 'data-testid': 'issue-guard-run' }));
       const copied = h('span', { class: 'muted', role: 'status' });
       actions.append(button(tr('bugCopy'), 'secondary', () => void copyBug(locale, issue).then((ok) => (copied.textContent = tr(ok ? 'bugCopied' : 'bugCopyFailed'))), { 'data-testid': 'bug-copy' }), button(tr('bugDownload'), 'ghost', () => downloadBug(locale, issue), { 'data-testid': 'bug-download' }));
       const severity = h('select', { 'aria-label': tr('severity'), 'data-testid': 'issue-severity' });
@@ -1100,6 +1121,10 @@ export function createLab(options: LabOptions): HTMLElement {
           h('div', { class: 'scenario-tags' }, h('span', { class: 'tag' }, tr(ISSUE_KIND_KEY[issue.kind])), h('span', { class: `pill ${issue.status === 'open' ? 'failed' : 'passed'}` }, tr(issue.status === 'open' ? 'isOpen' : 'isClosed')), h('span', { class: 'muted' }, tr('isSeen', { n: issue.count }))),
           h('p', { class: 'scenario-text', dir: 'auto' }, noteText(locale, issue.what)),
           ...(issue.kind === 'manual' ? [h('p', { class: 'muted', 'data-testid': 'issue-by-hand' }, tr('mByPerson'))] : []),
+          ...guards.map((guard) => {
+            const answer = savedBugAnswer(guard);
+            return h('p', { 'data-testid': 'issue-guard', 'data-bug': answer ?? '' }, h('span', { class: 'tag' }, tr('bgGuard')), ' ', h('span', { dir: 'auto' }, guard.title), ' ', h('span', { class: `pill ${answer ? BUG_TONE[answer] : ''}` }, answer ? bugAnswerLabel(locale, answer) : tr('libNever')));
+          }),
           h('details', {}, h('summary', {}, tr('isSteps')), steps, ...(issue.expected ? [h('p', { class: 'muted', dir: 'auto' }, `${tr('mExpected')}: ${issue.expected}`)] : [])),
           ...(issue.evidence && issue.evidence.length > 0 ? [h('details', { 'data-testid': 'issue-evidence' }, h('summary', {}, tr(issue.kind === 'manual' ? 'isNoted' : 'isEvidence')), h('ul', { class: 'mini-steps' }, ...issue.evidence.map((line) => h('li', { dir: 'auto' }, line))))] : []),
           ...(issue.pictureIds && issue.pictureIds.length > 0 ? [picturesView(locale, issue.pictureIds)] : []),
@@ -1140,7 +1165,7 @@ export function createLab(options: LabOptions): HTMLElement {
 
   const reportFailure = (test: TestCase, run: RunResult): Issue | undefined => {
     const issue = failureIssue(about(), test, run, workspace.test(test.id));
-    return issue ? workspace.reportIssue(issue) : undefined;
+    return issue ? workspace.reportFailureOf(test.id, workspace.test(test.id)?.lastRun?.sawBug, issue) : undefined;
   };
 
   /** Said from the test itself: the event of a step never repeats what is typed. */
@@ -1181,7 +1206,8 @@ export function createLab(options: LabOptions): HTMLElement {
     if (site) return executeOnSite(site.info.id, test, live, healing);
     // A value that was left out of an export file is typed again for the run; it goes into this copy only.
     const held = state.secrets.get(test.id);
-    const ready: TestCase = held ? { ...test, steps: test.steps.map((step) => (step.kind === 'fill' && step.secret === 'ask' ? { ...step, value: held.get(step.id) ?? '' } : step)) } : test;
+    const filled: TestCase = held ? { ...test, steps: test.steps.map((step) => (step.kind === 'fill' && step.secret === 'ask' ? { ...step, value: held.get(step.id) ?? '' } : step)) } : test;
+    const ready: TestCase = workspace.test(test.id)?.fromBug ? { ...filled, startPath: onThisVariant(filled.startPath), steps: filled.steps.map((step) => (step.kind === 'open' ? { ...step, path: onThisVariant(step.path) } : step)) } : filled;
     const dom = new DomDriver(host, live ? { onTarget: point } : {});
     const driver = healing ? new HealingDriver(dom) : dom;
     const current = state.current;
@@ -1213,13 +1239,15 @@ export function createLab(options: LabOptions): HTMLElement {
     }
     const message: VerdictMessage = { role: 'verdict', test, run, vague };
     workspace.recordRun(test, run);
+    const bug = savedBugAnswer(workspace.test(test.id) ?? { test });
+    if (bug) message.bug = bug;
     const issue = reportFailure(test, run);
     if (issue) message.issue = issue;
     state.messages.push(message);
     const cited = run.attempts.find((a) => a.number === run.verdict.citedAttempt);
     const focusStep = run.verdict.failedStepId ?? cited?.steps.at(-1)?.stepId;
     state.selected = focusStep ? { attempt: run.verdict.citedAttempt, stepId: focusStep } : null;
-    liveStatus.textContent = `${tr('verdict')}: ${resultLabel(locale, run.verdict.result)}`;
+    liveStatus.textContent = `${tr('verdict')}: ${bug ? bugAnswerLabel(locale, bug) : resultLabel(locale, run.verdict.result)}`;
     return message;
   };
 
@@ -1357,6 +1385,10 @@ export function createLab(options: LabOptions): HTMLElement {
     message.state = 'accepted';
     workspace.decideHeals(message.records, 'accepted');
     if (workspace.test(healed.id)) workspace.saveTest(healed);
+    // Only a name changed. That the bug was seen with these steps stays true.
+    workspace.updateTest(healed.id, (saved) => {
+      if (saved.fromBug?.seen?.steps === stepsMark(message.test)) saved.fromBug.seen.steps = stepsMark(healed);
+    });
     // The names are settled now. A run that did not pass with them is done again, so its result can be trusted.
     if (message.run.verdict.reason === 'repair-unproven') return void runTestCase(healed, false);
     state.current = { test: healed, run: null, liveAttempt: 1, liveRecords: [], activeIndex: null };
@@ -1520,15 +1552,34 @@ export function createLab(options: LabOptions): HTMLElement {
       void runTestCase(test, false);
     },
   });
+  /** The reports a person pastes, and the issues that are kept already. */
+  const bugReader = createBugReader({
+    locale,
+    profile,
+    lexiconOf: (written) => lexiconFor(profile, written),
+    glossary: () => workspace.value.glossary,
+    isSecret: (field, written) => secretByName(lexiconFor(profile, written))(field),
+    say: (step, written) => say(step, written),
+    busy: () => state.running,
+    onMade: (made, issue) => {
+      workspace.saveBugTest(made.test, made.saw, issue);
+      if (made.values.size > 0) state.secrets.set(made.test.id, made.values);
+      state.messages.push({ role: 'info', key: 'bgMade', params: { title: made.test.title } });
+      void runTestCase(made.test, false);
+    },
+  });
+  const modeBug = h('button', { type: 'button', class: 'chip', 'data-testid': 'mode-bug' }, tr('modeBug'));
   const modeWrite = h('button', { type: 'button', class: 'chip', 'data-testid': 'mode-write' }, tr('modeWrite'));
   const modePick = h('button', { type: 'button', class: 'chip', 'data-testid': 'mode-pick' }, tr('modePick'));
-  const modes = h('div', { class: 'chips modes', role: 'group', 'aria-label': tr('modeLabel') }, modeWrite, modePick);
+  const modes = h('div', { class: 'chips modes', role: 'group', 'aria-label': tr('modeLabel') }, modeWrite, modePick, modeBug);
   const writeBox = h('div', { class: 'composer-write' }, h('label', { for: 'test-input' }, tr('inputLabel')), input, h('div', { class: 'composer-row' }, h('span', { class: 'muted' }, tr('inputHint')), runButton));
   function renderComposer(): void {
     modeWrite.setAttribute('aria-pressed', String(state.mode === 'write'));
     modePick.setAttribute('aria-pressed', String(state.mode === 'pick'));
     writeBox.hidden = state.mode !== 'write';
+    modeBug.setAttribute('aria-pressed', String(state.mode === 'bug'));
     builder.element.hidden = state.mode !== 'pick';
+    bugReader.element.hidden = state.mode !== 'bug';
   }
   modeWrite.addEventListener('click', () => {
     state.mode = 'write';
@@ -1538,11 +1589,15 @@ export function createLab(options: LabOptions): HTMLElement {
     state.mode = 'pick';
     renderComposer();
   });
+  modeBug.addEventListener('click', () => {
+    state.mode = 'bug';
+    renderComposer();
+  });
   renderComposer();
-  const form = h('form', { class: 'composer' }, quick, modes, writeBox, builder.element);
+  const form = h('form', { class: 'composer' }, quick, modes, writeBox, builder.element, bugReader.element);
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    void submit(input.value);
+    if (state.mode === 'write') void submit(input.value);
   });
   input.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {

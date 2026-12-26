@@ -1,5 +1,6 @@
 import { hideSecrets, type Locale } from '@qa/core';
-import { lastSessions, sessionResult, type Issue, type IssueKind, type ManualResult, type SavedRun, type SavedTest, type Workspace } from '@qa/workspace';
+import { lastSessions, sessionResult, type Issue, type IssueKind, type ManualResult, savedBugAnswer, type SavedTest, type Workspace } from '@qa/workspace';
+import { bugAnswerLabel } from './bug-words';
 import { checkName, checkNote } from './check-words';
 import { healDecisionLabel, healReviewLabel } from './heal-words';
 import type { Cell, Sheet } from './sheet';
@@ -79,6 +80,7 @@ const W = {
   newName: ['Name used instead', 'الاسم اللي انستخدم بداله'],
   decision: ['Decision', 'القرار'],
   review: ['A person said', 'كلام الشخص'],
+  fromBug: ['Made from a bug report', 'معمول من بلاغ خطأ'],
   notDone: ['Not done', 'ما انعملت'],
 } as const satisfies Record<string, Pair>;
 type Word = keyof typeof W;
@@ -89,6 +91,7 @@ const FOUND: Record<IssueKind, Pair> = {
   judgement: ['A person judged it', 'حكم شخص'],
   manual: ['Testing by hand', 'اختبار يدوي'],
   'page-check': ['A page check', 'فحص صفحة'],
+  report: ['A bug report that was pasted', 'بلاغ خطأ انلصق هنا'],
 };
 export const foundText = (locale: Locale, kind: IssueKind): string => pick(FOUND[kind], locale);
 
@@ -127,7 +130,17 @@ export function workTables(ws: Workspace, options: TableOptions): Record<TableId
   const last = lastSessions(ws.sessions);
   const cases = mine(ws.cases);
   const clean = (sheet: Sheet): Sheet => ({ ...sheet, rows: sheet.rows.map((row) => row.map((cell): Cell => (typeof cell === 'string' ? hideSecrets(cell, hide) : cell))) });
-  const runText = (run: SavedRun | undefined): string => (run ? resultLabel(locale, run.result) : w('neverRun'));
+  /** A test made from a bug report says what became of the bug: a pass that never showed it is not written as "Passed". */
+  const runText = (test: SavedTest): string => {
+    const answer = savedBugAnswer(test);
+    if (answer) return bugAnswerLabel(locale, answer);
+    return test.lastRun ? resultLabel(locale, test.lastRun.result) : w('neverRun');
+  };
+  const bugOf = (test: SavedTest): string => {
+    if (!test.fromBug) return '';
+    const issue = ws.issues.find((one) => one.id === test.fromBug?.issueId);
+    return issue ? issueTitle(locale, issue) : w('yes');
+  };
 
   const caseRows = cases.flatMap((c) => {
     const session = last.get(c.id);
@@ -145,9 +158,9 @@ export function workTables(ws: Workspace, options: TableOptions): Record<TableId
   };
   const testRows = mine(ws.tests)
     .filter((t) => t.type === 'automation')
-    .map((t): Cell[] => [t.title, featureName(t.featureId), reqNames(t.requirementIds), runText(t.lastRun), t.lastRun ? w('machine') : '', t.lastRun?.note && t.lastRun.result !== 'passed' ? noteText(locale, t.lastRun.note) : '', stamp(t.lastRun?.at), t.history.length, ...trustCells(t)]);
+    .map((t): Cell[] => [t.title, featureName(t.featureId), reqNames(t.requirementIds), runText(t), t.lastRun ? w('machine') : '', t.lastRun?.note && t.lastRun.result !== 'passed' ? noteText(locale, t.lastRun.note) : '', stamp(t.lastRun?.at), t.history.length, bugOf(t), ...trustCells(t)]);
   const requirementRows = features.flatMap((f) =>
-    f.requirements.map((r): Cell[] => [f.name, r.ref, r.text, mine(ws.tests).filter((t) => t.type === 'automation' && t.requirementIds?.includes(r.id)).map((t) => `${t.title}: ${runText(t.lastRun)}`).join('\n'), cases.filter((c) => c.requirementIds.includes(r.id)).map((c) => { const s = last.get(c.id); return `${c.title}: ${s ? resultLabel(locale, sessionResult(s)) : w('neverRun')}`; }).join('\n')]),
+    f.requirements.map((r): Cell[] => [f.name, r.ref, r.text, mine(ws.tests).filter((t) => t.type === 'automation' && t.requirementIds?.includes(r.id)).map((t) => `${t.title}: ${runText(t)}`).join('\n'), cases.filter((c) => c.requirementIds.includes(r.id)).map((c) => { const s = last.get(c.id); return `${c.title}: ${s ? resultLabel(locale, sessionResult(s)) : w('neverRun')}`; }).join('\n')]),
   );
   const checkRows = mine(ws.checks).map((check): Cell[] => [checkName(locale, check.kind), check.address || '/', check.width, resultLabel(locale, check.result), checkNote(locale, check.why), check.problems.map((problem) => checkNote(locale, problem)).join('\n'), stamp(check.at)]);
   const healRows = mine(ws.heals).map((heal): Cell[] => [heal.title, heal.from, heal.to, healDecisionLabel(locale, heal.decision), healReviewLabel(locale, heal.review), stamp(heal.at)]);
@@ -156,7 +169,7 @@ export function workTables(ws: Workspace, options: TableOptions): Record<TableId
     cases: clean({ name: w('cases'), columns: cols('case', 'kind', 'feature', 'reqs', 'priority', 'before', 'stepNo', 'action', 'expected', 'lastResult', 'when'), rows: caseRows }),
     sessions: clean({ name: w('sessions'), columns: cols('session', 'case', 'state', 'started', 'stepNo', 'action', 'expected', 'result', 'source', 'note', 'picture', 'when'), rows: sessionRows }),
     bugs: clean({ name: w('bugs'), columns: cols('id', 'what', 'state', 'severity', 'found', 'feature', 'steps', 'expected', 'evidence', 'times', 'first', 'last'), rows: bugRows }),
-    tests: clean({ name: w('tests'), columns: cols('test', 'feature', 'reqs', 'lastResult', 'source', 'why', 'when', 'runs', 'trust', 'trustWhy', 'trustNext'), rows: testRows }),
+    tests: clean({ name: w('tests'), columns: cols('test', 'feature', 'reqs', 'lastResult', 'source', 'why', 'when', 'runs', 'fromBug', 'trust', 'trustWhy', 'trustNext'), rows: testRows }),
     requirements: clean({ name: w('requirements'), columns: cols('feature', 'ref', 'requirement', 'autoTests', 'manualCases'), rows: requirementRows }),
     checks: clean({ name: w('checks'), columns: cols('check', 'page', 'width', 'result', 'why', 'problems', 'when'), rows: checkRows }),
     heals: clean({ name: w('heals'), columns: cols('test', 'oldName', 'newName', 'decision', 'review', 'when'), rows: healRows }),
