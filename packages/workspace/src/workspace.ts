@@ -301,10 +301,10 @@ export class WorkspaceStore {
     this.recordSummary(test.id, summariseRun(test, run, healed), run.verdict.result === 'passed' ? locatorsOf(run) : undefined);
   }
 
-  /** The same for a run that was summed up elsewhere (the command line). The same run is never counted twice. */
+  /** The same for a run that was summed up elsewhere (the command line). Whoever brings it makes sure that it comes once. */
   recordSummary(testId: string, summary: SavedRun, locators?: Record<string, ResolvedLocator>): void {
     const saved = this.test(testId);
-    if (!saved || saved.history.some((one) => one.at === summary.at)) return;
+    if (!saved) return;
     // Work from elsewhere can arrive late: the newest run stays the last one.
     saved.history = [...saved.history, summary].sort((a, b) => a.at - b.at).slice(-HISTORY);
     const last = saved.history.at(-1);

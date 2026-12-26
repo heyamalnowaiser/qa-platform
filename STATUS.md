@@ -11,7 +11,7 @@ Delivered in three parts, each a pull request of its own that leaves the live si
 | Part | What | State |
 |---|---|---|
 | A | Manual cases and checklists, guided sessions, bug reports, Excel and CSV | DONE: [pull request 15](https://github.com/heyamalnowaiser/qa-platform/pull/15), merged as `8cd86dc` |
-| B | Check types (SPEC section 9), printable report, coverage, trends and flakiness | on [pull request 16](https://github.com/heyamalnowaiser/qa-platform/pull/16) |
+| B | Check types (SPEC section 9), printable report, coverage, trends and flakiness | DONE: [pull request 16](https://github.com/heyamalnowaiser/qa-platform/pull/16), merged as `c17672a` |
 | C | Command line and MCP server on the local engine | code complete, on its pull request |
 
 ### Part A: what exists
