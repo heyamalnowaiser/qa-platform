@@ -271,6 +271,31 @@ const S = {
   libLast: ['Last run', 'آخر تشغيل'],
   libType: ['Type', 'النوع'],
   libActions: ['Actions', 'إجراءات'],
+  pfColumn: ['Can it fail?', 'يقدر يفشل؟'],
+  pfTitle: ['What is "Prove it can fail"?', 'وش يعني "أثبتي إنه يفشل"؟'],
+  pfIntro: [
+    'A test that says "Passed" is only worth something if it would fail when the app breaks. This button breaks the app on purpose, one way at a time: a press does nothing, a page does not open, or a page shows only an error. Then it runs the test again. If the test still passes, it is weak, and you are told what to add.',
+    'الاختبار اللي يقول "ناجح" ما يسوى شيء إلا إذا كان بيفشل لما يخرب التطبيق. هذا الزر يخرّب التطبيق عمداً، بطريقة وحدة كل مرة: ضغطة ما تسوي شيء، أو صفحة ما تفتح، أو صفحة تعرض خطأ بس. وبعدها يشغّل الاختبار مرة ثانية. إذا طلع ناجح برضه فهو ضعيف، ونقول لك وش تضيفين.',
+  ],
+  pfSafe: [
+    'The break is only in the test browser and is gone afterwards. It sends nothing, and it changes neither the saved test nor its results. A test that only stopped is not counted as proof.',
+    'التخريب يصير في متصفح الاختبار بس ويختفي بعدها. ما يرسل شيء، ولا يغيّر الاختبار المحفوظ ولا نتائجه. والاختبار اللي توقف بس ما نحسبه إثبات.',
+  ],
+  pfRun: ['Prove it can fail', 'أثبتي إنه يفشل'],
+  pfWhy: ['Why?', 'ليش؟'],
+  pfAbout: ['Can this test fail? {title}', 'هل هذا الاختبار يقدر يفشل؟ {title}'],
+  pfFirst: ['Running the test as it is, before breaking anything...', 'نشغّل الاختبار مثل ما هو، قبل ما نخرّب شيء...'],
+  pfFault: ['Breaking the app, way {n} of {of}, and running the test again...', 'نخرّب التطبيق، الطريقة {n} من {of}، ونشغّل الاختبار مرة ثانية...'],
+  pfStop: ['Stop', 'وقّف'],
+  pfStopped: ['Stopped. Nothing was kept: half a proof could look better than it is.', 'توقف. ما انحفظ شيء: نص الإثبات ممكن يبان أحسن من الحقيقة.'],
+  pfDone: ['Done. The answer: {answer}.', 'خلصنا. الجواب: {answer}.'],
+  pfStill: ['The proof of another test is still running.', 'إثبات اختبار ثاني للحين شغّال.'],
+  pfClose: ['Close', 'إغلاق'],
+  pfFrame: ['The app under test, while it is being broken on purpose', 'التطبيق تحت الاختبار وهو ينخرّب عمداً'],
+  pfLimits: ['Three kinds of breaking are tried, each at the last step before a check. "Proven" means the test noticed these. It does not mean it would notice every bug. A test about a press that must change nothing also comes out weak, because an ignored press looks the same: add a check that shows the press arrived.', 'نجرب ثلاث طرق تخريب، كل وحدة عند آخر خطوة قبل التحقق. "مثبت" يعني لاحظ هذي الطرق، وما يعني إنه بيلاحظ كل خطأ. والاختبار اللي فكرته إن الضغطة ما تغيّر شيء يطلع ضعيف بعد، لأن الضغطة اللي ما وصلت تبان نفس الشيء: أضيفي تحقق يبيّن إن الضغطة وصلت.'],
+  pfGo: ['Start', 'ابدئي'],
+  pfChanges: ['You allowed changes on this website. This runs the test up to {n} times, and in the steps before the break it sends what an ordinary run sends. From the break on, nothing is sent by a press.', 'أنتِ سمحتي بالتغيير في هذا الموقع. هذا يشغّل الاختبار إلى {n} مرات، والخطوات اللي قبل التخريب ترسل نفس اللي يرسله التشغيل العادي. ومن لحظة التخريب ما ترسل أي ضغطة شيء.'],
+  pfSecret: ['This test needs a value that is never saved. It is used for this only and then forgotten.', 'هذا الاختبار يحتاج قيمة ما تنحفظ. تُستخدم لهذا بس وبعدها تنسى.'],
   libExport: ['Export', 'تصدير'],
   libImport: ['Import', 'استيراد'],
   libExported: ['Exported. Passwords were left out.', 'تم التصدير. كلمات المرور ما انحطت في الملف.'],
@@ -767,6 +792,21 @@ const S = {
   /* ---------- Settings (local app) ---------- */
   libIntroLocal: ['The saved tests of the app or website chosen in the Lab. They are kept in a folder on this computer; export them to keep a copy.', 'الاختبارات المحفوظة للتطبيق أو الموقع المختار في المعمل. تنحفظ في مجلد على هذا الجهاز؛ صدّريها عشان تحتفظين بنسخة.'],
   libResetAskLocal: ['This deletes the saved tests, glossary and issues of this app or website from this computer. Sure?', 'هذا يحذف الاختبارات المحفوظة والقاموس والمشاكل لهذا التطبيق أو الموقع من هذا الجهاز. متأكدة؟'],
+  qpTitle: ['Prove it can fail: is its answer right?', 'أثبتي إنه يفشل: هل جوابه صحيح؟'],
+  qpIntro: [
+    'A set of 24 tests in Arabic and English whose worth is known beforehand. For a strong and a weak test it does not come from this feature: a seeded bug breaks exactly what the test is about, and the strong one fails while the weak one still passes. We wrote this set ourselves together with the feature, so it is not an independent exam.',
+    '24 اختبار بالعربي والإنجليزي نعرف قيمتها من قبل. القوي والضعيف ما عرفناهم من هذي الميزة: فيه خطأ مزروع يخرّب بالضبط الشيء اللي يفحصه الاختبار، والقوي يفشل والضعيف يظل ناجح. هذي المجموعة كتبناها إحنا مع الميزة، فهي مو امتحان مستقل.',
+  ],
+  qpKnown: ['Known beforehand', 'المعروف من قبل'],
+  qpCases: ['Tests', 'الاختبارات'],
+  qpLab: ['Right in the Lab', 'صح في المعمل'],
+  qpLocal: ['Right in the local app', 'صح في التطبيق المحلي'],
+  qpWrong: ['Wrong, both together', 'غلط، في الاثنين'],
+  qpStrong: ['Strong: must be proven', 'قوي: لازم يطلع مثبت'],
+  qpWeak: ['Weak: must be called weak', 'ضعيف: لازم ينقال عنه ضعيف'],
+  qpNone: ['Does not pass by itself: must be "not proven"', 'ما ينجح من نفسه: لازم يطلع "غير مثبت"'],
+  qpSeen: ['It was also tried on {n} tests of the benchmark: {proven} proven, {weak} weak, {none} not proven. Nobody marked those beforehand, so this is not a score. Tests the two engines answered differently: {differ}.', 'وجربناه بعد على {n} اختبار من القياس: {proven} مثبت، {weak} ضعيف، {none} غير مثبت. هذي ما حدد أحد جوابها من قبل، فهي مو نتيجة. الاختبارات اللي اختلف فيها المحركان: {differ}.'],
+  qpLimits: ['Measured on our two demo apps only, not on real websites.', 'القياس على تطبيقينا التجريبيين بس، مو على مواقع حقيقية.'],
   /* ---------- Quality: the local engine and real websites ---------- */
   qLocalTitle: ['The local engine: the same benchmark in a real browser', 'المحرك المحلي: نفس القياس في متصفح حقيقي'],
   qLocalIntro: [
@@ -968,7 +1008,7 @@ export function scenarioTypeReason(locale: Locale, reason: { code: string; param
 
 /** Not connected yet. Shown on one page, never as a dead button. */
 export const LATER: ReadonlyArray<{ stage: number; en: string; ar: string }> = [
-  { stage: 7, en: 'Trust Score, prove-it-can-fail and false-heal rate', ar: 'درجة الثقة، إثبات أن الاختبار يقدر يفشل، ومعدل الإصلاح الخاطئ' },
+  { stage: 7, en: 'Trust Score and false-heal rate', ar: 'درجة الثقة ومعدل الإصلاح الخاطئ' },
   { stage: 8, en: 'Requirement critic, bug report to test, tester personalities', ar: 'ناقد المتطلبات، تحويل تقرير الخطأ إلى اختبار، وشخصيات المختبرين' },
   { stage: 9, en: 'Failure simulation, change-aware testing, release advisor, coding-agent loop', ar: 'محاكاة الأعطال، الاختبار حسب التغيير، مستشار الإطلاق، وحلقة وكيل البرمجة' },
   { stage: 10, en: 'Real AI models: the place is prepared and switched off (an OpenRouter adapter tested only against a fake server). Nothing uses AI today.', ar: 'نماذج ذكاء اصطناعي حقيقية: المكان مجهّز ومقفول (وصلة OpenRouter مختبرة على خادم وهمي بس). ما فيه شيء يستخدم الذكاء الاصطناعي اليوم.' },

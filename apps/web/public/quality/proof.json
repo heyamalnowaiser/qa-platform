@@ -1,0 +1,84 @@
+{
+ "generatedAt": "2026-12-26T13:21:58.586Z",
+ "browser": "Chromium 161.0.8219.4",
+ "set": [
+  {
+   "known": "proven",
+   "cases": 20,
+   "lab": {
+    "proven": 20,
+    "weak": 0,
+    "not-proven": 0
+   },
+   "local": {
+    "proven": 20,
+    "weak": 0,
+    "not-proven": 0
+   }
+  },
+  {
+   "known": "weak",
+   "cases": 20,
+   "lab": {
+    "proven": 0,
+    "weak": 20,
+    "not-proven": 0
+   },
+   "local": {
+    "proven": 0,
+    "weak": 20,
+    "not-proven": 0
+   }
+  },
+  {
+   "known": "not-proven",
+   "cases": 8,
+   "lab": {
+    "proven": 0,
+    "weak": 0,
+    "not-proven": 8
+   },
+   "local": {
+    "proven": 0,
+    "weak": 0,
+    "not-proven": 8
+   }
+  }
+ ],
+ "wrong": [],
+ "faults": {
+  "lab": {
+   "caught": 110,
+   "missed": 24,
+   "unclear": 6
+  },
+  "local": {
+   "caught": 110,
+   "missed": 24,
+   "unclear": 6
+  }
+ },
+ "behaviours": {
+  "tests": 80,
+  "lab": {
+   "proven": 75,
+   "weak": 4,
+   "not-proven": 1
+  },
+  "local": {
+   "proven": 75,
+   "weak": 4,
+   "not-proven": 1
+  },
+  "weak": [
+   "dukkan S10/en: ignored at s6: missed",
+   "dukkan S11/en: ignored at s8: missed",
+   "dukkan S10/ar: ignored at s6: missed",
+   "dukkan S11/ar: ignored at s8: missed"
+  ],
+  "notProven": [
+   "mawid C20/en: all-unclear ignored at s6: unclear (stopped); stayed at s7: unclear (stopped)"
+  ]
+ },
+ "differ": []
+}

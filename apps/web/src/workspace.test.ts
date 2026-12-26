@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { RunResult, TestCase } from '@qa/core';
 import type { KeyValueStore } from './storage';
-import { emptyWorkspace, homeSummary, parseWorkspace, WorkspaceStore } from './workspace';
+import { stepsMark, type Proof } from '@qa/proof';
+import { emptyWorkspace, exportWorkspace, homeSummary, importWorkspace, parseWorkspace, WorkspaceStore } from './workspace';
 
 class MemoryStore implements KeyValueStore {
   data = new Map<string, string>();
@@ -110,5 +111,54 @@ describe('home summary', () => {
     expect(ws.test('a')?.locators).toBeUndefined();
     ws.recordRun(test('a'), run('passed'));
     expect(ws.test('a')?.locators).toEqual({ s1: { strategy: 'text', text: 'Hello' } });
+  });
+});
+
+describe('the proof that a test can fail, kept with the test', () => {
+  const proofFor = (t: TestCase): Proof => ({ at: 5, steps: stepsMark(t), outcome: 'proven', faults: [{ kind: 'error-page', stepId: 'start', checks: ['s1'], outcome: 'caught', endedAt: 's1', silent: [] }], unchecked: [], left: 0 });
+
+  it('is kept beside the test and touches neither its last run, its history nor the answer on Home', () => {
+    const store = new MemoryStore();
+    const ws = new WorkspaceStore(store);
+    ws.saveTest(test('a'));
+    ws.recordRun(test('a'), run('passed'));
+    const before = structuredClone(ws.value.tests[0]);
+    const home = homeSummary(ws.value, 'dukkan').release;
+    ws.recordProof('a', { ...proofFor(test('a')), outcome: 'weak', faults: [{ kind: 'error-page', stepId: 'start', checks: ['s1'], outcome: 'missed', silent: ['s1'] }] });
+    const saved = new WorkspaceStore(store).value.tests[0];
+    expect(saved?.proof?.outcome).toBe('weak');
+    expect({ ...saved, proof: undefined }).toEqual({ ...before, proof: undefined });
+    expect(homeSummary(ws.value, 'dukkan').release).toBe(home);
+  });
+
+  it('is dropped when the test is saved with other steps or another typed value, and kept when nothing changed', () => {
+    const typed = (value: string): TestCase => ({ ...test('a'), steps: [{ id: 's0', kind: 'fill', source: '', target: { name: 'Code' }, value }, ...test('a').steps] });
+    const ws = new WorkspaceStore(new MemoryStore());
+    ws.saveTest(typed('one'));
+    ws.recordProof('a', proofFor(typed('one')));
+    ws.saveTest(typed('one'));
+    expect(ws.test('a')?.proof).toBeDefined();
+    ws.saveTest(typed('two'));
+    expect(ws.test('a')?.proof).toBeUndefined();
+    // A proof that comes back after the test was edited is about a test that is gone.
+    ws.recordProof('a', proofFor(test('a')));
+    expect(ws.test('a')?.proof).toBeUndefined();
+  });
+
+  it('work saved before this feature opens as it is, and a broken proof is dropped without the test', () => {
+    const old = JSON.stringify({ version: 2, tests: [{ id: 'a', title: 'A', type: 'automation', createdAt: 1, history: [], test: test('a') }] });
+    expect(parseWorkspace(old)?.tests[0]).toMatchObject({ id: 'a' });
+    expect(parseWorkspace(old)?.tests[0]).not.toHaveProperty('proof');
+    const bad = JSON.stringify({ version: 2, tests: [{ id: 'a', title: 'A', type: 'automation', createdAt: 1, history: [], test: test('a'), proof: { ...proofFor(test('a')), faults: [] } }] });
+    expect(parseWorkspace(bad)?.tests).toHaveLength(1);
+    expect(parseWorkspace(bad)?.tests[0]).not.toHaveProperty('proof');
+  });
+
+  it('leaves in the export file and comes back whole', () => {
+    const ws = new WorkspaceStore(new MemoryStore());
+    ws.saveTest(test('a'));
+    ws.recordProof('a', proofFor(test('a')));
+    const file = exportWorkspace(ws.value, ['s1', 'proven', 'caught']).text;
+    expect(importWorkspace(file, [])?.workspace.tests[0]?.proof).toEqual(proofFor(test('a')));
   });
 });

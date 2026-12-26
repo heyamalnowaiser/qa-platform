@@ -1,4 +1,5 @@
 import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, hideAcross, hideSecrets, holdsSecret, QUIET_MS, SETTLE_CAP_MS, unsupportedStep, valueMatches, type Driver, type Evidence, type PageSurvey, type Step, type StepObservation } from '@qa/core';
+import { PageFaults } from './faults';
 import { missingLabel } from './missing';
 import { clean, findClickable, findField, findVisibleText, isSecretField, labelledText, leafTexts, pictureOf, setFieldValue, surveyDocument, visibleText, type DomOptions, type Found } from './dom';
 
@@ -73,6 +74,41 @@ export class DomDriver implements Driver {
 
   /** Present only when the host can reload: exploring uses it to see whether state survives. */
   readonly reload?: () => Promise<void>;
+
+  /* ---------- Faults, only for "prove it can fail" (FaultSite in @qa/proof) ---------- */
+
+  /** One per loaded page: a page that is loaded again starts without any. */
+  private faults: { doc: Document; page: PageFaults } | null = null;
+
+  private faultsHere(): PageFaults {
+    const doc = this.host.document();
+    if (this.faults?.doc !== doc) {
+      const view = doc.defaultView;
+      if (!view) throw new Error('The page under test is not reachable');
+      this.faults = { doc, page: new PageFaults(view as Window & typeof globalThis) };
+    }
+    return this.faults.page;
+  }
+
+  async ignore(): Promise<void> {
+    this.faultsHere().ignore();
+  }
+
+  async heed(): Promise<boolean> {
+    return this.faultsHere().heed();
+  }
+
+  async failPage(): Promise<void> {
+    this.faultsHere().failPage();
+  }
+
+  async mendPage(): Promise<void> {
+    this.faultsHere().mendPage();
+  }
+
+  async pageFailed(): Promise<boolean> {
+    return this.faultsHere().pageFailed();
+  }
 
   private async waitFor<T>(probe: () => T | null): Promise<T | null> {
     const deadline = Date.now() + this.timeoutMs;

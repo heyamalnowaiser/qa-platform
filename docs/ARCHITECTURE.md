@@ -13,10 +13,12 @@ packages/codegen     Playwright TypeScript generator and reader; Android and iOS
 packages/explorer    walks an app through a Driver and draws its map       (imports core, language)
 packages/scenarios   scenario suggestions from a profile and a map         (imports core, language)
 packages/workspace   the user's saved work: tests, runs, issues, features, manual
-                     cases and sessions; export and import      (imports core, language, scenarios)
+                     cases and sessions; export and import   (imports core, language, scenarios, proof)
 packages/checks      page checks: what was seen in, verdict out (pure)      (imports core)
+packages/proof       "prove it can fail": which breaks fit a test, what counts as
+                     proof, the record that is kept (pure)                 (imports core)
 packages/reports     result words, tables, Excel, CSV, bug reports, words of the
-                     checks, coverage, trend and steadiness      (imports core, workspace, checks)
+                     checks, coverage, trend, steadiness, proof in words (imports core, workspace, checks, proof)
 packages/authoring   a test in words and as code, secrets sealed out of it, and the
                      issue a run leaves behind      (imports core, codegen, explorer, language, workspace)
 packages/runner-playwright  the local engine: the Lab's page code inside a real browser,
@@ -36,8 +38,6 @@ e2e                  Playwright suites: drive the Lab, run its generated code, c
 scripts              boundary check, secret scan, cloud-results builder, parity check,
                      local build, desktop icon, real-site proof
 ```
-
-Planned modules, added in their stage: `cli`, `mcp`.
 
 ## The local app (Stage 2X)
 
@@ -110,6 +110,20 @@ ios.yml: bundle the suite on Linux -> on a Mac, for one language: build the app 
 - **Limits of an assistant** are in what is offered: no tool takes a website address, approves a step or accepts a picture. On a real site, steps that change data are held whatever the project's own setting is.
 - **Text from a website** is put between marks with a random number, and the server's instructions say that it is data. This lowers the risk that an assistant follows such text; it cannot remove it. That is why the limits above do not depend on the assistant.
 - MCP runs over standard input and output, through the official SDK. It opens no port.
+
+## Prove it can fail (Stage 7)
+
+```
+saved test -> planFaults -> run as it is (must pass)
+                         -> for each fault: FaultDriver(real driver) -> runTest -> judgeFault
+                         -> sumUp: proven | weak | not proven -> kept on the saved test
+```
+
+- **`packages/proof`** is pure. `plan.ts` finds the places, `judge.ts` says what one run means, `driver.ts` wraps any `Driver` that is also a `FaultSite`, `prove.ts` runs it all with the ordinary `runTest`. Verdict rules are not touched: a fault is judged from a normal verdict.
+- **The breaks themselves** live in `runner-web/faults.ts` (`PageFaults`), used by the Lab's driver and, inside the page agent, by the local engine. A swallowed press is caught on the window before the app; a failed page hides what the app drew and also what it draws later. Everything is undone at the next page or run. The code is in the page only when the driver was opened with `faults: true`.
+- **Nothing is sent** once a press was swallowed: the local driver then treats the site as one where nothing is approved. `e2e/local/prove.spec.ts` counts the requests that reach a real server.
+- **Screens and words.** `apps/web/src/prove.ts` is the part of the Library page; `reports/proof-words.ts` holds the sentences once, for every place that shows them. The local app adds one route, `/api/projects/:id/prove`.
+- **Measured** by `npm run benchmark:proof` in both engines, written to `quality/proof.json` and shown on the Quality page.
 
 ## Test model (`packages/core/src/model.ts`)
 

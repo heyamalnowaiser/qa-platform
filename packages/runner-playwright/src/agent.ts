@@ -1,4 +1,4 @@
-import { accessibleName, clean, coverage, findClickable, findField, findVisibleText, isSecretField, isVisible, labelledText, leafTexts, lookAtArabic, lookAtLayout, lookAtLinks, missingLabel, surveyDocument, visibleText, type Coverage, type DomOptions, type MissingLabel, type PageArabic, type PageLayout } from '@qa/runner-web';
+import { accessibleName, clean, coverage, findClickable, findField, findVisibleText, isSecretField, isVisible, labelledText, leafTexts, lookAtArabic, lookAtLayout, lookAtLinks, missingLabel, PageFaults, surveyDocument, visibleText, type Coverage, type DomOptions, type MissingLabel, type PageArabic, type PageLayout } from '@qa/runner-web';
 import type { PageLink, PageSurvey, ResolvedLocator, ValueSpec } from '@qa/core';
 import { AGENT_GLOBAL } from './agent-name';
 import type { BotSample, ClickInfo } from './safety';
@@ -20,6 +20,7 @@ interface Watch {
 
 let target: HTMLElement | null = null;
 let watch: Watch | null = null;
+let faults: PageFaults | null = null;
 
 const BOT_FRAME = /captcha|challenges\.cloudflare\.com|turnstile|arkoselabs|geetest|perimeterx/i;
 const BOT_WIDGET = '.g-recaptcha, .h-captcha, .cf-turnstile, [data-sitekey], iframe[src*="captcha" i], iframe[src*="turnstile" i], iframe[src*="challenges.cloudflare.com" i]';
@@ -152,6 +153,27 @@ const agent = {
     if (document.querySelector('#challenge-form, #cf-challenge-running, #challenge-stage, #px-captcha')) marks.push('challenge');
     if ([...document.querySelectorAll('.g-recaptcha, .h-captcha, .cf-turnstile')].some((node) => isVisible(node, DOM))) marks.push('widget');
     return { title: document.title, text: text.slice(0, 400), textLength: text.length, frames, marks };
+  },
+
+  /* Faults, only for "prove it can fail". Without `faultsReady` none of them does anything to a page. */
+  /** Called before the page's own scripts, so that a press can be swallowed before any of them hears of it. */
+  faultsReady(): void {
+    faults ??= new PageFaults(window);
+  },
+  ignore(): void {
+    faults?.ignore();
+  },
+  heed(): boolean {
+    return faults?.heed() ?? false;
+  },
+  failPage(): void {
+    faults?.failPage();
+  },
+  mendPage(): void {
+    faults?.mendPage();
+  },
+  pageFailed(): boolean {
+    return faults?.pageFailed() ?? false;
   },
 
   /** Starts watching the page, from just before a press. */

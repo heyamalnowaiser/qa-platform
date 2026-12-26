@@ -4,11 +4,13 @@ import { coverPicker, type Covers } from './cover';
 import { DEMO_PASSWORDS, EXAMPLE_VALUES, exportBox, saveFile } from './exports';
 import { LATER, measureLabel, noteText, resultLabel, t, type StringKey } from './i18n';
 import { labApi } from './lab';
+import { proofBox } from './prove';
 import { allPictures, dropPictures, pictures } from './pictures';
 import { SAMPLES, STARTER_IDS } from './samples';
 import { isLocal } from './local';
 import { heldOutQuality } from './quality-held';
 import { localQuality } from './quality-local';
+import { proofQuality } from './quality-proof';
 import { currentProfile, lexiconFor, workspace } from './session';
 import { h } from './ui';
 import { exportWorkspace, homeSummary, importWorkspace, picturesOf, type SavedTest } from './workspace';
@@ -200,7 +202,7 @@ const GLOSSARY_KINDS: Array<[GlossaryEntry['kind'], StringKey]> = [
   ['ignore', 'glKindIgnore'],
 ];
 
-export function libraryPage(locale: Locale, rerender: () => void): HTMLElement {
+export function libraryPage(locale: Locale, base: string, rerender: () => void): HTMLElement {
   const tr = (key: StringKey, params?: Record<string, string | number>): string => t(locale, key, params);
   const profile = currentProfile();
   const status = h('p', { class: 'muted', role: 'status', 'aria-live': 'polite', 'data-testid': 'library-status' }, flash);
@@ -292,6 +294,8 @@ export function libraryPage(locale: Locale, rerender: () => void): HTMLElement {
 
   if (tests.length === 0) page.append(h('p', { class: 'state', 'data-testid': 'library-empty' }, tr('libEmpty')));
   else {
+    const proof = proofBox(locale, base, rerender);
+    page.append(h('details', { class: 'editor', 'data-testid': 'proof-about' }, h('summary', {}, tr('pfTitle')), h('p', {}, tr('pfIntro')), h('p', { class: 'muted' }, tr('pfSafe'))), proof.view);
     const body = h('tbody');
     for (const saved of tests) {
       const run = saved.lastRun;
@@ -317,11 +321,12 @@ export function libraryPage(locale: Locale, rerender: () => void): HTMLElement {
           h('td', { dir: 'auto' }, saved.title, h('br'), h('span', { class: 'muted' }, saved.locale === 'ar' ? 'العربية' : 'English')),
           h('td', {}, h('span', { class: 'tag' }, tr(TYPE_LABEL[saved.type]))),
           h('td', {}, result, run ? h('div', { class: 'muted' }, dateText(locale, run.at)) : null, run?.note && run.result !== 'passed' ? h('div', { class: 'muted', dir: 'auto' }, noteText(locale, run.note)) : null),
+          h('td', { 'data-label': tr('pfColumn') }, proof.cell(saved)),
           h('td', {}, actions, features.length > 0 && saved.type === 'automation' ? covers(saved) : null),
         ),
       );
     }
-    page.append(h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': tr('libTitle') }, h('table', { 'data-testid': 'library-table' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, tr('libTest')), h('th', { scope: 'col' }, tr('libType')), h('th', { scope: 'col' }, tr('libLast')), h('th', { scope: 'col' }, tr('libActions')))), body)));
+    page.append(h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': tr('libTitle') }, h('table', { class: 'stack', 'data-testid': 'library-table' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, tr('libTest')), h('th', { scope: 'col' }, tr('libType')), h('th', { scope: 'col' }, tr('libLast')), h('th', { scope: 'col' }, tr('pfColumn')), h('th', { scope: 'col' }, tr('libActions')))), body)));
   }
 
   page.append(exportBox(locale));
@@ -464,6 +469,6 @@ export function qualityPage(locale: Locale, base: string): HTMLElement {
     .catch(() => {
       slot.replaceChildren(h('p', { class: 'state error', role: 'alert' }, t(locale, 'qError')));
     });
-  page.append(localQuality(locale, base, (at) => dateText(locale, at)));
+  page.append(proofQuality(locale, base, (at) => dateText(locale, at)), localQuality(locale, base, (at) => dateText(locale, at)));
   return page;
 }

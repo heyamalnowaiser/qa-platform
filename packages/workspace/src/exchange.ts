@@ -20,7 +20,7 @@ export interface ExportFile {
 const mark = (index: number): string => `{{demo-password-${index + 1}}}`;
 
 /** Words the platform wrote itself: ids, kinds, addresses inside the site. A password such as "s1" or "demo" must not break them. */
-const OWN_WORDS = new Set(['id', 'kind', 'type', 'status', 'result', 'reason', 'cause', 'code', 'appId', 'pageId', 'path', 'startPath', 'locale', 'strategy', 'role', 'basis', 'featureId', 'caseId', 'requirementIds', 'testIds', 'pictureId', 'pictureIds', 'issueId', 'fromTestId', 'scenarioId', 'priority', 'severity', 'secret']);
+const OWN_WORDS = new Set(['id', 'kind', 'type', 'status', 'result', 'reason', 'cause', 'code', 'appId', 'pageId', 'path', 'startPath', 'locale', 'strategy', 'role', 'basis', 'featureId', 'caseId', 'requirementIds', 'testIds', 'pictureId', 'pictureIds', 'issueId', 'fromTestId', 'scenarioId', 'priority', 'severity', 'secret', 'proof']);
 const SHORT = 4;
 
 /** A long value is hidden wherever it shows; a very short one only where it stands alone or between quotes. */

@@ -82,6 +82,24 @@ Open **Report**. It shows whether the saved evidence allows a release, open bugs
 - Automated results and results by hand stand in separate columns and are never added together.
 - With fewer than 5 runs, or runs on one day only, it says "not enough runs" and claims no trend.
 
+## Can this test fail?
+
+A test that passes is only worth something if it would fail when the app breaks. In the **Library**, press **Prove it can fail** beside a saved test. The app is broken on purpose, one way at a time, inside the test browser only, and the test runs again each time.
+
+| Answer | What it means |
+|---|---|
+| **Proven** | Every break that was tried made a check fail, at the right place. |
+| **Weak** | The app was broken and the test still passed. Press "Why?" to see which check noticed nothing and what to add. |
+| **Not proven** | It could not be shown: the test does not pass by itself, checks nothing, or only stopped under the break. Stopping is not proof. |
+| **Changed since** | You changed the test after the proof. Do it again. |
+
+- Your saved test, its results and the report stay as they are. These runs are not counted anywhere.
+- A break never sends anything. On your own websites a step that sends data is held as always, and nothing is approved here, so such a test comes out "not proven".
+- On a website where you allowed changes it asks first: the test runs several times, and the steps before the break send what a normal run sends.
+- "Proven" means it noticed these breaks. It does not mean it notices every bug.
+- A test about a press that must change nothing comes out "weak", because an ignored press looks the same. Add a check that shows the press arrived.
+- It works for web tests only, not for the Android and iOS runs, and not from the command line or an AI assistant.
+
 ## Android
 
 Open **Android** in the menu. It shows recorded tests of a small demo app ("Rihla", a trip-booking app in Arabic and English) on an Android emulator in the cloud. Nothing there runs live in your browser, and no real phone was used. You do not need an Android phone or any program.
