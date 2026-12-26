@@ -4,7 +4,9 @@ import { join } from 'node:path';
 import { emptyWorkspace, parseWorkspace, type SavedRun, type Workspace } from '@qa/workspace';
 import type { TestCase } from '@qa/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { projectFrom } from './address';
+import { stepsMark } from '@qa/proof';
+import type { PersonaReport } from '@qa/personas';
+import { onlyDemo, projectFrom } from './address';
 import { putAway, takeIn, workOf } from './inbox';
 import { Store } from './store';
 
@@ -70,5 +72,43 @@ describe('an address becomes a project', () => {
     expect(projectFrom('localhost:3000', 4817)).toMatchObject({ origin: 'http://localhost:3000/', writes: 'allow' });
     expect(projectFrom('127.0.0.1:4817', 4817)).toBe('own-address');
     for (const bad of ['', 'file:///etc/passwd', 'javascript:alert(1)', 'intranet', 5]) expect(projectFrom(bad, 1), String(bad)).toBe('bad-address');
+  });
+});
+
+describe('what a tester personality found outside the page', () => {
+  const report = (at: number, steps = stepsMark(test)): PersonaReport => ({ persona: 'impatient', at, steps, engine: 'playwright', moments: [{ way: 'double', stepId: 's1', outcome: 'fine' }], advice: [], left: 0, cannot: [] });
+  it('is kept beside the test, the newest one stays, and the runs of the test do not change', () => {
+    putAway(store, 'p', { kind: 'persona', testId: 't1', report: report(10) });
+    putAway(store, 'p', { kind: 'persona', testId: 't1', report: report(8) });
+    putAway(store, 'p', { kind: 'persona', testId: 't1', report: { ...report(12), persona: 'new', moments: [{ way: 'links', stepId: 'all', outcome: 'fine' }] } });
+    // About other steps, about a test that is gone, or damaged: left out.
+    putAway(store, 'p', { kind: 'persona', testId: 't1', report: report(20, 'other') });
+    putAway(store, 'p', { kind: 'persona', testId: 'gone', report: report(20) });
+    store.addWaiting('p', JSON.stringify({ kind: 'persona', testId: 't1', report: { ...report(30), persona: 'angry' } }));
+    takeIn(store, 'p');
+    const kept = saved().tests[0];
+    expect(kept?.personas?.map((one) => [one.persona, one.at])).toEqual([['impatient', 10], ['new', 12]]);
+    expect(kept?.history.map((one) => one.at)).toEqual([5]);
+    expect(kept?.lastRun?.at).toBe(5);
+  });
+  it('is dropped when the steps of the test change, and work saved before there were personalities still opens', () => {
+    expect(saved().tests[0]?.personas).toBeUndefined();
+    const work = workOf(store, 'p');
+    work.recordPersona('t1', report(10));
+    expect(work.test('t1')?.personas).toHaveLength(1);
+    work.saveTest({ ...test, title: 'new name' });
+    expect(work.test('t1')?.personas).toHaveLength(1);
+    work.saveTest({ ...test, steps: [{ id: 's1', kind: 'expectVisible', source: 'x', text: 'y' }] });
+    expect(work.test('t1')?.personas).toBeUndefined();
+  });
+});
+
+describe('our own demo apps', () => {
+  it('are recognised by their address and nothing else is', () => {
+    expect(onlyDemo('https://heyamalnowaiser.github.io/', ['qa-platform/demo/shop/?bugs=P1', '/qa-platform/demo/shop/#/cart'])).toBe(true);
+    expect(onlyDemo('http://localhost:4173/', ['qa-platform/demo/clinic/'])).toBe(true);
+    for (const [origin, path] of [['https://example.com/', 'qa-platform/demo/shop/'], ['http://heyamalnowaiser.github.io/', 'qa-platform/demo/shop/'], ['https://heyamalnowaiser.github.io.example.com/', 'qa-platform/demo/shop/'], ['http://localhost:4173/', 'qa-platform/demo/shop/../../admin/'], ['http://localhost:4173/', 'https://example.com/qa-platform/demo/shop/'], ['http://localhost:4173/', 'shop/']] as const) expect(onlyDemo(origin, [path])).toBe(false);
+    // One page elsewhere is enough to say no.
+    expect(onlyDemo('http://localhost:4173/', ['qa-platform/demo/shop/', 'pay'])).toBe(false);
   });
 });

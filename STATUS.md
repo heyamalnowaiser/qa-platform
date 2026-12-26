@@ -2,7 +2,7 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-26 (Stage 8, part B; see "Stage 8")
+Last updated: 2026-12-26 (Stage 8, part C; see "Stage 8")
 
 ## Stage 8: stand-out features 4 to 6 (2026-12-26)
 
@@ -11,8 +11,8 @@ Delivered in three parts, each a pull request of its own. The owner has not acce
 | Part | What | State |
 |---|---|---|
 | A | Bug report to test | DONE: [pull request 22](https://github.com/heyamalnowaiser/qa-platform/pull/22) |
-| B | Requirement critic | DONE: this pull request |
-| C | Tester personalities | Not started |
+| B | Requirement critic | DONE: [pull request 23](https://github.com/heyamalnowaiser/qa-platform/pull/23) |
+| C | Tester personalities | DONE: this pull request |
 
 ### Part A: what exists
 
@@ -56,6 +56,38 @@ No rule was changed after set 3 was opened. After fixes, sets 1 and 2 give 48 of
 - It misses more than half of the conflicts: two lines are compared only when they use nearly the same words.
 - It cannot tell whether a requirement is right, wanted, or absent altogether.
 - Real requirement documents written by people were not measured.
+
+### Part C: what exists
+
+- **Library, "Try as another user"**: a saved test done by a new user, an impatient one, or one with only a keyboard. Each does it differently in the engine, one difference at a time; what each does is in decision 143 and the user guide.
+- Three lists: **bug** (failed twice this way, passed the ordinary way right after), **advice** (true and seen, breaks no check), **could not decide**. Every bug shows the step, what was seen and the text on the screen.
+- **Nothing is ever sent on a real site**, also where changes are allowed. Counted at a real server in a browser test: 0 requests that change anything.
+- Kept beside the test. Its last result, history, issues, Home and Trust Score do not change.
+- Also in the Report, on the "Tests" sheet (Excel, CSV), on the command line (`try`) and in MCP (`try_as_user`).
+- **Only in the local app**, on a website added there: keyboard only, and going back mid-way. The Lab says so.
+
+### Part C: measured (`npm run benchmark:personas`, shown on the Quality page)
+
+15 problems (14 new ones and SHOP-B20) were put into the demo apps, each with a test that passes in the ordinary run (30 of 30, in English and Arabic). The clean apps ran the 40 benchmark behaviours in both languages, 80 tests for each personality.
+
+| | New user | Impatient | Keyboard only |
+|---|---|---|---|
+| Problems found, local app | 12 of 12 | 10 of 10 | 8 of 8 |
+| Problems found, Lab | 12 of 12 | 8 of 8 | local app only |
+| Clean apps, local app: things tried / false alarms / could not decide | 142 / 0 / 0 | 422 / 0 / 60 | 76 / 0 / 0 |
+| Clean apps, Lab: the same | 142 / 0 / 0 | 352 / 0 / 30 | - |
+
+**The first try was worse** and is kept in `benchmark/personas/first-try.json`: no false alarm, but only 12 of 30 found in the local app and 14 of 20 in the Lab. For the local app 16 tests did not even pass the ordinary run, because both engines were measured in one program and slowed each other down. One real gap was found and fixed: a field without a label was excused by any short text near it (decision 149).
+
+### Part C: what it does not do
+
+- We wrote both the problems and the personalities. How often they are right on other websites was not measured.
+- An impatient run often ends in "could not decide": pressing "Add to cart" twice puts two in the cart, slowly or quickly, and only a person knows whether that is wanted.
+- On a real site a test that needs a press like "Buy" or "Delete" cannot be tried this way.
+- "Nothing is sent" covers every request that is not a plain read. A site that does an action through a plain link (a GET request) is stopped only by the name of the button, as in every run.
+- A bug found here does not become an issue by itself. Web tests only, not phones.
+- The text of the screen in the evidence runs together ("ProductsCart"), as in all evidence so far. It was left alone, because the same function hides passwords.
+- A very busy computer cannot press twice quickly. That is noticed and called "could not decide".
 
 ## Stage 7: stand-out features 1 to 3 (2026-12-26)
 

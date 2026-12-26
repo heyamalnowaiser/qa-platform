@@ -4,6 +4,7 @@ import { hideSecrets, type Locale, type Result, type RunResult, type Step, type 
 import type { SiteData } from '@qa/explorer';
 import { buildTestCase, detectLocale, lexiconFromMap, understand, type Understanding } from '@qa/language';
 import { baselineKey, bugAnswer, knownPasswords, locatorsOf, resultOf, savedBugAnswer, summariseRun, type BugAnswer, type FromBug, type SavedRun, type Workspace } from '@qa/workspace';
+import type { Persona, PersonaReport } from '@qa/personas';
 import { stepsMark } from '@qa/proof';
 import { isLoopback } from './address';
 import { WIDTHS, type CheckOrder, type WidthName } from './checks';
@@ -162,18 +163,43 @@ export class Desk {
   }
 
   async runSaved(project: Project, wanted: string, secrets: Readonly<Record<string, string>> = {}, onStep?: (line: string, status: string) => void): Promise<Ran> {
-    const tests = this.work(project).tests.filter((one) => one.appId === project.id);
-    const near = tests.filter((one) => one.id === wanted);
-    const found = near.length > 0 ? near : tests.filter((one) => wanted.trim() !== '' && one.title.includes(wanted));
-    if (found.length > 1) throw new DeskError('many-tests', found.map((one) => one.id).join(', '));
-    const saved = found[0];
-    if (!saved) throw new DeskError('no-test', wanted);
+    const saved = this.savedTest(project, wanted);
     const { test, run, values } = await this.execute(project, saved.test, secrets, onStep);
     const { about } = this.about(project);
     const issue = failureIssue(about, test, run, saved);
     const summary = summariseRun(test, run, 0, saved.fromBug);
     putAway(this.store, project.id, { kind: 'run', testId: test.id, run: summary, ...(run.verdict.result === 'passed' ? { locators: locatorsOf(run) } : {}), ...(issue ? { issue: hideEverywhere(issue, values) } : {}) });
     return { test, run, kept: true, lines: this.wordsOf(project, test, run, values), ...(saved.fromBug ? { bug: this.bugOf(saved.fromBug, summary, test) } : {}) };
+  }
+
+  /** The saved test with this id, or the only one whose title holds these words. */
+  private savedTest(project: Project, wanted: string): Workspace['tests'][number] {
+    const tests = this.work(project).tests.filter((one) => one.appId === project.id);
+    const near = tests.filter((one) => one.id === wanted);
+    const found = near.length > 0 ? near : tests.filter((one) => wanted.trim() !== '' && one.title.includes(wanted));
+    if (found.length > 1) throw new DeskError('many-tests', found.map((one) => one.id).join(', '));
+    if (!found[0]) throw new DeskError('no-test', wanted);
+    return found[0];
+  }
+
+  /** A saved test done the way a tester personality would. Kept beside the test, never as a run of it. */
+  async tryAs(project: Project, wanted: string, persona: Persona, secrets: Readonly<Record<string, string>> = {}, onMoment?: (n: number, of: number) => void): Promise<{ test: TestCase; report: PersonaReport; say: (step: Step) => string }> {
+    const saved = this.savedTest(project, wanted);
+    const { about } = this.about(project);
+    const test = checkTest(saved.test, project);
+    if (!test || test.steps.length === 0) throw new DeskError('bad-test');
+    const values = runSecrets(secrets, test.steps);
+    if (!values.ok) throw new DeskError('needs-secret', test.steps.filter((step) => step.kind === 'fill' && step.secret === 'ask' && !(step.id in secrets)).map((step) => step.id).join(', '));
+    const report = await this.ask(
+      (send) => this.engine.persona(project, test, persona, send, values.values),
+      (event) => (event.type === 'done' ? (event.report as PersonaReport) : undefined),
+      (event) => {
+        if (event.type === 'moment') onMoment?.(Number(event.n), Number(event.of));
+      },
+    );
+    putAway(this.store, project.id, { kind: 'persona', testId: test.id, report });
+    const hide = [...values.values.values(), ...this.hidden(project)];
+    return { test, report, say: (step) => this.words(about, test, step, hide) };
   }
 
   private bugOf(bug: Pick<FromBug, 'seen'>, summary: SavedRun, test: TestCase): BugAnswer {

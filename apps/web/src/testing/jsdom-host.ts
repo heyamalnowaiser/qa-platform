@@ -25,6 +25,10 @@ export class JsdomHost implements PageHost {
     return url;
   }
 
+  address(path: string): string {
+    return this.url(path).href;
+  }
+
   async hardLoad(path: string): Promise<void> {
     await this.load(this.url(path), false);
   }

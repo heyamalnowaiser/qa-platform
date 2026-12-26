@@ -40,7 +40,7 @@ export function scrubStored<T>(value: T): T {
 }
 
 /** Words the platform itself wrote: a verdict, a status, a code, an id. A secret like "passed" must not rewrite them. */
-const OWN_WORDS = new Set(['type', 'kind', 'status', 'code', 'result', 'reason', 'cause', 'outcome', 'id', 'stepId', 'testId', 'appId', 'pageId', 'failedStepId', 'evidenceStepIds', 'strategy', 'role', 'driver', 'locale', 'secret', 'pictureLeftOut']);
+const OWN_WORDS = new Set(['type', 'kind', 'status', 'code', 'result', 'reason', 'cause', 'outcome', 'id', 'stepId', 'testId', 'appId', 'pageId', 'failedStepId', 'evidenceStepIds', 'strategy', 'role', 'driver', 'locale', 'secret', 'pictureLeftOut', 'persona', 'way', 'engine']);
 
 /**
  * The last sweep before a run's result is sent or saved: a run-only value is hidden in every text,

@@ -83,6 +83,9 @@ export function mountClinic(win: Window, options: DemoOptions = demoOptions(win.
     coverRate: 0,
     message: null as { kind: MsgKind; text: string } | null,
     keepMessage: false,
+    /** Only the seeded problems P2 and P3 read these. */
+    moves: 0,
+    refused: false,
   };
 
   const later = (fn: () => void): void => {
@@ -111,8 +114,12 @@ export function mountClinic(win: Window, options: DemoOptions = demoOptions(win.
     const doctors = ui('H4') ? [...DOCTORS].reverse() : DOCTORS;
     for (const doctor of doctors) {
       const button = el('button', { type: 'button', 'aria-label': `${t.book}: ${doctor.name[lang]}` }, t.book);
-      button.addEventListener('click', () =>
+      button.addEventListener('click', () => {
+        const pressedAt = state.moves;
+        const knownThen = state.booked.includes(doctor.id);
         later(() => {
+          // SEEDED PROBLEM CLINIC-P2: a booking is lost when the page is left before the answer.
+          if (bug('P2') && state.moves !== pressedAt) return;
           // SEEDED BUG CLINIC-B1: a visitor who is not signed in can book.
           if (!state.signedIn && !bug('B1')) {
             say('bad', t.needSignIn);
@@ -121,7 +128,8 @@ export function mountClinic(win: Window, options: DemoOptions = demoOptions(win.
           // SEEDED BUG CLINIC-B15: the next doctor in the list is booked instead of the chosen one.
           const chosen = bug('B15') ? (DOCTORS[(DOCTORS.indexOf(doctor) + 1) % DOCTORS.length] ?? doctor) : doctor;
           // SEEDED BUG CLINIC-B2: the same doctor can be booked twice.
-          if (state.booked.includes(chosen.id) && !bug('B2')) {
+          // SEEDED PROBLEM CLINIC-P1: it is asked too early, at the press, so two quick presses book twice.
+          if ((bug('P1') ? knownThen : state.booked.includes(chosen.id)) && !bug('B2')) {
             say('bad', t.already);
             return;
           }
@@ -130,8 +138,8 @@ export function mountClinic(win: Window, options: DemoOptions = demoOptions(win.
           // SEEDED BUG CLINIC-B14: nothing confirms the booking.
           if (bug('B14')) render();
           else say('ok', t.booked);
-        }),
-      );
+        });
+      });
       const row = [el('strong', {}, doctor.name[lang]), el('span', { class: 'muted' }, doctor.field[lang]), el('span', {}, money(doctor.fee)), button];
       list.append(el('li', { class: 'doctor' }, ...(ui('H4') ? [el('div', { class: 'doctor', style: 'border:0;padding:0;flex:1' }, ...row)] : row)));
     }
@@ -189,7 +197,10 @@ export function mountClinic(win: Window, options: DemoOptions = demoOptions(win.
     });
     section.append(el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, t.doctor), el('th', {}, t.specialty), el('th', {}, t.fee), el('th', {}, ''))), body));
 
-    const number = el('input', { type: 'text', name: 'insurance', autocomplete: 'off' });
+    // SEEDED PROBLEM CLINIC-P5: nothing on the screen says what the field is for.
+    const number = el('input', { type: 'text', name: 'insurance', autocomplete: 'off', ...(bug('P5') ? { 'aria-label': t.insurance } : {}) });
+    // SEEDED PROBLEM CLINIC-P6: the Tab key does not leave the field.
+    if (bug('P6')) number.addEventListener('keydown', (event) => event.key === 'Tab' && event.preventDefault());
     const apply = el('button', { type: 'button' }, t.applyInsurance);
     apply.addEventListener('click', () => {
       // SEEDED BUG CLINIC-B18: the number is compared exactly, so small letters are refused.
@@ -197,6 +208,12 @@ export function mountClinic(win: Window, options: DemoOptions = demoOptions(win.
       later(() => {
         // SEEDED BUG CLINIC-B13: the insurance covers 2% instead of 20%.
         const rate = bug('B13') ? 0.02 : 0.2;
+        // SEEDED PROBLEM CLINIC-P3: after the button was pressed with an empty field, no number is found any more.
+        if (bug('P3') && typed === '') state.refused = true;
+        if (state.refused) {
+          say('bad', t.insuranceUnknown);
+          return;
+        }
         // SEEDED BUG CLINIC-B5: the expired insurance is accepted.
         if (typed === 'INS2024' || (bug('B5') && typed === 'INS2019')) {
           state.coverRate = rate;
@@ -209,7 +226,7 @@ export function mountClinic(win: Window, options: DemoOptions = demoOptions(win.
         }
       });
     });
-    section.append(el('div', { class: 'insurance' }, el('label', {}, t.insurance, number), apply));
+    section.append(el('div', { class: 'insurance' }, bug('P5') ? number : el('label', {}, t.insurance, number), apply));
 
     const feeOf = (id: string): number => DOCTORS.find((d) => d.id === id)?.fee ?? 0;
     // SEEDED BUG CLINIC-B3: only the first appointment is counted in the fees.
@@ -249,7 +266,9 @@ export function mountClinic(win: Window, options: DemoOptions = demoOptions(win.
     const root = document.getElementById('app');
     if (!root) return;
     const route = location.hash.replace(/^#/, '') || '/';
-    const nav = el('nav', { 'aria-label': t.clinic }, el('a', { href: '#/' }, t.doctors), el('a', { href: '#/mine' }, t.mine));
+    const nav = el('nav', { 'aria-label': t.clinic }, el('a', { href: '#/' }, t.doctors));
+    // SEEDED PROBLEM CLINIC-P4: no link leads to "My appointments".
+    if (!bug('P4')) nav.append(el('a', { href: '#/mine' }, t.mine));
     if (state.signedIn) {
       const out = el('button', { type: 'button', class: 'quiet' }, t.signOut);
       out.addEventListener('click', () => {
@@ -278,6 +297,7 @@ export function mountClinic(win: Window, options: DemoOptions = demoOptions(win.
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   document.title = lang === 'ar' ? 'موعد - عيادة تجريبية' : 'Mawid demo clinic';
   win.addEventListener('hashchange', () => {
+    state.moves++;
     if (state.keepMessage) state.keepMessage = false;
     else state.message = null;
     render();

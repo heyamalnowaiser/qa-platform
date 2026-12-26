@@ -1,8 +1,9 @@
 import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, hideAcross, holdsSecret, QUIET_MS, SETTLE_CAP_MS, unsupportedStep, valueMatches, type Driver, type Evidence, type PageLink, type PageSurvey, type Step, type StepObservation } from '@qa/core';
 import type { BrowserContext, ElementHandle, Page, Route } from '@playwright/test';
-import type { MissingLabel } from '@qa/runner-web';
+import { QUICK_MS, sameAddress, type MissingLabel } from '@qa/runner-web';
 import type { ClickProbe, FieldProbe, PageAgent } from './agent';
 import { AGENT_GLOBAL } from './agent-name';
+import { KeyboardHand } from './keyboard';
 import { PictureTaker } from './picture';
 import { botCheckIn, isAllowedHost, isRead, maskSecrets, maskUrl, riskOfClick, sameSite, type BotSample, type ClickRisk } from './safety';
 
@@ -40,9 +41,22 @@ export interface PlaywrightDriverOptions {
   screenshots?: boolean;
   /** This driver is used to prove that a test can fail: its pages can be given a fault (FaultSite in @qa/proof). */
   faults?: boolean;
+  /**
+   * Nothing is sent, whatever the user allows in ordinary runs: from the first press on, every request that
+   * is not a plain read is stopped, and so is every message on an open socket. For the tester personalities.
+   * "hold": a press that reads like an action is not even done (every site that is not our own demo app).
+   * "try": such a press is done, and still nothing can leave (our demo apps, which send nothing anyway).
+   */
+  sendNothing?: 'hold' | 'try';
+  /** How long the page is left alone after a press nobody waited for. */
+  calmMs?: number;
 }
 
 type Agent = PageAgent;
+type ClickStep = Extract<Step, { kind: 'click' }>;
+type FillStep = Extract<Step, { kind: 'fill' }>;
+/** What came of a press, for the tester personalities (Pressed in @qa/personas). */
+type Pressed = StepObservation & { reacted?: boolean; late?: boolean; tabs?: number; fact?: { code: 'dead-link' | 'unreachable' | 'trapped' | 'keys-dead' | 'no-focus-sign'; params: Record<string, string> } };
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 const RISK_NOTE: Record<ClickRisk, string> = { 'changes-data': 'needs-approval', 'sends-form': 'needs-approval', 'sends-secret': 'needs-approval', 'bot-check': 'bot-check' };
@@ -67,7 +81,11 @@ export class PlaywrightDriver implements Driver {
   /** What each page showed when its evidence was taken. In memory only, for `showed`. */
   private readonly shown = new WeakMap<Evidence, string | null>();
   /** While closed, a request that is not a plain read is stopped: the step in hand was not approved to send anything. */
-  private gate: 'open' | 'closed' = 'open';
+  private gateNow: 'open' | 'closed' = 'open';
+  /** Something was pressed or typed since the page was loaded. */
+  private touched = false;
+  /** Requests and messages that were stopped since then. */
+  private stops = 0;
   private blocked: string[] = [];
   private dropped = 0;
   /** A site the browser was sent to that the user did not name. */
@@ -91,6 +109,25 @@ export class PlaywrightDriver implements Driver {
     this.loadMs = options.loadMs ?? 30_000;
   }
 
+  private get gate(): 'open' | 'closed' {
+    return this.gateNow;
+  }
+
+  /** With `sendNothing` the gate shuts at the first touch and does not open again before the page is loaded from a clean start. */
+  private set gate(state: 'open' | 'closed') {
+    this.gateNow = this.options.sendNothing && this.touched ? 'closed' : state;
+  }
+
+  private touch(): void {
+    this.touched = true;
+    if (this.options.sendNothing) this.gateNow = 'closed';
+  }
+
+  /** Was anything kept from being sent since the page was loaded? */
+  heldBack(): boolean {
+    return this.stops > 0;
+  }
+
   /** The page under test, for a caller that wants to show it. */
   get page(): Page {
     if (!this.current) throw new Error('The page under test is not open');
@@ -108,7 +145,7 @@ export class PlaywrightDriver implements Driver {
   }
 
   private mayWrite(stepId: string): boolean {
-    return !this.faulted && this.allowed(stepId);
+    return !this.faulted && !this.options.sendNothing && this.allowed(stepId);
   }
 
   /* ---------- Faults, only for "prove it can fail" (FaultSite in @qa/proof) ---------- */
@@ -156,6 +193,7 @@ export class PlaywrightDriver implements Driver {
           return await route.abort('blockedbyclient');
         }
         if (this.gate === 'closed' && !isRead(request.method())) {
+          this.stops++;
           const mine = sameSite(url.hostname, this.base.hostname) || request.resourceType() === 'document';
           if (mine) this.blocked.push(`${request.method()} ${maskUrl(`${url.origin}${url.pathname}`)}`);
           else this.dropped++;
@@ -171,6 +209,8 @@ export class PlaywrightDriver implements Driver {
   async reset(startPath: string): Promise<void> {
     await this.close();
     this.silent = false;
+    this.touched = false;
+    this.stops = 0;
     this.gate = 'open';
     this.blocked = [];
     this.dropped = 0;
@@ -185,6 +225,15 @@ export class PlaywrightDriver implements Driver {
     await context.addInitScript({ content: this.options.agentSource });
     if (this.options.faults) await context.addInitScript((name) => (window as unknown as Record<string, Agent>)[name]?.faultsReady(), AGENT_GLOBAL);
     await context.route('**/*', (route) => this.guard(route));
+    if (this.options.sendNothing) {
+      await context.routeWebSocket(/.*/, (socket) => {
+        const server = socket.connectToServer();
+        socket.onMessage((message) => {
+          if (this.gate === 'open') server.send(message);
+          else this.stops++;
+        });
+      });
+    }
     const page = await context.newPage();
     this.current = page;
     context.on('page', (other) => {
@@ -342,8 +391,221 @@ export class PlaywrightDriver implements Driver {
 
   async reload(): Promise<void> {
     this.silent = false;
+    this.fresh = null;
     await this.page.reload({ waitUntil: 'domcontentloaded', timeout: this.loadMs });
     await this.page.waitForLoadState('load', { timeout: Math.min(this.loadMs, 10_000) }).catch(() => undefined);
+  }
+
+  /* ---------- Presses and typing, also the ways a tester personality does them (PersonaSite in @qa/personas) ---------- */
+
+  /** What the keyboard could not do, as a step that could not be done. */
+  private byKeysOnly(name: string, locator: StepObservation['locator'], hand: { tabs: number; fact?: 'unreachable' | 'trapped'; unable?: string }): Pressed {
+    const params = { name, tabs: String(hand.tabs), ...(hand.unable ? { why: hand.unable } : {}) };
+    return { status: 'not-found', ...(locator ? { locator } : {}), tabs: hand.tabs, note: { code: hand.fact ?? 'keys-unable', params }, ...(hand.fact ? { fact: { code: hand.fact, params } } : {}) };
+  }
+
+  private hand(): KeyboardHand {
+    return new KeyboardHand(this.page, (method, arg) => this.ask(method, arg), this.quietMs);
+  }
+
+  async press(step: ClickStep, how: 'once' | 'twice' | 'no-wait' | 'keys'): Promise<Pressed> {
+    const { name } = step.target;
+    this.fresh = null;
+    if ((await this.botCheck()) === 'page') return { status: 'held', note: { code: 'bot-check', params: { where: name } } };
+    const probe = await this.waitFor<ClickProbe>(async () => {
+      const hit = await this.ask<ClickProbe | null>('click', name);
+      return hit && !hit.disabled ? hit : null;
+    });
+    // Shown but switched off is not the same as gone: nothing else may be pressed in its place.
+    if (!probe) return { status: 'not-found', note: { code: (await this.ask<ClickProbe | null>('click', name)) ? 'clickable-disabled' : 'clickable-not-found', params: { name } } };
+    return this.pressOn(probe, name, step.id, how);
+  }
+
+  private async pressOn(probe: ClickProbe, name: string, stepId: string, how: 'once' | 'twice' | 'no-wait' | 'keys'): Promise<Pressed> {
+    const approved = this.mayWrite(stepId);
+    const risk = riskOfClick(probe.info, name);
+    // A bot check is never approved away: it is there for a person.
+    if (risk === 'bot-check') return { status: 'held', locator: probe.locator, note: { code: 'bot-check', params: { where: name } } };
+    // A press that a fault swallows sends nothing, so on a site that may be changed it needs no hold. The gate below stays shut all the same.
+    const swallowed = this.ignoring && this.allowed(stepId);
+    if (risk && !approved && !swallowed && this.options.sendNothing !== 'try') return { status: 'held', locator: probe.locator, note: { code: RISK_NOTE[risk], params: { name, why: risk } } };
+    const handle = await this.element();
+    if (!handle) return { status: 'not-found', note: { code: 'clickable-not-found', params: { name } } };
+    try {
+      this.before = new Set(await this.ask<string[]>('leaf'));
+    } catch {
+      this.before = new Set();
+    }
+    // A plain link only asks for a page; anything else is watched, and stopped if it tries to send data.
+    const plainLink = probe.info.tag === 'a' && /^https?:/i.test(probe.info.href) && !probe.info.inForm;
+    this.gate = approved || plainLink ? 'open' : 'closed';
+    this.touch();
+    this.blocked = [];
+    this.left = null;
+    this.popups = [];
+    const extra: Pick<Pressed, 'tabs' | 'fact'> = {};
+    let reacted: boolean | null = null;
+    let late = false;
+    if (how === 'keys') {
+      const hand = this.hand();
+      const there = await hand.reach();
+      if (there.fact || there.unable) {
+        this.gate = 'open';
+        return this.byKeysOnly(name, probe.locator, there);
+      }
+      extra.tabs = there.tabs;
+      if (await hand.focusUnseen(handle)) extra.fact = { code: 'no-focus-sign', params: { name } };
+      for (const key of hand.keysFor(probe.info)) {
+        await this.ask('watchStart');
+        await this.page.keyboard.press(key);
+        reacted = await this.settle();
+        if (reacted || this.blocked.length > 0) break;
+      }
+      if (!reacted && this.blocked.length === 0 && !(await this.ask<boolean>('browserAsks'))) {
+        this.gate = 'open';
+        return { status: 'not-found', locator: probe.locator, ...extra, reacted: false, note: { code: 'keys-dead', params: { name } }, fact: { code: 'keys-dead', params: { name } } };
+      }
+    } else {
+      await this.ask('watchStart');
+      try {
+        if (how === 'twice') late = await this.doublePress(handle);
+        else await handle.click({ timeout: this.timeoutMs });
+      } catch (error) {
+        this.gate = 'open';
+        return { status: 'not-found', locator: probe.locator, note: { code: 'clickable-covered', params: { name, message: String(error instanceof Error ? error.message : error).split('\n')[0] ?? '' } } };
+      }
+      if (how === 'no-wait') {
+        this.silent = false;
+        return { status: 'ok', locator: probe.locator, note: { code: 'clicked', params: { name } } };
+      }
+      reacted = await this.settle();
+    }
+    const popup = await this.adoptPopup();
+    if (popup === 'followed') reacted = true;
+    else if (popup !== 'none') this.left = popup;
+    await this.strayed();
+    // The new page reads what it needs like any visitor's would; only the press itself was being watched.
+    if (this.gate === 'closed' && this.blocked.length === 0) this.gate = 'open';
+    if (this.left) return { status: 'held', locator: probe.locator, note: { code: 'left-site', params: { name, host: this.left } } };
+    if (this.blocked.length > 0) {
+      this.gate = 'open';
+      return { ...this.writeNote(name), locator: probe.locator };
+    }
+    if ((await this.botCheck()) === 'page') return { status: 'held', locator: probe.locator, note: { code: 'bot-check', params: { where: name } } };
+    this.silent = !reacted;
+    return { status: 'ok', locator: probe.locator, note: { code: 'clicked', params: { name } }, ...extra, ...(late ? { late } : {}), reacted: reacted === true || (await this.ask<boolean>('browserAsks').catch(() => false)) };
+  }
+
+  /**
+   * Two real presses at the same place, as quick as a hand does it. The second one is meant for the same
+   * control: when something else stands there by then, the page swallows it, so nothing else is pressed.
+   * True when it was no quick double press after all: the second one came too late, or the control had moved away.
+   */
+  private async doublePress(handle: ElementHandle<HTMLElement>): Promise<boolean> {
+    await handle.click({ timeout: this.timeoutMs, trial: true });
+    const box = await handle.boundingBox();
+    if (!box) return handle.click({ timeout: this.timeoutMs }).then(() => true);
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await this.ask('onlyTarget');
+    const page = this.page;
+    const began = Date.now();
+    await page.mouse.click(x, y);
+    await sleep(50);
+    // A page that was loaded in between holds no guard. It is not pressed at all.
+    if (await page.evaluate((name) => (window as unknown as Record<string, Agent>)[name]?.targetAlive() ?? false, AGENT_GLOBAL).catch(() => false)) await page.mouse.click(x, y, { clickCount: 2 });
+    const late = Date.now() - began > QUICK_MS;
+    const elsewhere = await page.evaluate((name) => (window as unknown as Record<string, Agent>)[name]?.anyTarget() ?? false, AGENT_GLOBAL).catch(() => false);
+    return late || elsewhere;
+  }
+
+  /** After a press nobody waited for: the page is left alone, its requests come back, and then it has to be still. */
+  async answer(): Promise<void> {
+    await sleep(this.options.calmMs ?? 600);
+    await this.page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => undefined);
+    await this.ask('watchStart').catch(() => undefined);
+    await sleep(this.quietMs);
+    await this.page.waitForLoadState('domcontentloaded', { timeout: this.loadMs }).catch(() => undefined);
+    await this.strayed();
+  }
+
+  async isThere(name: string): Promise<boolean> {
+    const hit = await this.ask<ClickProbe | null>('click', name);
+    return !!hit && !hit.disabled;
+  }
+
+  /** One page back and forward again. Only inside this visit: the page the attempt began on has nothing of the site before it. */
+  async backAndForth(): Promise<boolean> {
+    const before = this.page.url();
+    const options = { waitUntil: 'commit', timeout: 5000 } as const;
+    await this.page.goBack(options).catch(() => null);
+    await sleep(this.quietMs);
+    const away = this.page.url();
+    if (away === before) return false;
+    // Back past the first page of the visit: that is no page of the site.
+    const outside = !URL.canParse(away) || !isAllowedHost(new URL(away).host, this.base.host);
+    await this.page.goForward(options).catch(() => null);
+    await sleep(this.quietMs);
+    if (this.page.url() !== before) await this.goto(before);
+    return !outside;
+  }
+
+  async follow(path: string): Promise<Pressed | 'here' | null> {
+    const target = this.url(path);
+    const before = this.page.url();
+    this.fresh = null;
+    if (sameAddress(before, target)) return 'here';
+    const probe = await this.ask<ClickProbe | null>('linkTo', target);
+    if (!probe) return null;
+    const name = probe.locator.strategy === 'role' ? probe.locator.name : maskUrl(path);
+    const seen = await this.pressOn(probe, name, '', 'once');
+    if (seen.status === 'ok' && seen.reacted === false && this.page.url() === before) return { ...seen, status: 'not-found', note: { code: 'dead-link', params: { name } }, fact: { code: 'dead-link', params: { name } } };
+    return seen;
+  }
+
+  async look(step: ClickStep | FillStep): Promise<{ code: 'no-words' | 'no-label'; params: Record<string, string> } | null> {
+    const code = await this.ask<'no-words' | 'no-label' | null>('nameless', JSON.stringify([step.kind, step.target.name]));
+    return code ? { code, params: { name: step.target.name } } : null;
+  }
+
+  /** Reaches the field with Tab and types with the keyboard. */
+  type(step: FillStep): Promise<Pressed> {
+    return this.fill(step, this.hand());
+  }
+
+  private async fill(step: FillStep, keys?: KeyboardHand): Promise<Pressed> {
+    this.fresh = null;
+    const probe = await this.waitFor<FieldProbe>(() => this.ask<FieldProbe | null>('field', step.target.name));
+    if (!probe) return { status: 'not-found', note: { code: 'field-not-found', params: { name: step.target.name } } };
+    const handle = await this.element();
+    if (!handle) return { status: 'not-found', note: { code: 'field-not-found', params: { name: step.target.name } } };
+    // A value the user marked as secret is masked everywhere, whatever kind of field it goes into.
+    if ((probe.secret || step.secret) && step.value) this.typed.add(step.value);
+    const approved = this.mayWrite(step.id);
+    // Typing changes nothing by itself. A field that sends what is typed as it is typed is stopped unless approved.
+    this.gate = approved ? 'open' : 'closed';
+    this.blocked = [];
+    this.touch();
+    let tabs = 0;
+    try {
+      if (keys) {
+        const typed = await keys.type(probe.tag, handle, step.value);
+        tabs = typed.tabs;
+        if (typed.fact || typed.unable) {
+          this.gate = 'open';
+          return this.byKeysOnly(step.target.name, probe.locator, typed);
+        }
+      } else if (probe.tag === 'select') {
+        const chosen = await handle.selectOption({ value: step.value }, { timeout: this.timeoutMs }).catch(() => [] as string[]);
+        if (chosen.length === 0) await handle.selectOption({ label: step.value }, { timeout: this.timeoutMs });
+      } else await handle.fill(step.value, { timeout: this.timeoutMs });
+    } catch (error) {
+      this.gate = 'open';
+      return { status: 'not-found', locator: probe.locator, note: { code: 'field-not-editable', params: { name: step.target.name, message: maskSecrets(String(error instanceof Error ? error.message : error).split('\n')[0] ?? '', this.typed) } } };
+    }
+    await sleep(this.quietMs);
+    this.gate = 'open';
+    if (this.blocked.length > 0) return { ...this.writeNote(step.target.name), locator: probe.locator };
+    return { status: 'ok', ...(tabs > 0 ? { tabs } : {}), locator: probe.locator, note: { code: probe.secret || step.secret ? 'filled-secret' : 'filled', params: probe.secret || step.secret ? { name: step.target.name } : { name: step.target.name, value: step.value } } };
   }
 
   async perform(step: Step): Promise<StepObservation> {
@@ -361,81 +623,11 @@ export class PlaywrightDriver implements Driver {
         return { status: 'ok', note: { code: 'opened', params: { path: maskUrl(step.path) } } };
       }
       case 'click': {
-        if ((await this.botCheck()) === 'page') return { status: 'held', note: { code: 'bot-check', params: { where: step.target.name } } };
-        const probe = await this.waitFor<ClickProbe>(async () => {
-          const hit = await this.ask<ClickProbe | null>('click', step.target.name);
-          return hit && !hit.disabled ? hit : null;
-        });
-        // Shown but switched off is not the same as gone: nothing else may be pressed in its place.
-        if (!probe) return { status: 'not-found', note: { code: (await this.ask<ClickProbe | null>('click', step.target.name)) ? 'clickable-disabled' : 'clickable-not-found', params: { name: step.target.name } } };
-        const approved = this.mayWrite(step.id);
-        const risk = riskOfClick(probe.info, step.target.name);
-        // A bot check is never approved away: it is there for a person.
-        if (risk === 'bot-check') return { status: 'held', locator: probe.locator, note: { code: 'bot-check', params: { where: step.target.name } } };
-        // A press that a fault swallows sends nothing, so on a site that may be changed it needs no hold. The gate below stays shut all the same.
-        const swallowed = this.ignoring && this.allowed(step.id);
-        if (risk && !approved && !swallowed) return { status: 'held', locator: probe.locator, note: { code: RISK_NOTE[risk], params: { name: step.target.name, why: risk } } };
-        const handle = await this.element();
-        if (!handle) return { status: 'not-found', note: { code: 'clickable-not-found', params: { name: step.target.name } } };
-        try {
-          this.before = new Set(await this.ask<string[]>('leaf'));
-        } catch {
-          this.before = new Set();
-        }
-        // A plain link only asks for a page; anything else is watched, and stopped if it tries to send data.
-        const plainLink = probe.info.tag === 'a' && /^https?:/i.test(probe.info.href) && !probe.info.inForm;
-        this.gate = approved || plainLink ? 'open' : 'closed';
-        this.blocked = [];
-        this.left = null;
-        this.popups = [];
-        await this.ask('watchStart');
-        try {
-          await handle.click({ timeout: this.timeoutMs });
-        } catch (error) {
-          this.gate = 'open';
-          return { status: 'not-found', locator: probe.locator, note: { code: 'clickable-covered', params: { name: step.target.name, message: String(error instanceof Error ? error.message : error).split('\n')[0] ?? '' } } };
-        }
-        let reacted = await this.settle();
-        const popup = await this.adoptPopup();
-        if (popup === 'followed') reacted = true;
-        else if (popup !== 'none') this.left = popup;
-        await this.strayed();
-        // The new page reads what it needs like any visitor's would; only the press itself was being watched.
-        if (this.gate === 'closed' && this.blocked.length === 0) this.gate = 'open';
-        if (this.left) return { status: 'held', locator: probe.locator, note: { code: 'left-site', params: { name: step.target.name, host: this.left } } };
-        if (this.blocked.length > 0) {
-          this.gate = 'open';
-          return { ...this.writeNote(step.target.name), locator: probe.locator };
-        }
-        if ((await this.botCheck()) === 'page') return { status: 'held', locator: probe.locator, note: { code: 'bot-check', params: { where: step.target.name } } };
-        this.silent = !reacted;
-        return { status: 'ok', locator: probe.locator, note: { code: 'clicked', params: { name: step.target.name } } };
+        const { status, note, locator } = await this.press(step, 'once');
+        return { status, note, ...(locator ? { locator } : {}) };
       }
-      case 'fill': {
-        const probe = await this.waitFor<FieldProbe>(() => this.ask<FieldProbe | null>('field', step.target.name));
-        if (!probe) return { status: 'not-found', note: { code: 'field-not-found', params: { name: step.target.name } } };
-        const handle = await this.element();
-        if (!handle) return { status: 'not-found', note: { code: 'field-not-found', params: { name: step.target.name } } };
-        // A value the user marked as secret is masked everywhere, whatever kind of field it goes into.
-        if ((probe.secret || step.secret) && step.value) this.typed.add(step.value);
-        const approved = this.mayWrite(step.id);
-        // Typing changes nothing by itself. A field that sends what is typed as it is typed is stopped unless approved.
-        this.gate = approved ? 'open' : 'closed';
-        this.blocked = [];
-        try {
-          if (probe.tag === 'select') {
-            const chosen = await handle.selectOption({ value: step.value }, { timeout: this.timeoutMs }).catch(() => [] as string[]);
-            if (chosen.length === 0) await handle.selectOption({ label: step.value }, { timeout: this.timeoutMs });
-          } else await handle.fill(step.value, { timeout: this.timeoutMs });
-        } catch (error) {
-          this.gate = 'open';
-          return { status: 'not-found', locator: probe.locator, note: { code: 'field-not-editable', params: { name: step.target.name, message: maskSecrets(String(error instanceof Error ? error.message : error).split('\n')[0] ?? '', this.typed) } } };
-        }
-        await sleep(this.quietMs);
-        this.gate = 'open';
-        if (this.blocked.length > 0) return { ...this.writeNote(step.target.name), locator: probe.locator };
-        return { status: 'ok', locator: probe.locator, note: { code: probe.secret || step.secret ? 'filled-secret' : 'filled', params: probe.secret || step.secret ? { name: step.target.name } : { name: step.target.name, value: step.value } } };
-      }
+      case 'fill':
+        return this.fill(step);
       case 'expectVisible': {
         const seen = await this.waitFor<true>(async () => ((await this.ask<boolean>('seesText', step.text)) ? true : null));
         if (!seen) return { status: 'check-failed', note: { code: 'text-not-seen', params: { text: step.text } } };

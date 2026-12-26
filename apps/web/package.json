@@ -16,6 +16,7 @@
     "@qa/critic": "0.1.0",
     "@qa/explorer": "0.1.0",
     "@qa/language": "0.1.0",
+    "@qa/personas": "0.1.0",
     "@qa/proof": "0.1.0",
     "@qa/reports": "0.1.0",
     "@qa/runner-web": "0.1.0",

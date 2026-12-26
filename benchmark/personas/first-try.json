@@ -1,0 +1,357 @@
+{
+ "generatedAt": "2026-12-26T19:48:49.468Z",
+ "browser": "Chromium 161.0.8219.4",
+ "problems": [
+  {
+   "id": "I1",
+   "app": "dukkan",
+   "problem": "P1",
+   "what": "A second quick press on \"Checkout\" covers the order with an error",
+   "persona": "impatient",
+   "want": "bug",
+   "localOnly": false,
+   "ordinaryPassed": 0,
+   "found": {
+    "lab": 0,
+    "local": 0
+   },
+   "of": 2
+  },
+  {
+   "id": "I2",
+   "app": "dukkan",
+   "problem": "P2",
+   "what": "A page loaded again while it was adding a product takes no more products",
+   "persona": "impatient",
+   "want": "bug",
+   "localOnly": false,
+   "ordinaryPassed": 0,
+   "found": {
+    "lab": 2,
+    "local": 0
+   },
+   "of": 2
+  },
+  {
+   "id": "I3",
+   "app": "dukkan",
+   "problem": "P8",
+   "what": "The coupon is lost when the page is left and opened again before the answer",
+   "persona": "impatient",
+   "want": "bug",
+   "localOnly": true,
+   "ordinaryPassed": 0,
+   "found": {
+    "lab": null,
+    "local": 0
+   },
+   "of": 2
+  },
+  {
+   "id": "I4",
+   "app": "mawid",
+   "problem": "P1",
+   "what": "Two quick presses on \"Book\" book the same doctor twice",
+   "persona": "impatient",
+   "want": "bug",
+   "localOnly": false,
+   "ordinaryPassed": 0,
+   "found": {
+    "lab": 0,
+    "local": 0
+   },
+   "of": 2
+  },
+  {
+   "id": "I5",
+   "app": "mawid",
+   "problem": "P2",
+   "what": "A booking is lost when the page is left before the answer",
+   "persona": "impatient",
+   "want": "bug",
+   "localOnly": false,
+   "ordinaryPassed": 0,
+   "found": {
+    "lab": 2,
+    "local": 0
+   },
+   "of": 2
+  },
+  {
+   "id": "N1",
+   "app": "dukkan",
+   "problem": "P3",
+   "what": "After the login form was sent empty once, the right password is refused",
+   "persona": "new",
+   "want": "bug",
+   "localOnly": false,
+   "ordinaryPassed": 0,
+   "found": {
+    "lab": 2,
+    "local": 0
+   },
+   "of": 2
+  },
+  {
+   "id": "N2",
+   "app": "dukkan",
+   "problem": "P4",
+   "what": "The \"Cart\" link does nothing",
+   "persona": "new",
+   "want": "bug",
+   "localOnly": false,
+   "ordinaryPassed": 0,
+   "found": {
+    "lab": 2,
+    "local": 0
+   },
+   "of": 2
+  },
+  {
+   "id": "N3",
+   "app": "mawid",
+   "problem": "P3",
+   "what": "After \"Apply insurance\" was pressed too early, the right number is not found",
+   "persona": "new",
+   "want": "bug",
+   "localOnly": false,
+   "ordinaryPassed": 0,
+   "found": {
+    "lab": 2,
+    "local": 0
+   },
+   "of": 2
+  },
+  {
+   "id": "N4",
+   "app": "mawid",
+   "problem": "P4",
+   "what": "No link leads to \"My appointments\"",
+   "persona": "new",
+   "want": "no-way",
+   "localOnly": false,
+   "ordinaryPassed": 2,
+   "found": {
+    "lab": 2,
+    "local": 2
+   },
+   "of": 2
+  },
+  {
+   "id": "N5",
+   "app": "mawid",
+   "problem": "P5",
+   "what": "Nothing on the screen says what the insurance field is for",
+   "persona": "new",
+   "want": "no-label",
+   "localOnly": false,
+   "ordinaryPassed": 2,
+   "found": {
+    "lab": 0,
+    "local": 0
+   },
+   "of": 2
+  },
+  {
+   "id": "N6",
+   "app": "dukkan",
+   "problem": "B20",
+   "what": "Sending the empty login form does nothing",
+   "persona": "new",
+   "want": "no-answer",
+   "localOnly": false,
+   "ordinaryPassed": 2,
+   "found": {
+    "lab": 2,
+    "local": 2
+   },
+   "of": 2
+  },
+  {
+   "id": "K1",
+   "app": "dukkan",
+   "problem": "P5",
+   "what": "\"Checkout\" is never reached with the Tab key",
+   "persona": "keyboard",
+   "want": "bug",
+   "localOnly": true,
+   "ordinaryPassed": 2,
+   "found": {
+    "lab": null,
+    "local": 2
+   },
+   "of": 2
+  },
+  {
+   "id": "K2",
+   "app": "dukkan",
+   "problem": "P6",
+   "what": "No key presses \"Apply\"",
+   "persona": "keyboard",
+   "want": "bug",
+   "localOnly": true,
+   "ordinaryPassed": 2,
+   "found": {
+    "lab": null,
+    "local": 2
+   },
+   "of": 2
+  },
+  {
+   "id": "K3",
+   "app": "mawid",
+   "problem": "P6",
+   "what": "The Tab key does not leave the insurance field",
+   "persona": "keyboard",
+   "want": "bug",
+   "localOnly": true,
+   "ordinaryPassed": 2,
+   "found": {
+    "lab": null,
+    "local": 2
+   },
+   "of": 2
+  },
+  {
+   "id": "K4",
+   "app": "dukkan",
+   "problem": "P7",
+   "what": "Nothing shows that \"Add to cart\" has the keyboard focus",
+   "persona": "keyboard",
+   "want": "no-focus-sign",
+   "localOnly": true,
+   "ordinaryPassed": 2,
+   "found": {
+    "lab": null,
+    "local": 2
+   },
+   "of": 2
+  }
+ ],
+ "missed": [
+  "I1 dukkan P1/en (lab): double@s8:fine; double@s6:fine; double@s4:fine; hurry@s6:fine; hurry@s4:fine; reload@s8:fine",
+  "I1 dukkan P1/ar (lab): double@s8:fine; double@s6:fine; double@s4:fine; hurry@s6:fine; hurry@s4:fine; reload@s8:fine",
+  "I1 dukkan P1/en (local): not-passing",
+  "I1 dukkan P1/ar (local): not-passing",
+  "I2 dukkan P2/en (local): not-passing",
+  "I2 dukkan P2/ar (local): not-passing",
+  "I3 dukkan P8/en (local): not-passing",
+  "I3 dukkan P8/ar (local): not-passing",
+  "I4 mawid P1/en (lab): double@s6:fine; double@s4:fine; hurry@s6:fine; hurry@s4:fine; reload@s6:fine",
+  "I4 mawid P1/ar (lab): double@s6:undecided(unclear) value-mismatch {\"label\":\"مجموع الرسوم\",\"expected\":\"200 ريال\",\"actual\":\"400 ريال\"}; double@s4:fine; hurry@s6:fine; hurry@s4:fine; reload@s6:fine",
+  "I4 mawid P1/en (local): not-passing",
+  "I4 mawid P1/ar (local): not-passing",
+  "I5 mawid P2/en (local): not-passing",
+  "I5 mawid P2/ar (local): not-passing",
+  "N1 dukkan P3/en (local): not-passing",
+  "N1 dukkan P3/ar (local): not-passing",
+  "N2 dukkan P4/en (local): not-passing",
+  "N2 dukkan P4/ar (local): not-passing",
+  "N3 mawid P3/en (local): not-passing",
+  "N3 mawid P3/ar (local): not-passing",
+  "N5 mawid P5/en (lab): links@all:fine; early@s4:fine; early@s9:fine",
+  "N5 mawid P5/ar (lab): links@all:fine; early@s4:fine; early@s9:fine",
+  "N5 mawid P5/en (local): links@all:fine; early@s4:fine; early@s9:fine",
+  "N5 mawid P5/ar (local): links@all:fine; early@s4:fine; early@s9:fine"
+ ],
+ "clean": [
+  {
+   "persona": "new",
+   "engine": "lab",
+   "tests": 80,
+   "moments": 142,
+   "fine": 142,
+   "bugs": 0,
+   "undecided": 0,
+   "advice": 0
+  },
+  {
+   "persona": "impatient",
+   "engine": "lab",
+   "tests": 80,
+   "moments": 352,
+   "fine": 337,
+   "bugs": 0,
+   "undecided": 15,
+   "advice": 0
+  },
+  {
+   "persona": "new",
+   "engine": "local",
+   "tests": 80,
+   "moments": 142,
+   "fine": 142,
+   "bugs": 0,
+   "undecided": 0,
+   "advice": 0
+  },
+  {
+   "persona": "impatient",
+   "engine": "local",
+   "tests": 80,
+   "moments": 422,
+   "fine": 341,
+   "bugs": 0,
+   "undecided": 81,
+   "advice": 0
+  },
+  {
+   "persona": "keyboard",
+   "engine": "local",
+   "tests": 80,
+   "moments": 76,
+   "fine": 76,
+   "bugs": 0,
+   "undecided": 0,
+   "advice": 0
+  }
+ ],
+ "undecided": {
+  "new": {},
+  "impatient": {
+   "same-slowly": 49,
+   "unclear": 26,
+   "not-done": 20,
+   "stopped": 1
+  },
+  "keyboard": {}
+ },
+ "falseAlarms": [],
+ "ways": {
+  "links": {
+   "fine": 148,
+   "bug": 0,
+   "undecided": 0
+  },
+  "early": {
+   "fine": 136,
+   "bug": 0,
+   "undecided": 0
+  },
+  "double": {
+   "fine": 299,
+   "bug": 0,
+   "undecided": 45
+  },
+  "reload": {
+   "fine": 152,
+   "bug": 0,
+   "undecided": 0
+  },
+  "hurry": {
+   "fine": 201,
+   "bug": 0,
+   "undecided": 7
+  },
+  "back": {
+   "fine": 26,
+   "bug": 0,
+   "undecided": 44
+  },
+  "keys": {
+   "fine": 76,
+   "bug": 0,
+   "undecided": 0
+  }
+ }
+}

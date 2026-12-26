@@ -8,6 +8,7 @@ import { IframeHost } from './host';
 import { t, type StringKey } from './i18n';
 import { isRunning } from './lab';
 import { localApi, LocalError } from './local';
+import { personaRunning } from './personas';
 import { currentProfile, currentProject, lexiconFor, workspace } from './session';
 import { h } from './ui';
 import type { SavedTest } from './workspace';
@@ -124,7 +125,7 @@ export function proofBox(locale: Locale, base: string, rerender: () => void): Pr
 
   const start = async (saved: SavedTest, secrets: Record<string, string>): Promise<void> => {
     if (state.running) return;
-    if (isRunning() || checksRunning()) {
+    if (isRunning() || checksRunning() || personaRunning()) {
       status.textContent = tr('localBusy');
       return;
     }

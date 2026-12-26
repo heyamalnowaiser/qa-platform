@@ -8,6 +8,7 @@
     "@qa/checks": "0.1.0",
     "@qa/core": "0.1.0",
     "@qa/language": "0.1.0",
+    "@qa/personas": "0.1.0",
     "@qa/proof": "0.1.0",
     "@qa/scenarios": "0.1.0"
   }

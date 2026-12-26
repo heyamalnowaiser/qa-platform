@@ -5,6 +5,7 @@ import { bugAnswerLabel } from './bug-words';
 import { checkName, checkNote } from './check-words';
 import { healDecisionLabel, healReviewLabel } from './heal-words';
 import type { Cell, Sheet } from './sheet';
+import { personaBrief } from './persona-words';
 import { trustOf } from './trust';
 import { trustWords } from './trust-words';
 import { noteText, pick, resultLabel, type Pair } from './words';
@@ -85,6 +86,7 @@ const W = {
   decision: ['Decision', 'القرار'],
   review: ['A person said', 'كلام الشخص'],
   fromBug: ['Made from a bug report', 'معمول من بلاغ خطأ'],
+  personas: ['Tester personalities', 'شخصيات المختبرين'],
   notDone: ['Not done', 'ما انعملت'],
 } as const satisfies Record<string, Pair>;
 type Word = keyof typeof W;
@@ -162,7 +164,7 @@ export function workTables(ws: Workspace, options: TableOptions): Record<TableId
   };
   const testRows = mine(ws.tests)
     .filter((t) => t.type === 'automation')
-    .map((t): Cell[] => [t.title, featureName(t.featureId), reqNames(t.requirementIds), runText(t), t.lastRun ? w('machine') : '', t.lastRun?.note && t.lastRun.result !== 'passed' ? noteText(locale, t.lastRun.note) : '', stamp(t.lastRun?.at), t.history.length, bugOf(t), ...trustCells(t)]);
+    .map((t): Cell[] => [t.title, featureName(t.featureId), reqNames(t.requirementIds), runText(t), t.lastRun ? w('machine') : '', t.lastRun?.note && t.lastRun.result !== 'passed' ? noteText(locale, t.lastRun.note) : '', stamp(t.lastRun?.at), t.history.length, bugOf(t), personaBrief(locale, t).join('\n'), ...trustCells(t)]);
   const critique = critiqueOf(ws, appId);
   const requirementRows = features.flatMap((f) =>
     f.requirements.map((r): Cell[] => [f.name, r.ref, r.text, mine(ws.tests).filter((t) => t.type === 'automation' && t.requirementIds?.includes(r.id)).map((t) => `${t.title}: ${runText(t)}`).join('\n'), cases.filter((c) => c.requirementIds.includes(r.id)).map((c) => { const s = last.get(c.id); return `${c.title}: ${s ? resultLabel(locale, sessionResult(s)) : w('neverRun')}`; }).join('\n'), critique.findings.filter((one) => one.quotes.some((quote) => quote.line === r.id)).map((one) => findingLine(locale, one)).join('\n') || (critique.read.includes(r.id) ? w('criticNone') : w('criticSkipped'))]),
@@ -174,7 +176,7 @@ export function workTables(ws: Workspace, options: TableOptions): Record<TableId
     cases: clean({ name: w('cases'), columns: cols('case', 'kind', 'feature', 'reqs', 'priority', 'before', 'stepNo', 'action', 'expected', 'lastResult', 'when'), rows: caseRows }),
     sessions: clean({ name: w('sessions'), columns: cols('session', 'case', 'state', 'started', 'stepNo', 'action', 'expected', 'result', 'source', 'note', 'picture', 'when'), rows: sessionRows }),
     bugs: clean({ name: w('bugs'), columns: cols('id', 'what', 'state', 'severity', 'found', 'feature', 'steps', 'expected', 'evidence', 'times', 'first', 'last'), rows: bugRows }),
-    tests: clean({ name: w('tests'), columns: cols('test', 'feature', 'reqs', 'lastResult', 'source', 'why', 'when', 'runs', 'fromBug', 'trust', 'trustWhy', 'trustNext'), rows: testRows }),
+    tests: clean({ name: w('tests'), columns: cols('test', 'feature', 'reqs', 'lastResult', 'source', 'why', 'when', 'runs', 'fromBug', 'personas', 'trust', 'trustWhy', 'trustNext'), rows: testRows }),
     requirements: clean({ name: w('requirements'), columns: cols('feature', 'ref', 'requirement', 'autoTests', 'manualCases', 'critic'), rows: requirementRows }),
     checks: clean({ name: w('checks'), columns: cols('check', 'page', 'width', 'result', 'why', 'problems', 'when'), rows: checkRows }),
     heals: clean({ name: w('heals'), columns: cols('test', 'oldName', 'newName', 'decision', 'review', 'when'), rows: healRows }),

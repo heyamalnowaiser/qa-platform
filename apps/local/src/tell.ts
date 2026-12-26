@@ -1,7 +1,7 @@
 import { askText, missingText, noteOfLine, roleLabel, type ReportReading } from '@qa/authoring';
 import type { CheckResult } from '@qa/checks';
 import { hideSecrets, type Locale, type Result, type RunResult, type StepStatus } from '@qa/core';
-import { bugAnswerLabel, bugAnswerWhy, criticCounts, criticSay, critiqueOf, findingLine, causeLabel, checkName, checkNote, coverageOf, ENOUGH_RUNS, foundText, healSummary, issueTitle, noteText, reasonText, resultLabel, stamp, steadinessOf, trendOf, trustOf, trustWords } from '@qa/reports';
+import { bugAnswerLabel, bugAnswerWhy, criticCounts, criticSay, critiqueOf, findingLine, causeLabel, checkName, checkNote, coverageOf, ENOUGH_RUNS, foundText, healSummary, issueTitle, noteText, personaBrief, personasOf, reasonText, resultLabel, stamp, steadinessOf, trendOf, trustOf, trustWords } from '@qa/reports';
 import { healStats, homeSummary, latestChecks, savedBugAnswer, type BugAnswer, type Workspace } from '@qa/workspace';
 import type { Ran } from './desk';
 
@@ -16,6 +16,8 @@ const W = {
   address: ['Address', 'العنوان'],
   approve: ['A person has to approve this step, in the app. It cannot be approved from here.', 'هذي الخطوة لازم يوافق عليها شخص من التطبيق. ما تنعطى الموافقة من هنا.'],
   kept: ['Kept with the project. The app shows it the next time the project is opened.', 'انحفظ مع المشروع. يطلع في التطبيق أول ما ينفتح المشروع مرة ثانية.'],
+  personaKept: ['Kept beside the test. The last result and the history of the test did not change.', 'انحفظ جنب الاختبار. آخر نتيجة للاختبار وسجله ما تغيّروا.'],
+  personas: ['Tester personalities:', 'شخصيات المختبرين:'],
   notKept: ['Not kept: this test is not saved.', 'ما انحفظ: هذا الاختبار مو محفوظ.'],
   looked: ['Looked at', 'انفحص'],
   limits: ['Limits', 'الحدود'],
@@ -116,6 +118,7 @@ export function reportLines(locale: Locale, ws: Workspace, appId: string, hide: 
   const checks = latestChecks(ws, appId);
   const issues = issueLines(locale, ws, appId, hide);
   const heals = healStats(ws.heals.filter((one) => one.appId === appId));
+  const personas = ws.tests.filter((one) => one.appId === appId && personasOf(one).length > 0);
   const guards = ws.tests.filter((one) => one.appId === appId && one.fromBug);
   const count = (state: string): number => steady.filter((one) => one.state === state).length;
   return [
@@ -128,6 +131,7 @@ export function reportLines(locale: Locale, ws: Workspace, appId: string, hide: 
     ...(steady.length > 0 ? [word(locale, 'steady', { steady: count('steady'), changes: count('changes'), few: count('not-enough') })] : []),
     ...(heals.proposed > 0 ? healSummary(locale, heals) : []),
     ...trustLines(locale, ws, appId, hide),
+    ...(personas.length > 0 ? [word(locale, 'personas'), ...personas.map((one) => hideSecrets(`- ${one.title}: ${personaBrief(locale, one).join(' ')}`, [...hide]))] : []),
     ...(guards.length > 0 ? [word(locale, 'bugTests'), ...guards.map((one) => { const bug = savedBugAnswer(one); return hideSecrets(`- ${one.title}: ${bug ? bugAnswerLabel(locale, bug) : word(locale, 'notRunYet')}`, [...hide]); })] : []),
     ...(cover.requirements.total > 0 ? [criticSay(locale, 'title'), criticCounts(locale, critique), ...critique.findings.map((one) => hideSecrets(`- ${findingLine(locale, one)}`, [...hide]))] : []),
     word(locale, 'checks', { n: checks.length }),

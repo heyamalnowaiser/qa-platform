@@ -5,6 +5,19 @@ import type { Project } from './store';
 
 export const isLoopback = (hostname: string): boolean => hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]' || hostname.endsWith('.localhost');
 
+/**
+ * Is everything this test opens a page of our own two demo apps? They keep their data in the page and send
+ * nothing. Only there a tester personality may press what reads like "Buy" or "Delete".
+ */
+export function onlyDemo(origin: string, paths: readonly string[]): boolean {
+  const { hostname, protocol } = new URL(origin);
+  const ours = isLoopback(hostname) || (protocol === 'https:' && hostname === 'heyamalnowaiser.github.io');
+  return ours && paths.every((path) => {
+    const url = URL.canParse(path, origin) ? new URL(path, origin) : null;
+    return url?.origin === new URL(origin).origin && /^\/qa-platform\/demo\/(?:shop|clinic)\/(?:index\.html)?$/.test(url.pathname);
+  });
+}
+
 function hash(text: string): string {
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) {

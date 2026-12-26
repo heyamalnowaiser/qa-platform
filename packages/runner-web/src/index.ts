@@ -6,3 +6,4 @@ export * from './missing';
 export * from './cover';
 export * from './look';
 export * from './faults';
+export * from './persona';

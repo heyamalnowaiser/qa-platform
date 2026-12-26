@@ -11,3 +11,4 @@ export * from './trust';
 export * from './trust-words';
 export * from './bug-words';
 export * from './critic-words';
+export * from './persona-words';
