@@ -75,9 +75,11 @@ const numbers = new WeakMap<Element, number>();
 let next = 1;
 /** Presses that are not meant for this element are swallowed while it is set. */
 let guarded: HTMLElement | null = null;
+let swallowed = false;
 const PRESSES = ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click', 'dblclick'] as const;
 const onlyGuarded = (event: Event): void => {
   if (!guarded || (event.target instanceof Node && guarded.contains(event.target))) return;
+  swallowed = true;
   event.stopImmediatePropagation();
   event.preventDefault();
 };
@@ -107,11 +109,14 @@ const agent = {
   },
   onlyTarget(): void {
     guarded = target;
+    swallowed = false;
     for (const name of PRESSES) window.addEventListener(name, onlyGuarded, true);
   },
-  anyTarget(): void {
+  /** Answers whether a press was swallowed because it would have landed somewhere else. */
+  anyTarget(): boolean {
     guarded = null;
     for (const name of PRESSES) window.removeEventListener(name, onlyGuarded, true);
+    return swallowed;
   },
   targetAlive(): boolean {
     return guarded !== null && guarded.isConnected && isVisible(guarded, DOM) && (guarded as HTMLButtonElement).disabled !== true;

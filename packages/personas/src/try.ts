@@ -78,7 +78,7 @@ export async function tryPersona(test: TestCase, driver: Driver & PersonaSite, p
     let { run, as } = await go(moment, { silent: first.as.unanswered });
     if (stopped()) return null;
     if (as.late) {
-      // The computer was too busy to press twice quickly. That says nothing about the app, so it is done once more.
+      // There were no two quick presses on the control. That says nothing about the app, so it is done once more.
       ({ run, as } = await go(moment, { silent: first.as.unanswered }));
       if (stopped()) return null;
     }

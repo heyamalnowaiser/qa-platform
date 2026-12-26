@@ -12,13 +12,14 @@ import { watchErrors } from '../lab/helpers';
 
 const AGENT = readFileSync(resolve(import.meta.dirname, '..', '..', 'apps/local/dist/page-agent.js'), 'utf8');
 const WAIT = { timeout: 120_000 };
-const PAGE = `<!doctype html><title>Shop</title><style>.odd:focus{outline:none}</style><body><h1>Shop</h1><div id="out"></div>
-<button id="show">Show offers</button><button id="add">Add tea</button><button id="ping">Say hello</button>
+const PAGE = `<!doctype html><title>Shop</title><style>.odd:focus{outline:none}</style><body><h1>Shop</h1><div id="top"></div>
+<button id="show">Show offers</button><button id="add">Add tea</button><button id="ping">Say hello</button><button id="push">Push down</button>
 <form method="post" action="/buy"><button>Buy now</button></form>
-<div id="fake" role="button" tabindex="0" onclick="out.innerHTML='<p>Opened by mouse</p>'">Mouse only</div>
+<div id="fake" role="button" tabindex="0" onclick="out.innerHTML='<p>Opened by mouse</p>'">Mouse only</div><div id="out"></div>
 <script>const say=(t)=>{out.innerHTML='<p>'+t+'</p>'};let n=0;
-show.onclick=()=>{n++;say(n===1?'Offers':'Offers twice');};
+show.onclick=()=>{n++;say(n===1?'Two offers':'No more to show');};
 add.onclick=()=>{say('Tea added');fetch('/add',{method:'POST'}).catch(()=>{});};
+push.onclick=()=>{document.getElementById('top').innerHTML='<p>Pushed</p><p style="height:80px"></p>';};
 ping.onclick=()=>{say('Hello');navigator.sendBeacon('/beacon','x');new Image().src='/seen.png';};</script></body>`;
 
 let server: Server;
@@ -61,13 +62,16 @@ test('nothing is ever sent, on none of the ways, also where changes are allowed'
   expect(sent).toEqual([]);
 
   // A counter that means what it shows: twice slowly ends the same way, so it is not called a bug.
-  const offers = await as(testOf(press('s1', 'Show offers'), sees('s2', 'Offers')), 'impatient', 'ask');
+  const offers = await as(testOf(press('s1', 'Show offers'), sees('s2', 'Two offers')), 'impatient', 'ask');
   expect(offers.moments.find((one) => one.way === 'double')).toMatchObject({ outcome: 'undecided', why: 'same-slowly' });
+  // The button moves away under the second press. That press goes nowhere, and it is not claimed that all went well.
+  const moved = await as(testOf(press('s1', 'Push down'), sees('s2', 'Pushed')), 'impatient', 'ask');
+  expect(moved.moments.find((one) => one.way === 'double')).toMatchObject({ outcome: 'undecided', why: 'not-done' });
   // Real keys: a thing that listens to the mouse only cannot be pressed.
   const mouse = await as(testOf(press('s1', 'Mouse only'), sees('s2', 'Opened by mouse')), 'keyboard', 'ask');
   expect(mouse.moments).toMatchObject([{ way: 'keys', outcome: 'bug', fact: { code: 'keys-dead', params: { name: 'Mouse only' } } }]);
   expect(mouse.tabs).toBeGreaterThan(0);
-  const keys = await as(testOf(press('s1', 'Show offers'), sees('s2', 'Offers')), 'keyboard', 'ask');
+  const keys = await as(testOf(press('s1', 'Show offers'), sees('s2', 'Two offers')), 'keyboard', 'ask');
   expect(keys.moments).toMatchObject([{ way: 'keys', outcome: 'fine' }]);
   expect(sent).toEqual([]);
 });

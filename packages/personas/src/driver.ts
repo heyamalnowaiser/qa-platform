@@ -12,7 +12,7 @@ export type Pressed = StepObservation & {
   reacted?: boolean;
   /** Tab presses it took to get there. */
   tabs?: number;
-  /** The computer was so busy that the second of two quick presses came too late to be quick. */
+  /** Two quick presses that were none: the computer was so busy that the second came too late, or the control had moved from under it. */
   late?: boolean;
 };
 
@@ -71,7 +71,7 @@ export class PersonaDriver implements Driver {
   readonly advice: Advice[] = [];
   /** Presses that moved nothing on the page. */
   readonly unanswered = new Set<string>();
-  /** A quick double press came too late to be quick: this computer was busy, not the page. */
+  /** A quick double press was asked for and did not really happen. */
   late = false;
   private places = 0;
   private back = false;

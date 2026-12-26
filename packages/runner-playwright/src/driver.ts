@@ -499,8 +499,8 @@ export class PlaywrightDriver implements Driver {
   /**
    * Two real presses at the same place, as quick as a hand does it. The second one is meant for the same
    * control: when something else stands there by then, the page swallows it, so nothing else is pressed.
+   * True when it was no quick double press after all: the second one came too late, or the control had moved away.
    */
-  /** True when the second press came too late to be a quick one. */
   private async doublePress(handle: ElementHandle<HTMLElement>): Promise<boolean> {
     await handle.click({ timeout: this.timeoutMs, trial: true });
     const box = await handle.boundingBox();
@@ -514,8 +514,8 @@ export class PlaywrightDriver implements Driver {
     // A page that was loaded in between holds no guard. It is not pressed at all.
     if (await page.evaluate((name) => (window as unknown as Record<string, Agent>)[name]?.targetAlive() ?? false, AGENT_GLOBAL).catch(() => false)) await page.mouse.click(x, y, { clickCount: 2 });
     const late = Date.now() - began > QUICK_MS;
-    await page.evaluate((name) => (window as unknown as Record<string, Agent>)[name]?.anyTarget(), AGENT_GLOBAL).catch(() => undefined);
-    return late;
+    const elsewhere = await page.evaluate((name) => (window as unknown as Record<string, Agent>)[name]?.anyTarget() ?? false, AGENT_GLOBAL).catch(() => false);
+    return late || elsewhere;
   }
 
   /** After a press nobody waited for: the page is left alone, its requests come back, and then it has to be still. */

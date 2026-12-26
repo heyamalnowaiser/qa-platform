@@ -74,7 +74,7 @@ No rule was changed after set 3 was opened. After fixes, sets 1 and 2 give 48 of
 |---|---|---|---|
 | Problems found, local app | 12 of 12 | 10 of 10 | 8 of 8 |
 | Problems found, Lab | 12 of 12 | 8 of 8 | local app only |
-| Clean apps, local app: things tried / false alarms / could not decide | 142 / 0 / 0 | 422 / 0 / 71 | 76 / 0 / 0 |
+| Clean apps, local app: things tried / false alarms / could not decide | 142 / 0 / 0 | 422 / 0 / 60 | 76 / 0 / 0 |
 | Clean apps, Lab: the same | 142 / 0 / 0 | 352 / 0 / 30 | - |
 
 **The first try was worse** and is kept in `benchmark/personas/first-try.json`: no false alarm, but only 12 of 30 found in the local app and 14 of 20 in the Lab. For the local app 16 tests did not even pass the ordinary run, because both engines were measured in one program and slowed each other down. One real gap was found and fixed: a field without a label was excused by any short text near it (decision 149).
@@ -84,6 +84,7 @@ No rule was changed after set 3 was opened. After fixes, sets 1 and 2 give 48 of
 - We wrote both the problems and the personalities. How often they are right on other websites was not measured.
 - An impatient run often ends in "could not decide": pressing "Add to cart" twice puts two in the cart, slowly or quickly, and only a person knows whether that is wanted.
 - On a real site a test that needs a press like "Buy" or "Delete" cannot be tried this way.
+- "Nothing is sent" covers every request that is not a plain read. A site that does an action through a plain link (a GET request) is stopped only by the name of the button, as in every run.
 - A bug found here does not become an issue by itself. Web tests only, not phones.
 - The text of the screen in the evidence runs together ("ProductsCart"), as in all evidence so far. It was left alone, because the same function hides passwords.
 - A very busy computer cannot press twice quickly. That is noticed and called "could not decide".

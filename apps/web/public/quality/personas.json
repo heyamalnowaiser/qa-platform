@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-26T20:24:27.223Z",
+ "generatedAt": "2026-12-26T20:53:20.515Z",
  "browser": "Chromium 161.0.8219.4",
  "problems": [
   {
@@ -265,9 +265,9 @@
    "engine": "local",
    "tests": 80,
    "moments": 422,
-   "fine": 351,
+   "fine": 362,
    "bugs": 0,
-   "undecided": 71,
+   "undecided": 60,
    "advice": 0
   },
   {
@@ -284,9 +284,9 @@
  "undecided": {
   "new": {},
   "impatient": {
-   "same-slowly": 71,
+   "same-slowly": 68,
    "not-done": 20,
-   "unclear": 10
+   "unclear": 2
   },
   "keyboard": {}
  },
@@ -318,9 +318,9 @@
    "undecided": 0
   },
   "back": {
-   "fine": 29,
+   "fine": 40,
    "bug": 0,
-   "undecided": 41
+   "undecided": 30
   },
   "keys": {
    "fine": 76,

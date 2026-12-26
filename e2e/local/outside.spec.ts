@@ -138,7 +138,7 @@ test('command line and MCP: a saved test done by another kind of user, kept besi
   test.setTimeout(240_000);
   const id = (await qa(home, ['add', `${SHOP}?bugs=P5`])).out.split(' ')[0] ?? '';
   await qa(home, ['explore', id, '--pages', '3']);
-  const first = await qa(home, ['say', id, 'Add one item, open the cart, click "Checkout" and check that "Please log in to checkout" is visible', '--save']);
+  const first = await qa(home, ['say', id, 'Click "Add to cart: Saffron", click "Cart (1)", click "Checkout" and check that "Please log in to checkout" is visible', '--save']);
   expect(first.code, first.all).toBe(0);
   const testId = (await qa(home, ['tests', id])).out.split(' ')[0] ?? '';
   const keys = await qa(home, ['try', id, testId, '--as', 'keyboard']);
