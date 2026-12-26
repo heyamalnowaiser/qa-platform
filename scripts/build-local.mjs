@@ -3,6 +3,7 @@
 //   page-agent.js   the Lab's own DOM code, bundled to be injected into the page under test
 //   axe.js          axe-core, the accessibility rules, injected into the page under test
 //   server.mjs      the local server (Playwright stays an ordinary dependency, not bundled)
+//   cli.mjs         the command line, and the MCP server for AI assistants (node apps/local/qa.mjs mcp)
 import { copyFileSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -34,20 +35,22 @@ async function main() {
   await buildAgent();
   // The accessibility rules, exactly as published (MPL-2.0, its notice is in the file). They run inside the page under test.
   copyFileSync(resolve(ROOT, 'node_modules/axe-core/axe.min.js'), resolve(OUT, 'axe.js'));
-  await build({
-    ...quiet,
-    configFile: false,
-    root: ROOT,
-    ssr: { noExternal: [/^@qa\//] },
-    build: {
-      outDir: OUT,
-      emptyOutDir: false,
-      target: 'node22',
-      minify: false,
-      ssr: resolve(ROOT, 'apps/local/src/server.ts'),
-      rollupOptions: { external: ['@playwright/test', 'pixelmatch', 'pngjs', /^node:/], output: { format: 'esm', entryFileNames: 'server.mjs' } },
-    },
-  });
+  for (const name of ['server', 'cli']) {
+    await build({
+      ...quiet,
+      configFile: false,
+      root: ROOT,
+      ssr: { noExternal: [/^@qa\//] },
+      build: {
+        outDir: OUT,
+        emptyOutDir: false,
+        target: 'node22',
+        minify: false,
+        ssr: resolve(ROOT, `apps/local/src/${name}.ts`),
+        rollupOptions: { external: ['@playwright/test', 'pixelmatch', 'pngjs', /^@modelcontextprotocol\//, /^zod/, /^node:/], output: { format: 'esm', entryFileNames: `${name}.mjs` } },
+      },
+    });
+  }
   console.log('Local app built in apps/local/dist');
 }
 

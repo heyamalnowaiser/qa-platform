@@ -21,6 +21,9 @@ export function runSecrets(value: unknown, steps: readonly Step[]): { ok: true; 
   return { ok: true, values };
 }
 
+/** Values for the command line and MCP, from the environment only (QA_SECRET_S3): a command line is kept in the shell's history. */
+export const secretsFromEnv = (): Record<string, string> => Object.fromEntries(Object.entries(process.env).flatMap(([name, value]) => (/^QA_SECRET_\w+$/i.test(name) && value ? [[name.slice('QA_SECRET_'.length).toLowerCase(), value]] : [])));
+
 /** A copy of the test for the browser driver, with this run's values in place. */
 export function withSecrets(test: TestCase, values: ReadonlyMap<string, string>): TestCase {
   return { ...test, steps: test.steps.map((step) => (asks(step) && step.kind === 'fill' ? { ...step, value: values.get(step.id) ?? '' } : step)) };

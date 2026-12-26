@@ -3,7 +3,7 @@ import { generatePlaywright, parsePlaywright } from '@qa/codegen';
 import { buildTestCase, lexiconFromMap, understand } from '@qa/language';
 import { shippedMap } from './profiles';
 import { shopProfile } from './profiles/shop';
-import { diffLines, planLines, stepsFromCode, stepsFromPlan, withSteps } from './sync';
+import { diffLines, planLines, stepsFromCode, stepsFromPlan, withSteps } from '@qa/authoring';
 
 const lexicon = (locale: 'en' | 'ar'): ReturnType<typeof lexiconFromMap> => {
   const map = shippedMap('dukkan', locale);

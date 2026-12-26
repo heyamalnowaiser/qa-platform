@@ -1,0 +1,103 @@
+import type { CheckResult } from '@qa/checks';
+import { hideSecrets, type Locale, type Result, type RunResult, type StepStatus } from '@qa/core';
+import { causeLabel, checkName, checkNote, coverageOf, ENOUGH_RUNS, foundText, issueTitle, noteText, reasonText, resultLabel, stamp, steadinessOf, trendOf } from '@qa/reports';
+import { homeSummary, latestChecks, type Workspace } from '@qa/workspace';
+import type { Ran } from './desk';
+
+/** Results as plain text, for a terminal and for an AI assistant. Same words as the page and its files. */
+
+const W = {
+  attempts: ['Attempts: {n}', 'عدد المحاولات: {n}'],
+  cause: ['Likely cause: {cause}', 'السبب الأرجح: {cause}'],
+  steps: ['Steps', 'الخطوات'],
+  notRun: ['not reached', 'ما وصلنا لها'],
+  screen: ['On the screen at that step', 'على الشاشة عند هذي الخطوة'],
+  address: ['Address', 'العنوان'],
+  approve: ['A person has to approve this step, in the app. It cannot be approved from here.', 'هذي الخطوة لازم يوافق عليها شخص من التطبيق. ما تنعطى الموافقة من هنا.'],
+  kept: ['Kept with the project. The app shows it the next time the project is opened.', 'انحفظ مع المشروع. يطلع في التطبيق أول ما ينفتح المشروع مرة ثانية.'],
+  notKept: ['Not kept: this test is not saved.', 'ما انحفظ: هذا الاختبار مو محفوظ.'],
+  looked: ['Looked at', 'انفحص'],
+  limits: ['Limits', 'الحدود'],
+  wrong: ['wrong', 'غلط'],
+  look: ['for a person to decide', 'يحتاج نظرة شخص'],
+  release: ['Can we release?', 'نقدر نطلق؟'],
+  'rel-no-evidence': ['Not enough evidence. No saved test has run.', 'ما فيه دليل كافي. ما اشتغل أي اختبار محفوظ.'],
+  'rel-no': ['No. Something is failing or an issue is open.', 'لا. فيه شيء فاشل أو مشكلة مفتوحة.'],
+  'rel-needs-review': ['A person has to look first. Something is unclear, unfinished or was never run.', 'لازم شخص يشوف أول. فيه شيء مو واضح أو ما اكتمل أو ما اشتغل.'],
+  'rel-yes': ['Yes, as far as the saved tests go.', 'نعم، على حد الاختبارات المحفوظة.'],
+  counts: ['Automated tests: {tests}. Passed {passed}, failed {failed}, no verdict {other}, never run {notRun}.', 'الاختبارات الآلية: {tests}. ناجح {passed}، فاشل {failed}، بدون حكم {other}، ما اشتغل {notRun}.'],
+  byHand: ['By hand, judged by a person: {n} cases, {open} not finished, {bad} failed or blocked.', 'يدوي، بحكم شخص: {n} حالة، {open} ما اكتملت، {bad} فاشلة أو متعطلة.'],
+  bugs: ['Open issues: {n}', 'المشاكل المفتوحة: {n}'],
+  coverage: ['Requirements with a test or a manual case: {covered} of {total}. Passed in all of theirs: {passed} of {total}.', 'متطلبات عليها اختبار أو حالة يدوية: {covered} من {total}. نجحت في كل اللي عليها: {passed} من {total}.'],
+  noCoverage: ['No requirement is written, so coverage cannot be counted.', 'ما فيه متطلبات مكتوبة، فما تنحسب التغطية.'],
+  runs: ['Runs kept: {n}, on {days} day(s).', 'التشغيلات المحفوظة: {n}، في {days} يوم.'],
+  few: ['Not enough runs to speak of a trend (at least {least} on 2 days).', 'التشغيلات ما تكفي عشان نقول فيه اتجاه ({least} على الأقل وفي يومين).'],
+  steady: ['Tests that gave the same answer every time: {steady}. Changed their answer: {changes}. Not enough runs: {few}.', 'اختبارات تعطي نفس الجواب كل مرة: {steady}. تغيّر جوابها: {changes}. تشغيلاتها ما تكفي: {few}.'],
+  checks: ['Page checks, newest of each: {n}', 'فحوص الصفحات، آخر نتيجة لكل واحد: {n}'],
+  times: ['seen {n}, last {at}', 'انشافت {n}، آخرها {at}'],
+} as const satisfies Record<string, readonly [string, string]>;
+
+export const word = (locale: Locale, key: keyof typeof W, params: Record<string, string | number> = {}): string => W[key][locale === 'ar' ? 1 : 0].replace(/\{(\w+)\}/g, (_m, name: string) => String(params[name] ?? ''));
+
+const MARK: Record<StepStatus, string> = { ok: '+', 'check-failed': 'x', 'not-found': '?', error: '!', unconfirmed: '~', held: '!', unsupported: '!' };
+
+/** The verdict in the platform's own words, without a word from the page. */
+export function verdictLines(locale: Locale, run: RunResult): string[] {
+  const { verdict } = run;
+  return [`${resultLabel(locale, verdict.result)}. ${reasonText(locale, verdict.reason)}`, ...(verdict.cause ? [word(locale, 'cause', { cause: causeLabel(locale, verdict.cause) })] : []), word(locale, 'attempts', { n: verdict.attempts }), ...(verdict.reason === 'needs-approval' ? [word(locale, 'approve')] : [])];
+}
+
+/** What was done and seen. It quotes the page. */
+export function evidenceLines(locale: Locale, ran: Ran): string[] {
+  const { run, lines } = ran;
+  const cited = run.attempts.find((attempt) => attempt.number === run.verdict.citedAttempt);
+  const steps = lines.map((line, index) => {
+    const record = cited?.steps.find((one) => one.index === index);
+    return `${index + 1}. [${record ? MARK[record.status] : ' '}] ${line}${record ? ` : ${noteText(locale, record.note)}` : ` (${word(locale, 'notRun')})`}`;
+  });
+  const last = cited?.steps.find((one) => one.stepId === run.verdict.failedStepId) ?? cited?.steps.at(-1);
+  const screen = last?.evidence.visibleText.split('\n').map((line) => line.trim()).filter(Boolean).slice(0, 15) ?? [];
+  return [`${word(locale, 'steps')}:`, ...steps, ...(last ? [`${word(locale, 'address')}: ${last.evidence.url}`] : []), ...(run.verdict.result !== 'passed' && screen.length > 0 ? [`${word(locale, 'screen')}:`, ...screen.map((line) => `  | ${line.slice(0, 200)}`)] : [])];
+}
+
+export function checkLines(locale: Locale, check: CheckResult): string[] {
+  return [
+    `${resultLabel(locale, check.result)}: ${checkName(locale, check.kind)} (/${check.address}, ${check.width})`,
+    `  ${checkNote(locale, check.why)}`,
+    ...check.problems.map((problem) => `  - [${word(locale, problem.weight)}] ${checkNote(locale, problem)}${problem.element ? `  ${problem.element}` : ''}`),
+    `  ${word(locale, 'looked')}: ${check.looked.map((note) => checkNote(locale, note)).join('; ')}`,
+    ...(check.limits.length > 0 ? [`  ${word(locale, 'limits')}: ${check.limits.map((note) => checkNote(locale, note)).join('; ')}`] : []),
+  ];
+}
+
+export function issueLines(locale: Locale, ws: Workspace, appId: string, hide: readonly string[]): string[] {
+  return ws.issues.filter((issue) => issue.appId === appId && issue.status === 'open').sort((a, b) => b.lastSeen - a.lastSeen).map((issue) => hideSecrets(`- ${issue.id}: ${issueTitle(locale, issue)} (${foundText(locale, issue.kind)}; ${word(locale, 'times', { n: issue.count, at: stamp(issue.lastSeen) })})`, [...hide]));
+}
+
+/** The report in short: counted from saved work only, and "not enough" where it is. */
+export function reportLines(locale: Locale, ws: Workspace, appId: string, hide: readonly string[]): string[] {
+  const summary = homeSummary(ws, appId);
+  const cover = coverageOf(ws, appId);
+  const trend = trendOf(ws, appId);
+  const steady = steadinessOf(ws, appId);
+  const checks = latestChecks(ws, appId);
+  const issues = issueLines(locale, ws, appId, hide);
+  const count = (state: string): number => steady.filter((one) => one.state === state).length;
+  return [
+    `${word(locale, 'release')} ${word(locale, `rel-${summary.release}`)}`,
+    word(locale, 'counts', summary.counts),
+    word(locale, 'byHand', { n: ws.cases.filter((one) => one.appId === appId).length, open: summary.needsYou.byHandOpen.length, bad: summary.needsYou.byHandBad.length }),
+    cover.requirements.total > 0 ? word(locale, 'coverage', cover.requirements) : word(locale, 'noCoverage'),
+    word(locale, 'runs', { n: trend.runs, days: trend.days.length }),
+    ...(trend.enough ? [] : [word(locale, 'few', { least: ENOUGH_RUNS })]),
+    ...(steady.length > 0 ? [word(locale, 'steady', { steady: count('steady'), changes: count('changes'), few: count('not-enough') })] : []),
+    word(locale, 'checks', { n: checks.length }),
+    ...checks.map((check) => `- ${resultLabel(locale, check.result)}: ${checkName(locale, check.kind)} (/${check.address})`),
+    word(locale, 'bugs', { n: issues.length }),
+    ...issues,
+  ];
+}
+
+const ORDER: readonly Result[] = ['failed', 'blocked', 'inconclusive', 'passed'];
+/** The worst of several results; nothing at all is no pass. */
+export const worst = (results: readonly Result[]): Result => ORDER.find((one) => results.includes(one)) ?? 'inconclusive';

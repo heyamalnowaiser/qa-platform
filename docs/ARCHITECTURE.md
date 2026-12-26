@@ -17,6 +17,8 @@ packages/workspace   the user's saved work: tests, runs, issues, features, manua
 packages/checks      page checks: what was seen in, verdict out (pure)      (imports core)
 packages/reports     result words, tables, Excel, CSV, bug reports, words of the
                      checks, coverage, trend and steadiness      (imports core, workspace, checks)
+packages/authoring   a test in words and as code, secrets sealed out of it, and the
+                     issue a run leaves behind      (imports core, codegen, explorer, language, workspace)
 packages/runner-playwright  the local engine: the Lab's page code inside a real browser,
                      a Node Driver around it, and the safety rules         (imports core, runner-web)
 packages/runner-mobile  the Android and iOS Drivers: read a screen, find by exact name,
@@ -100,6 +102,14 @@ ios.yml: bundle the suite on Linux -> on a Mac, for one language: build the app 
 - **Speed** first visits the page with the guards on. Only when it stayed on the site are five clean loads measured without them, because the guards slow a page down.
 - **Visual change** takes two pictures one after the other. What differs between them moves by itself and is left out; when that is more than a fifth of the page, nothing is judged. Accepted pictures are local and are not exported.
 - **The report** (`apps/web/src/report.ts`) draws `coverageOf`, `trendOf` and `steadinessOf` from `packages/reports/src/stats.ts`. They only count saved runs.
+
+## Command line and MCP (Stage 6)
+
+- **One engine, three doors.** The page, `apps/local/src/cli.ts` and `apps/local/src/mcp.ts` use the same `Engine`, language rules, verdicts and wording. `desk.ts` holds what the last two can do; `tell.ts` turns results into text. What the Lab knew alone (sealing secrets, wording a step, the issue of a failed run) moved to `packages/authoring`.
+- **They never write the saved work.** The page keeps it in memory and writes all of it at each change, so a second writer would lose results. They add lines to `outside-work.ndjson` in the project's folder; the server takes them in when the page opens the project (`inbox.ts`). A line is counted once, also when the app stops half way.
+- **Limits of an assistant** are in what is offered: no tool takes a website address, approves a step or accepts a picture. On a real site, steps that change data are held whatever the project's own setting is.
+- **Text from a website** is put between marks with a random number, and the server's instructions say that it is data. This lowers the risk that an assistant follows such text; it cannot remove it. That is why the limits above do not depend on the assistant.
+- MCP runs over standard input and output, through the official SDK. It opens no port.
 
 ## Test model (`packages/core/src/model.ts`)
 

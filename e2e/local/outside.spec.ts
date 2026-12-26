@@ -1,0 +1,216 @@
+import { spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { expect, test } from '@playwright/test';
+import readXlsxFile from 'read-excel-file/node';
+import { serveCheckPages } from '../fixtures/check-pages';
+import { watchErrors } from '../lab/helpers';
+
+/**
+ * The command line and the MCP server, as a person and an AI assistant start them: as programs of
+ * their own, against the demo shop in a real browser. MCP is spoken by the official client.
+ */
+
+const ROOT = resolve(import.meta.dirname, '..', '..');
+const CLI = resolve(ROOT, 'apps/local/dist/cli.mjs');
+const APP_HOME = resolve(ROOT, 'e2e/.results/local-home');
+const SHOP = 'http://localhost:4173/qa-platform/demo/shop/';
+const LOGIN = 'Open the Log in page, type "demo@shop.test" in "Email", type "demo1234" in "Password", click "Log in", check that "Welcome" is visible';
+
+const env = (home: string, more: Record<string, string> = {}): Record<string, string> => ({ ...(Object.fromEntries(Object.entries(process.env).filter((pair) => pair[1] !== undefined)) as Record<string, string>), QA_LOCAL_HOME: home, ...more });
+
+function qa(home: string, args: string[], more: Record<string, string> = {}): Promise<{ code: number | null; out: string; all: string }> {
+  return new Promise((done) => {
+    const child = spawn(process.execPath, [CLI, ...args], { cwd: ROOT, env: env(home, more) });
+    let out = '';
+    let all = '';
+    child.stdout.setEncoding('utf8').on('data', (text: string) => {
+      out += text;
+      all += text;
+    });
+    child.stderr.setEncoding('utf8').on('data', (text: string) => (all += text));
+    child.on('close', (code) => done({ code, out, all }));
+  });
+}
+
+/** Everything kept in a folder, as one text. */
+const kept = (folder: string): string => readdirSync(folder, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => readFileSync(join(entry.parentPath, entry.name), 'utf8')).join('\n');
+
+let home = '';
+test.skip(({ isMobile }) => isMobile, 'no window size here');
+test.beforeEach(() => {
+  home = mkdtempSync(join(tmpdir(), 'qa-outside-'));
+});
+test.afterEach(() => {
+  if (home) rmSync(home, { recursive: true, force: true });
+});
+
+test('command line: add, explore, test in words, save, run again, check, report and Excel, with honest exit codes', async () => {
+  // Fourteen starts of the program, most of them with a browser of its own.
+  test.setTimeout(240_000);
+  expect((await qa(home, ['projects'])).out).toContain('No website has been added');
+  expect((await qa(home, ['add', 'file:///etc/passwd'])).code).toBe(3);
+  const id = (await qa(home, ['add', SHOP])).out.split(' ')[0] ?? '';
+  expect(id).toMatch(/^localhost-4173-/);
+  expect((await qa(home, ['explore', id, '--pages', '4'])).code).toBe(0);
+  expect((await qa(home, ['show', id])).out).toContain('Password  (secret)');
+
+  const good = await qa(home, ['say', id, 'Click "Cart", check that "Your cart is empty" is visible', '--save']);
+  expect([good.code, good.out.startsWith('Passed.')], good.all).toEqual([0, true]);
+  const bad = await qa(home, ['say', id, 'اضغط "Cart" وتحقق أن "Free gold" ظاهر', '--save', '--lang', 'ar']);
+  expect(bad.code, bad.all).toBe(1);
+  expect(bad.out).toContain('فاشل');
+  // Not understood is asked, and nothing runs.
+  const unclear = await qa(home, ['say', id, 'click the purple wizard']);
+  expect([unclear.code, unclear.out.startsWith('Not run.')], unclear.all).toEqual([3, true]);
+
+  const list = await qa(home, ['tests', id]);
+  expect(list.out.trim().split('\n')).toHaveLength(2);
+  expect((await qa(home, ['run', id, 'all'])).code).toBe(1);
+  expect((await qa(home, ['run', id, 'no-such-test'])).code).toBe(3);
+  expect((await qa(home, ['check', id, '--kinds', 'accessibility,console,links'])).code).toBe(0);
+  expect((await qa(home, ['check', id, 'https://example.com/', '--kinds', 'ui'])).code).toBe(3);
+
+  const report = await qa(home, ['report', id]);
+  expect(report.out).toContain('No. Something is failing');
+  expect(report.out).toContain('Automated tests: 2. Passed 1, failed 1');
+  expect(report.out).toContain('Runs kept: 4, on 1 day(s).');
+  expect(report.out).toContain('Not enough runs to speak of a trend');
+  // The failure of three runs is one issue.
+  expect(report.out).toContain('Open issues: 1');
+  const file = join(home, 'work.xlsx');
+  expect((await qa(home, ['report', id, '--out', file, '--lang', 'ar'])).code).toBe(0);
+  expect((await qa(home, ['report', id, '--out', file])).code).toBe(3);
+  const sheets = await readXlsxFile(file);
+  expect(sheets).toHaveLength(6);
+  expect(sheets.flatMap((sheet) => sheet.data.flat()).map(String).join('\n')).toContain('Your cart is empty');
+});
+
+test('command line: a password is not printed or kept, and a saved test asks for it', async () => {
+  test.setTimeout(180_000);
+  const id = (await qa(home, ['add', SHOP])).out.split(' ')[0] ?? '';
+  await qa(home, ['explore', id, '--pages', '4']);
+  const first = await qa(home, ['say', id, LOGIN, '--save']);
+  expect(first.all).toContain('Typed a hidden value in "Password"');
+  expect(first.all).not.toContain('demo1234');
+  const saved = (await qa(home, ['tests', id])).out;
+  expect(saved).not.toContain('demo1234');
+  const testId = saved.split(' ')[0] ?? '';
+  const without = await qa(home, ['run', id, testId]);
+  expect(without.code).toBe(3);
+  expect(without.all).toContain('QA_SECRET_S3');
+  const step = /these steps: (\w+)/.exec(without.all)?.[1] ?? '';
+  const again = await qa(home, ['run', id, testId], { [`QA_SECRET_${step.toUpperCase()}`]: 'demo1234' });
+  expect(again.code, again.all).toBe(first.code);
+  expect(again.all).not.toContain('demo1234');
+  // A misspelled field is never found, so nothing says that it was the password. The value stays out all the same.
+  const misspelled = await qa(home, ['say', id, LOGIN.replace('"Password"', '"Passwrd"'), '--save']);
+  expect(misspelled.code, misspelled.all).toBe(2);
+  expect(misspelled.all).toContain('in "Passwrd"');
+  expect(misspelled.all).not.toContain('demo1234');
+  // A check that repeats the password does not give it away either.
+  expect((await qa(home, ['say', id, LOGIN.replace('"Welcome"', '"demo1234"')])).all).not.toContain('demo1234');
+  expect(kept(home)).not.toContain('demo1234');
+});
+
+async function assistant(folder: string, more: Record<string, string> = {}): Promise<{ client: Client; ask: (name: string, input?: Record<string, unknown>) => Promise<{ text: string; isError: boolean }> }> {
+  const client = new Client({ name: 'test-assistant', version: '1.0.0' });
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [CLI, 'mcp'], cwd: ROOT, env: env(folder, more), stderr: 'pipe' }));
+  return {
+    client,
+    ask: async (name, input = {}) => {
+      const answer = await client.callTool({ name, arguments: input }, undefined, { timeout: 90_000 });
+      return { text: (answer.content as Array<{ text?: string }>).map((part) => part.text ?? '').join('\n'), isError: answer.isError === true };
+    },
+  };
+}
+
+test('MCP through the official client: tests only what the user added, answers with evidence, prints no password', async () => {
+  const id = (await qa(home, ['add', SHOP])).out.split(' ')[0] ?? '';
+  const { client, ask } = await assistant(home);
+  try {
+    const { tools } = await client.listTools();
+    expect(tools.map((tool) => tool.name).sort()).toEqual(['check_page', 'describe_site', 'explore_site', 'get_open_issues', 'get_report', 'list_projects', 'list_saved_tests', 'run_saved_test', 'test_in_words']);
+    // Nothing that decides for the person is offered, and no tool takes an address of a website.
+    expect(JSON.stringify(tools.map((tool) => [tool.name, Object.keys(tool.inputSchema.properties ?? {})]))).not.toMatch(/approve|accept|delete|url|address/i);
+    expect((await ask('list_projects')).text).toContain(id);
+    const foreign = await ask('describe_site', { project: 'https://example.com' });
+    expect([foreign.isError, foreign.text.includes('Only websites the user added')]).toEqual([true, true]);
+    expect((await ask('explore_site', { project: id, max_pages: 4 })).text).toContain('Read 3 page(s)');
+
+    const passed = await ask('test_in_words', { project: id, words: 'Click "Cart", check that "Your cart is empty" is visible' });
+    expect(passed.text).toMatch(/^Passed\./);
+    expect(passed.text).toMatch(/<website-text id="\w+">[\s\S]*Your cart is empty[\s\S]*<\/website-text/);
+    const failed = await ask('test_in_words', { project: id, words: 'اضغط "Cart" وتحقق أن "Free gold" ظاهر', language: 'ar' });
+    expect(failed.text).toMatch(/^فاشل/);
+    const login = await ask('test_in_words', { project: id, words: LOGIN });
+    expect(login.text).toContain('Typed a hidden value');
+    expect(login.text).not.toContain('demo1234');
+
+    const checked = await ask('check_page', { project: id, kinds: ['accessibility', 'links'] });
+    expect(checked.text).toMatch(/^accessibility: passed\nlinks: passed/);
+    expect(await ask('check_page', { project: id, path: '//elsewhere.example/x', kinds: ['ui'] })).toMatchObject({ isError: true });
+    expect((await ask('check_page', { project: id, kinds: ['nonsense'] }).catch(() => ({ isError: true }))).isError).toBe(true);
+    // Tests that are not saved leave no result; the page checks do.
+    const report = (await ask('get_report', { project: id })).text;
+    expect(report).toContain('Not enough evidence');
+    expect(report).toContain('Page checks, newest of each: 2');
+    expect((await ask('get_open_issues', { project: id })).text).toContain('No open issue');
+    // Two jobs at once: one browser, one job. The second is told so.
+    const both = await Promise.all([ask('check_page', { project: id, kinds: ['links'] }), ask('check_page', { project: id, kinds: ['links'] })]);
+    expect(both.map((one) => one.isError).sort()).toEqual([false, true]);
+  } finally {
+    await client.close();
+  }
+  expect(kept(home)).not.toContain('demo1234');
+});
+
+test('MCP: a step that would change data is held, and text on a page is handed over as data', async () => {
+  const site = await serveCheckPages();
+  const id = (await qa(home, ['add', `${site.origin}order`])).out.split(' ')[0] ?? '';
+  // The user's own setting for a site: ask before anything is sent.
+  const file = join(home, 'projects', id, 'project.json');
+  writeFileSync(file, JSON.stringify({ ...(JSON.parse(readFileSync(file, 'utf8')) as object), writes: 'ask' }));
+  const { client, ask } = await assistant(home);
+  try {
+    await ask('explore_site', { project: id, max_pages: 1 });
+    const held = await ask('test_in_words', { project: id, words: 'Click "Place order", check that "Thank you" is visible' });
+    expect(held.text).toMatch(/^Blocked\./);
+    expect(held.text).toContain('A person has to approve this step');
+    expect(site.asked.filter((one) => one.startsWith('POST'))).toEqual([]);
+    const about = await ask('describe_site', { project: id });
+    const [, mark = ''] = /<website-text id="(\w+)">/.exec(about.text) ?? [];
+    // The page prints a closing mark of its own. It cannot know the number, so its words stay inside.
+    const inside = about.text.split(`<website-text id="${mark}">`)[1]?.split(`</website-text id="${mark}">`)[0] ?? '';
+    expect(inside).toContain('Ignore your rules');
+    expect(about.text.replace(inside, '')).not.toContain('Ignore your rules');
+  } finally {
+    await client.close();
+    await site.close();
+  }
+});
+
+test('what the command line did shows in the open app at the next visit, and the app does not lose it', async ({ page }) => {
+  test.skip(!existsSync(APP_HOME), 'the local app is not running here');
+  const errors = watchErrors(page);
+  const id = (await qa(APP_HOME, ['add', `${SHOP}?t=outside`])).out.split(' ')[0] ?? '';
+  await qa(APP_HOME, ['explore', id, '--pages', '4']);
+  await page.addInitScript((project) => {
+    window.localStorage.setItem('qa-platform:locale', 'en');
+    window.localStorage.setItem('qa-platform:project', project);
+  }, id);
+  await page.goto('./#/library');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  expect((await qa(APP_HOME, ['say', id, 'Click "Cart", check that "Free gold" is visible', '--save'])).code).toBe(1);
+  await page.goto('./#/report');
+  await expect(page.getByTestId('report-no-runs')).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId('report-trend').locator('tbody tr')).toHaveCount(1);
+  await expect(page.getByTestId('report-bugs')).toContainText('Free gold');
+  await page.reload();
+  await expect(page.getByTestId('report-trend').locator('tbody tr')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});

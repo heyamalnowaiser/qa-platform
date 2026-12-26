@@ -1,17 +1,16 @@
+import { diffLines, DUMMY_SECRET, exportable, failureIssue, issueOf, keptValues, linesHideValue, planLines, questionText, restoreSteps, sayStep, sealSecrets, secretByName, secretSteps, siteFindingIssue, stepsFromCode, stepsFromPlan, tellStep, veilText, withSteps, type About, type DiffLine, type Problem } from '@qa/authoring';
 import { generatePlaywright, parsePlaywright } from '@qa/codegen';
-import { hideSecrets, pagePath, runTest, type AppProfile, type Locale, type RunResult, type Step, type StepRecord, type StepStatus, type TestCase } from '@qa/core';
+import { pagePath, runTest, type AppProfile, type Locale, type RunResult, type Step, type StepRecord, type StepStatus, type TestCase } from '@qa/core';
 import { DEFAULT_LIMITS, explore, type ExploreOptions } from '@qa/explorer';
 import { buildTestCase, closestChoices, stepSignature, testFromSteps, understand, type Choice, type ChoiceKind, type DraftStep, type Part, type QuestionOption, type Understanding } from '@qa/language';
 import { DomDriver, HealingDriver, type Heal, type HealStop } from '@qa/runner-web';
 import { scenariosFor as scenariosForTopic, type Scenario, type ScenarioCategory } from '@qa/scenarios';
 import { createBuilder, type BuilderKind } from './builder';
-import { DUMMY_SECRET, exportable, linesHideValue, privateValues, reportLines, restoreSteps, sealSecrets, veilText } from './seal';
 import { IframeHost } from './host';
-import { causeLabel, noteText, questionText, reasonText, resultLabel, scenarioTypeReason, scenarioWhy, t, type StringKey } from './i18n';
+import { causeLabel, noteText, reasonText, resultLabel, scenarioTypeReason, scenarioWhy, t, type StringKey } from './i18n';
 import { isLocal, localApi, LocalError } from './local';
 import { CLINIC_SAMPLES, SAMPLES } from './samples';
 import { allProfiles, allProjects, closeProject, currentProfile, currentProject, demoVariant, lexiconFor, mapFor, openProject, rememberExploration, rememberSite, scenariosFor, selectProfile, workspace } from './session';
-import { diffLines, planLines, sayStep, stepsFromCode, stepsFromPlan, withSteps, type DiffLine, type Problem } from './sync';
 import { downloadBug, copyBug } from './exports';
 import { picturesView } from './pictures';
 import { h } from './ui';
@@ -172,25 +171,14 @@ export function createLab(options: LabOptions): HTMLElement {
     const lexicon = lexiconFor(profile, locale);
     return { profile, locale, glossary: workspace.value.glossary, ...(lexicon ? { lexicon } : {}) };
   };
-  const isSecret = (field: string): boolean => lexiconFor(profile, locale)?.fields.some((f) => f.name === field && f.secret) ?? /pass|كلمة المرور|سري/i.test(field);
+  const isSecret = (field: string): boolean => secretByName(lexiconFor(profile, locale))(field);
+  /** Read at each use: the app under test can change while the Lab is open. */
+  const about = (): About => ({ profile, isSecret });
   const say = (step: Step | DraftStep, forLocale: Locale = locale): string => sayStep(profile, forLocale, { id: '', ...step } as Step, step.kind === 'fill' && (step.secret !== undefined || isSecret(step.target.name)));
-  /** Values this test types for secret fields. They stay in the test, so it can run again, and never go into a report or exported code. */
-  const kept = (test: TestCase, run?: RunResult | null): string[] => privateValues(test, profile, secretFieldOf(test, run));
-  /** A field is secret by its name, or because the driver met a secret field when it typed. */
-  const secretFieldOf = (test: TestCase, run?: RunResult | null) => (name: string): boolean => {
-    const met = new Set(run?.attempts.flatMap((attempt) => attempt.steps.filter((record) => record.note.code === 'filled-secret').map((record) => record.stepId)));
-    return isSecret(name) || test.steps.some((step) => step.kind === 'fill' && step.target.name === name && met.has(step.id));
-  };
-  /** A step of a test in words, without any value the test types for a secret field, whichever step repeats it. */
-  const tell = (test: TestCase, step: Step, run?: RunResult | null): string => reportLines({ ...test, steps: [step] }, profile, [...new Set([...kept(test, run), ...(step.kind === 'fill' && step.value !== '' && secretFieldOf(test, run)(step.target.name) ? [step.value] : [])])])[0] ?? '';
+  const kept = (test: TestCase, run?: RunResult | null): string[] => keptValues(about(), test, run);
+  const tell = (test: TestCase, step: Step, run?: RunResult | null): string => tellStep(about(), test, step, run);
   const codeOf = (test: TestCase, run?: RunResult | null, passing?: RunResult): ReturnType<typeof generatePlaywright> => generatePlaywright(exportable(test, kept(test, run)), passing);
-  /** Reports an issue with every such value out of its words and out of its key. */
-  const report = (test: TestCase, run: RunResult | null, issue: Pick<Issue, 'fingerprint' | 'kind' | 'what' | 'evidence' | 'expected' | 'address'>, steps: Step[] = test.steps): Issue => {
-    const values = kept(test, run);
-    const what = { code: issue.what.code, params: Object.fromEntries(Object.entries(issue.what.params).map(([name, text]) => [name, hideSecrets(text, values)])) };
-    const covers = workspace.test(test.id);
-    return workspace.reportIssue({ ...issue, ...(issue.evidence ? { evidence: issue.evidence.map((line) => hideSecrets(line, values)) } : {}), ...(issue.expected ? { expected: hideSecrets(issue.expected, values) } : {}), ...(issue.address ? { address: hideSecrets(issue.address, values) } : {}), ...(covers?.featureId ? { featureId: covers.featureId, requirementIds: [...(covers.requirementIds ?? [])] } : {}), what, fingerprint: hideSecrets(issue.fingerprint, values), appId: test.appId, locale: test.locale, steps: reportLines({ ...test, steps }, profile, values), testIds: [test.id] });
-  };
+  const report = (test: TestCase, run: RunResult | null, issue: Pick<Issue, 'fingerprint' | 'kind' | 'what' | 'evidence' | 'expected' | 'address'>, steps: Step[] = test.steps): Issue => workspace.reportIssue(issueOf(about(), test, run, issue, steps, workspace.test(test.id)));
   /** The steps of a test whose value is asked for at every run and has not been typed in this visit. */
   const missingSecrets = (test: TestCase): Step[] => test.steps.filter((step) => step.kind === 'fill' && step.secret === 'ask' && !state.secrets.get(test.id)?.has(step.id));
 
@@ -1146,16 +1134,10 @@ export function createLab(options: LabOptions): HTMLElement {
   };
 
   /** What the screen showed at the failed check, as short lines: enough to recognise it, not the whole page. */
-  const screenLines = (text: string): string[] => text.split('\n').map((line) => line.trim().slice(0, 300)).filter(Boolean).slice(0, 40);
 
   const reportFailure = (test: TestCase, run: RunResult): Issue | undefined => {
-    const { verdict } = run;
-    if (verdict.result !== 'failed' || verdict.cause !== 'product-bug' || !verdict.failedStepId) return undefined;
-    const index = test.steps.findIndex((s) => s.id === verdict.failedStepId);
-    const step = test.steps[index];
-    const record = run.attempts.find((a) => a.number === verdict.citedAttempt)?.steps.find((r) => r.stepId === verdict.failedStepId);
-    if (!step || !record) return undefined;
-    return report(test, run, { fingerprint: `${test.appId}|${test.locale}|check|${stepSignature(step)}|${record.note.code}|${record.note.params.actual ?? ''}`, kind: 'failed-check', what: record.note, expected: tell(test, step, run), evidence: screenLines(record.evidence.visibleText), address: record.evidence.url }, test.steps.slice(0, index + 1));
+    const issue = failureIssue(about(), test, run, workspace.test(test.id));
+    return issue ? workspace.reportIssue(issue) : undefined;
   };
 
   /** Said from the test itself: the event of a step never repeats what is typed. */
@@ -1290,7 +1272,7 @@ export function createLab(options: LabOptions): HTMLElement {
     try {
       const { run } = await execute(test, true, false);
       // A secret field that exploring never saw is known once the real browser has typed into it: sealed now, before the test is shown or kept.
-      const found = new Set(run.attempts.flatMap((attempt) => attempt.steps.filter((record) => record.note.code === 'filled-secret').map((record) => record.stepId)));
+      const found = secretSteps(run);
       const ran = test;
       test = seal(ran, (name) => ran.steps.some((step) => step.kind === 'fill' && step.target.name === name && found.has(step.id)));
       showRun(test, run, vague);
@@ -1344,11 +1326,7 @@ export function createLab(options: LabOptions): HTMLElement {
         rememberSite(data);
         profile = currentProfile();
         scenarioSteps.clear();
-        for (const finding of data.findings) {
-          // One cause is one issue: which element, a few examples as evidence, and on how many pages it was seen.
-          const where = finding.seenOn && finding.seenOn.length > 0 ? [tr('isSeenOn', { count: finding.count ?? 1, pages: finding.pages ?? 1, list: finding.seenOn.join('  ') })] : [];
-          workspace.reportIssue({ fingerprint: `${profile.id}|finding|${finding.code}|${finding.detail}`, kind: 'finding', appId: profile.id, locale, what: { code: `finding-${finding.code}`, params: { detail: finding.detail } }, steps: finding.path.map((step) => say(step)), evidence: [...finding.evidence, ...where], basis: finding.basis, testIds: [] });
-        }
+        for (const finding of data.findings) workspace.reportIssue(siteFindingIssue(about(), locale, finding));
       }
       const surveys = data.map.states.map((entry) => entry.survey);
       const count = (pick: (survey: (typeof surveys)[number]) => string[]): number => new Set(surveys.flatMap(pick)).size;

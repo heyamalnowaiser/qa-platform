@@ -1,0 +1,202 @@
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { extname, join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import { CHECK_KINDS, RUNS_IN, type CheckKind } from '@qa/checks';
+import type { Locale, Result } from '@qa/core';
+import { checkName, resultLabel, toCsv, toXlsx, workTables, TABLE_IDS, type TableId } from '@qa/reports';
+import { projectFrom } from './address';
+import { Desk, DeskError } from './desk';
+import { Busy, Engine } from './engine';
+import { serveMcp } from './mcp';
+import { secretsFromEnv } from './secrets';
+import { Store } from './store';
+import { checkLines, evidenceLines, reportLines, verdictLines, word, worst } from './tell';
+
+/** QA Platform in a terminal. Exit codes: 0 passed or done, 1 failed, 2 no verdict (inconclusive or blocked), 3 could not start. */
+
+const HELP = `QA Platform, command line
+
+  npm run qa -- <command>
+
+  projects                       your websites
+  add <address>                  add a website you own or may test
+  explore <project>              read the site and draw its map (nothing is pressed)
+  show <project>                 its pages, buttons and fields
+  tests <project>                saved tests
+  run <project> <test|all>       run a saved test, or all of them
+  say <project> "<words>"        run a test in everyday Arabic or English
+                                 --yes   run it when a word was matched by a close guess
+                                 --save  keep the test and its result
+  check <project> [path]         check a page: ${CHECK_KINDS.join(', ')}
+                                 --kinds a,b   --phone (375 wide)
+                                 --status 200 --contains text --field a.b --equals value   (for api)
+  report <project>               what the saved work says
+                                 --out file.xlsx | file.csv (--table ${TABLE_IDS.join('|')})
+  mcp                            serve AI assistants over MCP (stdio); they start it with:
+                                 node <this folder>/apps/local/qa.mjs mcp
+
+  <project> is an id from "projects", or a part of it that only one has.
+  --lang ar                      answers in Arabic
+  A test that asks for a password reads it from QA_SECRET_<STEP>, for example QA_SECRET_S3.
+  A step that would send or change data on a real site is never done from here.`;
+
+const OPTIONS = { lang: { type: 'string' }, yes: { type: 'boolean' }, save: { type: 'boolean' }, kinds: { type: 'string' }, phone: { type: 'boolean' }, status: { type: 'string' }, contains: { type: 'string' }, field: { type: 'string' }, equals: { type: 'string' }, out: { type: 'string' }, table: { type: 'string' }, pages: { type: 'string' }, help: { type: 'boolean', short: 'h' } } as const;
+const CODE: Record<Result, number> = { passed: 0, failed: 1, inconclusive: 2, blocked: 2 };
+
+class Usage extends Error {}
+
+const print = (...lines: string[]): void => void process.stdout.write(`${lines.join('\n')}\n`);
+const aside = (line: string): void => void process.stderr.write(`${line}\n`);
+
+export const makeDesk = (): Desk => {
+  const read = (name: string): string => readFileSync(join(import.meta.dirname, name), 'utf8');
+  const store = new Store();
+  return new Desk(store, new Engine(store, read('page-agent.js'), read('axe.js')));
+};
+
+const REFUSED: Record<DeskError['code'], string> = {
+  'no-project': 'No project is called "{x}". See: npm run qa -- projects',
+  'many-projects': 'More than one project fits: {x}',
+  'no-test': 'No saved test is called "{x}". See: npm run qa -- tests <project>',
+  'many-tests': 'More than one test fits: {x}',
+  'bad-test': 'This test cannot run on a website (it has no steps, or a step only a phone knows).',
+  'needs-secret': 'The test asks for a value that is never saved. Put it in the environment for these steps: {x} (for example QA_SECRET_S3), or run the test in the app.',
+  'bad-path': '"{x}" is not a path on this website.',
+  stopped: 'Stopped.',
+  failed: 'The browser did not finish the job.',
+};
+
+function kindsOf(text: string | undefined): CheckKind[] {
+  if (!text) return CHECK_KINDS.filter((kind) => RUNS_IN[kind].local && kind !== 'api' && kind !== 'visual');
+  const asked = text.split(',').map((one) => one.trim());
+  const unknown = asked.filter((one) => !CHECK_KINDS.some((kind) => kind === one));
+  if (unknown.length > 0) throw new Usage(`Unknown check: ${unknown.join(', ')}. Known: ${CHECK_KINDS.join(', ')}`);
+  return CHECK_KINDS.filter((kind) => asked.includes(kind));
+}
+
+async function main(): Promise<number> {
+  const { values: flags, positionals } = parseArgs({ allowPositionals: true, options: OPTIONS });
+  const [command, wanted, rest] = positionals;
+  if (!command || flags.help) {
+    print(HELP);
+    return command || flags.help ? 0 : 3;
+  }
+  const locale: Locale = flags.lang === 'ar' ? 'ar' : 'en';
+  const desk = makeDesk();
+  if (command === 'mcp') {
+    await serveMcp(desk);
+    return 0;
+  }
+  process.once('SIGINT', () => void desk.stop());
+  try {
+    if (command === 'projects') {
+      const all = desk.projects();
+      print(...(all.length === 0 ? ['No website has been added yet. Add one: npm run qa -- add <address>'] : all.map((one) => `${one.id}  ${one.origin}${one.startPath}  ${one.explored ? `${one.pages} page(s)` : 'not explored'}`)));
+      return 0;
+    }
+    if (command === 'add') {
+      const made = projectFrom(wanted, -1);
+      if (typeof made === 'string') throw new Usage('That is not a web address.');
+      if (!desk.store.project(made.id)) desk.store.saveProject(made);
+      print(`${made.id}  ${made.origin}${made.startPath}`, made.writes === 'allow' ? 'On this computer: tests may press and type freely.' : 'A real site: reading only. A step that would send or change data is held.');
+      return 0;
+    }
+    if (!['explore', 'show', 'tests', 'run', 'say', 'check', 'report'].includes(command)) throw new Usage(`Unknown command: ${command}`);
+    if (!wanted) throw new Usage(`Which project? ${command} <project>`);
+    const project = desk.project(wanted);
+    const step = (line: string, status: string): void => aside(`  [${status}] ${line}`);
+
+    if (command === 'explore') {
+      const { site, kept } = await desk.explore(project, Number(flags.pages ?? 8) || 8, locale, (pages, last) => aside(`  ${pages} ${last}`));
+      if (!kept) {
+        print('No page could be read. What was known before is unchanged.');
+        return 2;
+      }
+      print(`${site.profile.pages.length} page(s), ${site.findings.length} finding(s).`);
+      return 0;
+    }
+    if (command === 'show') {
+      const seen = desk.describe(project, locale);
+      if (!seen.explored) print('Not explored yet, so only the first page is known. Run: explore');
+      print('Pages:', ...seen.pages.map((page) => `  ${page.name}  ${page.path}`), 'Buttons:', ...seen.buttons.map((name) => `  ${name}`), 'Links:', ...seen.links.map((name) => `  ${name}`), 'Fields:', ...seen.fields.map((field) => `  ${field.name}${field.secret ? '  (secret)' : ''}`));
+      return 0;
+    }
+    if (command === 'tests') {
+      const tests = desk.savedTests(project);
+      print(...(tests.length === 0 ? ['No test is saved in this project.'] : tests.map((one) => `${one.id}  ${one.title}  ${one.last ? resultLabel(locale, one.last) : '-'}`)));
+      return 0;
+    }
+    if (command === 'run') {
+      if (!rest) throw new Usage('Which test? run <project> <test|all>');
+      const ids = rest === 'all' ? desk.savedTests(project).filter((one) => one.type === 'automation').map((one) => one.id) : [rest];
+      if (ids.length === 0) throw new Usage('No automated test is saved in this project.');
+      const results: Result[] = [];
+      let skipped = false;
+      for (const id of ids) {
+        try {
+          const ran = await desk.runSaved(project, id, secretsFromEnv(), step);
+          results.push(ran.run.verdict.result);
+          print(`== ${ran.test.id}`, ...verdictLines(locale, ran.run), ...evidenceLines(locale, ran), word(locale, 'kept'), '');
+        } catch (error) {
+          // One test that cannot start does not hide the results of the others, and it is no pass either.
+          if (ids.length === 1 || !(error instanceof DeskError) || error.code === 'stopped') throw error;
+          print(`== ${id}`, REFUSED[error.code].replace('{x}', () => error.detail), '');
+          skipped = true;
+        }
+      }
+      const code = CODE[worst(results)];
+      return code === 0 && skipped ? 2 : code;
+    }
+    if (command === 'say') {
+      if (!rest) throw new Usage('What should be tested? say <project> "<words>"');
+      const said = await desk.say(project, positionals.slice(2).join(' '), { locale: /[\u0600-\u06FF]/.test(rest) ? 'ar' : flags.lang === 'ar' ? 'ar' : 'en', confirmed: flags.yes === true, save: flags.save === true, onStep: step });
+      if (said.kind === 'unclear') {
+        print('Not run. Something is unclear:', ...said.questions.map((question) => `  ${question}`));
+        return 3;
+      }
+      if (said.kind === 'confirm') {
+        print('Not run. A word was matched by a close guess. If these steps are right, add --yes:', ...said.lines.map((line, index) => `  ${index + 1}. ${line}`));
+        return 3;
+      }
+      print(...verdictLines(locale, said.ran.run), ...evidenceLines(locale, said.ran), ...(said.assumption.length > 0 ? ['Not checked, because you did not say it:', ...said.assumption.map((line) => `  ${line}`)] : []), word(locale, said.ran.kept ? 'kept' : 'notKept'));
+      return CODE[said.ran.run.verdict.result];
+    }
+    if (command === 'check') {
+      const kinds = kindsOf(flags.kinds);
+      const status = Number(flags.status ?? 200);
+      if (!Number.isInteger(status) || status < 100 || status > 599) throw new Usage('--status is a number from 100 to 599.');
+      const results = await desk.check(project, { ...(rest === undefined ? {} : { path: rest }), kinds, size: flags.phone ? 'phone' : 'desktop', locale, ...(kinds.includes('api') ? { api: { status, ...(flags.contains ? { contains: flags.contains } : {}), ...(flags.field ? { field: flags.field, ...(flags.equals ? { equals: flags.equals } : {}) } : {}) } } : {}) }, (check) => aside(`  ${checkName(locale, check.kind)}: ${check.result}`));
+      print(...results.flatMap((check) => [...checkLines(locale, check), '']), word(locale, 'kept'));
+      return results.length < kinds.length ? 2 : CODE[worst(results.map((check) => check.result))];
+    }
+    const work = desk.work(project);
+    const hide = desk.hidden(project);
+    if (!flags.out) {
+      print(...reportLines(locale, work, project.id, hide));
+      return 0;
+    }
+    const file = resolve(process.env.INIT_CWD ?? process.cwd(), flags.out);
+    if (existsSync(file)) throw new Usage(`${file} exists already. Nothing was overwritten.`);
+    const tables = workTables(work, { locale, appId: project.id, hide });
+    if (extname(file).toLowerCase() === '.xlsx') writeFileSync(file, toXlsx(TABLE_IDS.map((id) => tables[id]), { rtl: locale === 'ar' }));
+    else if (extname(file).toLowerCase() === '.csv') {
+      const table = TABLE_IDS.find((id): id is TableId => id === (flags.table ?? 'tests'));
+      if (!table) throw new Usage(`Unknown table. Known: ${TABLE_IDS.join(', ')}`);
+      writeFileSync(file, toCsv(tables[table]));
+    } else throw new Usage('--out takes a name that ends in .xlsx or .csv');
+    print(file);
+    return 0;
+  } finally {
+    await desk.close();
+  }
+}
+
+try {
+  process.exitCode = await main();
+} catch (error) {
+  if (error instanceof DeskError) aside(REFUSED[error.code].replace('{x}', () => error.detail));
+  else if (error instanceof Usage || (error instanceof TypeError && 'code' in error && String(error.code).startsWith('ERR_PARSE_ARGS'))) aside(`${error.message}\nHelp: npm run qa -- --help`);
+  else if (error instanceof Busy) aside('Another job is running.');
+  else aside(`It did not work: ${error instanceof Error ? (error.message.split('\n')[0] ?? '') : String(error)}`);
+  process.exitCode = 3;
+}

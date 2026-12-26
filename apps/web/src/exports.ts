@@ -3,7 +3,7 @@ import { bugReport, stamp, TABLE_IDS, toCsv, toExcelCsv, toXlsx, workTables, typ
 import { knownPasswords } from '@qa/workspace';
 import { t } from './i18n';
 import { PROFILES } from './profiles';
-import { DUMMY_SECRET, published } from './seal';
+import { DUMMY_SECRET, published } from '@qa/authoring';
 import { currentProfile, currentProject, workspace } from './session';
 import { h } from './ui';
 import type { Issue } from './workspace';

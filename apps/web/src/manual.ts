@@ -6,7 +6,7 @@ import { exportBox } from './exports';
 import { noteText, resultLabel, t, type StringKey } from './i18n';
 import { dropPictures, keepPicture, picturesView } from './pictures';
 import { currentProfile, workspace } from './session';
-import { sayStep } from './sync';
+import { sayStep } from '@qa/authoring';
 import { h } from './ui';
 
 /**

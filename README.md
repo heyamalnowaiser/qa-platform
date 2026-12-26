@@ -4,7 +4,7 @@ A chat-first QA teammate for web and mobile. Describe a test in plain Arabic or 
 
 **Live:** https://heyamalnowaiser.github.io/qa-platform/
 
-## What works today (Stages 1 to 5, and part of 6)
+## What works today (Stages 1 to 6)
 
 - A live lab in the browser that understands everyday Arabic and English with rules (no AI): it matches your words to the app's real buttons, fields, pages and texts, shows what it understood, asks one short question about an unclear part, and never runs a guess.
 - A real in-page runner on two demo apps (a shop and a clinic) with seeded bugs, step-by-step evidence, replay, and verdicts (passed, failed, inconclusive, blocked) with the likely cause shown separately.
@@ -19,6 +19,7 @@ A chat-first QA teammate for web and mobile. Describe a test in plain Arabic or 
 - **iOS (Stage 5):** the same demo app written for iOS, and the same tests, on an iPhone simulator on GitHub's free Mac machines, with their own page of recorded results. No Mac, iPhone or Apple account is needed.
 - **Testing by hand (Stage 6, part A):** features and requirements, test cases and checklists, a guided session with notes and pictures that can be paused, bug reports, and Excel and CSV files that open right in Arabic. A person's result is always marked as manual.
 - **Page checks and a report (Stage 6, part B):** layout, accessibility, hidden errors, broken links, Arabic, and speed on the site and in the local app; visual change and API answers in the local app. A printable report with coverage, runs by day and steadiness, counted from saved runs only.
+- **Command line and MCP server (Stage 6, part C):** the local engine from a terminal, and for AI assistants through MCP, with the same rules: only websites the user added, real sites read-only, passwords hidden.
 
 What does not exist yet is listed on the site's "Coming later" page and in `STATUS.md`. The public live site is the demo and tests the demo apps only; testing any website works from the local app.
 
@@ -33,6 +34,7 @@ npm run maps       # explore the demo apps again and rewrite their maps
 npm run benchmark  # run the visible benchmark and rewrite the Quality numbers
 npm run dev        # http://localhost:5173/qa-platform/
 npm run local      # the local app: opens QA Platform in your browser from this computer
+npm run qa -- --help     # the command line; "node apps/local/qa.mjs mcp" serves AI assistants
 npm run desktop-icon     # Windows: puts a "QA Platform" icon on the desktop
 node scripts/publish-phone.mjs android|ios <folder>  # puts downloaded phone rounds on the site
 npm run benchmark:local  # the seeded-bug benchmark on the local engine, compared with the Lab

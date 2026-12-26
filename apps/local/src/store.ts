@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import type { RunResult } from '@qa/core';
@@ -96,6 +96,45 @@ export class Store {
     const temp = `${file}.${process.pid}.tmp`;
     writeFileSync(temp, text, { encoding: 'utf8', mode: 0o600 });
     renameSync(temp, file);
+  }
+
+  /* ---------- Work done outside the page, waiting to be taken in (see ./inbox) ---------- */
+
+  private waitingFile(id: string, claimed: boolean): string {
+    return join(this.dir(id), claimed ? 'outside-work.taking.ndjson' : 'outside-work.ndjson');
+  }
+
+  private lines(file: string): string[] {
+    try {
+      return readFileSync(file, 'utf8').split('\n').filter(Boolean);
+    } catch {
+      return [];
+    }
+  }
+
+  addWaiting(id: string, line: string): void {
+    appendFileSync(this.waitingFile(id, false), `${line}\n`, { encoding: 'utf8', mode: 0o600 });
+  }
+
+  waiting(id: string): string[] {
+    return [...this.lines(this.waitingFile(id, true)), ...this.lines(this.waitingFile(id, false))];
+  }
+
+  /** Takes the file away from writers first, so a line added meanwhile starts a new one. A file left from a stopped attempt goes first. */
+  claimWaiting(id: string): string[] {
+    const claimed = this.waitingFile(id, true);
+    if (!existsSync(claimed)) {
+      try {
+        renameSync(this.waitingFile(id, false), claimed);
+      } catch {
+        return [];
+      }
+    }
+    return this.lines(claimed);
+  }
+
+  dropClaimed(id: string): void {
+    rmSync(this.waitingFile(id, true), { force: true });
   }
 
   /* ---------- Pictures a person attached to a manual step ---------- */

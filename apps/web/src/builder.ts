@@ -1,7 +1,7 @@
 import { pagePath, surveyShows, type AppMap, type AppProfile, type Locale } from '@qa/core';
 import type { DraftStep, Lexicon } from '@qa/language';
 import { t, type StringKey } from './i18n';
-import { DUMMY_SECRET } from './seal';
+import { DUMMY_SECRET } from '@qa/authoring';
 import { h } from './ui';
 
 /**

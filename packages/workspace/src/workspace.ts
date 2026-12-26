@@ -124,7 +124,7 @@ function validTest(v: unknown): v is TestCase {
 const strings = (v: unknown, max = 2000): string[] => (Array.isArray(v) ? v.filter((item): item is string => typeof item === 'string').map((item) => item.slice(0, max)) : []);
 const count = (v: unknown, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
 
-function parseIssue(i: unknown): Issue | null {
+export function parseIssue(i: unknown): Issue | null {
   if (!isObject(i) || !text(i.id, 80) || !text(i.fingerprint, 8000) || !isObject(i.what) || typeof i.what.code !== 'string' || !Array.isArray(i.steps) || !isLocale(i.locale) || !text(i.appId, 80)) return null;
   const params = isObject(i.what.params) ? Object.fromEntries(Object.entries(i.what.params).filter((pair): pair is [string, string] => typeof pair[1] === 'string')) : {};
   const kind = ISSUE_KINDS.find((k) => k === i.kind);
@@ -160,7 +160,7 @@ export function parseWorkspace(raw: string): Workspace | null {
     for (const t of data.tests) {
       if (!isObject(t) || !validTest(t.test) || !text(t.id, 80) || !text(t.title)) continue;
       const type: ScenarioType = t.type === 'manual' || t.type === 'first-manual' ? t.type : 'automation';
-      const saved: SavedTest = { id: t.id, title: t.title, locale: t.test.locale, appId: t.test.appId, test: t.test, type, createdAt: typeof t.createdAt === 'number' ? t.createdAt : 0, history: Array.isArray(t.history) ? (t.history as SavedRun[]).slice(-HISTORY) : [] };
+      const saved: SavedTest = { id: t.id, title: t.title, locale: t.test.locale, appId: t.test.appId, test: t.test, type, createdAt: typeof t.createdAt === 'number' ? t.createdAt : 0, history: Array.isArray(t.history) ? (t.history as unknown[]).filter((r): r is SavedRun => isObject(r) && typeof r.at === 'number').slice(-HISTORY) : [] };
       if (isObject(t.lastRun)) saved.lastRun = t.lastRun as unknown as SavedRun;
       if (isObject(t.locators)) saved.locators = t.locators as Record<string, ResolvedLocator>;
       if (text(t.customCode, 100_000)) saved.customCode = t.customCode;
@@ -298,23 +298,29 @@ export class WorkspaceStore {
 
   /** Records a run on a saved test. A test that is not saved is left alone. */
   recordRun(test: TestCase, run: RunResult, healed = 0): void {
-    const saved = this.test(test.id);
+    this.recordSummary(test.id, summariseRun(test, run, healed), run.verdict.result === 'passed' ? locatorsOf(run) : undefined);
+  }
+
+  /** The same for a run that was summed up elsewhere (the command line). Whoever brings it makes sure that it comes once. */
+  recordSummary(testId: string, summary: SavedRun, locators?: Record<string, ResolvedLocator>): void {
+    const saved = this.test(testId);
     if (!saved) return;
-    saved.lastRun = summariseRun(test, run, healed);
-    saved.history = [...saved.history, saved.lastRun].slice(-HISTORY);
-    if (run.verdict.result === 'passed') saved.locators = locatorsOf(run);
+    // Work from elsewhere can arrive late: the newest run stays the last one.
+    saved.history = [...saved.history, summary].sort((a, b) => a.at - b.at).slice(-HISTORY);
+    const last = saved.history.at(-1);
+    if (last) saved.lastRun = last;
+    if (locators && last === summary) saved.locators = locators;
     this.commit();
   }
 
   /* ---------- Issues ---------- */
 
   /** Adds an issue, or counts it again when the same one was already reported. */
-  reportIssue(issue: Omit<Issue, 'id' | 'count' | 'firstSeen' | 'lastSeen' | 'status'>): Issue {
-    const now = Date.now();
+  reportIssue(issue: Omit<Issue, 'id' | 'count' | 'firstSeen' | 'lastSeen' | 'status'>, now = Date.now()): Issue {
     const known = this.data.issues.find((i) => i.fingerprint === issue.fingerprint);
     if (known) {
       known.count += 1;
-      known.lastSeen = now;
+      known.lastSeen = Math.max(known.lastSeen, now);
       known.status = 'open';
       for (const id of issue.testIds) if (!known.testIds.includes(id)) known.testIds.push(id);
       if (issue.evidence) known.evidence = issue.evidence;
@@ -468,6 +474,7 @@ export class WorkspaceStore {
   /* ---------- Page checks ---------- */
 
   recordCheck(check: CheckResult): void {
+    if (this.data.checks.some((one) => one.id === check.id)) return;
     this.data.checks = [...this.data.checks, check].slice(-CHECKS_KEPT);
     this.commit();
   }

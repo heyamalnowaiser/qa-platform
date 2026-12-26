@@ -27,6 +27,7 @@
     "e2e": "playwright test -c e2e/playwright.lab.config.ts && playwright test -c e2e/playwright.generated.config.ts && node scripts/check-parity.mjs && playwright test -c e2e/playwright.local.config.ts --pass-with-no-tests",
     "build:local": "node scripts/build-local.mjs",
     "local": "node apps/local/start.mjs",
+    "qa": "node apps/local/qa.mjs",
     "desktop-icon": "node scripts/desktop-icon.mjs",
     "benchmark:held-out": "node benchmark/held-out/run.mjs",
     "benchmark:local": "npm run build && npm run build:local && node scripts/run-with-env.mjs RUN_BENCHMARK=local vitest run e2e/engine"

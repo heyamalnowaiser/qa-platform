@@ -162,3 +162,7 @@ Short records of technical choices and their reasons. Newest last.
 100. **Speed is measured without our guards**, after one guarded visit showed that the page stays on its site. With them the numbers would be those of our tool.
 101. **No trend below 5 runs on 2 days.** The report counts and says "not enough"; it does not draw a direction from two points.
 102. **No page checks on phones.** An accessibility or speed check there needs other tools and new phone rounds. The site says that they do not exist.
+103. **The command line and MCP write to a file of their own**, not to the saved work. Asking the running app to do the job would need its token outside the page; a lock would leave the page unable to save.
+104. **An assistant cannot decide for the person.** Adding a site, approving a step and accepting a picture are not offered as tools at all. A rule in a text can be talked around; a missing tool cannot.
+105. **Real sites are read-only from outside the page**, also when the user allowed changes in the app. There a person is watching; here nobody is.
+106. **The official MCP SDK (MIT)** instead of our own protocol code. It brings 87 packages, used only on the user's computer; the public site does not contain them. `npm audit` found nothing on 2026-12-26.

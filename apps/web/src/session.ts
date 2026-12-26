@@ -1,3 +1,4 @@
+import { bareProfile } from '@qa/authoring';
 import { safeVariant, type AppMap, type AppProfile, type Locale } from '@qa/core';
 import type { Finding, SiteData, SiteProjectInfo } from '@qa/explorer';
 import { lexiconFromMap, type Lexicon } from '@qa/language';
@@ -46,11 +47,6 @@ let project: OpenProject | null = null;
 
 export const allProjects = (): SiteProjectInfo[] => projects;
 export const currentProject = (): OpenProject | null => project;
-
-/** A project that was never explored still has one page: the address the user gave. */
-function bareProfile(info: SiteProjectInfo): AppProfile {
-  return { id: info.id, names: { en: info.name, ar: info.name }, basePath: '', startPageId: 'home', pages: [{ id: 'home', route: info.startPath, names: { en: [info.name], ar: [info.name] } }], macros: [] };
-}
 
 /** Reads what the local app keeps: the projects and the saved work. Does nothing on the public site. */
 export async function bootLocal(): Promise<void> {

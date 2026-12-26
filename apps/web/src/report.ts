@@ -77,7 +77,7 @@ export function reportPage(locale: Locale): HTMLElement {
     section(
       'rpCover',
       ...(cover.features.length === 0
-        ? [h('p', { class: 'state', 'data-testid': 'report-no-features' }, tr('rpNoFeatures'), ' ', h('a', { href: '#/manual', class: 'no-print' }, tr('mTitle')))]
+        ? [h('p', { class: 'state', 'data-testid': 'report-no-features' }, tr('rpNoFeatures'), ' ', h('a', { href: '#/manual' }, tr('mTitle')))]
         : [h('p', { 'data-testid': 'report-cover-counts' }, tr('rpCoverCounts', cover.requirements)), table(tr('rpCover'), [tr('mFeature'), tr('rpState'), tr('rpMachine'), tr('rpPerson')], coverRows, 'report-cover')]),
       cover.unlinked.tests + cover.unlinked.cases > 0 ? h('p', { class: 'muted' }, tr('rpUnlinked', cover.unlinked)) : null,
     ),

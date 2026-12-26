@@ -142,6 +142,38 @@ Each website is its own project with its own saved tests, runs, issues and gloss
 
 **Where things are kept.** One folder on your computer, shown in Settings (normally `.qa-platform-local` in your user folder). Nothing is uploaded. **Close QA Platform** in Settings stops it.
 
+## Command line and AI assistants
+
+Both use the engine of the local app, the same rules and the same saved work. They need the project folder and `npm install` once, like the app.
+
+**Command line.** In the project folder:
+
+```
+npm run qa -- projects
+npm run qa -- add localhost:3000
+npm run qa -- explore <project>
+npm run qa -- say <project> "Click \"Cart\", check that \"Your cart is empty\" is visible"
+npm run qa -- run <project> all
+npm run qa -- check <project> --kinds accessibility,links
+npm run qa -- report <project> --out work.xlsx
+```
+
+`npm run qa -- --help` lists everything. `--lang ar` answers in Arabic. The exit code is 0 for passed, 1 for failed, 2 for no verdict (inconclusive or blocked) and 3 when nothing could start, so a script can use it.
+
+**AI assistants (MCP).** Any assistant that can start an MCP server can use QA Platform. In its settings:
+
+```json
+{ "mcpServers": { "qa-platform": { "command": "node", "args": ["<project folder>/apps/local/qa.mjs", "mcp"] } } }
+```
+
+The assistant is a program of its own with its own account and cost. QA Platform calls no AI and needs no key. What a tool answers, including text from your website, goes to that assistant.
+
+- **An assistant can** list your websites, read one, run a saved test, run a test written in words, check a page, and read the report and the open issues.
+- **It cannot** add a website, approve a step that sends or changes data, accept a changed picture, or save, change or delete a test. These stay with you, in the app.
+- On a real site, a step that would send or change data is always held here, also for a site where you allowed it in the app. On your own computer (`localhost`) tests may press and type.
+- **Results** of saved tests and page checks appear in the app when you open or reload the project.
+- **Passwords:** never write one in a command or a chat. A test that asks for one reads it from the environment, for example `QA_SECRET_S3` for step 3, and it is not printed or saved. A value typed into a field that was not found is hidden too, because the name may be a misspelled password field.
+
 ## What it cannot do yet
 
 - The public live site tests the two demo apps only; testing any website works from the local app above.
@@ -150,4 +182,5 @@ Each website is its own project with its own saved tests, runs, issues and gloss
 - The **Weak check** mark covers "a text is visible" checks after a press or typing only. It does not cover "not visible" checks or value checks.
 - A password is kept out of a saved test only when the field is a real password field. A secret typed into an ordinary text field is saved like any other value.
 - Android and iOS tests are recorded in the cloud with our own demo app only (see "Android" and "iOS" above).
-- No command line and no MCP server yet (Stage 6). No real AI (switched off). See the **Coming later** page for the full list.
+- The command line and the MCP server work on websites only, from this computer: not on the demo apps inside the public page, and not on phones.
+- No real AI (switched off). See the **Coming later** page for the full list.

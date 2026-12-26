@@ -1,6 +1,6 @@
 import type { ParsedCode } from '@qa/codegen';
 import { hideSecrets, type AppProfile, type Step, type TestCase } from '@qa/core';
-import { sayStep } from './sync';
+import { sayStep } from './say';
 
 /**
  * A value typed for a secret field of a real website is never kept with the test, however the test
