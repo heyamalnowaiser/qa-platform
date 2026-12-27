@@ -89,7 +89,10 @@ test('command line: add, explore, test in words, save, run again, check, report 
   expect((await qa(home, ['check', id, 'https://example.com/', '--kinds', 'ui'])).code).toBe(3);
 
   const report = await qa(home, ['report', id]);
-  expect(report.out).toContain('No. Something is failing');
+  // One answer everywhere: the release advice, with what was not tested before it.
+  expect(report.out).toContain('Can we release? No-go');
+  expect(report.out).toContain('Saved tests that failed in their last run: 1');
+  expect(report.out.indexOf('Not tested:')).toBeLessThan(report.out.indexOf('Can we release?'));
   expect(report.out).toContain('Automated tests: 2. Passed 1, failed 1');
   expect(report.out).toContain('Runs kept: 4, on 1 day(s).');
   expect(report.out).toContain('Not enough runs to speak of a trend');
@@ -287,7 +290,8 @@ test('MCP through the official client: tests only what the user added, answers w
     expect((await ask('check_page', { project: id, kinds: ['nonsense'] }).catch(() => ({ isError: true }))).isError).toBe(true);
     // Tests that are not saved leave no result; the page checks do.
     const report = (await ask('get_report', { project: id })).text;
-    expect(report).toContain('Not enough evidence');
+    expect(report).toContain('Nothing is saved for this app, so nothing was tested.');
+    expect(report).toContain('Can we release? Needs review');
     expect(report).toContain('Page checks, newest of each: 2');
     expect((await ask('get_open_issues', { project: id })).text).toContain('No open issue');
     // Two jobs at once: one browser, one job. The second is told so.
@@ -343,5 +347,35 @@ test('what the command line did shows in the open app at the next visit, and the
   await expect(page.getByTestId('report-bugs')).toContainText('Free gold');
   await page.reload();
   await expect(page.getByTestId('report-trend').locator('tbody tr')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test('situations written in the app are looked for on a website by a run, and shown by the command line', async ({ page }) => {
+  test.skip(!existsSync(APP_HOME), 'the local app is not running here');
+  test.setTimeout(180_000);
+  const errors = watchErrors(page);
+  const id = (await qa(APP_HOME, ['add', `${SHOP}?t=situations`])).out.split(' ')[0] ?? '';
+  await qa(APP_HOME, ['explore', id, '--pages', '4']);
+  expect((await qa(APP_HOME, ['say', id, 'Click "Cart", check that "Your cart is empty" is visible', '--save'])).code).toBe(0);
+  await page.addInitScript((project) => {
+    window.localStorage.setItem('qa-platform:locale', 'en');
+    window.localStorage.setItem('qa-platform:project', project);
+  }, id);
+  await page.goto('./#/library');
+  await page.getByTestId('situation-text').fill('"Your cart is empty" is visible\n"Order placed" is visible\npurple elephants');
+  await page.getByTestId('situation-add').click();
+  const rows = page.getByTestId('situation');
+  const states = (): Promise<Array<string | null>> => rows.evaluateAll((all) => all.map((one) => one.getAttribute('data-state')));
+  await expect.poll(states).toEqual(['no-run', 'no-run', 'unread']);
+  // The run happens outside the open app, and still knows what was written in it.
+  await expect.poll(async () => (await qa(APP_HOME, ['report', id])).out, { timeout: 30_000 }).toContain('purple elephants');
+  expect((await qa(APP_HOME, ['run', id, 'all'])).code).toBe(0);
+  await page.reload();
+  await expect.poll(states).toEqual(['reached', 'never', 'unread']);
+  const report = (await qa(APP_HOME, ['report', id])).out;
+  expect(report).toContain('- Reached: "Your cart is empty" is visible');
+  expect(report).toContain('- Never reached: "Order placed" is visible');
+  expect(report).toContain('- Cannot be checked: purple elephants');
+  expect(report).toContain('Can we release? Needs review');
   expect(errors).toEqual([]);
 });
