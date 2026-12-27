@@ -314,13 +314,15 @@ npm run qa -- report <project> --out work.xlsx
 The assistant is a program of its own with its own account and cost. QA Platform calls no AI and needs no key. What a tool answers, including text from your website, goes to that assistant.
 
 - **An assistant can** list your websites, read one, run a saved test, run a test written in words or made from a bug report (not saved), do a saved test as another kind of user or while something goes wrong, check a page, review requirements by the rules, and read the report, the open issues and the release advice.
-- **It cannot** add a website, approve a step that sends or changes data, accept a changed picture, say which version is installed, or save, change or delete a test. These stay with you, in the app.
+- **A coding assistant can work in a loop:** it changes the code of your website, asks for a check (`request_check`), reads the evidence of a failure (`read_evidence`), corrects the code and asks again. The answers are short fields; the text of your website comes separately and is marked as data, not as instructions.
+- **It cannot** loosen or delete a check, accept a repair, close an issue or mark something as reviewed. It also cannot add a website, approve a step that sends or changes data, accept a changed picture, say which version is installed, or save, change or delete a test. These stay with you, in the app.
 - On a real site, a step that would send or change data is always held here, also for a site where you allowed it in the app. On your own computer (`localhost`) tests may press and type.
 - **Results** of saved tests and page checks appear in the app when you open or reload the project.
 - **Passwords:** never write one in a command or a chat. A test that asks for one reads it from the environment, for example `QA_SECRET_S3` for step 3, and it is not printed or saved. A value typed into a field that was not found is hidden too, because the name may be a misspelled password field.
 
 ## What it cannot do yet
 
+- The loop for coding assistants was tried with a scripted program that speaks MCP. No real AI assistant was used. An assistant that may change files on your computer can also change the saved work by hand; the MCP server cannot stop that.
 - The release advice knows only what is saved here. It does not see your version, your deployment or tests that ran in another tool, and it says nothing about phones. Seven days is our choice, not a measured number.
 - The failure simulation reads "it did not work" from known words in Arabic and English. An icon alone, a colour, or a message that is gone within a fifth of a second is not recognised. It breaks requests, not live connections (WebSocket).
 - The tester personalities do not judge looks or how easy something is, and they know three ways of being different, not every kind of person. A screen reader, a slow phone and a small screen are not among them.
