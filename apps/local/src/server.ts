@@ -244,6 +244,16 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string): Pro
     await engine.failures(project, test, out.send, secrets.values).catch((error: unknown) => out.send({ type: 'error', message: messageOf(error) }));
     return out.end();
   }
+  if (action === 'twins') {
+    const input = await body(req);
+    const test = checkTest(input.test, project);
+    if (!test) throw new Refused(400, 'bad-test');
+    const secrets = runSecrets(input.secrets, test.steps);
+    if (!secrets.ok) throw new Refused(400, 'needs-secret');
+    const out = stream(res);
+    await engine.twins(project, test, out.send, secrets.values).catch((error: unknown) => out.send({ type: 'error', message: messageOf(error) }));
+    return out.end();
+  }
   if (action === 'check') {
     const order = checkOrder(await body(req));
     if (!order) throw new Refused(400, 'bad-check');

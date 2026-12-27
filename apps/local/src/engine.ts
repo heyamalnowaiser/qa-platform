@@ -2,6 +2,7 @@ import { chromium, type Browser, type BrowserContext } from '@playwright/test';
 import type { CheckResult } from '@qa/checks';
 import { robotsRules, runTest, type RunEvent, type RunResult, type Step, type TestCase } from '@qa/core';
 import { tryFailures, type FailureReport } from '@qa/failures';
+import { tryTwins, type TwinReport } from '@qa/twins';
 import { tryPersona, type Persona, type PersonaReport } from '@qa/personas';
 import { proveTest, type Proof } from '@qa/proof';
 import { exploreSite } from '@qa/explorer';
@@ -21,7 +22,7 @@ import type { Project, SiteData, Store } from './store';
  * test, or a sign-in window. Every job works on one project, which is one website the user named.
  */
 
-export type JobKind = 'explore' | 'run' | 'login' | 'check' | 'prove' | 'persona' | 'failures';
+export type JobKind = 'explore' | 'run' | 'login' | 'check' | 'prove' | 'persona' | 'failures' | 'twins';
 export type Send = (event: Record<string, unknown>) => void;
 
 interface Job {
@@ -245,6 +246,11 @@ export class Engine {
   /** Does a saved test again while something around the app goes wrong, in the test browser only. The same rules as for a personality. */
   async failures(project: Project, test: TestCase, send: Send, secrets: ReadonlyMap<string, string> = new Map()): Promise<FailureReport | null> {
     return this.trial('failures', project, test, send, secrets, (ready, driver, stopped) => tryFailures(ready, driver, { stopped, onEvent: (event) => send(event) }));
+  }
+
+  /** Does a saved test in Arabic and in English and compares the pages. The same rules as for a personality: nothing is sent on a real site. */
+  async twins(project: Project, test: TestCase, send: Send, secrets: ReadonlyMap<string, string> = new Map()): Promise<TwinReport | null> {
+    return this.trial('twins', project, test, send, secrets, (ready, driver, stopped) => tryTwins(ready, driver, { stopped, onEvent: (event) => send(event) }));
   }
 
   private async trial<T>(kind: JobKind, project: Project, test: TestCase, send: Send, secrets: ReadonlyMap<string, string>, work: (test: TestCase, driver: PlaywrightDriver, stopped: () => boolean) => Promise<T | null>): Promise<T | null> {

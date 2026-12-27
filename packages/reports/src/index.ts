@@ -17,3 +17,4 @@ export * from './advice-words';
 export * from './change-words';
 export * from './strict-words';
 export * from './situation-words';
+export * from './twin-words';

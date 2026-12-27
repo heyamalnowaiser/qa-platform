@@ -8,7 +8,7 @@ import { DIFF_MAX } from '@qa/changes';
 import { CHECK_KINDS, RUNS_IN, type CheckKind } from '@qa/checks';
 import { hideSecrets, type Locale, type Result } from '@qa/core';
 import { PERSONAS } from '@qa/personas';
-import { bugAnswerLabel, critiqueLines, critiqueOf, critiqueText, failureLines, personaLines, requirementLines, resultLabel } from '@qa/reports';
+import { bugAnswerLabel, critiqueLines, critiqueOf, critiqueText, failureLines, twinLines, personaLines, requirementLines, resultLabel } from '@qa/reports';
 import { DeskError, type Desk } from './desk';
 import { Busy } from './engine';
 import { EVIDENCE_KEPT } from './evidence';
@@ -174,6 +174,16 @@ export function buildMcp(desk: Desk): McpServer {
       guarded(extra.signal, async () => {
         const tried = await desk.tryFailures(desk.project(input.project), input.test, secretsFromEnv());
         return answer(fromWebsite(failureLines(input.language, tried.test, tried.report, tried.say)), word(input.language, 'personaKept'));
+      }),
+  );
+
+  server.registerTool(
+    'compare_languages',
+    { title: 'Compare Arabic and English', description: 'Does one saved test in its own language, then the same steps in the other one (Arabic or English), and lists only what differs, seen twice: another result, something missing, text that is not translated or is cut off, a layout that is not mirrored. The website must show its language in its address (/en/, ?lang=en) or name its other language in its code (hreflang). On a real site nothing is ever sent. The answer is kept beside the test; its last result does not change.', inputSchema: { project, test: z.string().min(1).max(200).describe('Test id from list_saved_tests'), language }, annotations: TESTS },
+    (input, extra) =>
+      guarded(extra.signal, async () => {
+        const tried = await desk.tryTwins(desk.project(input.project), input.test, secretsFromEnv());
+        return answer(fromWebsite(twinLines(input.language, tried.test, tried.report, tried.say)), word(input.language, 'personaKept'));
       }),
   );
 

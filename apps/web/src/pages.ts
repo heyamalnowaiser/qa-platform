@@ -8,8 +8,10 @@ import { checksRunning } from './checks';
 import { adviceView } from './advice';
 import { isRunning, labApi } from './lab';
 import { failureTrial } from './failures';
+import { twinTrial } from './twins';
 import { personaBox, personaRunning } from './personas';
 import { failureQuality } from './quality-failures';
+import { twinQuality } from './quality-twins';
 import { changeQuality } from './quality-changes';
 import { trialBox } from './trial';
 import { changesBox } from './changes';
@@ -315,6 +317,8 @@ export function libraryPage(locale: Locale, base: string, rerender: () => void):
     const busy = (): boolean => isRunning() || checksRunning() || proofRunning() || personaRunning();
     const failures = trialBox(failureTrial(locale), locale, base, rerender, busy);
     page.append(h('details', { class: 'editor', 'data-testid': 'failures-about' }, h('summary', {}, tr('fsTitle')), h('p', {}, tr('fsIntro')), h('p', { class: 'muted' }, tr('fsRules'))), failures.view);
+    const twins = trialBox(twinTrial(locale), locale, base, rerender, busy);
+    page.append(h('details', { class: 'editor', 'data-testid': 'twins-about' }, h('summary', {}, tr('twTitle')), h('p', {}, tr('twIntro')), h('p', { class: 'muted' }, tr('twRules'))), twins.view);
     const body = h('tbody');
     for (const saved of tests) {
       const run = saved.lastRun;
@@ -344,12 +348,13 @@ export function libraryPage(locale: Locale, base: string, rerender: () => void):
           h('td', { 'data-label': tr('pfColumn') }, proof.cell(saved)),
           h('td', { 'data-label': tr('psColumn') }, personas.cell(saved)),
           h('td', { 'data-label': tr('fsColumn') }, failures.cell(saved)),
+          h('td', { 'data-label': tr('twColumn') }, twins.cell(saved)),
           h('td', { 'data-label': tr('trTitle') }, saved.type === 'automation' && saved.test.steps.length > 0 ? trustView(locale, saved, false) : null),
           h('td', {}, actions, features.length > 0 && saved.type === 'automation' ? covers(saved) : null),
         ),
       );
     }
-    page.append(trustAbout(locale), h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': tr('libTitle') }, h('table', { class: 'stack', 'data-testid': 'library-table' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, tr('libTest')), h('th', { scope: 'col' }, tr('libType')), h('th', { scope: 'col' }, tr('libLast')), h('th', { scope: 'col' }, tr('pfColumn')), h('th', { scope: 'col' }, tr('psColumn')), h('th', { scope: 'col' }, tr('fsColumn')), h('th', { scope: 'col' }, tr('trTitle')), h('th', { scope: 'col' }, tr('libActions')))), body)));
+    page.append(trustAbout(locale), h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': tr('libTitle') }, h('table', { class: 'stack', 'data-testid': 'library-table' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, tr('libTest')), h('th', { scope: 'col' }, tr('libType')), h('th', { scope: 'col' }, tr('libLast')), h('th', { scope: 'col' }, tr('pfColumn')), h('th', { scope: 'col' }, tr('psColumn')), h('th', { scope: 'col' }, tr('fsColumn')), h('th', { scope: 'col' }, tr('twColumn')), h('th', { scope: 'col' }, tr('trTitle')), h('th', { scope: 'col' }, tr('libActions')))), body)));
   }
 
   const repairs = healBox(locale, rerender);
@@ -499,6 +504,6 @@ export function qualityPage(locale: Locale, base: string): HTMLElement {
     .catch(() => {
       slot.replaceChildren(h('p', { class: 'state error', role: 'alert' }, t(locale, 'qError')));
     });
-  page.append(healQuality(locale, base, (at) => dateText(locale, at)), proofQuality(locale, base, (at) => dateText(locale, at)), criticQuality(locale, base, (at) => dateText(locale, at)), personaQuality(locale, base, (at) => dateText(locale, at)), failureQuality(locale, base, (at) => dateText(locale, at)), changeQuality(locale, base), localQuality(locale, base, (at) => dateText(locale, at)));
+  page.append(healQuality(locale, base, (at) => dateText(locale, at)), proofQuality(locale, base, (at) => dateText(locale, at)), criticQuality(locale, base, (at) => dateText(locale, at)), personaQuality(locale, base, (at) => dateText(locale, at)), failureQuality(locale, base, (at) => dateText(locale, at)), twinQuality(locale, base, (at) => dateText(locale, at)), changeQuality(locale, base), localQuality(locale, base, (at) => dateText(locale, at)));
   return page;
 }

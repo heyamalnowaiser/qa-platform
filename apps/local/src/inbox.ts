@@ -1,6 +1,7 @@
 import type { ResolvedLocator, TestCase } from '@qa/core';
 import { parseCheck, type CheckResult } from '@qa/checks';
 import { parseFailures, type FailureReport } from '@qa/failures';
+import { parseTwins, type TwinReport } from '@qa/twins';
 import { parsePersona, type PersonaReport } from '@qa/personas';
 import type { NewIssue } from '@qa/authoring';
 import { parseIssue, parseWorkspace, picturesOf, WorkspaceStore, type Issue, type KeyValueStore, type SavedRun } from '@qa/workspace';
@@ -22,6 +23,7 @@ export type Entry =
   | { kind: 'check'; check: CheckResult }
   | { kind: 'persona'; testId: string; report: PersonaReport }
   | { kind: 'failures'; testId: string; report: FailureReport }
+  | { kind: 'twins'; testId: string; report: TwinReport }
   /** A person said on the command line which version is installed. */
   | { kind: 'version'; appId: string; name: string; at: number };
 
@@ -58,6 +60,10 @@ function readEntry(line: string): Entry | null {
     const report = parseFailures(value.report);
     return report && typeof value.testId === 'string' ? { kind: 'failures', testId: value.testId, report } : null;
   }
+  if (value.kind === 'twins') {
+    const report = parseTwins(value.report);
+    return report && typeof value.testId === 'string' ? { kind: 'twins', testId: value.testId, report } : null;
+  }
   if (value.kind === 'version') return typeof value.appId === 'string' && typeof value.name === 'string' && typeof value.at === 'number' ? { kind: 'version', appId: value.appId, name: value.name, at: value.at } : null;
   if (value.kind === 'issue') {
     const issue = asIssue(value.issue);
@@ -84,6 +90,7 @@ function apply(work: WorkspaceStore, entry: Entry): void {
     // The app may have tried it again since, or the line is read twice: the newer one stays.
     return known && known.at >= entry.report.at ? undefined : work.recordPersona(entry.testId, entry.report);
   }
+  if (entry.kind === 'twins') return (work.test(entry.testId)?.twins?.at ?? 0) >= entry.report.at ? undefined : work.recordTwins(entry.testId, entry.report);
   if (entry.kind === 'failures') return (work.test(entry.testId)?.failures?.at ?? 0) >= entry.report.at ? undefined : work.recordFailures(entry.testId, entry.report);
   if (entry.kind === 'version') return void work.setVersion(entry.appId, entry.name, entry.at);
   // The same line read twice (the app was stopped in between) changes nothing.

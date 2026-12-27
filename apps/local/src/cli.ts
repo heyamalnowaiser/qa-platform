@@ -6,8 +6,9 @@ import { adviseRelease } from '@qa/advisor';
 import { CHECK_KINDS, RUNS_IN, type CheckKind } from '@qa/checks';
 import { hideSecrets, type Locale, type Result } from '@qa/core';
 import type { CriticLine, Critique } from '@qa/critic';
-import { bugAnswerLabel, checkName, critiqueLines, critiqueOf, critiqueText, failureLines, personaLines, personaName, requirementLines, resultLabel, toCsv, toXlsx, workTables, TABLE_IDS, type TableId } from '@qa/reports';
+import { bugAnswerLabel, checkName, critiqueLines, critiqueOf, critiqueText, failureLines, twinLines, personaLines, personaName, requirementLines, resultLabel, toCsv, toXlsx, workTables, TABLE_IDS, type TableId } from '@qa/reports';
 import { failureState } from '@qa/failures';
+import { twinState } from '@qa/twins';
 import { PERSONAS, stateOf } from '@qa/personas';
 import { projectFrom } from './address';
 import { Desk, DeskError } from './desk';
@@ -35,6 +36,8 @@ const HELP = `QA Platform, command line
   try <project> <test>           do a saved test as another kind of user:
                                  --as new, --as impatient or --as keyboard (all three without it)
                                  Nothing is ever sent on a real site this way.
+  twin <project> <test>          do a saved test in Arabic and in English and list only what differs: another
+                                 result, something missing, not translated, cut off, or not mirrored.
   break <project> <test>         do a saved test while something really goes wrong: slow network, offline,
                                  expired session, server error, double click. Only in the test browser.
   bug <project> <file|->         make a test from a written bug report (- reads what is piped in)
@@ -141,7 +144,7 @@ async function main(): Promise<number> {
       print(...critiqueLines(locale, lines, critique).map((line) => hideSecrets(line, hide)));
       return critique.findings.length > 0 || critique.read.length === 0 ? 2 : 0;
     }
-    if (!['explore', 'show', 'tests', 'run', 'try', 'break', 'say', 'bug', 'check', 'report', 'release', 'affected'].includes(command)) throw new Usage(`Unknown command: ${command}`);
+    if (!['explore', 'show', 'tests', 'run', 'try', 'break', 'twin', 'say', 'bug', 'check', 'report', 'release', 'affected'].includes(command)) throw new Usage(`Unknown command: ${command}`);
     if (!wanted) throw new Usage(`Which project? ${command} <project>`);
     const project = desk.project(wanted);
     const step = (line: string, status: string): void => aside(`  [${status}] ${line}`);
@@ -200,6 +203,13 @@ async function main(): Promise<number> {
       }
       print(word(locale, 'personaKept'));
       return states.includes('bug') ? 1 : states.every((one) => one === 'fine') ? 0 : 2;
+    }
+    if (command === 'twin') {
+      if (!rest) throw new Usage('Which test? twin <project> <test>');
+      const tried = await desk.tryTwins(project, rest, secretsFromEnv(), (n, of) => aside(`  ${n}/${of}`));
+      print(...twinLines(locale, tried.test, tried.report, tried.say), '', word(locale, 'personaKept'));
+      const state = twinState(tried.report, tried.test);
+      return state === 'differs' ? 1 : state === 'same' ? 0 : 2;
     }
     if (command === 'break') {
       if (!rest) throw new Usage('Which test? break <project> <test>');
