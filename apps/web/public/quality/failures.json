@@ -1,0 +1,314 @@
+{
+ "generatedAt": "2026-12-27T11:57:43.726Z",
+ "browser": "Chromium 161.0.8219.4",
+ "problems": [
+  {
+   "id": "S1",
+   "app": "dukkan",
+   "problem": "F1",
+   "what": "An order the server refused is confirmed",
+   "kind": "api",
+   "want": "said-done",
+   "ordinaryPassed": 2,
+   "found": {
+    "lab": 2,
+    "local": 2
+   },
+   "of": 2
+  },
+  {
+   "id": "S2",
+   "app": "dukkan",
+   "problem": "F2",
+   "what": "Without a connection, \"Add to cart\" says nothing",
+   "kind": "offline",
+   "want": "nothing-said",
+   "ordinaryPassed": 2,
+   "found": {
+    "lab": 2,
+    "local": 2
+   },
+   "of": 2
+  },
+  {
+   "id": "S3",
+   "app": "dukkan",
+   "problem": "F3",
+   "what": "When the server refuses the coupon, the page waits for ever",
+   "kind": "api",
+   "want": "endless",
+   "ordinaryPassed": 2,
+   "found": {
+    "lab": 2,
+    "local": 2
+   },
+   "of": 2
+  },
+  {
+   "id": "S4",
+   "app": "dukkan",
+   "problem": "F4",
+   "what": "A slow answer is waited for without any sign",
+   "kind": "slow",
+   "want": "no-sign",
+   "ordinaryPassed": 2,
+   "found": {
+    "lab": 2,
+    "local": 2
+   },
+   "of": 2
+  },
+  {
+   "id": "S5",
+   "app": "dukkan",
+   "problem": "F5",
+   "what": "Two quick presses send the order twice, and nothing shows it",
+   "kind": "double",
+   "want": "sent-twice",
+   "ordinaryPassed": 2,
+   "found": {
+    "lab": 2,
+    "local": 2
+   },
+   "of": 2
+  },
+  {
+   "id": "S6",
+   "app": "dukkan",
+   "problem": "F6",
+   "what": "Without a connection, the coupon that was typed is gone",
+   "kind": "offline",
+   "want": "typed-lost",
+   "ordinaryPassed": 2,
+   "found": {
+    "lab": 2,
+    "local": 2
+   },
+   "of": 2
+  },
+  {
+   "id": "S7",
+   "app": "dukkan",
+   "problem": "F7",
+   "what": "An order that is not answered soon is sent a second time",
+   "kind": "slow",
+   "want": "sent-twice",
+   "ordinaryPassed": 2,
+   "found": {
+    "lab": 2,
+    "local": 2
+   },
+   "of": 2
+  },
+  {
+   "id": "C1",
+   "app": "mawid",
+   "problem": "F1",
+   "what": "When the session has ended, booking says nothing",
+   "kind": "session",
+   "want": "nothing-said",
+   "ordinaryPassed": 2,
+   "found": {
+    "lab": 2,
+    "local": 2
+   },
+   "of": 2
+  },
+  {
+   "id": "C2",
+   "app": "mawid",
+   "problem": "F2",
+   "what": "A payment is confirmed although the session had ended",
+   "kind": "session",
+   "want": "said-done",
+   "ordinaryPassed": 2,
+   "found": {
+    "lab": 2,
+    "local": 2
+   },
+   "of": 2
+  },
+  {
+   "id": "C3",
+   "app": "mawid",
+   "problem": "F3",
+   "what": "When the server fails, the insurance number that was typed is gone",
+   "kind": "api",
+   "want": "typed-lost",
+   "ordinaryPassed": 2,
+   "found": {
+    "lab": 2,
+    "local": 2
+   },
+   "of": 2
+  },
+  {
+   "id": "C4",
+   "app": "mawid",
+   "problem": "F4",
+   "what": "Without a connection, booking waits for ever",
+   "kind": "offline",
+   "want": "endless",
+   "ordinaryPassed": 2,
+   "found": {
+    "lab": 2,
+    "local": 2
+   },
+   "of": 2
+  },
+  {
+   "id": "C5",
+   "app": "mawid",
+   "problem": "F5",
+   "what": "An answer that took long is thrown away",
+   "kind": "slow",
+   "want": "broke",
+   "ordinaryPassed": 2,
+   "found": {
+    "lab": 2,
+    "local": 2
+   },
+   "of": 2
+  },
+  {
+   "id": "C6",
+   "app": "mawid",
+   "problem": "F6",
+   "what": "Two quick presses pay twice, and nothing shows it",
+   "kind": "double",
+   "want": "sent-twice",
+   "ordinaryPassed": 2,
+   "found": {
+    "lab": 2,
+    "local": 2
+   },
+   "of": 2
+  },
+  {
+   "id": "C7",
+   "app": "mawid",
+   "problem": "F7",
+   "what": "When the server fails, signing in says nothing",
+   "kind": "api",
+   "want": "nothing-said",
+   "ordinaryPassed": 2,
+   "found": {
+    "lab": 2,
+    "local": 2
+   },
+   "of": 2
+  }
+ ],
+ "missed": [],
+ "clean": [
+  {
+   "kind": "slow",
+   "engine": "lab",
+   "tests": 80,
+   "places": 124,
+   "well": 124,
+   "bad": 0,
+   "undecided": 0,
+   "not-tried": 4
+  },
+  {
+   "kind": "offline",
+   "engine": "lab",
+   "tests": 80,
+   "places": 124,
+   "well": 124,
+   "bad": 0,
+   "undecided": 0,
+   "not-tried": 4
+  },
+  {
+   "kind": "session",
+   "engine": "lab",
+   "tests": 80,
+   "places": 46,
+   "well": 46,
+   "bad": 0,
+   "undecided": 0,
+   "not-tried": 54
+  },
+  {
+   "kind": "api",
+   "engine": "lab",
+   "tests": 80,
+   "places": 124,
+   "well": 124,
+   "bad": 0,
+   "undecided": 0,
+   "not-tried": 4
+  },
+  {
+   "kind": "double",
+   "engine": "lab",
+   "tests": 80,
+   "places": 128,
+   "well": 66,
+   "bad": 0,
+   "undecided": 62,
+   "not-tried": 4
+  },
+  {
+   "kind": "slow",
+   "engine": "local",
+   "tests": 80,
+   "places": 124,
+   "well": 124,
+   "bad": 0,
+   "undecided": 0,
+   "not-tried": 4
+  },
+  {
+   "kind": "offline",
+   "engine": "local",
+   "tests": 80,
+   "places": 124,
+   "well": 124,
+   "bad": 0,
+   "undecided": 0,
+   "not-tried": 4
+  },
+  {
+   "kind": "session",
+   "engine": "local",
+   "tests": 80,
+   "places": 46,
+   "well": 46,
+   "bad": 0,
+   "undecided": 0,
+   "not-tried": 54
+  },
+  {
+   "kind": "api",
+   "engine": "local",
+   "tests": 80,
+   "places": 124,
+   "well": 124,
+   "bad": 0,
+   "undecided": 0,
+   "not-tried": 4
+  },
+  {
+   "kind": "double",
+   "engine": "local",
+   "tests": 80,
+   "places": 128,
+   "well": 66,
+   "bad": 0,
+   "undecided": 62,
+   "not-tried": 4
+  }
+ ],
+ "whys": {
+  "waited": 248,
+  "no-press": 40,
+  "said-so": 588,
+  "not-signed-in": 100,
+  "once": 132,
+  "same-slowly": 124
+ },
+ "falseAlarms": []
+}
