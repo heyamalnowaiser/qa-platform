@@ -63,7 +63,7 @@ describe('failure simulation, measured', () => {
     await browser?.close();
     await site?.close();
     if (copy) rmSync(copy, { recursive: true, force: true });
-  });
+  }, 60_000);
 
   const on: Record<EngineName, (test: TestCase, bugs: string) => Promise<FailureReport>> = {
     async lab(test, bugs) {
