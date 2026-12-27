@@ -91,7 +91,7 @@ function renderResults(locale: Locale, base: string, data: CloudResults): HTMLEl
     }
   }
   box.append(
-    h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': t(locale, 'runsTitle') }, h('table', {}, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t(locale, 'runsTest')), h('th', { scope: 'col' }, t(locale, 'runsResult')), h('th', { scope: 'col' }, t(locale, 'runsTime')), h('th', { scope: 'col' }, t(locale, 'runsScreenshot')))), body)),
+    h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': t(locale, 'runsTable') }, h('table', {}, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t(locale, 'runsTest')), h('th', { scope: 'col' }, t(locale, 'runsResult')), h('th', { scope: 'col' }, t(locale, 'runsTime')), h('th', { scope: 'col' }, t(locale, 'runsScreenshot')))), body)),
     h('p', { class: 'muted' }, t(locale, 'runsWebOnly')),
   );
   return box;

@@ -10,6 +10,16 @@ import { noSideScroll, openLab, ruleProblems, VERDICT_WAIT, watchErrors } from '
 const WORK = readFileSync(new URL('../../apps/web/src/testing/old-work/stage-9.json', import.meta.url), 'utf8');
 const PAGES = ['home', '', 'manual', 'checks', 'library', 'report', 'quality', 'runs', 'android', 'ios', 'later'];
 
+/** "Cloud runs" is filled when the site is published. Without this it was only looked at while empty, and a fault showed first on the live site. */
+const RUNS = {
+  generatedAt: '2026-12-27T23:12:00.024Z',
+  commit: '29b71321aa1d76587b86e7d4b15a1cfb389e9787',
+  commitUrl: 'https://github.com/heyamalnowaiser/qa-platform/commit/29b71321aa1d76587b86e7d4b15a1cfb389e9787',
+  runUrl: 'https://github.com/heyamalnowaiser/qa-platform/actions/runs/52177772868',
+  suites: ['lab', 'generated'].map((id) => ({ id, tests: ['passed', 'failed', 'flaky', 'skipped'].map((status, i) => ({ title: `[phone] ${id}: a test that ${status}`, status, durationMs: 1200, ...(i === 0 ? { screenshot: 'evidence/shot-001.png' } : {}) })) })),
+  totals: { passed: 2, failed: 2, other: 4, total: 8 },
+};
+
 /** Goes through the page with Tab only. Every stop has a name, shows where the focus is and is not hidden behind something. */
 const walk = async (page: Page, most: number): Promise<{ stops: number; bad: string[] }> => {
   await page.evaluate(() => {
@@ -57,6 +67,7 @@ for (const locale of ['en', 'ar'] as const) {
         },
         [locale, theme, WORK],
       );
+      if (!process.env.QA_BASE_URL) await page.route('**/cloud/results.json', (route) => route.fulfill({ json: RUNS }));
       const wrong: string[] = [];
       for (const name of PAGES) {
         await page.goto(`./#/${name}`);
@@ -64,6 +75,7 @@ for (const locale of ['en', 'ar'] as const) {
         await expect(page.locator('html')).toHaveAttribute('lang', locale);
         await expect(page.locator('main h1:visible').first()).toBeVisible();
         await page.waitForLoadState('networkidle');
+        if (name === 'runs') await expect(page.getByTestId('cloud-totals')).toBeVisible();
         for (const one of await ruleProblems(page)) wrong.push(`${name || 'lab'} ${one.id}: ${one.nodes.join(' || ')}`);
         await noSideScroll(page);
         for (const one of await ruleProblems(page)) wrong.push(`${name || 'lab'} (all open) ${one.id}: ${one.nodes.join(' || ')}`);
