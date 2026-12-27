@@ -1,8 +1,10 @@
+import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import type { RunResult } from '@qa/core';
 import type { SiteData, SiteProject, SiteProjectInfo } from '@qa/explorer';
+import { readWorkspace } from '@qa/workspace';
 import { EVIDENCE_KEPT, isEvidenceId, type StoredEvidence } from './evidence';
 import { isSafeId } from './guard';
 
@@ -82,18 +84,46 @@ export class Store {
     writeJson(join(this.dir(id), 'site.json'), site);
   }
 
+  private workFile(name: string): string {
+    return name === 'demo' ? join(this.root, 'demo-workspace.json') : join(this.dir(name), 'workspace.json');
+  }
+
   /** The saved work of a project, or of the demo apps when the name is "demo". Stored as the text the interface wrote. */
   workspace(name: string): string | null {
-    const file = name === 'demo' ? join(this.root, 'demo-workspace.json') : join(this.dir(name), 'workspace.json');
     try {
-      return readFileSync(file, 'utf8');
-    } catch {
-      return null;
+      return readFileSync(this.workFile(name), 'utf8');
+    } catch (error) {
+      // Only "there is no such file" means that there is no work yet. A file that is there and cannot be opened is never taken for that.
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+      throw error;
     }
   }
 
+  /** The saved work with a mark of it, from one reading. The mark is another one after every change, whoever made it. */
+  work(name: string): { text: string | null; revision: string } {
+    const text = this.workspace(name);
+    return { text, revision: createHash('sha256').update(text ?? '').digest('hex') };
+  }
+
+  revision(name: string): string {
+    return this.work(name).revision;
+  }
+
+  /** Files that were seen to be readable, or were put aside, since this program started. */
+  private readonly looked = new Set<string>();
+
+  /** Work that cannot be read, whole or in part, is copied beside the file before anything takes its place. */
+  private putAside(name: string): void {
+    if (this.looked.has(name)) return;
+    const text = this.workspace(name);
+    const read = text === null ? { lost: 0 } : readWorkspace(text);
+    if (text !== null && (!read || read.lost > 0)) writeFileSync(this.workFile(name).replace(/\.json$/, `.unread-${Date.now()}.json`), text, { encoding: 'utf8', mode: 0o600 });
+    this.looked.add(name);
+  }
+
   saveWorkspace(name: string, text: string): void {
-    const file = name === 'demo' ? join(this.root, 'demo-workspace.json') : join(this.dir(name), 'workspace.json');
+    this.putAside(name);
+    const file = this.workFile(name);
     const temp = `${file}.${process.pid}.tmp`;
     writeFileSync(temp, text, { encoding: 'utf8', mode: 0o600 });
     renameSync(temp, file);

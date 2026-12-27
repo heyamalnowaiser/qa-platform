@@ -1713,6 +1713,7 @@ export function createLab(options: LabOptions): HTMLElement {
   return h(
     'section',
     { class: 'lab', id: 'lab', 'aria-label': tr('navLab') },
+    h('h1', { class: 'visually-hidden' }, tr('navLab')),
     h('p', { class: 'honest', 'data-testid': 'honest-note' }, tr(isLocal ? (site ? 'honestSite' : 'honestLocal') : 'honest')),
     siteForm,
     ...(demoVariant ? [h('p', { class: 'honest', 'data-testid': 'variant-note', dir: 'auto' }, tr('variantNote', { variant: demoVariant }))] : []),

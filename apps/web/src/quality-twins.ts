@@ -34,7 +34,7 @@ export function twinQuality(locale: Locale, base: string, dateText: (at: string)
         h('h2', {}, tr('qtTitle')),
         h('p', { class: 'muted' }, tr('qtIntro')),
         h('p', { class: 'muted' }, tr('qLocalDate', { date: dateText(data.generatedAt), browser: data.browser })),
-        h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': tr('qtTitle') }, h('table', {}, h('thead', {}, h('tr', {}, ...['', tr('qtOrdinary'), tr('qtFound'), tr('qtClean')].map((one) => h('th', { scope: 'col' }, one)))), h('tbody', {}, before ? row(tr('qtBefore'), before, 'twins-before') : null, row(tr('qtNow'), data, 'twins-now')))),
+        h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': tr('qtTitle') }, h('table', {}, h('thead', {}, h('tr', {}, ...[tr('qWhen'), tr('qtOrdinary'), tr('qtFound'), tr('qtClean')].map((one) => h('th', { scope: 'col' }, one)))), h('tbody', {}, before ? row(tr('qtBefore'), before, 'twins-before') : null, row(tr('qtNow'), data, 'twins-now')))),
         h('ul', {}, ...kinds.map(({ kind, mine }) => h('li', {}, `${differenceName(locale, kind)}: ${tr('qtOf', { n: mine.reduce((n, one) => n + one.found, 0), all: mine.reduce((n, one) => n + one.of, 0) })}`))),
         h('p', {}, tr('qtLooked', { ...data.clean })),
       );

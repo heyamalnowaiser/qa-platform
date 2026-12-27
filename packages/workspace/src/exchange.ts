@@ -1,6 +1,6 @@
 import { HIDDEN, hideSecrets, isSecretName, secretsIn, type TestCase } from '@qa/core';
 import { isPicture, isPictureId } from './pictures';
-import { parseWorkspace, type Workspace } from './workspace';
+import { readWorkspace, type Workspace } from './workspace';
 
 /**
  * Work that leaves the app. An export file may be mailed, uploaded or put in a shared folder, so no
@@ -89,6 +89,8 @@ export function exportWorkspace(ws: Workspace, demo: readonly string[], pictures
 export interface ImportFile {
   workspace: Workspace;
   pictures: Record<string, string>;
+  /** Things in the file that could not be read, so the person hears of them before anything is replaced. */
+  lost: number;
 }
 
 /** Reads an export file, from this version or an older one. Null when it is not one. */
@@ -101,9 +103,9 @@ export function importWorkspace(raw: string, demo: readonly string[]): ImportFil
   }
   if (typeof data !== 'object' || data === null) return null;
   const { pictures: given, ...rest } = data as Record<string, unknown>;
-  const workspace = parseWorkspace(JSON.stringify(mapTexts(rest, (text) => demo.reduce((out, value, index) => out.split(mark(index)).join(value), text))));
-  if (!workspace) return null;
+  const read = readWorkspace(JSON.stringify(mapTexts(rest, (text) => demo.reduce((out, value, index) => out.split(mark(index)).join(value), text))));
+  if (!read) return null;
   const pictures: Record<string, string> = {};
   if (typeof given === 'object' && given !== null) for (const [id, picture] of Object.entries(given)) if (isPictureId(id) && isPicture(picture)) pictures[id] = picture;
-  return { workspace, pictures };
+  return { workspace: read.work, pictures, lost: read.lost };
 }

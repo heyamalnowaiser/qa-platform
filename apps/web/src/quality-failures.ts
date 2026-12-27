@@ -42,9 +42,9 @@ export function failureQuality(locale: Locale, base: string, dateText: (at: stri
         h('h2', {}, tr('qfTitle')),
         h('p', { class: 'muted' }, tr('qfIntro')),
         h('p', { class: 'muted' }, tr('qLocalDate', { date: dateText(data.generatedAt), browser: data.browser })),
-        table(tr('qfTitle'), ['', tr('qsProblems'), tr('qsOrdinary'), tr('qsInLab'), tr('qsInLocal'), tr('qcAlarms')], [...(before ? [row(tr('qfBefore'), before)] : []), row(tr('qfNow'), data)]),
+        table(tr('qfTitle'), [tr('qWhen'), tr('qsProblems'), tr('qsOrdinary'), tr('qsInLab'), tr('qsInLocal'), tr('qcAlarms')], [...(before ? [row(tr('qfBefore'), before)] : []), row(tr('qfNow'), data)]),
         h('h3', {}, tr('qfClean', { n: data.clean[0]?.tests ?? 0 })),
-        table(tr('qfClean', { n: data.clean[0]?.tests ?? 0 }), ['', failureLabel(locale, 'well'), tr('qfAlarm'), failureLabel(locale, 'undecided'), failureLabel(locale, 'not-tried')], clean),
+        table(tr('qfClean', { n: data.clean[0]?.tests ?? 0 }), [tr('qWhat'), failureLabel(locale, 'well'), tr('qfAlarm'), failureLabel(locale, 'undecided'), failureLabel(locale, 'not-tried')], clean),
         h('p', { class: 'honest' }, tr('qfLimits')),
       );
       const lines = [...data.missed, ...data.falseAlarms];

@@ -1,9 +1,10 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { adviseRelease } from '@qa/advisor';
 import type { RunResult, TestCase } from '@qa/core';
 import type { KeyValueStore } from './storage';
 import { stepsMark, type Proof } from '@qa/proof';
-import { codeWithoutSecrets, emptyWorkspace, exportWorkspace, homeSummary, importWorkspace, parseWorkspace, WorkspaceStore } from './workspace';
+import { codeWithoutSecrets, emptyWorkspace, exportWorkspace, homeSummary, importWorkspace, parseWorkspace, WorkspaceStore, type Workspace } from './workspace';
 
 class MemoryStore implements KeyValueStore {
   data = new Map<string, string>();
@@ -220,4 +221,149 @@ describe('the proof that a test can fail, kept with the test', () => {
     const file = exportWorkspace(ws.value, ['s1', 'proven', 'caught']).text;
     expect(importWorkspace(file, [])?.workspace.tests[0]?.proof).toEqual(proofFor(test('a')));
   });
+});
+
+describe('saved work that cannot be read is never lost without a word', () => {
+  const whole = (): string => {
+    const store = new MemoryStore();
+    const ws = new WorkspaceStore(store);
+    ws.saveTest(test('a'));
+    ws.saveTest(test('b'));
+    return store.get('workspace') ?? '';
+  };
+
+  it('keeps a copy before anything new takes its place, and says so until the person lets it go', () => {
+    const store = new MemoryStore();
+    const broken = whole().slice(0, 200);
+    store.set('workspace', broken);
+    const ws = new WorkspaceStore(store);
+    expect(ws.unread).toEqual({ raw: broken, lost: null, kept: true });
+    ws.saveTest(test('new'));
+    // Also at the next visit, when the new work reads well.
+    const next = new WorkspaceStore(store);
+    expect(next.value.tests.map((t) => t.id)).toEqual(['new']);
+    expect(next.unread?.raw).toBe(broken);
+    next.letUnreadGo();
+    expect(new WorkspaceStore(store).unread).toBeNull();
+    expect(new WorkspaceStore(store).value.tests.map((t) => t.id)).toEqual(['new']);
+  });
+
+  it('counts the parts it could not read and keeps the rest', () => {
+    const data = JSON.parse(whole()) as { tests: Array<{ test: { startPath: string } }> };
+    if (data.tests[1]) data.tests[1].test.startPath = 'https://elsewhere.example/';
+    const store = new MemoryStore();
+    store.set('workspace', JSON.stringify(data));
+    const ws = new WorkspaceStore(store);
+    expect(ws.value.tests.map((t) => t.id)).toEqual(['a']);
+    expect(ws.unread).toMatchObject({ lost: 1, kept: true });
+    expect(importWorkspace(JSON.stringify(data), [])?.lost).toBe(1);
+  });
+
+  it('saves nothing new while there is no room for a copy, until the person decides', () => {
+    const store = new MemoryStore();
+    store.set('workspace', 'broken');
+    const set = store.set;
+    store.set = (key, value) => (key.startsWith('unread:') ? undefined : set(key, value));
+    const ws = new WorkspaceStore(store);
+    expect(ws.unread?.kept).toBe(false);
+    ws.saveTest(test('new'));
+    expect(store.get('workspace')).toBe('broken');
+    ws.letUnreadGo();
+    expect(new WorkspaceStore(store).value.tests.map((t) => t.id)).toEqual(['new']);
+  });
+
+  it('lets go only of the copy that was shown; an older one is shown next', () => {
+    const store = new MemoryStore();
+    store.set('workspace', 'broken A');
+    new WorkspaceStore(store).saveTest(test('a'));
+    store.set('workspace', 'broken B');
+    const ws = new WorkspaceStore(store);
+    ws.saveTest(test('b'));
+    const first = ws.unread?.raw;
+    ws.letUnreadGo();
+    expect([first, ws.unread?.raw].sort()).toEqual(['broken A', 'broken B']);
+    ws.letUnreadGo();
+    expect(ws.unread).toBeNull();
+    expect(new WorkspaceStore(store).unread).toBeNull();
+  });
+
+  it('starting again with every place for a copy taken keeps the copies', () => {
+    const store = new MemoryStore();
+    for (const raw of ['one', 'two', 'three', 'four']) {
+      store.set('workspace', raw);
+      new WorkspaceStore(store);
+    }
+    const ws = new WorkspaceStore(store);
+    expect(ws.unread).toMatchObject({ raw: 'four', kept: false });
+    ws.letUnreadGo();
+    ws.saveTest(test('new'));
+    expect(ws.unread).toMatchObject({ kept: true });
+    expect(new WorkspaceStore(store).value.tests.map((t) => t.id)).toEqual(['new']);
+  });
+
+  it('the newest manual session is there however many came before, and long code is not dropped unsaid', () => {
+    const base = JSON.parse(whole()) as Workspace;
+    const old = JSON.parse(readFileSync(new URL('./testing/old-work/stage-9.json', import.meta.url), 'utf8')) as Workspace;
+    const [session] = old.sessions;
+    if (!session || !base.tests[0]) throw new Error('nothing to copy');
+    base.sessions = Array.from({ length: 700 }, (_, i) => ({ ...session, id: `s-${i}` }));
+    base.tests[0].customCode = 'x'.repeat(150_000);
+    const store = new MemoryStore();
+    store.set('workspace', JSON.stringify(base));
+    const ws = new WorkspaceStore(store);
+    expect(ws.unread).toBeNull();
+    expect(ws.value.sessions.at(-1)?.id).toBe('s-699');
+    expect(ws.value.tests[0]?.customCode).toHaveLength(150_000);
+    base.tests[0].customCode = 'x'.repeat(1_000_001);
+    expect(importWorkspace(JSON.stringify(base), [])?.lost).toBe(1);
+  });
+
+  it('knows whether what is here is what is saved', () => {
+    const store = new MemoryStore();
+    const ws = new WorkspaceStore(store);
+    ws.saveTest(test('a'));
+    expect(ws.stored).toBe(true);
+    store.set = () => undefined;
+    ws.saveTest(test('b'));
+    expect(ws.stored).toBe(false);
+  });
+
+  it('takes up what another window saved, so neither writes over the other', () => {
+    const store = new MemoryStore();
+    const [one, two] = [new WorkspaceStore(store), new WorkspaceStore(store)];
+    one.saveTest(test('a'));
+    two.refresh('workspace:other');
+    expect(two.value.tests).toEqual([]);
+    two.refresh('workspace');
+    two.saveTest(test('b'));
+    expect(new WorkspaceStore(store).value.tests.map((t) => t.id)).toEqual(['a', 'b']);
+  });
+});
+
+/** Saved work written by the real code of earlier versions (see testing/old-work/README.md). */
+describe('work saved by every earlier version', () => {
+  const folder = new URL('./testing/old-work/', import.meta.url);
+  const files = readdirSync(folder).filter((name) => name.endsWith('.json'));
+  it('is there for every stage that changed what is saved', () => expect(files).toHaveLength(9));
+
+  for (const name of files) {
+    it(`${name}: opens whole, survives a save, and exports and imports`, () => {
+      const raw = readFileSync(new URL(name, folder), 'utf8');
+      const old = JSON.parse(raw) as Record<string, unknown[]>;
+      const store = new MemoryStore();
+      store.set('workspace', raw);
+      const ws = new WorkspaceStore(store);
+      expect(ws.unread).toBeNull();
+      const kinds = ['tests', 'issues', 'glossary', 'features', 'cases', 'sessions', 'situations'] as const;
+      for (const kind of kinds) expect(ws.value[kind], kind).toHaveLength(old[kind]?.length ?? 0);
+      // Everything that was in an old test is still in it.
+      old.tests?.forEach((test, i) => expect(ws.value.tests[i]).toMatchObject(test as object));
+      expect(ws.value.scenarios).toEqual(old.scenarios);
+      ws.addGlossary({ term: 'new', locale: 'en', kind: 'page', value: 'home' });
+      expect(new WorkspaceStore(store).value.tests).toEqual(ws.value.tests);
+      const read = importWorkspace(exportWorkspace(ws.value, ['demo1234', '4321']).text, ['demo1234', '4321']);
+      expect(read?.lost).toBe(0);
+      expect(read?.workspace.tests).toEqual(ws.value.tests);
+    });
+  }
 });

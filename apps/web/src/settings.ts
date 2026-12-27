@@ -94,7 +94,7 @@ export function settingsPage(locale: Locale, remount: () => void): HTMLElement {
     quit.disabled = true;
     void localApi.quit().then(
       () => {
-        page.replaceChildren(h('h2', {}, tr('setTitle')), h('p', { class: 'state', 'data-testid': 'set-closed' }, tr('setQuitDone')));
+        page.replaceChildren(h('h1', {}, tr('setTitle')), h('p', { class: 'state', 'data-testid': 'set-closed' }, tr('setQuitDone')));
       },
       () => {
         quit.disabled = false;
@@ -103,16 +103,16 @@ export function settingsPage(locale: Locale, remount: () => void): HTMLElement {
   });
 
   page.append(
-    h('h2', {}, tr('setTitle')),
+    h('h1', {}, tr('setTitle')),
     h('p', {}, tr('setIntro')),
     h('p', { class: 'muted' }, tr('setFolder'), ' ', folder),
     note,
-    h('h3', {}, tr('setSites')),
+    h('h2', { class: 'group' }, tr('setSites')),
     sites,
-    h('h3', {}, tr('setAi')),
+    h('h2', { class: 'group' }, tr('setAi')),
     // One honest card: no button, no switch, nothing that could look like it works.
     h('article', { class: 'card soon', 'data-testid': 'set-ai' }, h('p', {}, h('span', { class: 'pill pending' }, tr('setAiSoon'))), h('p', {}, tr('setAiText'))),
-    h('h3', {}, tr('setQuit')),
+    h('h2', { class: 'group' }, tr('setQuit')),
     h('p', { class: 'muted' }, tr('setQuitHint')),
     h('div', { class: 'chips' }, quit),
   );

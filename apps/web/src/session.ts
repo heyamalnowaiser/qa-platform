@@ -13,6 +13,7 @@ export const store = new BrowserStore();
 /** In the local app saved work lives in a folder on this computer; on the public site, in the browser. */
 export const localStore = isLocal ? new LocalWorkspaceStore() : null;
 export const workspace = new WorkspaceStore(localStore ?? store);
+store.onOther = (key) => workspace.refresh(key);
 
 /**
  * The demo apps have switches for their seeded bugs (?bugs=B4), harmless UI changes (?ui=H2)
@@ -63,7 +64,7 @@ export async function bootLocal(): Promise<void> {
   if (!isLocal || !localStore) return;
   const state = await localApi.state();
   projects = state.projects;
-  localStore.load('workspace', state.demoWorkspace);
+  localStore.load('workspace', state.demoWorkspace, state.demoRevision);
   workspace.open(null);
   const wanted = store.get('project');
   if (wanted && projects.some((entry) => entry.id === wanted)) await openProject(wanted);
@@ -71,10 +72,12 @@ export async function bootLocal(): Promise<void> {
 
 export async function openProject(id: string): Promise<void> {
   if (!localStore) return;
+  // What is still on its way to the disk belongs to what is read now.
+  await localStore.settled(`workspace:${id}`);
   const data = await localApi.project(id);
   project = { info: data.project, site: data.site };
   projects = projects.some((entry) => entry.id === id) ? projects.map((entry) => (entry.id === id ? data.project : entry)) : [...projects, data.project];
-  localStore.load(`workspace:${id}`, data.workspace);
+  localStore.load(`workspace:${id}`, data.workspace, data.revision);
   workspace.open(id);
   store.set('project', id);
 }
