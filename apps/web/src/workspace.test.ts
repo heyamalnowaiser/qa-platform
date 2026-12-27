@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { adviseRelease } from '@qa/advisor';
 import type { RunResult, TestCase } from '@qa/core';
 import type { KeyValueStore } from './storage';
 import { stepsMark, type Proof } from '@qa/proof';
@@ -72,13 +73,18 @@ describe('workspace: save, export, import, reset', () => {
   });
 });
 
-describe('home summary', () => {
+const answer = (ws: WorkspaceStore, appId = 'dukkan'): [string, string[]] => {
+  const advice = adviseRelease(ws.value, appId, 1000);
+  return [advice.answer, [...advice.untested, ...advice.found].filter((one) => one.weight !== 'note').map((one) => one.code)];
+};
+
+describe('home summary and the release advice from it', () => {
   it('says there is not enough evidence when nothing passed yet', () => {
     const ws = new WorkspaceStore(new MemoryStore());
-    expect(homeSummary(ws.value, 'dukkan').release).toBe('no-evidence');
+    expect(answer(ws)).toEqual(['needs-review', ['nothing-saved']]);
     ws.saveTest(test('a'));
     const summary = homeSummary(ws.value, 'dukkan');
-    expect(summary.release).toBe('no-evidence');
+    expect(answer(ws)).toEqual(['needs-review', ['never-run', 'version-unknown']]);
     expect(summary.needsYou.neverRun).toHaveLength(1);
   });
 
@@ -89,19 +95,28 @@ describe('home summary', () => {
     ws.recordRun(test('a'), run('passed'));
     ws.recordRun(test('b'), run('failed'));
     const summary = homeSummary(ws.value, 'dukkan');
-    expect(summary.release).toBe('no');
+    expect(answer(ws)).toEqual(['no-go', ['version-unknown', 'test-failed']]);
     expect(summary.broken.tests.map((t) => t.id)).toEqual(['b']);
     expect(summary.counts).toEqual({ tests: 2, passed: 1, failed: 1, other: 0, notRun: 0 });
   });
 
-  it('says yes only when every saved automation test passed, and review when something is unsettled', () => {
+  it('says go only when every saved automation test passed on a version somebody named, and review when something is unsettled', () => {
     const ws = new WorkspaceStore(new MemoryStore());
     ws.saveTest(test('a'));
     ws.recordRun(test('a'), run('passed'));
-    expect(homeSummary(ws.value, 'dukkan').release).toBe('yes');
+    expect(answer(ws)).toEqual(['needs-review', ['version-unknown']]);
+    expect(ws.setVersion('dukkan', '  1.0 ', 0)).toBe(true);
+    expect(answer(ws)).toEqual(['go', []]);
+    // The same name again is no new version. Another name is, and what ran before it no longer counts.
+    expect(ws.setVersion('dukkan', '1.0', 500)).toBe(false);
     ws.saveTest(test('m'), 'first-manual');
-    expect(homeSummary(ws.value, 'dukkan').release).toBe('needs-review');
-    expect(homeSummary(ws.value, 'another-app').release).toBe('no-evidence');
+    expect(answer(ws)).toEqual(['needs-review', ['first-manual']]);
+    expect(answer(ws, 'another-app')).toEqual(['needs-review', ['nothing-saved']]);
+    expect(ws.setVersion('dukkan', '1.1', 600)).toBe(true);
+    expect(answer(ws)).toEqual(['needs-review', ['first-manual', 'other-version']]);
+    // It is kept, travels with the export, and work from before it opens without one.
+    expect(parseWorkspace(ws.exportJson())?.versions).toEqual({ dukkan: [{ name: '1.0', at: 0 }, { name: '1.1', at: 600 }] });
+    expect(parseWorkspace(JSON.stringify({ version: 2, versions: { dukkan: [{ name: 5 }, { name: ' ', at: 1 }], x: 'no' } }))?.versions).toEqual({});
   });
 
   it('remembers how elements were found only from a passing run', () => {
@@ -123,12 +138,12 @@ describe('the proof that a test can fail, kept with the test', () => {
     ws.saveTest(test('a'));
     ws.recordRun(test('a'), run('passed'));
     const before = structuredClone(ws.value.tests[0]);
-    const home = homeSummary(ws.value, 'dukkan').release;
+    const home = answer(ws);
     ws.recordProof('a', { ...proofFor(test('a')), outcome: 'weak', faults: [{ kind: 'error-page', stepId: 'start', checks: ['s1'], outcome: 'missed', silent: ['s1'] }] });
     const saved = new WorkspaceStore(store).value.tests[0];
     expect(saved?.proof?.outcome).toBe('weak');
     expect({ ...saved, proof: undefined }).toEqual({ ...before, proof: undefined });
-    expect(homeSummary(ws.value, 'dukkan').release).toBe(home);
+    expect(answer(ws)).toEqual(home);
   });
 
   it('is dropped when the test is saved with other steps or another typed value, and kept when nothing changed', () => {

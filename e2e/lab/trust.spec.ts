@@ -43,7 +43,7 @@ for (const [locale, sentence, notEnough] of [['en', 'Click "Add to cart: Saffron
     expect(errors).toEqual([]);
   });
 
-  test(`${locale}: the report points to a section that is on the report`, async ({ page }) => {
+  test(`${locale}: the report leads from the reason to the failed test itself`, async ({ page }) => {
     const errors = watchErrors(page);
     await openLab(page, locale, 'bugs=B1');
     await page.evaluate((lang) => {
@@ -52,12 +52,15 @@ for (const [locale, sentence, notEnough] of [['en', 'Click "Add to cart: Saffron
     }, locale);
     await page.goto('./#/report');
     await page.reload();
-    await expect(page.getByTestId('report-release')).toHaveAttribute('data-release', 'no');
-    const named = /"([^"]+)"/.exec(await page.getByTestId('report-why').innerText())?.[1] ?? '';
-    await expect(page.getByTestId('report').getByRole('heading', { name: named, exact: true })).toBeVisible();
+    await expect(page.getByTestId('report-release')).toHaveAttribute('data-release', 'no-go');
     await expect(page.getByTestId('report-failed-tests')).toContainText('A');
     // Work from an earlier version opens; its runs do not say which steps ran, so they give no score.
     await expect(page.getByTestId('trust')).toHaveAttribute('data-trust', 'not-enough');
+    // The report once named a section that only Home has. A reason now links to its evidence: the link has to arrive at that very row.
+    const link = page.getByTestId('report-release').locator('[data-reason="test-failed"] a');
+    await expect(link).toHaveAttribute('data-evidence', 'test:a');
+    await link.click();
+    await expect(page.getByTestId('library-table').locator('tbody tr')).toBeFocused();
     expect(errors).toEqual([]);
   });
 }

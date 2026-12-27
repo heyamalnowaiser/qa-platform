@@ -9,6 +9,7 @@ import { personaFound, personaPill } from './personas';
 import { trustAbout, trustView } from './trust';
 import { currentProfile, currentProject, lexiconFor, workspace } from './session';
 import { h } from './ui';
+import { adviceView } from './advice';
 import { homeSummary, latestChecks, savedBugAnswer } from './workspace';
 
 /** One report to read or print: only what is stored, and "not enough" where there is too little. */
@@ -18,9 +19,7 @@ const stamp = (at: number): string => `\u2066${plainStamp(at)}\u2069`;
 
 const RESULTS: readonly Result[] = ['passed', 'failed', 'inconclusive', 'blocked'];
 const COVER: Record<CoverState, [StringKey, string]> = { passed: ['rpCovPassed', 'passed'], failed: ['rpCovFailed', 'failed'], unclear: ['rpCovUnclear', 'inconclusive'], partly: ['rpCovPartly', 'inconclusive'], 'not-run': ['rpCovNotRun', ''], nothing: ['rpCovNothing', ''] };
-const RELEASE = { 'no-evidence': ['relNoEvidence', 'relNoEvidenceWhy', 'inconclusive'], no: ['relNo', 'relNoWhy', 'failed'], 'needs-review': ['relReview', 'rpReviewWhy', 'inconclusive'], yes: ['relYes', 'relYesWhy', 'passed'] } as const;
-
-export function reportPage(locale: Locale): HTMLElement {
+export function reportPage(locale: Locale, rerender: () => void): HTMLElement {
   const tr = (key: StringKey, params?: Record<string, string | number>): string => t(locale, key, params);
   const ws = workspace.value;
   const profile = currentProfile();
@@ -66,7 +65,6 @@ export function reportPage(locale: Locale): HTMLElement {
   const sayHere = (step: Step): string => safe(sayStep(profile, locale, step, step.kind === 'fill' && (step.secret !== undefined || secretName(step.target.name))));
   const issues = summary.broken.issues;
   const fromBugs = ws.tests.filter((one) => one.appId === profile.id && one.fromBug);
-  const [answer, why, tone] = RELEASE[summary.release];
   const print = h('button', { type: 'button', class: 'primary', 'data-testid': 'report-print' }, tr('rpPrint'));
   print.addEventListener('click', () => window.print());
   const byHand = ws.cases.filter((one) => one.appId === profile.id).length;
@@ -78,7 +76,7 @@ export function reportPage(locale: Locale): HTMLElement {
     h('p', { class: 'muted' }, project ? h('bdi', { dir: 'ltr' }, project.info.origin + project.info.startPath) : tr('rpDemo'), ` \u00B7 ${tr('rpMade', { at: stamp(Date.now()) })}`),
     h('div', { class: 'chips no-print' }, print),
     h('p', { class: 'muted no-print' }, tr('rpPrintHint')),
-    section('homeRelease', h('p', { 'data-testid': 'report-release', 'data-release': summary.release }, h('strong', { class: `stamp ${tone}` }, tr(answer))), h('p', { 'data-testid': 'report-why' }, tr(why, { where: tr('rpBugs') })), h('p', {}, tr('homeCounts', summary.counts)), h('p', {}, tr('rpByHand', { n: byHand, open: summary.needsYou.byHandOpen.length, bad: summary.needsYou.byHandBad.length })), summary.oldestRun === null ? null : h('p', { class: 'muted' }, tr('homeOldest', { date: stamp(summary.oldestRun) }))),
+    section('homeRelease', adviceView(locale, 'report-release', rerender), h('p', {}, tr('homeCounts', summary.counts)), h('p', {}, tr('rpByHand', { n: byHand, open: summary.needsYou.byHandOpen.length, bad: summary.needsYou.byHandBad.length }))),
     section(
       'rpBugs',
       summary.broken.tests.length === 0 ? null : h('div', { 'data-testid': 'report-failed-tests' }, h('p', {}, h('strong', {}, tr('homeBrokenTests', { n: summary.broken.tests.length }))), h('ul', { class: 'mini-steps' }, ...summary.broken.tests.map((one) => h('li', { dir: 'auto' }, safe(one.title))))),

@@ -331,7 +331,7 @@ export function manualPage(locale: Locale, rerender: () => void): HTMLElement {
         ...rows.map((row, i) => {
           const text = h('input', { type: 'text', dir: 'auto', value: row.ref ? `${row.ref}: ${row.text}` : row.text, 'aria-label': `${tr('mReqs')} ${i + 1}`, 'data-testid': 'requirement-text' });
           text.addEventListener('input', () => Object.assign(row, requirementLine(text.value) ?? { ref: '', text: '' }));
-          return h('div', { class: 'site-row' }, text, button(tr('mRemove'), 'ghost', () => (rows.splice(i, 1), draw()), { 'aria-label': `${tr('mRemove')}: ${row.text}` }));
+          return h('div', { class: 'site-row', 'data-ref': `requirement:${row.id}` }, text, button(tr('mRemove'), 'ghost', () => (rows.splice(i, 1), draw()), { 'aria-label': `${tr('mRemove')}: ${row.text}` }));
         }),
       );
     draw();
@@ -368,7 +368,7 @@ export function manualPage(locale: Locale, rerender: () => void): HTMLElement {
     const result = session ? sessionResult(session) : null;
     return h(
       'li',
-      { class: 'scenario', 'data-testid': 'manual-case' },
+      { class: 'scenario', 'data-testid': 'manual-case', 'data-ref': `case:${c.id}` },
       h('div', { class: 'scenario-tags' }, h('span', { class: 'tag' }, tr(c.kind === 'checklist' ? 'mChecklist' : 'mCase')), h('span', { class: 'tag' }, `${tr('prio')}: ${tr(PRIORITY_KEY[c.priority])}`), result ? h('span', { class: `pill ${result}`, 'data-result': result }, resultLabel(locale, result)) : h('span', { class: 'pill' }, tr('mNever')), session ? h('span', { class: 'muted' }, `${tr('mByPerson')} · ${stamp(session.finishedAt)}`) : null),
       h('p', { class: 'scenario-text', dir: 'auto' }, c.title),
       h('p', { class: 'muted', dir: 'auto' }, [tr(c.kind === 'checklist' ? 'mItems' : 'mSteps', { n: c.steps.length }), ...reqs.map((r) => r.ref || r.text)].join(' · ')),
@@ -458,6 +458,8 @@ export function manualPage(locale: Locale, rerender: () => void): HTMLElement {
   const waiting = workspace.value.tests.filter((s) => s.appId === profile.id && s.type !== 'automation' && !written.has(s.id));
   if (waiting.length > 0) page.append(h('details', { class: 'editor', open: mine.length === 0 }, h('summary', {}, tr('mSuggested', { n: waiting.length })), h('ul', { class: 'goal-list', 'data-testid': 'manual-suggested' }, ...waiting.map(suggested))));
 
+  // A link to one case has to find it, whatever the list was narrowed to before.
+  if (window.location.hash.includes('?at=case')) Object.assign(state, { search: '', feature: 'all', result: 'all' });
   const slot = h('div', {}, caseList());
   if (mine.length > 0) {
     const redraw = (): void => slot.replaceChildren(caseList());

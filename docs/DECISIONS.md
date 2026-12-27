@@ -244,3 +244,19 @@ Short records of technical choices and their reasons. Newest last.
 157. **First try kept, and what it showed.** The problems and the wanted answers were in git before the first measurement (`benchmark/failures/first-try.json`). Every seeded problem was found in both engines. In the local app 44 of 128 double presses on the clean apps were called "sent twice", all wrongly. The app was right and our engine was not: its quick double press was three presses, since Stage 8. It is two now, with a test that counts them, and the personalities of Stage 8 were measured again, because the impatient user uses the same press.
 
     **A second mistake, found by a failed check on GitHub.** On a slow computer the answer to the first press can come before our second press. The button is gone by then, nothing is sent twice, and we said "handled well" about an app that does send twice. Now a second press that finds no button counts as the app's own guard only when it came within 120 thousandths of a second, about as quick as a hand. Later than that is "not tried". In the Lab a button that is gone or switched off by the press itself is always the app's guard. Measured again afterwards: every number is the same.
+
+158. **The release advisor is one pure function** (`packages/advisor`). Home, the Report, the files, the command line and MCP all show its answer. The older, simpler answer on Home ("Yes, on this evidence") is gone: two answers to one question would sooner or later disagree.
+159. **It opens with what was not tested,** then gives the answer, then what speaks against and for a release. Every reason lists its evidence, and on the page each piece is a link to the row it speaks of.
+160. **The rules.** One reason is enough, and there is no score that could balance one against another.
+
+    | Answer | When |
+    |---|---|
+    | No-go | A saved test failed in its last run, however old; an open issue of high severity, or one nobody rated; a manual case that failed or is blocked |
+    | Needs review | Nothing saved, or only work by hand; a test that never ran; a suggestion or manual case nobody finished, or that was rewritten since; a requirement nothing covers; the version is not known; a result from before the version was named; a result older than 7 days or from the future; steps that changed after the run; a run without a verdict; a bug report that did not reproduce; an open issue of medium or low severity; a failed or undecided page check; a repair that waits, was not reviewed or was called wrong; a failure handled badly; a bug found by a tester personality |
+    | Only said, changes nothing | No page was checked, no failure was simulated, a test that is weak by its proof, phones are not covered |
+    | Go | None of the first two, and at least one automated test that passed on this version |
+
+161. **The platform cannot see which version is installed, so a person writes it down.** Every result then belongs to the version that was named last before it. Without a name the answer is at most "needs review" and says why. We do not guess from the address, the date or the page.
+162. **Seven days is our judgement,** not a measured number. A failure does not get old: only a newer run takes it back.
+163. **Over MCP the advice can be read and nothing more.** An agent cannot say which version is installed. The command line can (`release --version`), because a person types there.
+164. **Decision 148 is narrowed.** What a personality or a failure showed still touches no result, history, issue, Home count or Trust Score. The release advice does read it: a bug seen twice there makes the answer "needs review", never "no-go", because no saved check failed.

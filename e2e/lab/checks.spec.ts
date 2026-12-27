@@ -1,13 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openLab, watchErrors } from './helpers';
+import { noSideScroll, openLab, watchErrors } from './helpers';
 
 /** The page checks and the report on the public site, against the demo apps. */
 
 const DONE = { timeout: 60_000 };
-const noSideScroll = async (page: Page): Promise<void> => {
-  await page.evaluate(() => document.querySelectorAll('details').forEach((one) => (one.open = true)));
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
-};
 async function checkAll(page: Page): Promise<void> {
   await page.getByTestId('check-kind-speed').check();
   await page.getByTestId('check-run').click();
@@ -56,7 +52,7 @@ test('a page with faults put in it fails, becomes a bug report, and shows in the
   await expect(page.getByTestId('checks-status')).toHaveText('Added to the issues.');
   await page.goto('./#/report');
   await expect(page.getByTestId('report-bugs')).toContainText('Hidden errors: The page logged an error');
-  await expect(page.getByTestId('report-release')).toHaveAttribute('data-release', 'no');
+  await expect(page.getByTestId('report-release')).toHaveAttribute('data-release', 'no-go');
   await page.goto('./#/');
   await page.getByTestId('tab-issues').click();
   await expect(page.locator('[data-issue="page-check"]')).toContainText('cart is broken');
@@ -67,7 +63,8 @@ test('the report: honest when empty, counted when there are runs, printable, and
   await openLab(page, 'ar');
   await page.goto('./#/report');
   for (const id of ['report-no-bugs', 'report-no-features', 'report-no-runs', 'report-no-checks']) await expect(page.getByTestId(id)).toBeVisible();
-  await expect(page.getByTestId('report-release')).toHaveAttribute('data-release', 'no-evidence');
+  await expect(page.getByTestId('report-release')).toHaveAttribute('data-release', 'needs-review');
+  await expect(page.locator('[data-reason="nothing-saved"]')).toBeVisible();
   // On paper the sentence keeps the name of the page it points to.
   await page.emulateMedia({ media: 'print' });
   await expect(page.getByTestId('report-no-features').locator('a')).toBeVisible();

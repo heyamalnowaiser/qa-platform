@@ -49,7 +49,7 @@ export function checkCard(locale: Locale, check: CheckResult, extra: Array<HTMLE
   }
   return h(
     'li',
-    { class: 'card check-card', 'data-check': check.kind, 'data-result': check.result },
+    { class: 'card check-card', 'data-check': check.kind, 'data-ref': `check:${check.id}`, 'data-result': check.result },
     h('div', { class: 'scenario-tags' }, h('span', { class: `pill ${check.result}` }, resultLabel(locale, check.result)), h('strong', {}, checkName(locale, check.kind)), h('bdi', { class: 'path', dir: 'ltr' }, check.address || '/'), h('span', { class: 'muted' }, `${t(locale, 'ckWidthOf', { n: check.width })} \u00B7 \u2066${stamp(check.at)}\u2069`)),
     h('p', {}, checkNote(locale, check.why)),
     check.problems.length > 0 ? problems : null,

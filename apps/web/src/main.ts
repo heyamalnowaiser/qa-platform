@@ -2,7 +2,8 @@ import type { Locale } from '@qa/core';
 import { phonePage } from './phone';
 import { applyTheme, brand, type Theme } from './brand';
 import { t } from './i18n';
-import { createLab, isRunning } from './lab';
+import { showEvidence } from './advice';
+import { createLab, isRunning, labApi } from './lab';
 import { isLocal } from './local';
 import { checksPage, checksRunning } from './checks';
 import { personaRunning } from './personas';
@@ -30,7 +31,7 @@ function initialTheme(): Theme {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 function routeFromHash(): Route {
-  const hash = window.location.hash.replace(/^#\//, '');
+  const hash = window.location.hash.replace(/^#\//, '').replace(/\?.*$/, '');
   if (hash === 'settings') return isLocal ? 'settings' : 'lab';
   return hash === 'home' || hash === 'manual' || hash === 'checks' || hash === 'report' || hash === 'library' || hash === 'quality' || hash === 'runs' || hash === 'android' || hash === 'ios' || hash === 'later' ? hash : 'lab';
 }
@@ -109,8 +110,10 @@ function mount(): void {
     lab.hidden = route !== 'lab';
     other.hidden = route === 'lab';
     if (route !== 'manual') leaveManual();
-    const page = route === 'home' ? homePage(locale) : route === 'manual' ? manualPage(locale, showRoute) : route === 'checks' ? checksPage(locale, BASE, showRoute) : route === 'report' ? reportPage(locale) : route === 'library' ? libraryPage(locale, BASE, showRoute) : route === 'quality' ? qualityPage(locale, BASE) : route === 'runs' ? runsPage(locale, BASE) : route === 'android' || route === 'ios' ? phonePage(locale, BASE, route) : route === 'later' ? laterPage(locale) : route === 'settings' ? settingsPage(locale, mount) : '';
+    const page = route === 'home' ? homePage(locale, showRoute) : route === 'manual' ? manualPage(locale, showRoute) : route === 'checks' ? checksPage(locale, BASE, showRoute) : route === 'report' ? reportPage(locale, showRoute) : route === 'library' ? libraryPage(locale, BASE, showRoute) : route === 'quality' ? qualityPage(locale, BASE) : route === 'runs' ? runsPage(locale, BASE) : route === 'android' || route === 'ios' ? phonePage(locale, BASE, route) : route === 'later' ? laterPage(locale) : route === 'settings' ? settingsPage(locale, mount) : '';
     other.replaceChildren(page);
+    if (route === 'lab' && window.location.hash.includes('?at=issue')) labApi.showIssues();
+    showEvidence();
   };
   // Home and Library show saved work, so they follow it as it changes (a run finishing, an import).
   unsubscribe();

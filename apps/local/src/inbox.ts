@@ -21,7 +21,9 @@ export type Entry =
   | { kind: 'issue'; at: number; issue: NewIssue }
   | { kind: 'check'; check: CheckResult }
   | { kind: 'persona'; testId: string; report: PersonaReport }
-  | { kind: 'failures'; testId: string; report: FailureReport };
+  | { kind: 'failures'; testId: string; report: FailureReport }
+  /** A person said on the command line which version is installed. */
+  | { kind: 'version'; appId: string; name: string; at: number };
 
 const RESULTS = ['passed', 'failed', 'inconclusive', 'blocked'];
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -56,6 +58,7 @@ function readEntry(line: string): Entry | null {
     const report = parseFailures(value.report);
     return report && typeof value.testId === 'string' ? { kind: 'failures', testId: value.testId, report } : null;
   }
+  if (value.kind === 'version') return typeof value.appId === 'string' && typeof value.name === 'string' && typeof value.at === 'number' ? { kind: 'version', appId: value.appId, name: value.name, at: value.at } : null;
   if (value.kind === 'issue') {
     const issue = asIssue(value.issue);
     return issue && typeof value.at === 'number' ? { kind: 'issue', at: value.at, issue } : null;
@@ -82,6 +85,7 @@ function apply(work: WorkspaceStore, entry: Entry): void {
     return known && known.at >= entry.report.at ? undefined : work.recordPersona(entry.testId, entry.report);
   }
   if (entry.kind === 'failures') return (work.test(entry.testId)?.failures?.at ?? 0) >= entry.report.at ? undefined : work.recordFailures(entry.testId, entry.report);
+  if (entry.kind === 'version') return void work.setVersion(entry.appId, entry.name, entry.at);
   // The same line read twice (the app was stopped in between) changes nothing.
   if (entry.kind === 'test' && entry.bug) return void (work.test(entry.test.id)?.fromBug ?? work.saveBugTest(entry.test, entry.bug.saw, entry.bug.issue, entry.bug.at));
   if (entry.kind === 'test') return void (work.test(entry.test.id) ?? work.saveTest(entry.test));

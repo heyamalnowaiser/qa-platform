@@ -9,6 +9,7 @@ import { isCurrent, parseProof, stepsMark, type Proof } from '@qa/proof';
 import type { ScenarioType } from '@qa/scenarios';
 import { caseFrom, newId, parseCases, parseFeatures, parseSessions, sessionFrom, lastSessions, sessionResult, type CaseDraft, type Feature, type ManualCase, type ManualSession, type SessionStep } from './manual';
 import type { KeyValueStore } from './storage';
+import { cleanVersion, parseVersions, versionNow, VERSIONS_KEPT, type Versions } from './versions';
 
 /**
  * Everything the user owns: their glossary, saved tests, issues and scenario
@@ -116,6 +117,8 @@ export interface Workspace {
   baselines: Record<string, Baseline>;
   /** Added in Stage 7: every repair that was proposed, oldest first, and what a person said about it. */
   heals: HealRecord[];
+  /** Added in Stage 9: which version a person said is installed, by app, oldest first. */
+  versions: Versions;
 }
 
 export interface Baseline {
@@ -128,7 +131,7 @@ const KEY = 'workspace';
 /** Runs kept per test: enough to see a trend, small enough for a browser's storage. */
 export const HISTORY = 50;
 
-export const emptyWorkspace = (): Workspace => ({ version: 2, glossary: [], tests: [], issues: [], scenarios: {}, features: [], cases: [], sessions: [], checks: [], baselines: {}, heals: [] });
+export const emptyWorkspace = (): Workspace => ({ version: 2, glossary: [], tests: [], issues: [], scenarios: {}, features: [], cases: [], sessions: [], checks: [], baselines: {}, heals: [], versions: {} });
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isLocale = (v: unknown): v is Locale => v === 'en' || v === 'ar';
@@ -211,6 +214,7 @@ export function parseWorkspace(raw: string): Workspace | null {
   ws.sessions = parseSessions(data.sessions);
   ws.checks = parseChecks(data.checks);
   ws.heals = parseHeals(data.heals);
+  ws.versions = parseVersions(data.versions);
   if (isObject(data.baselines)) for (const [key, b] of Object.entries(data.baselines)) if (key.length < 2100 && isObject(b) && typeof b.pictureId === 'string' && /^[a-z0-9][a-z0-9-]{0,59}$/.test(b.pictureId)) ws.baselines[key] = { pictureId: b.pictureId, at: count(b.at, 0) };
   if (isObject(data.scenarios)) {
     for (const [id, decision] of Object.entries(data.scenarios)) if (decision === 'accepted' || decision === 'rejected') ws.scenarios[id] = decision;
@@ -335,6 +339,16 @@ export class WorkspaceStore {
     if (!saved || !isCurrent(proof, saved.test)) return;
     saved.proof = proof;
     this.commit();
+  }
+
+  /** A person says which version is installed from now on. The same name again changes nothing. */
+  setVersion(appId: string, name: string, at = Date.now()): boolean {
+    const clean = cleanVersion(name);
+    const now = versionNow(this.data, appId);
+    if (clean === '' || now?.name === clean || (now && now.at >= at)) return false;
+    this.data.versions[appId] = [...(this.data.versions[appId] ?? []), { name: clean, at }].slice(-VERSIONS_KEPT);
+    this.commit();
+    return true;
   }
 
   /** Keeps what the failure simulation found, in place of what it found before. The test's last run and its history are not touched. */
@@ -668,17 +682,12 @@ export function summariseRun(test: TestCase, run: RunResult, healed = 0, bug?: P
 
 /* ---------- Home: three plain answers, each from recorded runs only ---------- */
 
-export type ReleaseAnswer = 'no-evidence' | 'no' | 'needs-review' | 'yes';
-
 export interface HomeSummary {
   /** Saved tests whose last run failed as a product bug, and open issues. */
   broken: { tests: SavedTest[]; issues: Issue[] };
   /** Things only the user can settle. */
   needsYou: { neverRun: SavedTest[]; unclear: SavedTest[]; firstManual: SavedTest[]; manual: SavedTest[]; byHandOpen: ManualCase[]; byHandBad: ManualCase[]; pageChecks: CheckResult[] };
-  release: ReleaseAnswer;
   counts: { tests: number; passed: number; failed: number; other: number; notRun: number };
-  /** The oldest "last run" among the tests that count, so the answer shows how fresh it is. */
-  oldestRun: number | null;
 }
 
 export function homeSummary(ws: Workspace, appId: string): HomeSummary {
@@ -701,18 +710,10 @@ export function homeSummary(ws: Workspace, appId: string): HomeSummary {
   const byHandOpen = cases.filter((c) => saidOf(c) === null || saidOf(c) === 'inconclusive');
   // The newest result per page only: a page that was fixed and checked again is fine.
   const pageChecks = latestChecks(ws, appId).filter((check) => check.result === 'failed');
-  const runs = auto.flatMap((t) => (t.lastRun ? [t.lastRun.at] : []));
-  let release: ReleaseAnswer;
-  if (auto.length === 0 || passed.length === 0) release = failed.length > 0 || issues.length > 0 ? 'no' : 'no-evidence';
-  else if (failed.length > 0 || issues.length > 0) release = 'no';
-  else if (neverRun.length > 0 || unclear.length > 0 || firstManual.length > 0 || byHandBad.length > 0 || byHandOpen.length > 0 || pageChecks.length > 0) release = 'needs-review';
-  else release = 'yes';
   return {
     broken: { tests: failed, issues },
     needsYou: { neverRun, unclear, firstManual, manual, byHandOpen, byHandBad, pageChecks },
-    release,
     counts: { tests: auto.length, passed: passed.length, failed: failed.length, other: unclear.length, notRun: neverRun.length },
-    oldestRun: runs.length > 0 ? Math.min(...runs) : null,
   };
 }
 

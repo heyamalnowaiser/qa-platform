@@ -2,6 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { REPORT_MAX } from '@qa/authoring';
+import { adviseRelease } from '@qa/advisor';
 import { CHECK_KINDS, RUNS_IN, type CheckKind } from '@qa/checks';
 import { hideSecrets, type Locale, type Result } from '@qa/core';
 import type { CriticLine, Critique } from '@qa/critic';
@@ -14,7 +15,7 @@ import { Busy, Engine } from './engine';
 import { serveMcp } from './mcp';
 import { secretsFromEnv } from './secrets';
 import { Store } from './store';
-import { bugLines, checkLines, evidenceLines, readingLines, reportLines, verdictLines, word, worst } from './tell';
+import { advise, bugLines, checkLines, evidenceLines, readingLines, reportLines, verdictLines, word, worst } from './tell';
 
 /** QA Platform in a terminal. Exit codes: 0 passed or done, 1 failed, 2 no verdict (inconclusive or blocked), 3 could not start. */
 
@@ -49,6 +50,9 @@ const HELP = `QA Platform, command line
                                  --status 200 --contains text --field a.b --equals value   (for api)
   report <project>               what the saved work says
                                  --out file.xlsx | file.csv (--table ${TABLE_IDS.join('|')})
+  release <project>              can we release? What was not tested, then go, no-go or needs review, with reasons
+                                 --version "2.4.1"  first writes down which version is installed now:
+                                 results from before no longer count. Exit code 0 go, 1 no-go, 2 needs review.
   mcp                            serve AI assistants over MCP (stdio); they start it with:
                                  node <this folder>/apps/local/qa.mjs mcp
 
@@ -57,7 +61,7 @@ const HELP = `QA Platform, command line
   A test that asks for a password reads it from QA_SECRET_<STEP>, for example QA_SECRET_S3.
   A step that would send or change data on a real site is never done from here.`;
 
-const OPTIONS = { project: { type: 'string' }, lang: { type: 'string' }, as: { type: 'string' }, expected: { type: 'string' }, yes: { type: 'boolean' }, save: { type: 'boolean' }, kinds: { type: 'string' }, phone: { type: 'boolean' }, status: { type: 'string' }, contains: { type: 'string' }, field: { type: 'string' }, equals: { type: 'string' }, out: { type: 'string' }, table: { type: 'string' }, pages: { type: 'string' }, help: { type: 'boolean', short: 'h' } } as const;
+const OPTIONS = { project: { type: 'string' }, lang: { type: 'string' }, as: { type: 'string' }, expected: { type: 'string' }, version: { type: 'string' }, yes: { type: 'boolean' }, save: { type: 'boolean' }, kinds: { type: 'string' }, phone: { type: 'boolean' }, status: { type: 'string' }, contains: { type: 'string' }, field: { type: 'string' }, equals: { type: 'string' }, out: { type: 'string' }, table: { type: 'string' }, pages: { type: 'string' }, help: { type: 'boolean', short: 'h' } } as const;
 const CODE: Record<Result, number> = { passed: 0, failed: 1, inconclusive: 2, blocked: 2 };
 
 class Usage extends Error {}
@@ -136,7 +140,7 @@ async function main(): Promise<number> {
       print(...critiqueLines(locale, lines, critique).map((line) => hideSecrets(line, hide)));
       return critique.findings.length > 0 || critique.read.length === 0 ? 2 : 0;
     }
-    if (!['explore', 'show', 'tests', 'run', 'try', 'break', 'say', 'bug', 'check', 'report'].includes(command)) throw new Usage(`Unknown command: ${command}`);
+    if (!['explore', 'show', 'tests', 'run', 'try', 'break', 'say', 'bug', 'check', 'report', 'release'].includes(command)) throw new Usage(`Unknown command: ${command}`);
     if (!wanted) throw new Usage(`Which project? ${command} <project>`);
     const project = desk.project(wanted);
     const step = (line: string, status: string): void => aside(`  [${status}] ${line}`);
@@ -239,6 +243,12 @@ async function main(): Promise<number> {
       const results = await desk.check(project, { ...(rest === undefined ? {} : { path: rest }), kinds, size: flags.phone ? 'phone' : 'desktop', locale, ...(kinds.includes('api') ? { api: { status, ...(flags.contains ? { contains: flags.contains } : {}), ...(flags.field ? { field: flags.field, ...(flags.equals ? { equals: flags.equals } : {}) } : {}) } } : {}) }, (check) => aside(`  ${checkName(locale, check.kind)}: ${check.result}`));
       print(...results.flatMap((check) => [...checkLines(locale, check), '']), word(locale, 'kept'));
       return results.length < kinds.length ? 2 : CODE[worst(results.map((check) => check.result))];
+    }
+    if (command === 'release') {
+      if (flags.version !== undefined && !desk.setVersion(project, flags.version)) aside('  That is the version already, or it has no name.');
+      const work = desk.work(project);
+      print(...advise(locale, work, project.id, desk.hidden(project)));
+      return { go: 0, 'no-go': 1, 'needs-review': 2 }[adviseRelease(work, project.id, Date.now()).answer];
     }
     const work = desk.work(project);
     const hide = desk.hidden(project);

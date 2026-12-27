@@ -134,9 +134,10 @@ export function resetLab(): void {
 export const isRunning = (): boolean => state.running;
 
 /** Lets other pages (Library, Home) start work in the Lab. Set each time the Lab is built. */
-export const labApi: { runTests: (tests: TestCase[]) => Promise<void>; submit: (text: string) => Promise<void> } = {
+export const labApi: { runTests: (tests: TestCase[]) => Promise<void>; submit: (text: string) => Promise<void>; showIssues: () => void } = {
   runTests: async () => undefined,
   submit: async () => undefined,
+  showIssues: () => undefined,
 };
 
 const TABS: Tab[] = ['scenarios', 'steps', 'code', 'evidence', 'issues'];
@@ -1117,7 +1118,7 @@ export function createLab(options: LabOptions): HTMLElement {
       list.append(
         h(
           'li',
-          { class: `scenario issue ${issue.status}`, 'data-issue': issue.kind },
+          { class: `scenario issue ${issue.status}`, 'data-issue': issue.kind, 'data-ref': `issue:${issue.id}` },
           h('div', { class: 'scenario-tags' }, h('span', { class: 'tag' }, tr(ISSUE_KIND_KEY[issue.kind])), h('span', { class: `pill ${issue.status === 'open' ? 'failed' : 'passed'}` }, tr(issue.status === 'open' ? 'isOpen' : 'isClosed')), h('span', { class: 'muted' }, tr('isSeen', { n: issue.count }))),
           h('p', { class: 'scenario-text', dir: 'auto' }, noteText(locale, issue.what)),
           ...(issue.kind === 'manual' ? [h('p', { class: 'muted', 'data-testid': 'issue-by-hand' }, tr('mByPerson'))] : []),
@@ -1480,6 +1481,7 @@ export function createLab(options: LabOptions): HTMLElement {
   }
   labApi.runTests = runTests;
   labApi.submit = submit;
+  labApi.showIssues = () => setTab('issues', false);
 
   /* ---------- Explore ---------- */
   async function runExplore(limits: ExploreOptions, full: boolean): Promise<void> {

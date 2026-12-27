@@ -1,3 +1,5 @@
+import { adviseRelease, type EvidenceRef } from '@qa/advisor';
+import { adviceReason, adviceSay, answerLabel, answerMeans, evidenceTitle, versionLine, weightLabel } from './advice-words';
 import { critiqueOf, findingLine } from './critic-words';
 import { hideSecrets, type Locale } from '@qa/core';
 import { lastSessions, sessionResult, type Issue, type IssueKind, type ManualResult, savedBugAnswer, type SavedTest, type Workspace } from '@qa/workspace';
@@ -13,8 +15,8 @@ import { noteText, pick, resultLabel, type Pair } from './words';
 
 /** The user's work as tables: the one source for the Excel file, the CSV files and the command line. */
 
-export type TableId = 'cases' | 'sessions' | 'bugs' | 'tests' | 'requirements' | 'checks' | 'heals';
-export const TABLE_IDS: readonly TableId[] = ['cases', 'sessions', 'bugs', 'tests', 'requirements', 'checks', 'heals'];
+export type TableId = 'cases' | 'sessions' | 'bugs' | 'tests' | 'requirements' | 'checks' | 'heals' | 'release';
+export const TABLE_IDS: readonly TableId[] = ['cases', 'sessions', 'bugs', 'tests', 'requirements', 'checks', 'heals', 'release'];
 
 const W = {
   cases: ['Manual cases', 'الحالات اليدوية'],
@@ -90,6 +92,11 @@ const W = {
   personas: ['Tester personalities', 'شخصيات المختبرين'],
   failures: ['Failure simulation', 'محاكاة الأعطال'],
   notDone: ['Not done', 'ما انعملت'],
+  release: ['Release advice', 'نصيحة الإطلاق'],
+  answer: ['Answer', 'الجواب'],
+  weight: ['Weight', 'الوزن'],
+  reason: ['Reason', 'السبب'],
+  part: ['Part', 'القسم'],
 } as const satisfies Record<string, Pair>;
 type Word = keyof typeof W;
 
@@ -122,6 +129,8 @@ export interface TableOptions {
   appId: string;
   /** Passwords that must not leave with the file. */
   hide: readonly string[];
+  /** When the file is made: how old the evidence is counts for the release advice. */
+  now?: number;
 }
 
 /** The issue in one line, without a hidden value. */
@@ -173,6 +182,14 @@ export function workTables(ws: Workspace, options: TableOptions): Record<TableId
   );
   const checkRows = mine(ws.checks).map((check): Cell[] => [checkName(locale, check.kind), check.address || '/', check.width, resultLabel(locale, check.result), checkNote(locale, check.why), check.problems.map((problem) => checkNote(locale, problem)).join('\n'), stamp(check.at)]);
   const healRows = mine(ws.heals).map((heal): Cell[] => [heal.title, heal.from, heal.to, healDecisionLabel(locale, heal.decision), healReviewLabel(locale, heal.review), stamp(heal.at)]);
+  const advice = adviseRelease(ws, appId, options.now ?? Date.now());
+  const answer = answerLabel(locale, advice.answer);
+  const evidenceRows = (part: string, weight: string, reason: string, refs: readonly EvidenceRef[]): Cell[][] => (refs.length === 0 ? [[answer, part, weight, reason, '', '', '']] : refs.map((ref) => [answer, part, weight, reason, evidenceTitle(locale, ws, ref), ref.id, stamp(ref.at)]));
+  const releaseRows = [
+    ...([['untested', advice.untested], ['found', advice.found]] as const).flatMap(([part, list]) => list.flatMap((one) => evidenceRows(adviceSay(locale, part), weightLabel(locale, one.weight), adviceReason(locale, one, advice), one.evidence))),
+    [answer, w('answer'), '', answerMeans(locale, advice.answer), versionLine(locale, advice), '', stamp(advice.version?.at)] satisfies Cell[],
+    ...(advice.passed.length > 0 ? evidenceRows(adviceSay(locale, 'counts'), '', '', advice.passed) : []),
+  ];
   const cols = (...keys: Word[]): string[] => keys.map(w);
   return {
     cases: clean({ name: w('cases'), columns: cols('case', 'kind', 'feature', 'reqs', 'priority', 'before', 'stepNo', 'action', 'expected', 'lastResult', 'when'), rows: caseRows }),
@@ -182,5 +199,6 @@ export function workTables(ws: Workspace, options: TableOptions): Record<TableId
     requirements: clean({ name: w('requirements'), columns: cols('feature', 'ref', 'requirement', 'autoTests', 'manualCases', 'critic'), rows: requirementRows }),
     checks: clean({ name: w('checks'), columns: cols('check', 'page', 'width', 'result', 'why', 'problems', 'when'), rows: checkRows }),
     heals: clean({ name: w('heals'), columns: cols('test', 'oldName', 'newName', 'decision', 'review', 'when'), rows: healRows }),
+    release: clean({ name: w('release'), columns: cols('answer', 'part', 'weight', 'reason', 'evidence', 'id', 'when'), rows: releaseRows }),
   };
 }

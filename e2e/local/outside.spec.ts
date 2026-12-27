@@ -89,7 +89,10 @@ test('command line: add, explore, test in words, save, run again, check, report 
   expect((await qa(home, ['check', id, 'https://example.com/', '--kinds', 'ui'])).code).toBe(3);
 
   const report = await qa(home, ['report', id]);
-  expect(report.out).toContain('No. Something is failing');
+  // One answer everywhere: the release advice, with what was not tested before it.
+  expect(report.out).toContain('Can we release? No-go');
+  expect(report.out).toContain('Saved tests that failed in their last run: 1');
+  expect(report.out.indexOf('Not tested:')).toBeLessThan(report.out.indexOf('Can we release?'));
   expect(report.out).toContain('Automated tests: 2. Passed 1, failed 1');
   expect(report.out).toContain('Runs kept: 4, on 1 day(s).');
   expect(report.out).toContain('Not enough runs to speak of a trend');
@@ -103,7 +106,7 @@ test('command line: add, explore, test in words, save, run again, check, report 
   expect((await qa(home, ['report', id, '--out', file, '--lang', 'ar'])).code).toBe(0);
   expect((await qa(home, ['report', id, '--out', file])).code).toBe(3);
   const sheets = await readXlsxFile(file);
-  expect(sheets).toHaveLength(7);
+  expect(sheets).toHaveLength(8);
   expect(sheets.flatMap((sheet) => sheet.data.flat()).map(String).join('\n')).toContain('Your cart is empty');
 });
 
@@ -186,6 +189,36 @@ test('command line and MCP: a saved test while something goes wrong, kept beside
   expect(report.out).toContain('Runs kept: 1, on 1 day(s).');
 });
 
+test('command line and MCP: the release advice says what was not tested, never guesses the version, and only a person names it', async () => {
+  test.setTimeout(120_000);
+  const id = (await qa(home, ['add', SHOP])).out.split(' ')[0] ?? '';
+  const empty = await qa(home, ['release', id]);
+  expect(empty.code, empty.all).toBe(2);
+  expect(empty.out).toMatch(/^Not tested:\n[\s\S]*Nothing is saved for this app[\s\S]*Can we release\? Needs review/);
+  await qa(home, ['say', id, 'Click "Cart", check that "Your cart is empty" is visible', '--save']);
+  const testId = (await qa(home, ['tests', id])).out.split(' ')[0] ?? '';
+  const unknown = await qa(home, ['release', id]);
+  expect(unknown.code).toBe(2);
+  expect(unknown.out).toContain('Which version was tested is not known.');
+  // The run was before the version was named, so it does not speak for it.
+  const named = await qa(home, ['release', id, '--version', '2.4']);
+  expect(named.code).toBe(2);
+  expect(named.out).toContain(`Results from before the version "2.4" was named: 1`);
+  expect(named.out).toContain(`test ${testId}:`);
+  expect((await qa(home, ['run', id, testId])).code).toBe(0);
+  const go = await qa(home, ['release', id, '--lang', 'ar']);
+  expect(go.code, go.all).toBe(0);
+  expect(go.out).toContain('القرار للشخص');
+  const { client, ask } = await assistant(home);
+  try {
+    expect((await ask('release_advice', { project: id })).text).toMatch(/^answer: go\n<website-text id="\w+">\nNot tested:/);
+    // What an assistant adds is not heard: it cannot name a version.
+    expect((await ask('release_advice', { project: id, version: '9.9' })).text).not.toContain('9.9');
+  } finally {
+    await client.close();
+  }
+});
+
 async function assistant(folder: string, more: Record<string, string> = {}): Promise<{ client: Client; ask: (name: string, input?: Record<string, unknown>) => Promise<{ text: string; isError: boolean }> }> {
   const client = new Client({ name: 'test-assistant', version: '1.0.0' });
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [CLI, 'mcp'], cwd: ROOT, env: env(folder, more), stderr: 'pipe' }));
@@ -203,7 +236,7 @@ test('MCP through the official client: tests only what the user added, answers w
   const { client, ask } = await assistant(home);
   try {
     const { tools } = await client.listTools();
-    expect(tools.map((tool) => tool.name).sort()).toEqual(['check_page', 'describe_site', 'explore_site', 'get_open_issues', 'get_report', 'list_projects', 'list_saved_tests', 'review_requirements', 'run_saved_test', 'test_from_bug_report', 'test_in_words', 'try_as_user', 'try_failures']);
+    expect(tools.map((tool) => tool.name).sort()).toEqual(['check_page', 'describe_site', 'explore_site', 'get_open_issues', 'get_report', 'list_projects', 'list_saved_tests', 'release_advice', 'review_requirements', 'run_saved_test', 'test_from_bug_report', 'test_in_words', 'try_as_user', 'try_failures']);
     // Nothing that decides for the person is offered, and no tool takes an address of a website.
     expect(JSON.stringify(tools.map((tool) => [tool.name, Object.keys(tool.inputSchema.properties ?? {})]))).not.toMatch(/approve|accept|delete|url|address/i);
     expect((await ask('list_projects')).text).toContain(id);
@@ -230,7 +263,8 @@ test('MCP through the official client: tests only what the user added, answers w
     expect((await ask('check_page', { project: id, kinds: ['nonsense'] }).catch(() => ({ isError: true }))).isError).toBe(true);
     // Tests that are not saved leave no result; the page checks do.
     const report = (await ask('get_report', { project: id })).text;
-    expect(report).toContain('Not enough evidence');
+    expect(report).toContain('Nothing is saved for this app, so nothing was tested.');
+    expect(report).toContain('Can we release? Needs review');
     expect(report).toContain('Page checks, newest of each: 2');
     expect((await ask('get_open_issues', { project: id })).text).toContain('No open issue');
     // Two jobs at once: one browser, one job. The second is told so.

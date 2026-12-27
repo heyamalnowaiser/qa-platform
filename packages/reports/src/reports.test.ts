@@ -126,7 +126,12 @@ describe('tables of the work', () => {
   });
 
   it('is empty, not invented, when there is no work or it belongs to another app', () => {
-    for (const ws of [emptyWorkspace(), work()]) for (const id of TABLE_IDS) expect(workTables(ws, { ...options, appId: 'other' })[id].rows).toEqual([]);
+    for (const ws of [emptyWorkspace(), work()]) for (const id of TABLE_IDS.filter((one) => one !== 'release')) expect(workTables(ws, { ...options, appId: 'other' })[id].rows).toEqual([]);
+    // The advice of nothing is not nothing: it says that nothing was tested, first.
+    const rows = workTables(emptyWorkspace(), { ...options, locale: 'en' }).release.rows;
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toEqual(['Needs review', 'Not tested', 'a person has to look', 'Nothing is saved for this app, so nothing was tested.', '', '', '']);
+    expect(rows[1]).toContain('Version: not known.');
   });
 });
 

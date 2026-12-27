@@ -32,3 +32,9 @@ export async function say(page: Page, text: string): Promise<void> {
 }
 
 export const VERDICT_WAIT = { timeout: 60_000 };
+
+/** Nothing on the page is wider than the window, also with every fold open. */
+export const noSideScroll = async (page: Page): Promise<void> => {
+  await page.evaluate(() => document.querySelectorAll('details').forEach((one) => (one.open = true)));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+};

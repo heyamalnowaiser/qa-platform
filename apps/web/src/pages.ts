@@ -5,6 +5,7 @@ import { bugAnswerLabel, BUG_TONE } from '@qa/reports';
 import { DEMO_PASSWORDS, EXAMPLE_VALUES, exportBox, saveFile } from './exports';
 import { LATER, measureLabel, noteText, resultLabel, t, type StringKey } from './i18n';
 import { checksRunning } from './checks';
+import { adviceView } from './advice';
 import { isRunning, labApi } from './lab';
 import { failureTrial } from './failures';
 import { personaBox, personaRunning } from './personas';
@@ -127,20 +128,13 @@ function dateText(locale: Locale, at: number | string): string {
   return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }
 
-const RELEASE_KEY = {
-  'no-evidence': ['relNoEvidence', 'relNoEvidenceWhy', 'inconclusive'],
-  no: ['relNo', 'relNoWhy', 'failed'],
-  'needs-review': ['relReview', 'relReviewWhy', 'inconclusive'],
-  yes: ['relYes', 'relYesWhy', 'passed'],
-} as const;
-
 /** The report a test was made from, in one line. */
 const bugTitle = (locale: Locale, saved: SavedTest): string => {
   const issue = workspace.value.issues.find((one) => one.id === saved.fromBug?.issueId);
   return issue ? noteText(locale, issue.what) : t(locale, 'bgNoIssue');
 };
 
-export function homePage(locale: Locale): HTMLElement {
+export function homePage(locale: Locale, rerender: () => void): HTMLElement {
   const tr = (key: StringKey, params?: Record<string, string | number>): string => t(locale, key, params);
   const profile = currentProfile();
   const summary = homeSummary(workspace.value, profile.id);
@@ -171,9 +165,7 @@ export function homePage(locale: Locale): HTMLElement {
   if (manual.length + byHandOpen.length + byHandBad.length > 0) needs.append(h('li', {}, h('a', { href: '#/manual' }, tr('mTitle'))));
   const needsEmpty = pageChecks.length + byHandOpen.length + byHandBad.length + neverRun.length + unclear.length + firstManual.length + manual.length === 0;
 
-  const [answerKey, whyKey, tone] = RELEASE_KEY[summary.release];
-  const release = h('div', { class: 'answer-card', 'data-testid': 'home-release', 'data-release': summary.release }, h('h2', {}, tr('homeRelease')), h('p', {}, h('strong', { class: `stamp ${tone}` }, tr(answerKey))), h('p', {}, tr(whyKey, { where: tr('homeBroken') })), h('p', { class: 'muted' }, tr('homeCounts', summary.counts)));
-  if (summary.oldestRun !== null) release.append(h('p', { class: 'muted' }, tr('homeOldest', { date: dateText(locale, summary.oldestRun) })));
+  const release = h('section', { class: 'answer-card', 'aria-labelledby': 'home-release-title' }, h('h2', { id: 'home-release-title' }, tr('homeRelease')), adviceView(locale, 'home-release', rerender), h('p', { class: 'muted' }, tr('homeCounts', summary.counts)));
 
   const actions = h('div', { class: 'chips' });
   const runnable = workspace.value.tests.filter((s) => s.appId === profile.id && s.type === 'automation' && s.test.steps.length > 0);
@@ -200,8 +192,8 @@ export function homePage(locale: Locale): HTMLElement {
       { class: 'answer-grid' },
       h('div', { class: 'answer-card', 'data-testid': 'home-broken' }, h('h2', {}, tr('homeBroken')), brokenEmpty ? h('p', {}, tr('homeBrokenNone')) : broken),
       h('div', { class: 'answer-card', 'data-testid': 'home-needs' }, h('h2', {}, tr('homeNeeds')), needsEmpty ? h('p', {}, tr('homeNeedsNone')) : needs),
-      release,
     ),
+    release,
     actions,
     h('p', { class: 'muted' }, tr('offline')),
   );
@@ -342,7 +334,7 @@ export function libraryPage(locale: Locale, base: string, rerender: () => void):
       body.append(
         h(
           'tr',
-          { 'data-test': saved.id },
+          { 'data-test': saved.id, 'data-ref': `test:${saved.id}` },
           h('td', { dir: 'auto' }, saved.title, h('br'), h('span', { class: 'muted' }, saved.locale === 'ar' ? 'العربية' : 'English')),
           h('td', {}, h('span', { class: 'tag' }, tr(TYPE_LABEL[saved.type])), saved.fromBug ? h('span', { class: 'tag', 'data-testid': 'from-bug', title: bugTitle(locale, saved) }, tr('bgTag')) : null),
           h('td', {}, result, run ? h('div', { class: 'muted' }, dateText(locale, run.at)) : null, run?.note && run.result !== 'passed' ? h('div', { class: 'muted', dir: 'auto' }, noteText(locale, run.note)) : null),

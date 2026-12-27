@@ -49,7 +49,7 @@ export function healBox(locale: Locale, rerender: () => void): HTMLElement | nul
     body.append(
       h(
         'tr',
-        {},
+        { 'data-ref': `heal:${heal.id}` },
         h('td', { dir: 'auto' }, heal.title, h('div', { class: 'muted' }, `\u2066${stamp(heal.at)}\u2069`)),
         cell('hlOld', heal.from),
         cell('hlNew', heal.to),
