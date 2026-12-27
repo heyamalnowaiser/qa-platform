@@ -1,57 +1,71 @@
 # QA Platform
 
-A chat-first QA teammate for web and mobile. Describe a test in plain Arabic or English, watch it run live, get a verdict that cites its evidence, and take away Playwright code. No sign-up and no AI key.
+A QA teammate for web and mobile. Describe a test in plain Arabic or English, watch it run, get a verdict that cites its evidence, and take the Playwright code with you. No sign-up, no AI key.
 
-**Live:** https://heyamalnowaiser.github.io/qa-platform/
+**Live:** https://heyamalnowaiser.github.io/qa-platform/ (tests two demo apps). **On your own computer:** the same interface tests any website, reading only until you allow more.
 
-## What works today (Stages 1 to 7)
+New here? Read [`STATUS.md`](STATUS.md) first: what is done, what is missed, what is left.
 
-- A live lab in the browser that understands everyday Arabic and English with rules (no AI): it matches your words to the app's real buttons, fields, pages and texts, shows what it understood, asks one short question about an unclear part, and never runs a guess.
-- A real in-page runner on two demo apps (a shop and a clinic) with seeded bugs, step-by-step evidence, replay, and verdicts (passed, failed, inconclusive, blocked) with the likely cause shown separately.
-- Explore, scenario suggestions (automation, manual, manual first), issues, healing as a proposal, a test library with export/import/reset, a project glossary and a Home summary.
-- Playwright TypeScript from a passing run, editable, with two-way sync between plain language and code. The Lab and the generated code are checked to give the same verdict.
-- A Quality page with the visible benchmark: 40 seeded bugs, 40 correct behaviours and 10 harmless UI changes over the two apps, with real numbers and every failure.
-- Cloud runs: GitHub Actions drives the Lab, runs the code the Lab generated, and publishes the real results, screenshots, run date and commit to the site.
+## What it does
 
-- **The local app (Stage 2X): the same interface on your own computer, testing any website in a real browser.** Explore a site by reading only, get suggested scenarios, write a test or build it without typing from the site's real buttons and fields, run it, see evidence and screenshots, save, replay and export Playwright code. Read-only by default on real sites; each website is its own project.
+| | |
+|---|---|
+| **Write a test** | In everyday words, by picking from the page's own buttons and fields, from a bug report, or by accepting a suggestion. Rules, no AI: an unclear part becomes a question, never a guess |
+| **Run it** | Four verdicts: passed, failed, inconclusive, blocked. The likely cause stands apart, and every check cites its recorded step |
+| **Take it with you** | Playwright code that is checked to give the same verdict; Excel, CSV, a report to print, and the whole library as a file |
+| **Look around** | Exploring, page checks (layout, accessibility, links, Arabic, speed), test cases and sessions by hand, a critic for requirements |
+| **Trust the test itself** | Prove it can fail, Trust Score, strictness ledger, false repairs shown |
+| **Try it harder** | Tester personalities, simulated failures, Arabic beside English, must-reach situations |
+| **Decide** | Which tests a code change needs, and a release advice with its reasons |
+| **Phones** | The same tests and rules on an Android emulator and an iOS simulator, on our own demo app, as recorded runs |
+| **From a terminal or an AI assistant** | A command line and an MCP server, with the same limits |
 
-- **Android (Stage 4):** the same test model and verdict rules on an Android emulator in GitHub Actions, with a small Arabic and English demo app, its seeded bugs, and generated WebdriverIO code that is run on the emulator too. The site shows the recorded results, pictures, videos, screen structure and logs apart from the web results.
-- **iOS (Stage 5):** the same demo app written for iOS, and the same tests, on an iPhone simulator on GitHub's free Mac machines, with their own page of recorded results. No Mac, iPhone or Apple account is needed.
-- **Testing by hand (Stage 6, part A):** features and requirements, test cases and checklists, a guided session with notes and pictures that can be paused, bug reports, and Excel and CSV files that open right in Arabic. A person's result is always marked as manual.
-- **Page checks and a report (Stage 6, part B):** layout, accessibility, hidden errors, broken links, Arabic, and speed on the site and in the local app; visual change and API answers in the local app. A printable report with coverage, runs by day and steadiness, counted from saved runs only.
-- **Command line and MCP server (Stage 6, part C):** the local engine from a terminal, and for AI assistants through MCP, with the same rules: only websites the user added, real sites read-only, passwords hidden.
-- **Can the test itself be trusted? (Stage 7):** "Prove it can fail" breaks the app on purpose in the test browser and shows whether a saved test notices; false repairs are measured and shown beside repair success; a Trust Score per test, always with its parts and reasons, or "not enough data".
+What it cannot do is on the site's "Coming later" page and in [`docs/LATER.md`](docs/LATER.md).
 
-What does not exist yet is listed on the site's "Coming later" page and in `STATUS.md`. The public live site is the demo and tests the demo apps only; testing any website works from the local app.
+## Run it
 
-## Run it locally
+Node 22 or newer.
 
 ```
 npm ci
-npm run check      # types, lint, boundaries, secret scan, unit tests, build
 npx playwright install chromium
-npm run e2e        # drives the Lab, runs the code it generated, then checks Lab/code parity
-npm run maps       # explore the demo apps again and rewrite their maps
-npm run benchmark  # run the visible benchmark and rewrite the Quality numbers
-npm run dev        # http://localhost:5173/qa-platform/
-npm run local      # the local app: opens QA Platform in your browser from this computer
+npm run local            # the local app: opens in your browser, from this computer only
+npm run desktop-icon     # Windows: an icon on the desktop
 npm run qa -- --help     # the command line; "node apps/local/qa.mjs mcp" serves AI assistants
-npm run desktop-icon     # Windows: puts a "QA Platform" icon on the desktop
-node scripts/publish-phone.mjs android|ios <folder>  # puts downloaded phone rounds on the site
-npm run benchmark:local  # the seeded-bug benchmark on the local engine, compared with the Lab
 ```
+
+## Work on it
+
+```
+npm run dev              # the site, at http://localhost:5173/qa-platform/
+npm run check            # types, lint, boundaries, secret scan, unit tests, build
+npm run e2e              # drives the Lab, runs its code, compares the two, drives the local app
+npm run maps             # explore the demo apps again and rewrite their maps
+```
+
+Both `check` and `e2e` must be green before a merge. A merge to `main` publishes the site.
+
+**Measuring** rewrites the numbers on the Quality page, whatever they are: `npm run benchmark` and `benchmark:proof`, `:personas`, `:failures`, `:changes`, `:twins`, `:critic`, `:heals`, `:local`, `:smoke`. `benchmark:held-out` is the exam: read the rule in [`AGENTS.md`](AGENTS.md) before touching it. `node scripts/measure-speed.mjs` times the site. `node scripts/publish-phone.mjs android|ios <folder>` puts downloaded phone rounds on the site.
 
 ## Documents
 
-- `docs/SPEC.md`: the full build order.
-- `STATUS.md`: the ten stages and where things stand.
-- `docs/ARCHITECTURE.md`: modules, test model, verdict rules, safety design.
-- `docs/USER-GUIDE.md`, `docs/UX.md`, `docs/DEMO-APPS.md`, `docs/DECISIONS.md`, `docs/LATER.md`.
-- `docs/RESEARCH.md` and `docs/IDEAS.md`: competitor research and new ideas.
+| File | What is in it |
+|---|---|
+| [`STATUS.md`](STATUS.md) | Where things stand, missed targets, known problems |
+| [`AGENTS.md`](AGENTS.md) | The rules for whoever works here, person or AI |
+| [`docs/USER-GUIDE.md`](docs/USER-GUIDE.md) | How to use it |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Modules, test model, verdict rules, safety |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Every decision, numbered, with its reason |
+| [`docs/SECURITY.md`](docs/SECURITY.md) | The security review and the known limits |
+| [`docs/LATER.md`](docs/LATER.md) | What is off, and where it would be connected |
+| [`docs/HISTORY.md`](docs/HISTORY.md) | The record of stages 1 to 9, as written then |
+| [`docs/SPEC.md`](docs/SPEC.md) | The build order this was made from. Never edited |
+| [`docs/DEMO-APPS.md`](docs/DEMO-APPS.md), [`docs/UX.md`](docs/UX.md) | The demo apps with their seeded bugs; the design direction |
+| [`docs/RESEARCH.md`](docs/RESEARCH.md), [`docs/IDEAS.md`](docs/IDEAS.md) | Competitors and ideas, as of Stage 1 |
 
 ## Honesty
 
-Rule-based output is never labelled as AI. No AI is used anywhere today; the place for it is prepared and switched off. Results on the site come from real runs. Benchmarks, when published, will be built by this same project and are not an independent audit.
+No AI is used anywhere, and rule-based output is never called AI. Results come from real runs. The benchmarks were built by this same project: they are not an independent audit.
 
 ## License
 

@@ -13,7 +13,9 @@ packages/codegen     Playwright TypeScript generator and reader; Android and iOS
 packages/explorer    walks an app through a Driver and draws its map       (imports core, language)
 packages/scenarios   scenario suggestions from a profile and a map         (imports core, language)
 packages/workspace   the user's saved work: tests, runs, issues, features, manual
-                     cases and sessions; export and import   (imports core, language, scenarios, proof, personas, failures)
+                     cases and sessions; export and import
+                     (imports checks, core, failures, language, personas, proof, scenarios,
+                     situations, twins)
 packages/checks      page checks: what was seen in, verdict out (pure)      (imports core)
 packages/proof       "prove it can fail": which breaks fit a test, what counts as
                      proof, the record that is kept (pure)                 (imports core)
@@ -24,15 +26,24 @@ packages/failures    failure simulation: what was seen while something went wron
 packages/changes     change-aware testing: reads a diff, ties files to pages, chooses tests
                      (pure)                                                (imports nothing)
 packages/advisor     the release advice: what was not tested, the answer, the reasons with
-                     their evidence (pure)    (imports core, workspace, checks, proof, personas, failures)
+                     their evidence (pure)
+                     (imports checks, core, failures, personas, proof, situations, twins,
+                     workspace)
 packages/critic      the requirement critic: rules, findings, known-answer score
                      (pure)                                      (imports core, language)
+packages/situations  must-reach situations: one condition from a sentence, looked for during a
+                     run (pure)                                  (imports core, language)
+packages/twins       twin runs: pairs two pages by structure, compares two languages (pure)
+                     (imports core, proof)
 packages/reports     result words, tables, Excel, CSV, bug reports, words of the
-                     checks, coverage, trend, steadiness, proof in words (imports core, workspace, checks, proof, critic, personas, failures, advisor, changes)
+                     checks, coverage, trend, steadiness, proof in words
+                     (imports advisor, changes, checks, core, critic, failures, personas, proof,
+                     situations, twins, workspace)
 packages/authoring   a test in words and as code, secrets sealed out of it, and the
                      issue a run leaves behind      (imports core, codegen, explorer, language, workspace)
 packages/runner-playwright  the local engine: the Lab's page code inside a real browser,
-                     a Node Driver around it, and the safety rules         (imports core, runner-web)
+                     a Node Driver around it, and the safety rules
+                     (imports checks, core, runner-web)
 packages/runner-mobile  the Android and iOS Drivers: read a screen, find by exact name,
                      speak to a phone through Appium                      (imports core)
 packages/provider-openrouter  AI adapter, switched off, fake-server tests  (imports core)
@@ -326,7 +337,7 @@ Understanding, exploring, scenario suggestions and healing are all rules over th
 - **Site.** A Content-Security-Policy allows only same-origin scripts, frames and requests. There are no third-party requests.
 - **No CAPTCHA bypass**, no credential entry on real sites, no destructive actions.
 - **CI.** Minimal permissions (read by default; Pages permissions only on the deploy job), timeouts, actions pinned to commit SHAs, built-in token only, dependency audit.
-- **User control.** Nothing is activated, deleted or released by the product on its own; an activity log is planned with the test library in Stage 2.
+- **User control.** Nothing is activated, deleted or released by the product on its own; there is no activity log; runs, repairs, versions and the strictness ledger are recorded with the saved work.
 
 ## Adding a server later (not in this release)
 
@@ -337,4 +348,4 @@ Understanding, exploring, scenario suggestions and healing are all rules over th
 
 ## Roadmap
 
-The ten stages in `docs/SPEC.md` section 11; current state in `STATUS.md`.
+The ten stages are in `docs/SPEC.md` section 11, the current state in `STATUS.md`, the record of each stage in `docs/HISTORY.md`.
