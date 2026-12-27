@@ -2,7 +2,7 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-27 (Stage 9, part D; see "Stage 9")
+Last updated: 2026-12-27 (Stage 9, part E; see "Stage 9")
 
 ## Stage 9: stand-out features 7 to 10 and three chosen ideas (started 2026-12-27)
 
@@ -13,8 +13,8 @@ Delivered in seven parts, each a pull request of its own. The owner has accepted
 | A | Failure simulation (feature 7) | DONE: [pull request 26](https://github.com/heyamalnowaiser/qa-platform/pull/26) |
 | B | Release advisor (feature 9) | DONE: [pull request 27](https://github.com/heyamalnowaiser/qa-platform/pull/27) |
 | C | Coding-agent loop (feature 10) | DONE: [pull request 28](https://github.com/heyamalnowaiser/qa-platform/pull/28) |
-| D | Change-aware testing (feature 8) | DONE: this pull request |
-| E | Suite strictness ledger (idea A2) | not merged |
+| D | Change-aware testing (feature 8) | DONE: [pull request 29](https://github.com/heyamalnowaiser/qa-platform/pull/29) |
+| E | Suite strictness ledger (idea A2) | DONE: this pull request |
 | F | Must-reach situations (idea A1) | not merged |
 | G | Twin runs, Arabic and English (idea A5) | not merged |
 
@@ -104,6 +104,23 @@ It is careful, not sharp: in most differences it saves nothing.
 - It knows a page's file by common names (`pages/cart.tsx`, `app/cart/page.tsx`). A project laid out in its own way gets "all tests".
 - A test that has not passed since this version has no list of pages, so it is always chosen.
 - It was not measured on real projects.
+
+### Part E: what exists
+
+- **Library, "How strict are the tests?"**: every change of a saved test is written down: how many checks, how many compare an exact value, how many only look for what must not be there, and whether the test still runs by itself. For each test and for all of them, over time.
+- A drop stays open until a person accepts it in the app or the test is as strict as before. It is seen however the test was changed: by hand, by a repair, by an import, by deleting it. The rules are decisions 174 to 178.
+- Work saved earlier starts with "no earlier record".
+- **The release advice uses it:** an open drop makes it "needs review".
+- Also in the Report, the Excel and CSV files, and in the report of the command line and MCP. Accepting is possible in the app only.
+
+### Part E: measured
+
+Nothing is measured here; it counts, and the counting rules are tested.
+
+### Part E: what it does not do
+
+- It compares the kind and the words of checks. It does not know whether a check looks at the right thing, and other words count as a change, not as a drop.
+- Cases by hand have no strictness.
 
 ## Stage 8: stand-out features 4 to 6 (2026-12-26)
 
