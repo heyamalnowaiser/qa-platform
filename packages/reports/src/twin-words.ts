@@ -8,6 +8,7 @@ import { fill, pick, reasonText, resultLabel, type Pair } from './words';
 const STATE: Record<TwinState, Pair> = {
   same: ['No difference seen', 'ما شفنا فرق'],
   differs: ['The languages differ', 'فيه فرق بين اللغتين'],
+  part: ['No difference in the part we compared', 'ما فيه فرق في الجزء اللي قارنّاه'],
   none: ['Not compared', 'ما قارنّا'],
   old: ['The test has changed since', 'الاختبار تغيّر من بعدها'],
 };

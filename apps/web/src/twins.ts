@@ -8,7 +8,7 @@ import { h } from './ui';
 import type { SavedTest } from './workspace';
 
 /** Twin runs in the Library: one test in Arabic and in English, and only what differs. */
-const PILL: Record<TwinState, string> = { same: 'passed', differs: 'failed', none: 'blocked', old: 'inconclusive' };
+const PILL: Record<TwinState, string> = { same: 'passed', differs: 'failed', part: 'inconclusive', none: 'blocked', old: 'inconclusive' };
 
 export const twinPill = (locale: Locale, saved: SavedTest, report: TwinReport): HTMLElement => {
   const is = twinState(report, saved.test);

@@ -2,7 +2,7 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-27 (Stage 9, part F; see "Stage 9")
+Last updated: 2026-12-27 (Stage 9, part G; see "Stage 9")
 
 ## Stage 9: stand-out features 7 to 10 and three chosen ideas (started 2026-12-27)
 
@@ -15,8 +15,8 @@ Delivered in seven parts, each a pull request of its own. The owner has accepted
 | C | Coding-agent loop (feature 10) | DONE: [pull request 28](https://github.com/heyamalnowaiser/qa-platform/pull/28) |
 | D | Change-aware testing (feature 8) | DONE: [pull request 29](https://github.com/heyamalnowaiser/qa-platform/pull/29) |
 | E | Suite strictness ledger (idea A2) | DONE: [pull request 30](https://github.com/heyamalnowaiser/qa-platform/pull/30) |
-| F | Must-reach situations (idea A1) | DONE: this pull request |
-| G | Twin runs, Arabic and English (idea A5) | not merged |
+| F | Must-reach situations (idea A1) | DONE: [pull request 31](https://github.com/heyamalnowaiser/qa-platform/pull/31) |
+| G | Twin runs, Arabic and English (idea A5) | DONE: this pull request |
 
 ### Part A: what exists
 
@@ -139,6 +139,32 @@ Nothing is measured here. How many everyday sentences the reader understands was
 - A run looks once after each step. A message that is gone before the step ends is not seen.
 - One text, value or page per line. No actions, no "must not be there", no judgements.
 - Web tests only. Phone engines were not touched.
+
+### Part G: what exists
+
+- **Library, "Compare languages"**: a saved test is done in its own language, then the same steps in the other one (Arabic and English only). Only the differences are listed: another result, something missing, not translated, cut off, page direction, a part that is not mirrored. Each was seen twice. The rules are decisions 184 to 189.
+- What could not be compared is listed. A website whose other language we cannot find gets "Not compared", never "the same".
+- Kept beside the test. Its last result, history, issues and Trust Score do not change. A difference makes the release advice "needs review".
+- On the site and in the local app, in the Report, on the "Tests" sheet (Excel, CSV), on the command line (`twin`) and in MCP (`compare_languages`).
+
+### Part G: measured (`npm run benchmark:twins`, shown on the Quality page)
+
+14 differences were put into the two demo apps, each wrong in one language only, and tried from each language whose ordinary test cannot see them: 26 cases. The wanted answers were in git before the first measurement. We wrote the differences and the feature: development evidence, not an exam. In a real browser on the owner's computer.
+
+| | First try | Today |
+|---|---|---|
+| The ordinary test passed | 26 of 26 | 26 of 26 |
+| **Found and named rightly** | 26 of 26 | 26 of 26 |
+| **False alarms on the healthy apps** | 0 of 80 tests | 0 of 80 tests |
+| Steps that could not be compared | 8 of 526 | 8 of 526 |
+
+In the first try some lines beside the right one blamed the wrong language for a row that did not turn round. They are gone. The comparison was measured in the browser of the local app; the Lab uses the same reader and rules but has no measurement of its own.
+
+### Part G: what it does not do
+
+- The site must show its language in its address or name its other language in its code. No language switch is pressed.
+- Pages that are built differently in the two languages will show many differences. Our demo apps are built alike, so how many false alarms other websites give is not known.
+- It does not judge a translation, and it does not look at pictures.
 
 ## Stage 8: stand-out features 4 to 6 (2026-12-26)
 

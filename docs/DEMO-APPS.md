@@ -11,6 +11,7 @@ Add these to a demo app's address, or to the Lab's own address (the Lab then tes
 | `?bugs=B4` or `?bugs=B4,B7` | Turn on exactly these seeded bugs |
 | `?bugs=P1` | Turn on a problem that only a tester personality finds |
 | `?bugs=F1` | Turn on a problem that only shows when something goes wrong (failure simulation) |
+| `?bugs=T1` | Turn on a difference that is wrong in one language only (twin runs) |
 | `?bugs=none` | No bugs at all (the correct app) |
 | `?ui=H2` | Turn on a harmless UI change |
 | `?latency=450` | The app answers after this many milliseconds (default 120, at most 5000) |
@@ -79,6 +80,18 @@ Problems for the failure simulation (`?bugs=F1`). They show only when the networ
 | SHOP-F5 | The order is sent twice, and nothing shows it | double click |
 | SHOP-F6 | The coupon that was typed is gone | offline |
 | SHOP-F7 | An order that is not answered soon is sent a second time | slow network |
+
+Differences for the twin runs (`?bugs=T1`). Each is wrong in one language only, so a test in the other language passes:
+
+| ID | Difference | Wrong in |
+|----|---------|----------|
+| SHOP-T1 | There is no subtotal | Arabic |
+| SHOP-T2 | The heading "Qty" is not translated | Arabic |
+| SHOP-T3 | The word "Discount" is cut | English |
+| SHOP-T4 | The amounts of the cart keep the left-to-right order | Arabic |
+| SHOP-T5 | The whole page is laid out from left to right | Arabic |
+| SHOP-T6 | The coupon takes 1% off instead of 10% | Arabic |
+| SHOP-T7 | No link leads to the login page | English |
 
 Harmless UI changes:
 
@@ -149,6 +162,18 @@ Problems for the failure simulation:
 | CLINIC-F5 | An answer that took long is thrown away | slow network |
 | CLINIC-F6 | Two quick presses pay twice, and nothing shows it | double click |
 | CLINIC-F7 | Signing in says nothing | server error |
+
+Differences for the twin runs:
+
+| ID | Difference | Wrong in |
+|----|---------|----------|
+| CLINIC-T1 | The heading of the sign-in form is in Arabic | English |
+| CLINIC-T2 | The words on "Apply insurance" are cut | Arabic |
+| CLINIC-T3 | The whole page is laid out from right to left | English |
+| CLINIC-T4 | A message stays on the left | Arabic |
+| CLINIC-T5 | An appointment cannot be cancelled | English |
+| CLINIC-T6 | The insurance covers 2% instead of 20% | English |
+| CLINIC-T7 | The specialties are not translated | Arabic |
 
 Harmless UI changes:
 

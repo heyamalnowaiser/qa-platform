@@ -245,6 +245,19 @@ saved tests -> testsAndPages (pages of the last passing run) -> selectTests -> {
 - Both engines wrap their driver for ordinary runs only, so a personality, a broken network or a twin run does not count as "reached". The core has one optional field (`Evidence.situations`) and one optional driver method (`valueNow`); the phone engines have neither.
 - **Screens and words:** `apps/web/src/situations.ts`, `reports/situation-words.ts`, the "Situations" sheet. Rules: decisions 179 to 183.
 
+## Twin runs (Stage 9)
+
+```
+test -> FirstRun (remembers the page around each step and where its element stood)
+     -> SecondRun on the other address (finds that place, takes the name there, does the step)
+     -> comparePages() after every step -> a second round if anything differed -> report on the saved test
+```
+
+- **`packages/twins`** is pure. `match.ts` pairs two pages as trees by tag, code marks, order and numbers, never by words; `compare.ts` has the six differences; `address.ts` finds the other address; `try.ts` runs it with the ordinary `runTest`. The verdict rules are not touched.
+- **The engines only read** (`TwinSite`: `twin`, `twinOf`, `otherPage`), with one reader for both, `runner-web/src/twin.ts`, which also measures what is cut and which side a text or box stands on. Secrets are dotted out as they are read.
+- **Kept apart** like the personalities: `SavedTest.twins`, dropped when the steps change.
+- **Screens and words:** `apps/web/src/twins.ts` on the shared Library box `trial.ts`, `reports/twin-words.ts`; the `twin` command and the MCP tool `compare_languages`. Measured by `npm run benchmark:twins` (`apps/web/src/twin-set/cases.ts`), in a real browser, because half of it is layout. Rules: decisions 184 to 189.
+
 ## Test model (`packages/core/src/model.ts`)
 
 - `TestCase`: id, title, locale, app id, start path, the plain-language source, and `Step[]`.

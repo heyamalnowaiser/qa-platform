@@ -23,7 +23,7 @@ const ALLOWED = {
   'packages/changes': [],
   'packages/twins': ['@qa/core', '@qa/proof'],
   'packages/situations': ['@qa/core', '@qa/language'],
-  'packages/advisor': ['@qa/core', '@qa/situations', '@qa/checks', '@qa/failures', '@qa/personas', '@qa/proof', '@qa/workspace'],
+  'packages/advisor': ['@qa/core', '@qa/twins', '@qa/situations', '@qa/checks', '@qa/failures', '@qa/personas', '@qa/proof', '@qa/workspace'],
   'packages/reports': ['@qa/core', '@qa/twins', '@qa/situations', '@qa/changes', '@qa/advisor', '@qa/personas', '@qa/failures', '@qa/critic', '@qa/checks', '@qa/proof', '@qa/workspace'],
   'packages/authoring': ['@qa/core', '@qa/codegen', '@qa/explorer', '@qa/language', '@qa/workspace'],
   'apps/local': ['@qa/core', '@qa/twins', '@qa/situations', '@qa/changes', '@qa/advisor', '@qa/personas', '@qa/failures', '@qa/critic', '@qa/proof', '@qa/authoring', '@qa/checks', '@qa/explorer', '@qa/language', '@qa/runner-playwright', '@qa/runner-web', '@qa/provider-openrouter', '@qa/workspace', '@qa/reports'],

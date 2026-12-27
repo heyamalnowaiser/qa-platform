@@ -1,0 +1,180 @@
+{
+ "generatedAt": "2026-12-27T12:32:40.781Z",
+ "browser": "Chromium 161.0.8219.4",
+ "cases": [
+  {
+   "id": "S1",
+   "app": "dukkan",
+   "problem": "T1",
+   "what": "There is no subtotal in Arabic",
+   "want": "missing",
+   "in": "ar",
+   "ordinaryPassed": 2,
+   "found": 2,
+   "of": 2
+  },
+  {
+   "id": "S2",
+   "app": "dukkan",
+   "problem": "T2",
+   "what": "A table heading is in English on the Arabic page",
+   "want": "untranslated",
+   "in": "ar",
+   "ordinaryPassed": 2,
+   "found": 2,
+   "of": 2
+  },
+  {
+   "id": "S3",
+   "app": "dukkan",
+   "problem": "T3",
+   "what": "The word \"Discount\" is cut in English, the Arabic word fits",
+   "want": "cut",
+   "in": "en",
+   "ordinaryPassed": 2,
+   "found": 2,
+   "of": 2
+  },
+  {
+   "id": "S4",
+   "app": "dukkan",
+   "problem": "T4",
+   "what": "The amounts of the cart keep the left-to-right order in Arabic",
+   "want": "not-mirrored",
+   "in": "ar",
+   "ordinaryPassed": 2,
+   "found": 2,
+   "of": 2
+  },
+  {
+   "id": "S5",
+   "app": "dukkan",
+   "problem": "T5",
+   "what": "The whole Arabic page is laid out from left to right",
+   "want": "direction",
+   "in": "ar",
+   "ordinaryPassed": 2,
+   "found": 2,
+   "of": 2
+  },
+  {
+   "id": "S6",
+   "app": "dukkan",
+   "problem": "T6",
+   "what": "The coupon takes 1% off instead of 10%, in Arabic only",
+   "want": "verdict",
+   "in": "ar",
+   "ordinaryPassed": 1,
+   "found": 1,
+   "of": 1
+  },
+  {
+   "id": "S7",
+   "app": "dukkan",
+   "problem": "T7",
+   "what": "No link leads to the login page in English",
+   "want": "missing",
+   "in": "en",
+   "ordinaryPassed": 2,
+   "found": 2,
+   "of": 2
+  },
+  {
+   "id": "C1",
+   "app": "mawid",
+   "problem": "T1",
+   "what": "A heading is in Arabic on the English page",
+   "want": "untranslated",
+   "in": "en",
+   "ordinaryPassed": 2,
+   "found": 2,
+   "of": 2
+  },
+  {
+   "id": "C2",
+   "app": "mawid",
+   "problem": "T2",
+   "what": "The words on a button are cut in Arabic",
+   "want": "cut",
+   "in": "ar",
+   "ordinaryPassed": 2,
+   "found": 2,
+   "of": 2
+  },
+  {
+   "id": "C3",
+   "app": "mawid",
+   "problem": "T3",
+   "what": "The whole English page is laid out from right to left",
+   "want": "direction",
+   "in": "en",
+   "ordinaryPassed": 2,
+   "found": 2,
+   "of": 2
+  },
+  {
+   "id": "C4",
+   "app": "mawid",
+   "problem": "T4",
+   "what": "A message stays on the left in Arabic",
+   "want": "not-mirrored",
+   "in": "ar",
+   "ordinaryPassed": 2,
+   "found": 2,
+   "of": 2
+  },
+  {
+   "id": "C5",
+   "app": "mawid",
+   "problem": "T5",
+   "what": "An appointment cannot be cancelled in English",
+   "want": "missing",
+   "in": "en",
+   "ordinaryPassed": 2,
+   "found": 2,
+   "of": 2
+  },
+  {
+   "id": "C6",
+   "app": "mawid",
+   "problem": "T6",
+   "what": "The insurance covers 2% instead of 20%, in English only",
+   "want": "verdict",
+   "in": "en",
+   "ordinaryPassed": 1,
+   "found": 1,
+   "of": 1
+  },
+  {
+   "id": "C7",
+   "app": "mawid",
+   "problem": "T7",
+   "what": "The specialties are in English on the Arabic page",
+   "want": "untranslated",
+   "in": "ar",
+   "ordinaryPassed": 2,
+   "found": 2,
+   "of": 2
+  }
+ ],
+ "missed": [],
+ "extra": [
+  "C7/en: untranslated in ar: \"Eyes\" / \"Eyes\"",
+  "C7/en: untranslated in ar: \"Skin\" / \"Skin\"",
+  "C7/en: untranslated in ar: \"Children\" / \"Children\"",
+  "C7/ar: untranslated in ar: \"Eyes\" / \"Eyes\"",
+  "C7/ar: untranslated in ar: \"Skin\" / \"Skin\"",
+  "C7/ar: untranslated in ar: \"Children\" / \"Children\""
+ ],
+ "clean": {
+  "tests": 80,
+  "compared": 80,
+  "screens": 606,
+  "texts": 11118,
+  "alarms": 0,
+  "unsure": 0,
+  "open": 8,
+  "steps": 526
+ },
+ "falseAlarms": []
+}

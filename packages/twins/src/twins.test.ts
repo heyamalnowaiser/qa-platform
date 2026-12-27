@@ -130,6 +130,7 @@ describe('a twin run', () => {
     const report = await tryTwins(test, site, { timing });
     expect(asked).not.toContain('press أضف');
     expect(report?.differences).toEqual([]);
+    expect(twinState(report as TwinReport, test)).toBe('part');
     expect(report?.open).toEqual([{ stepId: 's1', why: 'same-name' }, { stepId: 's2', why: 'never-reached' }, { stepId: 's3', why: 'never-reached' }]);
   });
   it('counts what was seen only once, and does not call it a difference', async () => {

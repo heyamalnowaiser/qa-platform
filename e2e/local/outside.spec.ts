@@ -189,6 +189,38 @@ test('command line and MCP: a saved test while something goes wrong, kept beside
   expect(report.out).toContain('Runs kept: 1, on 1 day(s).');
 });
 
+test('command line and MCP: a saved test in Arabic beside English, kept beside the test and not as a run of it', async () => {
+  test.setTimeout(240_000);
+  // The English page lost its link to the login page; the Arabic test cannot see that.
+  const id = (await qa(home, ['add', `${SHOP}?bugs=T7&lang=ar`])).out.split(' ')[0] ?? '';
+  await qa(home, ['explore', id, '--pages', '2']);
+  const first = await qa(home, ['say', id, 'اضغط "السلة" وتحقق أن "سلتك فارغة" ظاهر', '--save', '--lang', 'ar']);
+  expect(first.code, first.all).toBe(0);
+  const testId = (await qa(home, ['tests', id])).out.split(' ')[0] ?? '';
+  const twin = await qa(home, ['twin', id, testId]);
+  expect(twin.code, twin.all).toBe(1);
+  expect(twin.out).toContain('The languages differ');
+  expect(twin.out).toContain('Missing, English: In English there is nothing in the place where Arabic shows "حسابي".');
+  expect((await qa(home, ['twin', id, 'nothing-like-it'])).code).toBe(3);
+  const { client, ask } = await assistant(home);
+  try {
+    const seen = await ask('compare_languages', { project: id, test: testId, language: 'ar' });
+    expect(seen.text).toMatch(/^<website-text id="\w+">[\s\S]*فيه فرق بين اللغتين[\s\S]*<\/website-text/);
+  } finally {
+    await client.close();
+  }
+  const report = await qa(home, ['report', id]);
+  expect(report.out).toContain('Arabic beside English:');
+  expect(report.out).toContain('Tests that show a difference between Arabic and English: 1');
+  expect(report.out).toContain('Runs kept: 1, on 1 day(s).');
+  // A website that does not say its language in its address is not compared, and that is not "the same".
+  const plain = (await qa(home, ['add', `${SHOP}?bugs=none`])).out.split(' ')[0] ?? '';
+  await qa(home, ['explore', plain, '--pages', '2']);
+  await qa(home, ['say', plain, 'Click "Cart", check that "Your cart is empty" is visible', '--save']);
+  const none = await qa(home, ['twin', plain, (await qa(home, ['tests', plain])).out.split(' ')[0] ?? '']);
+  expect([none.code, none.out.startsWith('Not compared')], none.all).toEqual([2, true]);
+});
+
 test('command line and MCP: the release advice says what was not tested, never guesses the version, and only a person names it', async () => {
   test.setTimeout(120_000);
   const id = (await qa(home, ['add', SHOP])).out.split(' ')[0] ?? '';
@@ -263,7 +295,7 @@ test('MCP through the official client: tests only what the user added, answers w
   const { client, ask } = await assistant(home);
   try {
     const { tools } = await client.listTools();
-    expect(tools.map((tool) => tool.name).sort()).toEqual(['affected_tests', 'check_page', 'describe_site', 'explore_site', 'get_open_issues', 'get_report', 'list_projects', 'list_saved_tests', 'read_evidence', 'release_advice', 'request_check', 'review_requirements', 'run_saved_test', 'test_from_bug_report', 'test_in_words', 'try_as_user', 'try_failures']);
+    expect(tools.map((tool) => tool.name).sort()).toEqual(['affected_tests', 'check_page', 'compare_languages', 'describe_site', 'explore_site', 'get_open_issues', 'get_report', 'list_projects', 'list_saved_tests', 'read_evidence', 'release_advice', 'request_check', 'review_requirements', 'run_saved_test', 'test_from_bug_report', 'test_in_words', 'try_as_user', 'try_failures']);
     // Nothing that decides for the person is offered, and no tool takes an address of a website.
     expect(JSON.stringify(tools.map((tool) => [tool.name, Object.keys(tool.inputSchema.properties ?? {})]))).not.toMatch(/approve|accept|delete|url|address/i);
     expect((await ask('list_projects')).text).toContain(id);

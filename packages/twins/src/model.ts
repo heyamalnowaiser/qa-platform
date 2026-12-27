@@ -47,11 +47,13 @@ export interface TwinReport {
   texts: number;
 }
 
-export type TwinState = 'same' | 'differs' | 'none' | 'old';
+export type TwinState = 'same' | 'part' | 'differs' | 'none' | 'old';
 export const twinState = (report: TwinReport, test: TestCase): TwinState => {
   if (report.steps !== stepsMark(test)) return 'old';
   if (report.why) return 'none';
-  return report.differences.length > 0 ? 'differs' : 'same';
+  if (report.differences.length > 0) return 'differs';
+  // The other run stopped half way: nothing is known about the steps after that.
+  return report.open.some((one) => one.why === 'same-name' || one.why === 'never-reached') ? 'part' : 'same';
 };
 
 /* ---------- Reading it back ---------- */
