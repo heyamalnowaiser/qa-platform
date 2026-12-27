@@ -2,7 +2,7 @@ import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, hideAcross
 import { nothingAsked, noticeOf, PageNetwork, typedState, type Asked, type NetFailure, type Notice } from './failures';
 import { PageFaults } from './faults';
 import { missingLabel } from './missing';
-import { browserAsks, QUICK_MS, linkTo, namelessOnScreen, sameAddress } from './persona';
+import { browserAsks, cameLate, linkTo, namelessOnScreen, sameAddress } from './persona';
 import { accessibleName, clean, findClickable, findField, findVisibleText, isSecretField, isVisible, labelledText, leafTexts, pictureOf, setFieldValue, surveyDocument, visibleText, type DomOptions, type Found } from './dom';
 
 /** Where the page under test lives. The web app backs this with an iframe. */
@@ -304,12 +304,16 @@ export class DomDriver implements Driver {
     const watch = this.watch();
     const began = Date.now();
     element.click();
+    const there = (): boolean => isVisible(element, this.dom) && !(element as HTMLButtonElement).disabled;
+    // Gone or switched off in the press itself: that is the app's guard, however slow this computer is.
+    const shut = !there();
+    let late = false;
     if (how === 'twice') {
       await sleep(this.options.doubleMs ?? 60);
       // The second press is meant for the same control. When the app has taken it away by then, there is nothing to press.
-      if (isVisible(element, this.dom) && !(element as HTMLButtonElement).disabled) element.click();
+      late = !shut && cameLate(Date.now() - began, there());
+      if (there()) element.click();
     }
-    const late = how === 'twice' && Date.now() - began > QUICK_MS;
     const seen: StepObservation = { status: 'ok', locator, note: { code: 'clicked', params: { name } } };
     if (how === 'no-wait') {
       this.silent = false;
