@@ -1,6 +1,6 @@
 import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, hideAcross, holdsSecret, QUIET_MS, SETTLE_CAP_MS, unsupportedStep, valueMatches, type Driver, type Evidence, type Locale, type PageLink, type PageSurvey, type Step, type StepObservation, type ValueSpec } from '@qa/core';
 import type { BrowserContext, ElementHandle, Page, Route } from '@playwright/test';
-import { demoSends, nothingAsked, QUICK_MS, requestMark, sameAddress, type Asked, type MissingLabel, type NetFailure, type Notice, type TwinPage } from '@qa/runner-web';
+import { demoSends, nothingAsked, cameLate, requestMark, sameAddress, type Asked, type MissingLabel, type NetFailure, type Notice, type TwinPage } from '@qa/runner-web';
 import type { ClickProbe, FieldProbe, PageAgent } from './agent';
 import { AGENT_GLOBAL } from './agent-name';
 import { KeyboardHand } from './keyboard';
@@ -603,12 +603,13 @@ export class PlaywrightDriver implements Driver {
     await page.mouse.click(x, y);
     await sleep(50);
     // A page that was loaded in between holds no guard. It is not pressed at all.
-    if (await page.evaluate((name) => (window as unknown as Record<string, Agent>)[name]?.targetAlive() ?? false, AGENT_GLOBAL).catch(() => false)) {
+    const made = await page.evaluate((name) => (window as unknown as Record<string, Agent>)[name]?.targetAlive() ?? false, AGENT_GLOBAL).catch(() => false);
+    if (made) {
       // Not `mouse.click` with a count of two: that is two whole presses more, three in all.
       await page.mouse.down({ clickCount: 2 });
       await page.mouse.up({ clickCount: 2 });
     }
-    const late = Date.now() - began > QUICK_MS;
+    const late = cameLate(Date.now() - began, made);
     const elsewhere = await page.evaluate((name) => (window as unknown as Record<string, Agent>)[name]?.anyTarget() ?? false, AGENT_GLOBAL).catch(() => false);
     return late || elsewhere;
   }

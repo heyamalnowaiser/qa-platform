@@ -29,6 +29,7 @@ for (const locale of ['en', 'ar'] as const) {
     await expect(page.getByTestId('verdict')).toHaveAttribute('data-result', 'passed', VERDICT_WAIT);
     await page.getByTestId('save-test').last().click();
     await page.getByTestId('nav-library').click();
+    await expect(rows).toHaveCount(3);
     expect(await rows.evaluateAll((all) => all.map((one) => one.getAttribute('data-state')))).toEqual(['reached', 'never', 'unread']);
     await page.getByTestId('nav-home').click();
     const reason = page.locator('[data-reason="situation-never"]').first();
