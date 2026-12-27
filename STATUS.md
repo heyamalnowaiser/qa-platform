@@ -2,7 +2,7 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-27 (Stage 9, part B; see "Stage 9")
+Last updated: 2026-12-27 (Stage 9, part C; see "Stage 9")
 
 ## Stage 9: stand-out features 7 to 10 and three chosen ideas (started 2026-12-27)
 
@@ -11,8 +11,8 @@ Delivered in seven parts, each a pull request of its own. The owner has accepted
 | Part | What | State |
 |---|---|---|
 | A | Failure simulation (feature 7) | DONE: [pull request 26](https://github.com/heyamalnowaiser/qa-platform/pull/26) |
-| B | Release advisor (feature 9) | DONE: this pull request |
-| C | Coding-agent loop (feature 10) | not merged |
+| B | Release advisor (feature 9) | DONE: [pull request 27](https://github.com/heyamalnowaiser/qa-platform/pull/27) |
+| C | Coding-agent loop (feature 10) | DONE: this pull request |
 | D | Change-aware testing (feature 8) | not merged |
 | E | Suite strictness ledger (idea A2) | not merged |
 | F | Must-reach situations (idea A1) | not merged |
@@ -65,6 +65,21 @@ Nothing is measured here: it is a fixed set of rules, and each rule has a test, 
 
 - It reads the saved work only. It knows nothing about results in other tools, and nothing about phones.
 - It trusts the version the person wrote; it cannot check it.
+
+### Part C: what exists
+
+- Another AI agent asks through MCP with `request_check` and gets short fields: result, cause, failed step, attempts, and the id of the stored evidence. `read_evidence` gives the page's words separately, marked as untrusted data. Passwords stay hidden.
+- An agent runs and reads. It cannot delete or loosen a check, accept a repair, close an issue, mark something reviewed or name a version. A test calls each of these and holds the full list of tools. The rules are decisions 165 to 169.
+- **One gap in an older tool was found and closed:** through `check_page` an agent could send an API check with its own expectation, and the kept result would have stood in place of the person's failed one. Such results are now answered and not kept.
+
+### Part C: proven
+
+One scripted MCP client goes round the whole loop against a small web page made by the test: ask, fail with evidence, change the code, ask again, pass (`e2e/local/agent-loop.spec.ts`). **No real AI agent was used**, so how well one would use the answers is not known.
+
+### Part C: what it does not do
+
+- It is only in the local app; the public site has no MCP.
+- The limits are those of the MCP server. An agent that may write files on this computer can change anything by hand.
 
 ## Stage 8: stand-out features 4 to 6 (2026-12-26)
 
