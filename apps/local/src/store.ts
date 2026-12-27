@@ -3,6 +3,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import type { RunResult } from '@qa/core';
 import type { SiteData, SiteProject, SiteProjectInfo } from '@qa/explorer';
+import { EVIDENCE_KEPT, isEvidenceId, type StoredEvidence } from './evidence';
 import { isSafeId } from './guard';
 
 /**
@@ -186,6 +187,20 @@ export class Store {
     if (!/^[A-Za-z0-9_-]{1,80}$/.test(run.testId)) return;
     mkdirSync(join(this.dir(id), 'runs'), { recursive: true });
     writeJson(join(this.dir(id), 'runs', `${run.testId}.json`), run);
+  }
+
+  /* ---------- Evidence of runs an assistant asked for (see ./evidence) ---------- */
+
+  saveEvidence(id: string, evidence: StoredEvidence): void {
+    const folder = join(this.dir(id), 'evidence');
+    mkdirSync(folder, { recursive: true });
+    writeJson(join(folder, `${evidence.id}.json`), evidence);
+    // The name starts with the time, so the oldest come first.
+    for (const old of readdirSync(folder).filter((name) => isEvidenceId(name.replace(/\.json$/, ''))).sort().slice(0, -EVIDENCE_KEPT)) rmSync(join(folder, old), { force: true });
+  }
+
+  evidence(id: string, evidence: string): StoredEvidence | null {
+    return isEvidenceId(evidence) ? readJson<StoredEvidence>(join(this.dir(id), 'evidence', `${evidence}.json`)) : null;
   }
 
   run(id: string, testId: string): RunResult | null {

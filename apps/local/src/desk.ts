@@ -12,6 +12,7 @@ import { WIDTHS, type CheckOrder, type WidthName } from './checks';
 import { checkTest, type Engine, type Send } from './engine';
 import { isRelativePath } from './guard';
 import { putAway, workOf } from './inbox';
+import { evidenceOf } from './evidence';
 import { hideEverywhere, runSecrets } from './secrets';
 import type { Project, ProjectInfo, Store } from './store';
 
@@ -173,6 +174,24 @@ export class Desk {
     return { test, run, kept: true, lines: this.wordsOf(project, test, run, values), ...(saved.fromBug ? { bug: this.bugOf(saved.fromBug, summary, test) } : {}) };
   }
 
+  /** Saved tests run one after the other for an assistant. One that cannot start is named with the reason, never left out. */
+  async runFor(project: Project, wanted: readonly string[] | null, secrets: Readonly<Record<string, string>> = {}): Promise<{ ran: Array<{ ran: Ran; evidence: string }>; skipped: Array<{ test: string; why: DeskError['code'] }> }> {
+    const ids = wanted ? [...new Set(wanted.map((one) => this.savedTest(project, one).id))] : this.savedTests(project).filter((one) => one.type === 'automation').map((one) => one.id);
+    const out: Awaited<ReturnType<Desk['runFor']>> = { ran: [], skipped: [] };
+    for (const id of ids) {
+      try {
+        const ran = await this.runSaved(project, id, secrets);
+        const evidence = evidenceOf(ran, Date.now());
+        this.store.saveEvidence(project.id, evidence);
+        out.ran.push({ ran, evidence: evidence.id });
+      } catch (error) {
+        if (!(error instanceof DeskError) || error.code === 'stopped') throw error;
+        out.skipped.push({ test: id, why: error.code });
+      }
+    }
+    return out;
+  }
+
   /** The saved test with this id, or the only one whose title holds these words. */
   private savedTest(project: Project, wanted: string): Workspace['tests'][number] {
     const tests = this.work(project).tests.filter((one) => one.appId === project.id);
@@ -279,7 +298,7 @@ export class Desk {
     return { kind: 'ran', ran: { test: done.test, run: done.run, kept: options.save === true, lines: this.wordsOf(project, done.test, done.run, done.values) }, assumption: u.assumption?.steps.map((step) => say(step)) ?? [] };
   }
 
-  async check(project: Project, input: { path?: string; kinds: readonly CheckKind[]; size: WidthName; locale: Locale; api?: CheckOrder['api'] }, onCheck?: (check: CheckResult) => void): Promise<CheckResult[]> {
+  async check(project: Project, input: { path?: string; kinds: readonly CheckKind[]; size: WidthName; locale: Locale; api?: CheckOrder['api']; keepApi?: boolean }, onCheck?: (check: CheckResult) => void): Promise<CheckResult[]> {
     // "/products" is a path here; "//other.site" is another website written short.
     const path = (input.path ?? project.startPath).replace(/^\/(?!\/)/, '');
     if (!isRelativePath(path)) throw new DeskError('bad-path', input.path);
@@ -290,7 +309,8 @@ export class Desk {
       const check = event.check as CheckResult;
       results.push(check);
       // Kept one by one: what was finished is not lost when the rest is stopped.
-      putAway(this.store, project.id, { kind: 'check', check });
+      // An API check passes or fails by what the caller expects. An assistant's looser one must not stand in place of the user's.
+      if (check.kind !== 'api' || input.keepApi !== false) putAway(this.store, project.id, { kind: 'check', check });
       onCheck?.(check);
     });
     return results;

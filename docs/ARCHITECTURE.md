@@ -210,6 +210,16 @@ saved work + the version a person named + now -> adviseRelease() -> { untested, 
 - **The version** is `Workspace.versions`, a short list of names with times, written by a person (`setVersion`). A result belongs to the version named last before it.
 - **Screens and words:** `reports/advice-words.ts`, `apps/web/src/advice.ts` (Home and Report). A piece of evidence is a link (`?at=kind:id`) to the row with that `data-ref`. The same function feeds the "Release" sheet, the `release` command and the MCP tool `release_advice`, which reads only.
 
+## Coding-agent loop (Stage 9)
+
+```
+request_check -> runs saved tests -> { result, cause, failedStep, evidence: "ev-..." } -> read_evidence (steps | screen) -> the agent changes its code -> request_check
+```
+
+- **`apps/local/src/mcp.ts`**: `request_check` answers as structured content and as the same JSON in text, with codes and ids of our own only. `read_evidence` quotes the page between the marks of `fromWebsite()`.
+- **`apps/local/src/evidence.ts`, `store.ts`**: one file per run in the project's folder, the newest 200 kept, no pictures, secrets already hidden by the engine.
+- The runs reach the app through the inbox, like those of the command line. No tool writes the workspace. Proved by `e2e/local/agent-loop.spec.ts` with a scripted client. Rules: decisions 165 to 169.
+
 ## Test model (`packages/core/src/model.ts`)
 
 - `TestCase`: id, title, locale, app id, start path, the plain-language source, and `Step[]`.
