@@ -1,0 +1,1421 @@
+{
+  "about": "Written by an AI agent that did not see the rules, code or docs of the tool being measured. Three imagined web projects with recorded tests and code changes; for each change, 'affected' is the true list of tests the change can influence, judged from how the imagined project is really wired together.",
+  "projects": [
+    {
+      "id": "bookshop-next",
+      "layout": "Next.js app router in TypeScript: app/ with route groups (shop), (checkout), (account), (marketing), dynamic segments, api route handlers, shared components/ and lib/",
+      "pages": [
+        {
+          "route": "",
+          "name": "Home"
+        },
+        {
+          "route": "books",
+          "name": "Books"
+        },
+        {
+          "route": "books/quiet-harbour",
+          "name": "The Quiet Harbour"
+        },
+        {
+          "route": "cart",
+          "name": "Cart"
+        },
+        {
+          "route": "checkout",
+          "name": "Checkout"
+        },
+        {
+          "route": "orders/1042",
+          "name": "Order 1042"
+        },
+        {
+          "route": "login",
+          "name": "Sign in"
+        },
+        {
+          "route": "account",
+          "name": "My account"
+        },
+        {
+          "route": "about",
+          "name": "About us"
+        }
+      ],
+      "tests": [
+        {
+          "id": "t1",
+          "title": "Shopper finds a book from the home page and adds it to the cart",
+          "steps": [
+            {
+              "kind": "open",
+              "path": ""
+            },
+            {
+              "kind": "click",
+              "name": "Books"
+            },
+            {
+              "kind": "click",
+              "name": "The Quiet Harbour"
+            },
+            {
+              "kind": "click",
+              "name": "Add to cart"
+            },
+            {
+              "kind": "click",
+              "name": "View cart"
+            },
+            {
+              "kind": "expectVisible",
+              "text": "The Quiet Harbour"
+            }
+          ],
+          "pages": [
+            "",
+            "books",
+            "books/quiet-harbour",
+            "cart"
+          ]
+        },
+        {
+          "id": "t2",
+          "title": "Guest buys one book",
+          "steps": [
+            {
+              "kind": "open",
+              "path": "books/quiet-harbour"
+            },
+            {
+              "kind": "click",
+              "name": "Add to cart"
+            },
+            {
+              "kind": "click",
+              "name": "View cart"
+            },
+            {
+              "kind": "click",
+              "name": "Checkout"
+            },
+            {
+              "kind": "fill",
+              "name": "Email"
+            },
+            {
+              "kind": "fill",
+              "name": "Address line"
+            },
+            {
+              "kind": "fill",
+              "name": "Town"
+            },
+            {
+              "kind": "fill",
+              "name": "Postcode"
+            },
+            {
+              "kind": "click",
+              "name": "Place order"
+            },
+            {
+              "kind": "expectVisible",
+              "text": "Thank you for your order"
+            }
+          ],
+          "pages": [
+            "books/quiet-harbour",
+            "cart",
+            "checkout",
+            "orders/1042"
+          ]
+        },
+        {
+          "id": "t3",
+          "title": "Catalogue can be narrowed to one genre",
+          "steps": [
+            {
+              "kind": "open",
+              "path": "books"
+            },
+            {
+              "kind": "click",
+              "name": "Crime"
+            },
+            {
+              "kind": "expectVisible",
+              "text": "The Quiet Harbour"
+            }
+          ],
+          "pages": [
+            "books"
+          ]
+        },
+        {
+          "id": "t4",
+          "title": "Customer signs in and lands on the account page",
+          "steps": [
+            {
+              "kind": "open",
+              "path": "login"
+            },
+            {
+              "kind": "fill",
+              "name": "Email"
+            },
+            {
+              "kind": "fill",
+              "name": "Password"
+            },
+            {
+              "kind": "click",
+              "name": "Sign in"
+            },
+            {
+              "kind": "expectVisible",
+              "text": "Your orders"
+            }
+          ],
+          "pages": [
+            "login",
+            "account"
+          ]
+        },
+        {
+          "id": "t5",
+          "title": "Wrong password shows an error",
+          "steps": [
+            {
+              "kind": "open",
+              "path": "login"
+            },
+            {
+              "kind": "fill",
+              "name": "Email"
+            },
+            {
+              "kind": "fill",
+              "name": "Password"
+            },
+            {
+              "kind": "click",
+              "name": "Sign in"
+            },
+            {
+              "kind": "expectVisible",
+              "text": "Email or password is not right"
+            }
+          ],
+          "pages": [
+            "login"
+          ]
+        },
+        {
+          "id": "t6",
+          "title": "Customer changes the delivery address",
+          "steps": [
+            {
+              "kind": "open",
+              "path": "login"
+            },
+            {
+              "kind": "fill",
+              "name": "Email"
+            },
+            {
+              "kind": "fill",
+              "name": "Password"
+            },
+            {
+              "kind": "click",
+              "name": "Sign in"
+            },
+            {
+              "kind": "fill",
+              "name": "Address line"
+            },
+            {
+              "kind": "click",
+              "name": "Save address"
+            },
+            {
+              "kind": "expectVisible",
+              "text": "Address saved"
+            }
+          ],
+          "pages": [
+            "login",
+            "account"
+          ]
+        },
+        {
+          "id": "t7",
+          "title": "Customer opens a past order",
+          "steps": [
+            {
+              "kind": "open",
+              "path": "login"
+            },
+            {
+              "kind": "fill",
+              "name": "Email"
+            },
+            {
+              "kind": "fill",
+              "name": "Password"
+            },
+            {
+              "kind": "click",
+              "name": "Sign in"
+            },
+            {
+              "kind": "click",
+              "name": "Order 1042"
+            },
+            {
+              "kind": "expectVisible",
+              "text": "Delivered"
+            }
+          ],
+          "pages": [
+            "login",
+            "account",
+            "orders/1042"
+          ]
+        },
+        {
+          "id": "t8",
+          "title": "Removing the last book leaves an empty cart",
+          "steps": [
+            {
+              "kind": "open",
+              "path": "books/quiet-harbour"
+            },
+            {
+              "kind": "click",
+              "name": "Add to cart"
+            },
+            {
+              "kind": "click",
+              "name": "View cart"
+            },
+            {
+              "kind": "click",
+              "name": "Remove"
+            },
+            {
+              "kind": "expectVisible",
+              "text": "Your cart is empty"
+            }
+          ],
+          "pages": [
+            "books/quiet-harbour",
+            "cart"
+          ]
+        },
+        {
+          "id": "t9",
+          "title": "Visitor reads the shop's story",
+          "steps": [
+            {
+              "kind": "open",
+              "path": ""
+            },
+            {
+              "kind": "click",
+              "name": "About us"
+            },
+            {
+              "kind": "expectVisible",
+              "text": "Our story"
+            }
+          ],
+          "pages": [
+            "",
+            "about"
+          ]
+        }
+      ],
+      "cases": [
+        {
+          "id": "c1",
+          "what": "Checkout page gets a line about delivery times above the order button",
+          "diff": "diff --git a/app/(checkout)/checkout/page.tsx b/app/(checkout)/checkout/page.tsx\nindex f92c288..aef6a41 100644\n--- a/app/(checkout)/checkout/page.tsx\n+++ b/app/(checkout)/checkout/page.tsx\n@@ -24,6 +24,7 @@ export default async function CheckoutPage() {\n             Total <PriceTag pence={cart.totalPence} />\n           </p>\n         </aside>\n+        <p className=\"hint\">Orders placed before 2pm leave us the same day.</p>\n         <button type=\"submit\">Place order</button>\n       </form>\n     </main>\n",
+          "affected": [
+            "t2"
+          ],
+          "why": "Only the checkout page itself changes, and t2 is the only test that reaches checkout."
+        },
+        {
+          "id": "c2",
+          "what": "The shared price component drops the pence for whole-pound prices and marks reduced prices",
+          "diff": "diff --git a/components/PriceTag.tsx b/components/PriceTag.tsx\nindex 6701e2a..23241d8 100644\n--- a/components/PriceTag.tsx\n+++ b/components/PriceTag.tsx\n@@ -7,10 +7,11 @@ type Props = {\n \n export function PriceTag({ pence, wasPence }: Props) {\n   const reduced = wasPence !== undefined && wasPence > pence;\n+  const text = formatMoney(pence).replace(/\\.00$/, '');\n   return (\n-    <span className=\"price\">\n+    <span className={reduced ? 'price price-reduced' : 'price'}>\n       {reduced && <s className=\"price-was\">{formatMoney(wasPence)}</s>}\n-      <strong>{formatMoney(pence)}</strong>\n+      <strong>{text}</strong>\n     </span>\n   );\n }\n",
+          "affected": [
+            "t1",
+            "t2",
+            "t3",
+            "t8",
+            "t9"
+          ],
+          "why": "PriceTag is drawn directly on the book, cart and checkout pages, and through BookCard on the home page (featured books) and the catalogue. t9 starts on the home page, so it renders prices too. The sign-in, account and order pages do not use PriceTag, so t4 to t7 are untouched."
+        },
+        {
+          "id": "c3",
+          "what": "Sign-in button is renamed from 'Sign in' to 'Log in'",
+          "diff": "diff --git a/app/(account)/login/page.tsx b/app/(account)/login/page.tsx\nindex 799b79c..2326cce 100644\n--- a/app/(account)/login/page.tsx\n+++ b/app/(account)/login/page.tsx\n@@ -16,7 +16,7 @@ export default function LoginPage({ searchParams }: Props) {\n         <input id=\"email\" name=\"email\" type=\"email\" required />\n         <label htmlFor=\"password\">Password</label>\n         <input id=\"password\" name=\"password\" type=\"password\" required />\n-        <button type=\"submit\">Sign in</button>\n+        <button type=\"submit\">Log in</button>\n       </form>\n     </main>\n   );\n",
+          "affected": [
+            "t4",
+            "t5",
+            "t6",
+            "t7"
+          ],
+          "why": "t4, t5, t6 and t7 all go through the sign-in page and press this button by its old name. No other test signs in."
+        },
+        {
+          "id": "c4",
+          "what": "The list of order lines, kept in the cart folder, shows the quantity as '2 x' and hides the links' underline",
+          "diff": "diff --git a/app/(shop)/cart/order-lines.tsx b/app/(shop)/cart/order-lines.tsx\nindex c294c3d..4228ce3 100644\n--- a/app/(shop)/cart/order-lines.tsx\n+++ b/app/(shop)/cart/order-lines.tsx\n@@ -7,8 +7,10 @@ export function OrderLines({ lines }: { lines: CartLine[] }) {\n     <ul className=\"order-lines\">\n       {lines.map((line) => (\n         <li key={line.slug}>\n-          <Link href={`/books/${line.slug}`}>{line.title}</Link>\n-          <span>{line.quantity}</span>\n+          <span>{line.quantity} x</span>\n+          <Link href={`/books/${line.slug}`} className=\"plain\">\n+            {line.title}\n+          </Link>\n           <span>{formatMoney(line.pricePence * line.quantity)}</span>\n         </li>\n       ))}\n",
+          "affected": [
+            "t1",
+            "t2",
+            "t7",
+            "t8"
+          ],
+          "why": "The file sits in the cart folder, but OrderLines is imported by the cart page, the checkout page and the order page. t1, t2 and t8 see it in the cart, and t7 sees it on order 1042 without ever opening the cart."
+        },
+        {
+          "id": "c5",
+          "what": "The cart endpoint counts copies instead of different titles",
+          "diff": "diff --git a/app/api/cart/route.ts b/app/api/cart/route.ts\nindex 06e002d..e23f2dd 100644\n--- a/app/api/cart/route.ts\n+++ b/app/api/cart/route.ts\n@@ -3,8 +3,9 @@ import { addLine, readCart, removeLine } from '@/lib/cart';\n \n export async function GET() {\n   const cart = await readCart();\n+  const count = cart.lines.reduce((sum, line) => sum + line.quantity, 0);\n   return NextResponse.json({\n-    count: cart.lines.length,\n+    count,\n     lines: cart.lines,\n   });\n }\n",
+          "affected": [
+            "t1",
+            "t2",
+            "t3",
+            "t4",
+            "t5",
+            "t6",
+            "t7",
+            "t8",
+            "t9"
+          ],
+          "why": "GET /api/cart is called by the cart badge in the site header, and the header is part of the root layout. Every page shows the number, so every test is affected, not only those that open the cart."
+        },
+        {
+          "id": "c6",
+          "what": "Catalogue page shows how many books were found and a message when there are none",
+          "diff": "diff --git a/app/(shop)/books/page.tsx b/app/(shop)/books/page.tsx\nindex a2a6a8d..e125ae2 100644\n--- a/app/(shop)/books/page.tsx\n+++ b/app/(shop)/books/page.tsx\n@@ -19,6 +19,9 @@ export default async function BooksPage({ searchParams }: Props) {\n           </a>\n         ))}\n       </nav>\n+      <p aria-live=\"polite\">\n+        {books.length === 0 ? 'No books in this genre yet' : `${books.length} books`}\n+      </p>\n       <div className=\"grid\">\n         {books.map((book) => (\n           <BookCard key={book.slug} book={book} />\n",
+          "affected": [
+            "t1",
+            "t3"
+          ],
+          "why": "The change is in the catalogue page's own file. t1 passes through the catalogue and t3 filters it. The single-book page has its own file, so tests that start there are not affected."
+        },
+        {
+          "id": "c7",
+          "what": "Single-book page shows the stock left and moves the blurb above the price",
+          "diff": "diff --git a/app/(shop)/books/[slug]/page.tsx b/app/(shop)/books/[slug]/page.tsx\nindex a37526a..4f413e8 100644\n--- a/app/(shop)/books/[slug]/page.tsx\n+++ b/app/(shop)/books/[slug]/page.tsx\n@@ -18,13 +18,11 @@ export default async function BookPage({ params }: Props) {\n       <h1>{book.title}</h1>\n       <p>by {book.author}</p>\n       <StarRating value={book.rating} />\n+      <p className=\"blurb\">{book.blurb}</p>\n       <PriceTag pence={book.pricePence} wasPence={book.wasPence} />\n+      {book.stock > 0 && book.stock < 5 && <p>Only {book.stock} left</p>}\n       <AddToCart slug={book.slug} disabled={book.stock < 1} />\n       <Link href=\"/cart\">View cart</Link>\n-      <section>\n-        <h2>About this book</h2>\n-        <p>{book.blurb}</p>\n-      </section>\n     </main>\n   );\n }\n",
+          "affected": [
+            "t1",
+            "t2",
+            "t8"
+          ],
+          "why": "The dynamic page renders /books/quiet-harbour, which t1, t2 and t8 pass through. t3 stays on the catalogue and never opens a book."
+        },
+        {
+          "id": "c8",
+          "what": "The layout of the shop group gets a promotion bar",
+          "diff": "diff --git a/app/(shop)/layout.tsx b/app/(shop)/layout.tsx\nindex 32edbf4..c4e00ca 100644\n--- a/app/(shop)/layout.tsx\n+++ b/app/(shop)/layout.tsx\n@@ -1,9 +1,11 @@\n import type { ReactNode } from 'react';\n import { Breadcrumbs } from '@/components/Breadcrumbs';\n+import { PromoBar } from '@/components/PromoBar';\n \n export default function ShopLayout({ children }: { children: ReactNode }) {\n   return (\n     <div className=\"shop\">\n+      <PromoBar text=\"Free delivery on orders over £25\" />\n       <Breadcrumbs />\n       {children}\n     </div>\ndiff --git a/components/PromoBar.tsx b/components/PromoBar.tsx\nnew file mode 100644\nindex 0000000..46b8305\n--- /dev/null\n+++ b/components/PromoBar.tsx\n@@ -0,0 +1,7 @@\n+export function PromoBar({ text }: { text: string }) {\n+  return (\n+    <p className=\"promo-bar\" role=\"note\">\n+      {text}\n+    </p>\n+  );\n+}\n",
+          "affected": [
+            "t1",
+            "t2",
+            "t3",
+            "t8"
+          ],
+          "why": "The shop group holds the catalogue, the single-book page and the cart, so t1, t2, t3 and t8 render this layout. Home, about, checkout, sign-in, account and orders are outside the group."
+        },
+        {
+          "id": "c9",
+          "what": "StarRating is renamed to Rating, file and component",
+          "diff": "diff --git a/app/(shop)/books/[slug]/page.tsx b/app/(shop)/books/[slug]/page.tsx\nindex a37526a..e09bb29 100644\n--- a/app/(shop)/books/[slug]/page.tsx\n+++ b/app/(shop)/books/[slug]/page.tsx\n@@ -3,7 +3,7 @@ import Link from 'next/link';\n import { notFound } from 'next/navigation';\n import { AddToCart } from './add-to-cart';\n import { PriceTag } from '@/components/PriceTag';\n-import { StarRating } from '@/components/StarRating';\n+import { Rating } from '@/components/Rating';\n import { getBook } from '@/lib/books';\n \n type Props = { params: { slug: string } };\n@@ -17,7 +17,7 @@ export default async function BookPage({ params }: Props) {\n       <Image src={book.cover} alt=\"\" width={320} height={480} />\n       <h1>{book.title}</h1>\n       <p>by {book.author}</p>\n-      <StarRating value={book.rating} />\n+      <Rating value={book.rating} />\n       <PriceTag pence={book.pricePence} wasPence={book.wasPence} />\n       <AddToCart slug={book.slug} disabled={book.stock < 1} />\n       <Link href=\"/cart\">View cart</Link>\ndiff --git a/components/StarRating.tsx b/components/Rating.tsx\nsimilarity index 82%\nrename from components/StarRating.tsx\nrename to components/Rating.tsx\nindex 0a71847..558ef65 100644\n--- a/components/StarRating.tsx\n+++ b/components/Rating.tsx\n@@ -1,6 +1,6 @@\n type Props = { value: number };\n \n-export function StarRating({ value }: Props) {\n+export function Rating({ value }: Props) {\n   const full = Math.round(value);\n   return (\n     <span className=\"stars\" aria-label={`${value} out of 5`}>\n",
+          "affected": [
+            "t1",
+            "t2",
+            "t8"
+          ],
+          "why": "The rating is used only on the single-book page, which t1, t2 and t8 open. Book cards on the home page and in the catalogue show no stars."
+        },
+        {
+          "id": "c10",
+          "what": "One more unit test for the money formatter",
+          "diff": "diff --git a/__tests__/money.test.ts b/__tests__/money.test.ts\nindex 43dc620..dd57adf 100644\n--- a/__tests__/money.test.ts\n+++ b/__tests__/money.test.ts\n@@ -9,4 +9,8 @@ describe('formatMoney', () => {\n   it('keeps the zeros', () => {\n     expect(formatMoney(1200)).toBe('£12.00');\n   });\n+\n+  it('groups thousands', () => {\n+    expect(formatMoney(123456)).toBe('£1,234.56');\n+  });\n });\n",
+          "affected": [],
+          "why": "Only a unit test file changes. It is never part of the running site, so no test is affected."
+        },
+        {
+          "id": "c11",
+          "what": "A mixed commit: address form asks for a county, the about page has new opening hours, and the README names the Node version",
+          "diff": "diff --git a/README.md b/README.md\nindex 07c3872..be0be4d 100644\n--- a/README.md\n+++ b/README.md\n@@ -4,6 +4,8 @@ The web shop of Harbour Books, built with Next.js.\n \n ## Run it\n \n+You need Node 20 or newer.\n+\n     npm install\n     npm run dev\n \ndiff --git a/app/(marketing)/about/page.tsx b/app/(marketing)/about/page.tsx\nindex 97500af..608870c 100644\n--- a/app/(marketing)/about/page.tsx\n+++ b/app/(marketing)/about/page.tsx\n@@ -7,7 +7,7 @@ export default function AboutPage() {\n       <p>We opened a single room of second-hand books by the harbour in 1987.</p>\n       <p>Today we send books to readers all over the country.</p>\n       <h2>Find us</h2>\n-      <p>4 Quay Street, open every day from nine to six.</p>\n+      <p>4 Quay Street, open every day from ten to six.</p>\n     </main>\n   );\n }\ndiff --git a/components/AddressForm.tsx b/components/AddressForm.tsx\nindex 3f0821e..8323261 100644\n--- a/components/AddressForm.tsx\n+++ b/components/AddressForm.tsx\n@@ -8,6 +8,8 @@ export function AddressForm({ value }: { value?: Address }) {\n       <input id=\"line1\" name=\"line1\" defaultValue={value?.line1} required />\n       <label htmlFor=\"town\">Town</label>\n       <input id=\"town\" name=\"town\" defaultValue={value?.town} required />\n+      <label htmlFor=\"county\">County (optional)</label>\n+      <input id=\"county\" name=\"county\" />\n       <label htmlFor=\"postcode\">Postcode</label>\n       <input id=\"postcode\" name=\"postcode\" defaultValue={value?.postcode} />\n     </fieldset>\n",
+          "affected": [
+            "t2",
+            "t4",
+            "t6",
+            "t7",
+            "t9"
+          ],
+          "why": "AddressForm is used on the checkout page (t2) and on the account page (t4, t6 and t7 all pass through it). The about page is opened by t9. The README changes nothing. t1, t3, t5 and t8 open none of these pages."
+        },
+        {
+          "id": "c12",
+          "what": "The middleware lets a guest open the order just placed, with a guest cookie",
+          "diff": "diff --git a/middleware.ts b/middleware.ts\nindex e576008..6aa9a8e 100644\n--- a/middleware.ts\n+++ b/middleware.ts\n@@ -2,7 +2,9 @@ import { NextResponse, type NextRequest } from 'next/server';\n \n export function middleware(request: NextRequest) {\n   const session = request.cookies.get('hb_session');\n-  if (!session) {\n+  const guest = request.cookies.get('hb_guest_order');\n+  const isOrder = request.nextUrl.pathname.startsWith('/orders/');\n+  if (!session && !(isOrder && guest)) {\n     const url = new URL('/login', request.url);\n     return NextResponse.redirect(url);\n   }\n",
+          "affected": [
+            "t2",
+            "t4",
+            "t6",
+            "t7"
+          ],
+          "why": "The matcher runs this middleware only for /account and /orders. t2 ends on an order page as a guest, t4 and t6 open the account, t7 opens both. t5 stays on the sign-in page, which the matcher leaves out, and the shop and about pages are not matched."
+        }
+      ]
+    },
+    {
+      "id": "clinic-react",
+      "layout": "Arabic right-to-left React app built with Vite and React Router: src/pages (one file per page), src/components, src/locales, src/styles, and an Express api under server/routes",
+      "pages": [
+        {
+          "route": "",
+          "name": "الرئيسية"
+        },
+        {
+          "route": "doctors",
+          "name": "الأطباء"
+        },
+        {
+          "route": "doctors/12",
+          "name": "د. سارة العتيبي"
+        },
+        {
+          "route": "book",
+          "name": "حجز موعد"
+        },
+        {
+          "route": "appointments",
+          "name": "مواعيدي"
+        },
+        {
+          "route": "login",
+          "name": "تسجيل الدخول"
+        },
+        {
+          "route": "profile",
+          "name": "الملف الشخصي"
+        },
+        {
+          "route": "contact",
+          "name": "تواصل معنا"
+        },
+        {
+          "route": "services",
+          "name": "الخدمات"
+        }
+      ],
+      "tests": [
+        {
+          "id": "t1",
+          "title": "حجز موعد مع طبيبة من الصفحة الرئيسية",
+          "steps": [
+            {
+              "kind": "open",
+              "path": ""
+            },
+            {
+              "kind": "click",
+              "name": "ابحث عن طبيب"
+            },
+            {
+              "kind": "click",
+              "name": "د. سارة العتيبي"
+            },
+            {
+              "kind": "click",
+              "name": "احجز مع الطبيبة"
+            },
+            {
+              "kind": "click",
+              "name": "10:30"
+            },
+            {
+              "kind": "fill",
+              "name": "رقم الجوال"
+            },
+            {
+              "kind": "click",
+              "name": "تأكيد الحجز"
+            },
+            {
+              "kind": "expectVisible",
+              "text": "تم تأكيد موعدك"
+            }
+          ],
+          "pages": [
+            "",
+            "doctors",
+            "doctors/12",
+            "book"
+          ]
+        },
+        {
+          "id": "t2",
+          "title": "تصفية الأطباء حسب التخصص",
+          "steps": [
+            {
+              "kind": "open",
+              "path": "doctors"
+            },
+            {
+              "kind": "click",
+              "name": "الجلدية"
+            },
+            {
+              "kind": "expectVisible",
+              "text": "د. سارة العتيبي"
+            }
+          ],
+          "pages": [
+            "doctors"
+          ]
+        },
+        {
+          "id": "t3",
+          "title": "تسجيل الدخول يفتح صفحة المواعيد",
+          "steps": [
+            {
+              "kind": "open",
+              "path": "login"
+            },
+            {
+              "kind": "fill",
+              "name": "رقم الجوال"
+            },
+            {
+              "kind": "fill",
+              "name": "رمز التحقق"
+            },
+            {
+              "kind": "click",
+              "name": "دخول"
+            },
+            {
+              "kind": "expectVisible",
+              "text": "مواعيدي"
+            }
+          ],
+          "pages": [
+            "login",
+            "appointments"
+          ]
+        },
+        {
+          "id": "t4",
+          "title": "رقم جوال ناقص يظهر رسالة خطأ",
+          "steps": [
+            {
+              "kind": "open",
+              "path": "login"
+            },
+            {
+              "kind": "fill",
+              "name": "رقم الجوال"
+            },
+            {
+              "kind": "click",
+              "name": "دخول"
+            },
+            {
+              "kind": "expectVisible",
+              "text": "رقم الجوال غير صحيح"
+            }
+          ],
+          "pages": [
+            "login"
+          ]
+        },
+        {
+          "id": "t5",
+          "title": "إلغاء موعد قادم",
+          "steps": [
+            {
+              "kind": "open",
+              "path": "login"
+            },
+            {
+              "kind": "fill",
+              "name": "رقم الجوال"
+            },
+            {
+              "kind": "fill",
+              "name": "رمز التحقق"
+            },
+            {
+              "kind": "click",
+              "name": "دخول"
+            },
+            {
+              "kind": "click",
+              "name": "إلغاء الموعد"
+            },
+            {
+              "kind": "expectVisible",
+              "text": "تم إلغاء الموعد"
+            }
+          ],
+          "pages": [
+            "login",
+            "appointments"
+          ]
+        },
+        {
+          "id": "t6",
+          "title": "تعديل رقم الجوال من الملف الشخصي",
+          "steps": [
+            {
+              "kind": "open",
+              "path": "login"
+            },
+            {
+              "kind": "fill",
+              "name": "رقم الجوال"
+            },
+            {
+              "kind": "fill",
+              "name": "رمز التحقق"
+            },
+            {
+              "kind": "click",
+              "name": "دخول"
+            },
+            {
+              "kind": "click",
+              "name": "الملف الشخصي"
+            },
+            {
+              "kind": "fill",
+              "name": "رقم الجوال"
+            },
+            {
+              "kind": "click",
+              "name": "حفظ"
+            },
+            {
+              "kind": "expectVisible",
+              "text": "تم حفظ بياناتك"
+            }
+          ],
+          "pages": [
+            "login",
+            "appointments",
+            "profile"
+          ]
+        },
+        {
+          "id": "t7",
+          "title": "إرسال رسالة إلى العيادة",
+          "steps": [
+            {
+              "kind": "open",
+              "path": "contact"
+            },
+            {
+              "kind": "fill",
+              "name": "الاسم"
+            },
+            {
+              "kind": "fill",
+              "name": "الرسالة"
+            },
+            {
+              "kind": "click",
+              "name": "إرسال"
+            },
+            {
+              "kind": "expectVisible",
+              "text": "وصلتنا رسالتك"
+            }
+          ],
+          "pages": [
+            "contact"
+          ]
+        },
+        {
+          "id": "t8",
+          "title": "الانتقال من الخدمات إلى الحجز",
+          "steps": [
+            {
+              "kind": "open",
+              "path": "services"
+            },
+            {
+              "kind": "click",
+              "name": "احجز الآن"
+            },
+            {
+              "kind": "click",
+              "name": "11:00"
+            },
+            {
+              "kind": "fill",
+              "name": "رقم الجوال"
+            },
+            {
+              "kind": "click",
+              "name": "تأكيد الحجز"
+            },
+            {
+              "kind": "expectVisible",
+              "text": "تم تأكيد موعدك"
+            }
+          ],
+          "pages": [
+            "services",
+            "book"
+          ]
+        },
+        {
+          "id": "t9",
+          "title": "تغيير وقت موعد محجوز",
+          "steps": [
+            {
+              "kind": "open",
+              "path": "login"
+            },
+            {
+              "kind": "fill",
+              "name": "رقم الجوال"
+            },
+            {
+              "kind": "fill",
+              "name": "رمز التحقق"
+            },
+            {
+              "kind": "click",
+              "name": "دخول"
+            },
+            {
+              "kind": "click",
+              "name": "تغيير الموعد"
+            },
+            {
+              "kind": "click",
+              "name": "12:00"
+            },
+            {
+              "kind": "fill",
+              "name": "رقم الجوال"
+            },
+            {
+              "kind": "click",
+              "name": "تأكيد الحجز"
+            },
+            {
+              "kind": "expectVisible",
+              "text": "تم تأكيد موعدك"
+            }
+          ],
+          "pages": [
+            "login",
+            "appointments",
+            "book"
+          ]
+        },
+        {
+          "id": "t10",
+          "title": "الصفحة الرئيسية تعرض الأطباء المميزين",
+          "steps": [
+            {
+              "kind": "open",
+              "path": ""
+            },
+            {
+              "kind": "expectVisible",
+              "text": "أطباء مميزون"
+            }
+          ],
+          "pages": [
+            ""
+          ]
+        }
+      ],
+      "cases": [
+        {
+          "id": "c1",
+          "what": "Contact page asks for an optional email",
+          "diff": "diff --git a/src/pages/Contact.tsx b/src/pages/Contact.tsx\nindex 2960c0e..2bf5f87 100644\n--- a/src/pages/Contact.tsx\n+++ b/src/pages/Contact.tsx\n@@ -18,6 +18,8 @@ export default function Contact() {\n       <form onSubmit={onSubmit}>\n         <label htmlFor=\"name\">الاسم</label>\n         <input id=\"name\" name=\"name\" required />\n+        <label htmlFor=\"email\">البريد الإلكتروني (اختياري)</label>\n+        <input id=\"email\" name=\"email\" type=\"email\" />\n         <label htmlFor=\"message\">الرسالة</label>\n         <textarea id=\"message\" name=\"message\" rows={4} required />\n         <button type=\"submit\">إرسال</button>\n",
+          "affected": [
+            "t7"
+          ],
+          "why": "Only the contact page's own file changes and nothing else imports it. t7 is the only test that opens it."
+        },
+        {
+          "id": "c2",
+          "what": "The list of specialties in the doctors page file is reworded and gains one entry",
+          "diff": "diff --git a/src/pages/Doctors.tsx b/src/pages/Doctors.tsx\nindex 3e6d1a7..97038bd 100644\n--- a/src/pages/Doctors.tsx\n+++ b/src/pages/Doctors.tsx\n@@ -3,10 +3,11 @@ import { DoctorCard } from '../components/DoctorCard';\n import { fetchDoctors, type Doctor } from '../api/client';\n \n export const SPECIALTIES = [\n-  { id: 'dental', name: 'الأسنان' },\n-  { id: 'skin', name: 'الجلدية' },\n+  { id: 'dental', name: 'طب الأسنان' },\n+  { id: 'skin', name: 'الجلدية والتجميل' },\n   { id: 'kids', name: 'الأطفال' },\n   { id: 'eyes', name: 'العيون' },\n+  { id: 'bones', name: 'العظام' },\n ];\n \n export default function Doctors() {\n",
+          "affected": [
+            "t1",
+            "t2",
+            "t8"
+          ],
+          "why": "SPECIALTIES is shown on the doctors page (t1 and t2) and is also imported by the services page, which lists the same specialties. That is why t8 is affected although it never opens the doctors page."
+        },
+        {
+          "id": "c3",
+          "what": "The mobile number check in the sign-in page file also accepts numbers starting with +966",
+          "diff": "diff --git a/src/pages/Login.tsx b/src/pages/Login.tsx\nindex e022c5d..8964800 100644\n--- a/src/pages/Login.tsx\n+++ b/src/pages/Login.tsx\n@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';\n import { login } from '../api/client';\n \n export function isValidMobile(value: string) {\n-  return /^05\\d{8}$/.test(value);\n+  const digits = value.replace(/[\\s-]/g, '');\n+  return /^(05|\\+9665)\\d{8}$/.test(digits);\n }\n \n export default function Login() {\n",
+          "affected": [
+            "t1",
+            "t3",
+            "t4",
+            "t5",
+            "t6",
+            "t8",
+            "t9"
+          ],
+          "why": "isValidMobile is written in Login.tsx but Booking.tsx and Profile.tsx import it. Tests that sign in are affected (t3, t4, t5, t6, t9), and so are t1 and t8, which only fill in the booking form. t2, t7 and t10 open none of these pages."
+        },
+        {
+          "id": "c4",
+          "what": "Arabic wording of the cancel button and its message changes in the translations file",
+          "diff": "diff --git a/src/locales/ar.json b/src/locales/ar.json\nindex e94df0e..3a69bbd 100644\n--- a/src/locales/ar.json\n+++ b/src/locales/ar.json\n@@ -8,8 +8,8 @@\n   \"appointments\": {\n     \"title\": \"مواعيدي\",\n     \"empty\": \"لا توجد مواعيد قادمة\",\n-    \"cancel\": \"إلغاء الموعد\",\n-    \"cancelled\": \"تم إلغاء الموعد\",\n+    \"cancel\": \"إلغاء الحجز\",\n+    \"cancelled\": \"تم إلغاء الحجز\",\n     \"reschedule\": \"تغيير الموعد\"\n   },\n   \"footer\": {\n",
+          "affected": [
+            "t3",
+            "t5",
+            "t6",
+            "t9"
+          ],
+          "why": "The two changed texts are read only by the appointments page. t3, t5, t6 and t9 all pass through that page; t5 presses the button by its old name. The menu and footer texts in the same file did not change, so other pages look the same."
+        },
+        {
+          "id": "c5",
+          "what": "The free-slots endpoint hides times that already passed today",
+          "diff": "diff --git a/server/routes/appointments.js b/server/routes/appointments.js\nindex f7e6f48..3a9a86e 100644\n--- a/server/routes/appointments.js\n+++ b/server/routes/appointments.js\n@@ -13,7 +13,9 @@ router.get('/slots', async (req, res) => {\n   const { doctorId, date } = req.query;\n   const taken = await db.appointments.findTaken(doctorId, date);\n   const all = await db.schedules.slotsFor(doctorId, date);\n-  res.json(all.filter((slot) => !taken.includes(slot)));\n+  const now = new Date();\n+  const free = all.filter((slot) => !taken.includes(slot));\n+  res.json(free.filter((slot) => new Date(`${date}T${slot}`) > now));\n });\n \n router.delete('/:id', requireUser, async (req, res) => {\n",
+          "affected": [
+            "t1",
+            "t8",
+            "t9"
+          ],
+          "why": "Only the /slots handler changes. It is called by the time picker on the booking page (t1, t8, t9) and by the 'nearest time' line on the doctor's page (t1). The appointments page calls the other handler in this file, which is unchanged, so t3, t5 and t6 are not affected."
+        },
+        {
+          "id": "c6",
+          "what": "Global styles: new main colour and larger text",
+          "diff": "diff --git a/src/styles/global.css b/src/styles/global.css\nindex 1191f69..0cf4cab 100644\n--- a/src/styles/global.css\n+++ b/src/styles/global.css\n@@ -1,5 +1,5 @@\n :root {\n-  --color-primary: #0f766e;\n+  --color-primary: #1d4ed8;\n   --color-text: #1f2937;\n   --radius: 8px;\n }\n@@ -12,7 +12,7 @@ body {\n   margin: 0;\n   direction: rtl;\n   font-family: 'Tajawal', sans-serif;\n-  font-size: 16px;\n+  font-size: 18px;\n   color: var(--color-text);\n }\n \n",
+          "affected": [
+            "t1",
+            "t2",
+            "t3",
+            "t4",
+            "t5",
+            "t6",
+            "t7",
+            "t8",
+            "t9",
+            "t10"
+          ],
+          "why": "global.css is loaded once in main.tsx and styles the body and the buttons of every page, so every test is affected."
+        },
+        {
+          "id": "c7",
+          "what": "The booking page's confirm button is reworded",
+          "diff": "diff --git a/src/pages/Booking.tsx b/src/pages/Booking.tsx\nindex 1d6a1de..783e214 100644\n--- a/src/pages/Booking.tsx\n+++ b/src/pages/Booking.tsx\n@@ -25,7 +25,7 @@ export default function Booking() {\n       <label htmlFor=\"mobile\">رقم الجوال</label>\n       <input id=\"mobile\" value={mobile} onChange={(e) => setMobile(e.target.value)} />\n       <button disabled={!slot || !isValidMobile(mobile)} onClick={confirm}>\n-        تأكيد الحجز\n+        أكد الموعد\n       </button>\n     </section>\n   );\n",
+          "affected": [
+            "t1",
+            "t8",
+            "t9"
+          ],
+          "why": "t1, t8 and t9 reach the booking page and press this button by its old name. No other test opens the booking page."
+        },
+        {
+          "id": "c8",
+          "what": "New picture at the top of the home page",
+          "diff": "diff --git a/public/images/hero.jpg b/public/images/hero.jpg\nindex 1488126..194c5f2 100644\nBinary files a/public/images/hero.jpg and b/public/images/hero.jpg differ\n",
+          "affected": [
+            "t1",
+            "t10"
+          ],
+          "why": "hero.jpg is shown only on the home page, which t1 and t10 open."
+        },
+        {
+          "id": "c9",
+          "what": "A longer comment above the menu component",
+          "diff": "diff --git a/src/components/Navbar.tsx b/src/components/Navbar.tsx\nindex b4af566..f2458ca 100644\n--- a/src/components/Navbar.tsx\n+++ b/src/components/Navbar.tsx\n@@ -1,7 +1,8 @@\n import { NavLink } from 'react-router-dom';\n import { t } from '../lib/t';\n \n-// Main menu\n+// Main menu, shown at the top of every page.\n+// The texts come from src/locales/ar.json.\n export function Navbar() {\n   return (\n     <nav className=\"navbar\">\n",
+          "affected": [],
+          "why": "Only a comment changes. The menu is on every page, but the code that runs is exactly the same, so no test is affected."
+        },
+        {
+          "id": "c10",
+          "what": "react-router-dom is upgraded",
+          "diff": "diff --git a/package-lock.json b/package-lock.json\nindex dbe0c80..a64a10c 100644\n--- a/package-lock.json\n+++ b/package-lock.json\n@@ -11,24 +11,24 @@\n         \"express\": \"^4.19.2\",\n         \"react\": \"^18.3.1\",\n         \"react-dom\": \"^18.3.1\",\n-        \"react-router-dom\": \"^6.22.0\"\n+        \"react-router-dom\": \"^6.26.2\"\n       }\n     },\n     \"node_modules/@remix-run/router\": {\n-      \"version\": \"1.15.0\",\n-      \"resolved\": \"https://registry.npmjs.org/@remix-run/router/-/router-1.15.0.tgz\",\n-      \"integrity\": \"sha512-eBuXU5kEWacNyhqjGk+FzKrnW0PN7rVbl9Pfe/+9qp+iOnZgWwak9VBT1gLC8YjGe0YUuzw3YB2ipMC7QVYzNw==\",\n+      \"version\": \"1.19.2\",\n+      \"resolved\": \"https://registry.npmjs.org/@remix-run/router/-/router-1.19.2.tgz\",\n+      \"integrity\": \"sha512-bOhGJVaOc51ZmxJ23SH/MLYXBIjrI3KSPtlOKdw5f2aBLESbQ9WCLM7S9iYmFpHJQGaTnAkIJghkqdXCWcIAVg==\",\n       \"engines\": {\n         \"node\": \">=14.0.0\"\n       }\n     },\n     \"node_modules/react-router-dom\": {\n-      \"version\": \"6.22.0\",\n-      \"resolved\": \"https://registry.npmjs.org/react-router-dom/-/react-router-dom-6.22.0.tgz\",\n-      \"integrity\": \"sha512-XUX/Mkn086sI0npcozElxahZ4yq7j5pUzV4pOcVaSCiuANWPbRILlQq3lM8leFMdzE8UoUJpDnQ3LtI5J5BptQ==\",\n+      \"version\": \"6.26.2\",\n+      \"resolved\": \"https://registry.npmjs.org/react-router-dom/-/react-router-dom-6.26.2.tgz\",\n+      \"integrity\": \"sha512-mGCrpGvyUZOc8l4q0j1yHFG07Xh7MiW+RJO/1Sra5q6jTs5n5MgrbPIM5gWyICQ70fgbxgFIvTEvGfp7KutvlA==\",\n       \"dependencies\": {\n-        \"@remix-run/router\": \"1.15.0\",\n-        \"react-router\": \"6.22.0\"\n+        \"@remix-run/router\": \"1.19.2\",\n+        \"react-router\": \"6.26.2\"\n       }\n     }\n   }\ndiff --git a/package.json b/package.json\nindex aa1c1b7..b738ec8 100644\n--- a/package.json\n+++ b/package.json\n@@ -11,7 +11,7 @@\n     \"express\": \"^4.19.2\",\n     \"react\": \"^18.3.1\",\n     \"react-dom\": \"^18.3.1\",\n-    \"react-router-dom\": \"^6.22.0\"\n+    \"react-router-dom\": \"^6.26.2\"\n   },\n   \"devDependencies\": {\n     \"@vitejs/plugin-react\": \"^4.3.1\",\n",
+          "affected": [
+            "t1",
+            "t2",
+            "t3",
+            "t4",
+            "t5",
+            "t6",
+            "t7",
+            "t8",
+            "t9",
+            "t10"
+          ],
+          "why": "The router decides which page is shown and handles every link and redirect, so all pages and all tests depend on it."
+        },
+        {
+          "id": "c11",
+          "what": "The seasonal banner is deleted and the home page no longer uses it",
+          "diff": "diff --git a/src/components/SeasonalBanner.tsx b/src/components/SeasonalBanner.tsx\ndeleted file mode 100644\nindex 58ca563..0000000\n--- a/src/components/SeasonalBanner.tsx\n+++ /dev/null\n@@ -1,8 +0,0 @@\n-export function SeasonalBanner() {\n-  return (\n-    <aside className=\"seasonal-banner\">\n-      <strong>حملة تطعيم الإنفلونزا</strong>\n-      <p>التطعيم متاح في العيادة حتى نهاية الشهر</p>\n-    </aside>\n-  );\n-}\ndiff --git a/src/pages/Home.tsx b/src/pages/Home.tsx\nindex fdb9f3f..3012fda 100644\n--- a/src/pages/Home.tsx\n+++ b/src/pages/Home.tsx\n@@ -1,7 +1,6 @@\n import { useEffect, useState } from 'react';\n import { Link } from 'react-router-dom';\n import { DoctorCard } from '../components/DoctorCard';\n-import { SeasonalBanner } from '../components/SeasonalBanner';\n import { fetchDoctors, type Doctor } from '../api/client';\n \n export default function Home() {\n@@ -13,7 +12,6 @@ export default function Home() {\n \n   return (\n     <>\n-      <SeasonalBanner />\n       <header className=\"hero\">\n         <img src=\"/images/hero.jpg\" alt=\"\" />\n         <h1>صحتك تبدأ من هنا</h1>\n",
+          "affected": [
+            "t1",
+            "t10"
+          ],
+          "why": "The banner was used only by the home page, which t1 and t10 open."
+        },
+        {
+          "id": "c12",
+          "what": "The profile page shows an error when the mobile number is wrong",
+          "diff": "diff --git a/src/pages/Profile.tsx b/src/pages/Profile.tsx\nindex 6ecdfe7..3f270f8 100644\n--- a/src/pages/Profile.tsx\n+++ b/src/pages/Profile.tsx\n@@ -6,9 +6,14 @@ export default function Profile() {\n   const user = useUser();\n   const [mobile, setMobile] = useState(user.mobile);\n   const [saved, setSaved] = useState(false);\n+  const [error, setError] = useState('');\n \n   async function save() {\n-    if (!isValidMobile(mobile)) return;\n+    if (!isValidMobile(mobile)) {\n+      setError('تأكد من رقم الجوال');\n+      return;\n+    }\n+    setError('');\n     await updateProfile({ mobile });\n     setSaved(true);\n   }\n@@ -19,6 +24,7 @@ export default function Profile() {\n       <p>{user.name}</p>\n       <label htmlFor=\"mobile\">رقم الجوال</label>\n       <input id=\"mobile\" value={mobile} onChange={(e) => setMobile(e.target.value)} />\n+      {error && <p role=\"alert\">{error}</p>}\n       <button onClick={save}>حفظ</button>\n       {saved && <p role=\"status\">تم حفظ بياناتك</p>}\n     </section>\n",
+          "affected": [
+            "t6"
+          ],
+          "why": "Only the profile page's own file changes, nothing imports it, and t6 is the only test that opens the profile."
+        }
+      ]
+    },
+    {
+      "id": "museum-php",
+      "layout": "Older multi-page PHP site without a framework: one .php file per page in the web root, shared includes/, ajax/, css/ and js/ folders",
+      "pages": [
+        {
+          "route": "",
+          "name": "Home"
+        },
+        {
+          "route": "visit.php",
+          "name": "Plan your visit"
+        },
+        {
+          "route": "exhibitions.php",
+          "name": "Exhibitions"
+        },
+        {
+          "route": "exhibition.php",
+          "name": "Exhibition"
+        },
+        {
+          "route": "tickets.php",
+          "name": "Book tickets"
+        },
+        {
+          "route": "confirm.php",
+          "name": "Confirmation"
+        },
+        {
+          "route": "membership.php",
+          "name": "Membership"
+        },
+        {
+          "route": "contact.php",
+          "name": "Contact"
+        },
+        {
+          "route": "search.php",
+          "name": "Search results"
+        }
+      ],
+      "tests": [
+        {
+          "id": "t1",
+          "title": "Visitor books two tickets from the home page",
+          "steps": [
+            {
+              "kind": "open",
+              "path": ""
+            },
+            {
+              "kind": "click",
+              "name": "Book tickets"
+            },
+            {
+              "kind": "fill",
+              "name": "Date"
+            },
+            {
+              "kind": "fill",
+              "name": "Adults"
+            },
+            {
+              "kind": "fill",
+              "name": "Email"
+            },
+            {
+              "kind": "click",
+              "name": "Pay on arrival"
+            },
+            {
+              "kind": "expectVisible",
+              "text": "Your booking is confirmed"
+            }
+          ],
+          "pages": [
+            "",
+            "tickets.php",
+            "confirm.php"
+          ]
+        },
+        {
+          "id": "t2",
+          "title": "Booking without an email is refused",
+          "steps": [
+            {
+              "kind": "open",
+              "path": "tickets.php"
+            },
+            {
+              "kind": "fill",
+              "name": "Date"
+            },
+            {
+              "kind": "fill",
+              "name": "Adults"
+            },
+            {
+              "kind": "click",
+              "name": "Pay on arrival"
+            },
+            {
+              "kind": "expectVisible",
+              "text": "Please enter your email"
+            }
+          ],
+          "pages": [
+            "tickets.php"
+          ]
+        },
+        {
+          "id": "t3",
+          "title": "Visitor looks up the opening hours",
+          "steps": [
+            {
+              "kind": "open",
+              "path": ""
+            },
+            {
+              "kind": "click",
+              "name": "Visit"
+            },
+            {
+              "kind": "expectVisible",
+              "text": "Opening hours"
+            }
+          ],
+          "pages": [
+            "",
+            "visit.php"
+          ]
+        },
+        {
+          "id": "t4",
+          "title": "Visitor goes from an exhibition to the ticket form",
+          "steps": [
+            {
+              "kind": "open",
+              "path": "exhibitions.php"
+            },
+            {
+              "kind": "click",
+              "name": "Clay and Fire"
+            },
+            {
+              "kind": "click",
+              "name": "Get tickets"
+            },
+            {
+              "kind": "expectVisible",
+              "text": "Choose a date"
+            }
+          ],
+          "pages": [
+            "exhibitions.php",
+            "exhibition.php",
+            "tickets.php"
+          ]
+        },
+        {
+          "id": "t5",
+          "title": "Site search leads to an exhibition",
+          "steps": [
+            {
+              "kind": "open",
+              "path": ""
+            },
+            {
+              "kind": "fill",
+              "name": "Search the site"
+            },
+            {
+              "kind": "click",
+              "name": "Search"
+            },
+            {
+              "kind": "click",
+              "name": "Clay and Fire"
+            },
+            {
+              "kind": "expectVisible",
+              "text": "Get tickets"
+            }
+          ],
+          "pages": [
+            "",
+            "search.php",
+            "exhibition.php"
+          ]
+        },
+        {
+          "id": "t6",
+          "title": "Visitor becomes a member",
+          "steps": [
+            {
+              "kind": "open",
+              "path": "membership.php"
+            },
+            {
+              "kind": "fill",
+              "name": "Full name"
+            },
+            {
+              "kind": "fill",
+              "name": "Email"
+            },
+            {
+              "kind": "click",
+              "name": "Join now"
+            },
+            {
+              "kind": "expectVisible",
+              "text": "Welcome to the museum"
+            }
+          ],
+          "pages": [
+            "membership.php",
+            "confirm.php"
+          ]
+        },
+        {
+          "id": "t7",
+          "title": "Visitor sends a question",
+          "steps": [
+            {
+              "kind": "open",
+              "path": "contact.php"
+            },
+            {
+              "kind": "fill",
+              "name": "Your name"
+            },
+            {
+              "kind": "fill",
+              "name": "Your question"
+            },
+            {
+              "kind": "click",
+              "name": "Send"
+            },
+            {
+              "kind": "expectVisible",
+              "text": "Thank you, we will write back soon"
+            }
+          ],
+          "pages": [
+            "contact.php"
+          ]
+        },
+        {
+          "id": "t8",
+          "title": "Search without a match says so",
+          "steps": [
+            {
+              "kind": "open",
+              "path": "search.php"
+            },
+            {
+              "kind": "fill",
+              "name": "Search the site"
+            },
+            {
+              "kind": "click",
+              "name": "Search"
+            },
+            {
+              "kind": "expectVisible",
+              "text": "Nothing found"
+            }
+          ],
+          "pages": [
+            "search.php"
+          ]
+        },
+        {
+          "id": "t9",
+          "title": "Past exhibitions can be listed",
+          "steps": [
+            {
+              "kind": "open",
+              "path": "exhibitions.php"
+            },
+            {
+              "kind": "click",
+              "name": "Past"
+            },
+            {
+              "kind": "expectVisible",
+              "text": "Letters Home"
+            }
+          ],
+          "pages": [
+            "exhibitions.php"
+          ]
+        }
+      ],
+      "cases": [
+        {
+          "id": "c1",
+          "what": "New weekend and Monday opening hours on the visit page",
+          "diff": "diff --git a/visit.php b/visit.php\nindex f2c3879..fb32ba6 100644\n--- a/visit.php\n+++ b/visit.php\n@@ -8,8 +8,8 @@ include 'includes/header.php';\n <h2>Opening hours</h2>\n <table class=\"hours\">\n   <tr><th>Tuesday to Friday</th><td>10:00 to 17:00</td></tr>\n-  <tr><th>Saturday and Sunday</th><td>10:00 to 18:00</td></tr>\n-  <tr><th>Monday</th><td>Closed</td></tr>\n+  <tr><th>Saturday and Sunday</th><td>09:30 to 18:00</td></tr>\n+  <tr><th>Monday</th><td>Closed, except on public holidays</td></tr>\n </table>\n \n <h2>Admission</h2>\n",
+          "affected": [
+            "t3"
+          ],
+          "why": "The hours are written in visit.php itself. t3 is the only test that opens that page."
+        },
+        {
+          "id": "c2",
+          "what": "The ticket form's stylesheet moves from floats to flex and gets wider inputs",
+          "diff": "diff --git a/css/tickets.css b/css/tickets.css\nindex abdc353..4785dae 100644\n--- a/css/tickets.css\n+++ b/css/tickets.css\n@@ -1,7 +1,6 @@\n /* Forms with a price summary on the side */\n .order-form {\n-  float: left;\n-  width: 560px;\n+  flex: 1 1 560px;\n }\n \n .order-form label {\n@@ -12,12 +11,12 @@\n .order-form input,\n .order-form select {\n   width: 100%;\n-  padding: 6px;\n+  padding: 10px;\n+  font-size: 16px;\n   border: 1px solid #999;\n }\n \n .order-summary {\n-  float: right;\n-  width: 300px;\n+  flex: 0 0 300px;\n   background: #f4f1ea;\n }\n",
+          "affected": [
+            "t1",
+            "t2",
+            "t4",
+            "t6"
+          ],
+          "why": "The stylesheet is named after the ticket page, but membership.php loads it as well for its joining form. t1, t2 and t4 open the ticket page and t6 opens the membership page."
+        },
+        {
+          "id": "c3",
+          "what": "The menu link 'Book tickets' in the shared header is shortened to 'Tickets'",
+          "diff": "diff --git a/includes/header.php b/includes/header.php\nindex 7e52a96..9e955bf 100644\n--- a/includes/header.php\n+++ b/includes/header.php\n@@ -12,7 +12,7 @@\n   <ul id=\"menu\">\n     <li><a href=\"visit.php\">Visit</a></li>\n     <li><a href=\"exhibitions.php\">Exhibitions</a></li>\n-    <li><a href=\"tickets.php\">Book tickets</a></li>\n+    <li><a href=\"tickets.php\">Tickets</a></li>\n     <li><a href=\"membership.php\">Membership</a></li>\n     <li><a href=\"contact.php\">Contact</a></li>\n   </ul>\n",
+          "affected": [
+            "t1",
+            "t2",
+            "t3",
+            "t4",
+            "t5",
+            "t6",
+            "t7",
+            "t8",
+            "t9"
+          ],
+          "why": "header.php is included by every page, so the menu changes for every test. t1 also presses this link by its old name."
+        },
+        {
+          "id": "c4",
+          "what": "The availability endpoint leaves out closed days and returns 90 days",
+          "diff": "diff --git a/ajax/availability.php b/ajax/availability.php\nindex 093b40e..0248934 100644\n--- a/ajax/availability.php\n+++ b/ajax/availability.php\n@@ -10,8 +10,9 @@ $stmt = $db->prepare(\n     'SELECT day, capacity - sold AS places\n        FROM days\n       WHERE day >= ?\n+        AND closed = 0\n       ORDER BY day\n-      LIMIT 60'\n+      LIMIT 90'\n );\n $stmt->execute([$from]);\n \n",
+          "affected": [
+            "t1",
+            "t2",
+            "t3",
+            "t4"
+          ],
+          "why": "The date picker on the ticket page (t1, t2, t4) and the 'Quiet days' calendar on the visit page (t3) both load this address."
+        },
+        {
+          "id": "c5",
+          "what": "README text and the PHP version used by the CI lint job",
+          "diff": "diff --git a/.gitlab-ci.yml b/.gitlab-ci.yml\nindex 0017a62..82a3449 100644\n--- a/.gitlab-ci.yml\n+++ b/.gitlab-ci.yml\n@@ -3,6 +3,6 @@ stages:\n \n php-lint:\n   stage: lint\n-  image: php:8.1-cli\n+  image: php:8.2-cli\n   script:\n     - find . -name \"*.php\" -print0 | xargs -0 -n1 php -l\ndiff --git a/README.txt b/README.txt\nindex 9ec4031..6fade77 100644\n--- a/README.txt\n+++ b/README.txt\n@@ -1,7 +1,7 @@\n Millbrook Museum website\n ========================\n \n-Plain PHP, no build step. Copy the files to the web root.\n+Plain PHP 8.2, no build step. Copy the files to the web root.\n \n Settings live in includes/config.php.\n Database schema: sql/schema.sql\n",
+          "affected": [],
+          "why": "Neither the README nor the CI lint job is part of the running site, so no test is affected."
+        },
+        {
+          "id": "c6",
+          "what": "The print stylesheet hides buttons and prints link addresses",
+          "diff": "diff --git a/css/print.css b/css/print.css\nindex 2c1396f..bdb17bc 100644\n--- a/css/print.css\n+++ b/css/print.css\n@@ -8,3 +8,11 @@ body {\n   font-size: 11pt;\n   color: #000;\n }\n+\n+.button {\n+  display: none;\n+}\n+\n+#content a:after {\n+  content: \" (\" attr(href) \")\";\n+}\n",
+          "affected": [],
+          "why": "The header links print.css with media=\"print\", so its rules apply only on paper. The tests look at pages on screen, where nothing changes."
+        },
+        {
+          "id": "c7",
+          "what": "The exhibition page describes its picture and shows the room",
+          "diff": "diff --git a/exhibition.php b/exhibition.php\nindex 7294cf0..6d53de1 100644\n--- a/exhibition.php\n+++ b/exhibition.php\n@@ -17,7 +17,8 @@ include 'includes/header.php';\n ?>\n <h1><?= htmlspecialchars($show['name']) ?></h1>\n <p class=\"dates\"><?= format_date_range($show['starts'], $show['ends']) ?></p>\n-<img src=\"images/<?= $show['picture'] ?>\" alt=\"\">\n+<p class=\"room\">Room <?= htmlspecialchars($show['room']) ?></p>\n+<img src=\"images/<?= $show['picture'] ?>\" alt=\"<?= htmlspecialchars($show['name']) ?>\">\n <div class=\"text\"><?= nl2br(htmlspecialchars($show['description'])) ?></div>\n <p><a class=\"button\" href=\"tickets.php?show=<?= $show['id'] ?>\">Get tickets</a></p>\n <?php include 'includes/footer.php'; ?>\n",
+          "affected": [
+            "t4",
+            "t5"
+          ],
+          "why": "t4 opens a single exhibition from the list and t5 opens one from the search. t9 stays on the list, which is a different file (exhibitions.php)."
+        },
+        {
+          "id": "c8",
+          "what": "The date-range helper writes 'Until ...' for exhibitions that already started",
+          "diff": "diff --git a/includes/functions.php b/includes/functions.php\nindex 5f6fe86..c592df9 100644\n--- a/includes/functions.php\n+++ b/includes/functions.php\n@@ -10,6 +10,10 @@ function format_date_range($starts, $ends)\n     $from = date('j M Y', strtotime($starts));\n     $to = date('j M Y', strtotime($ends));\n \n+    if (strtotime($starts) <= time() && strtotime($ends) >= time()) {\n+        return 'Until ' . $to;\n+    }\n+\n     return $from . ' - ' . $to;\n }\n \n",
+          "affected": [
+            "t1",
+            "t3",
+            "t4",
+            "t5",
+            "t9"
+          ],
+          "why": "format_date_range is called by the exhibition list, the single exhibition page and the 'Now showing' box on the home page. t4, t5 and t9 open exhibition pages, and t1, t3 and t5 start on the home page. The search page shows names only, and the other pages never call the helper, so t2, t6, t7 and t8 are not affected."
+        },
+        {
+          "id": "c9",
+          "what": "A new accessibility page that nothing links to yet",
+          "diff": "diff --git a/accessibility.php b/accessibility.php\nnew file mode 100644\nindex 0000000..8d32876\n--- /dev/null\n+++ b/accessibility.php\n@@ -0,0 +1,9 @@\n+<?php\n+require 'includes/config.php';\n+$title = 'Accessibility';\n+include 'includes/header.php';\n+?>\n+<h1>Accessibility</h1>\n+<p>All rooms can be reached by lift. Wheelchairs can be borrowed at the desk.</p>\n+<p>Guide dogs are welcome everywhere in the museum.</p>\n+<?php include 'includes/footer.php'; ?>\n",
+          "affected": [],
+          "why": "The new page is not linked from anywhere and no test opens it. No existing file changes, so no test is affected."
+        },
+        {
+          "id": "c10",
+          "what": "The form check in js/contact.js also refuses an email without an @ sign",
+          "diff": "diff --git a/js/contact.js b/js/contact.js\nindex 4b939ad..15f9845 100644\n--- a/js/contact.js\n+++ b/js/contact.js\n@@ -10,6 +10,12 @@ $(function () {\n       }\n     });\n \n+    var email = $(this).find('[name=email]');\n+    if (email.length && email.val().indexOf('@') === -1) {\n+      email.addClass('error');\n+      ok = false;\n+    }\n+\n     if (!ok) {\n       $('#form-message').text('Please fill in all fields');\n     }\n",
+          "affected": [
+            "t6",
+            "t7"
+          ],
+          "why": "The script is named after the contact page, but membership.php loads it too for its joining form. t7 sends the contact form and t6 sends the membership form. The ticket page has its own script."
+        },
+        {
+          "id": "c11",
+          "what": "A mixed commit: search heading repeats the search words, membership page mentions guests, and the deploy notes get a step",
+          "diff": "diff --git a/docs/deploy.txt b/docs/deploy.txt\nindex 27664c6..f36e034 100644\n--- a/docs/deploy.txt\n+++ b/docs/deploy.txt\n@@ -3,3 +3,4 @@ How to put a new version online\n 1. Make a backup of the database.\n 2. Upload the changed files by SFTP.\n 3. Open the home page and the ticket page and look at them.\n+4. Tell the front desk that the new version is online.\ndiff --git a/membership.php b/membership.php\nindex a20baaf..b487d71 100644\n--- a/membership.php\n+++ b/membership.php\n@@ -6,7 +6,7 @@ include 'includes/header.php';\n ?>\n <link rel=\"stylesheet\" href=\"<?= $extra_css ?>\">\n <h1>Become a member</h1>\n-<p>Members visit free, as often as they like. A single adult visit costs\n+<p>Members visit free and may bring one guest. A single adult visit costs\n   &pound;<?= number_format($TICKET_PRICES['adult'], 2) ?>.</p>\n \n <p id=\"form-message\"></p>\ndiff --git a/search.php b/search.php\nindex c0db0fe..d2124ae 100644\n--- a/search.php\n+++ b/search.php\n@@ -10,7 +10,7 @@ $rows = $stmt->fetchAll();\n $title = 'Search results';\n include 'includes/header.php';\n ?>\n-<h1>Search results</h1>\n+<h1>Search results for &ldquo;<?= htmlspecialchars($q) ?>&rdquo;</h1>\n <?php if (!$rows): ?>\n   <p>Nothing found</p>\n <?php else: ?>\n",
+          "affected": [
+            "t5",
+            "t6",
+            "t8"
+          ],
+          "why": "t5 and t8 open the search page and t6 opens the membership page. The deploy notes are not part of the site."
+        },
+        {
+          "id": "c12",
+          "what": "Ticket prices go up in the settings file",
+          "diff": "diff --git a/includes/config.php b/includes/config.php\nindex 1225df5..e802d70 100644\n--- a/includes/config.php\n+++ b/includes/config.php\n@@ -6,9 +6,9 @@ define('DB_NAME', 'museum');\n date_default_timezone_set('Europe/London');\n \n $TICKET_PRICES = [\n-    'adult' => 12.00,\n-    'child' => 6.00,\n-    'senior' => 9.00,\n+    'adult' => 14.00,\n+    'child' => 7.00,\n+    'senior' => 10.50,\n ];\n \n $CONTACT_EMAIL = 'hello@museum.example';\n",
+          "affected": [
+            "t1",
+            "t2",
+            "t3",
+            "t4",
+            "t6"
+          ],
+          "why": "config.php is loaded everywhere, but only the price list changes. It is shown on the ticket page (t1, t2, t4), in the admission list of the visit page (t3) and in the text of the membership page (t6). The confirmation page prints the total stored with the booking. The home, exhibition, search and contact pages show no prices, so t5, t7, t8 and t9 are not affected."
+        }
+      ]
+    }
+  ]
+}
