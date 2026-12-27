@@ -1,8 +1,10 @@
+import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import type { RunResult } from '@qa/core';
 import type { SiteData, SiteProject, SiteProjectInfo } from '@qa/explorer';
+import { readWorkspace } from '@qa/workspace';
 import { EVIDENCE_KEPT, isEvidenceId, type StoredEvidence } from './evidence';
 import { isSafeId } from './guard';
 
@@ -82,18 +84,39 @@ export class Store {
     writeJson(join(this.dir(id), 'site.json'), site);
   }
 
+  private workFile(name: string): string {
+    return name === 'demo' ? join(this.root, 'demo-workspace.json') : join(this.dir(name), 'workspace.json');
+  }
+
   /** The saved work of a project, or of the demo apps when the name is "demo". Stored as the text the interface wrote. */
   workspace(name: string): string | null {
-    const file = name === 'demo' ? join(this.root, 'demo-workspace.json') : join(this.dir(name), 'workspace.json');
     try {
-      return readFileSync(file, 'utf8');
+      return readFileSync(this.workFile(name), 'utf8');
     } catch {
       return null;
     }
   }
 
+  /** A mark of what is on disk now; it is another one after every change, whoever made it. */
+  revision(name: string): string {
+    return createHash('sha256').update(this.workspace(name) ?? '').digest('hex');
+  }
+
+  /** Files that were seen to be readable, or were put aside, since this program started. */
+  private readonly looked = new Set<string>();
+
+  /** Work that cannot be read, whole or in part, is copied beside the file before anything takes its place. */
+  private putAside(name: string): void {
+    if (this.looked.has(name)) return;
+    const text = this.workspace(name);
+    const read = text === null ? { lost: 0 } : readWorkspace(text);
+    if (text !== null && (!read || read.lost > 0)) writeFileSync(this.workFile(name).replace(/\.json$/, `.unread-${Date.now()}.json`), text, { encoding: 'utf8', mode: 0o600 });
+    this.looked.add(name);
+  }
+
   saveWorkspace(name: string, text: string): void {
-    const file = name === 'demo' ? join(this.root, 'demo-workspace.json') : join(this.dir(name), 'workspace.json');
+    this.putAside(name);
+    const file = this.workFile(name);
     const temp = `${file}.${process.pid}.tmp`;
     writeFileSync(temp, text, { encoding: 'utf8', mode: 0o600 });
     renameSync(temp, file);

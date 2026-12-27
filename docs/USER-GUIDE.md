@@ -53,6 +53,15 @@ A result here is always marked "Manual: judged by a person". It never counts as 
 
 **Passwords** are left out of Excel, CSV, bug reports and the Library's export file. After importing that file, a test that typed your own password asks for it when you run it. A password inside a picture is not hidden: do not attach such a picture.
 
+## Your saved work, when something goes wrong
+
+- **Importing** replaces what is saved. When there is work here already, or something in the file cannot be read, the Library asks first and shows both sides in numbers.
+- **No room left:** the page says that your last change was not saved. What was saved before stays.
+- **Saved work that cannot be read** is kept as a copy, never written over. The page offers it as a file. In the local app the copy lies beside the old file, with `unread` in its name.
+- **Two windows:** in the browser each follows the other. In the local app the second one to save is told to load the page again; what it did since then is not saved.
+- **Closing the page while a test runs** stops the run, and the browser asks first. Going to another page of the platform does not stop it.
+- Work saved by every earlier version opens. The files in `apps/web/src/testing/old-work/` prove it.
+
 ## Page checks
 
 Open **Checks**, choose a page and a window size, tick what to look for, and press "Check the page". Each check opens the page for real.

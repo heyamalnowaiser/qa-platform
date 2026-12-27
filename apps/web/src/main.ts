@@ -5,6 +5,7 @@ import { t } from './i18n';
 import { showEvidence } from './advice';
 import { createLab, isRunning, labApi } from './lab';
 import { isLocal } from './local';
+import { saveFile } from './exports';
 import { checksPage, checksRunning } from './checks';
 import { personaRunning } from './personas';
 import { trialRunning } from './trial';
@@ -36,6 +37,12 @@ function routeFromHash(): Route {
   return hash === 'home' || hash === 'manual' || hash === 'checks' || hash === 'report' || hash === 'library' || hash === 'quality' || hash === 'runs' || hash === 'android' || hash === 'ios' || hash === 'later' ? hash : 'lab';
 }
 
+const busy = (): boolean => isRunning() || checksRunning() || proofRunning() || personaRunning() || trialRunning();
+// Closing the page stops a run, and its result is not kept; a change may still be on its way to the disk. The browser asks first.
+window.addEventListener('beforeunload', (event) => {
+  if (busy() || localStore?.saving) event.preventDefault();
+});
+
 let locale = initialLocale();
 let theme = initialTheme();
 let unsubscribe: () => void = () => undefined;
@@ -45,22 +52,29 @@ function mount(): void {
   if (!root) return;
   document.documentElement.lang = locale;
   document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
-  document.title = `${brand.name[locale]} - ${brand.tagline[locale]}`;
   applyTheme(theme);
 
   const langButton = h('button', { type: 'button', class: 'ghost', lang: locale === 'ar' ? 'en' : 'ar', 'aria-label': t(locale, 'langSwitchLabel'), 'data-testid': 'lang-switch' }, t(locale, 'langSwitch'));
   langButton.addEventListener('click', () => {
-    if (isRunning() || checksRunning() || proofRunning() || personaRunning() || trialRunning()) return;
+    if (busy()) return;
     locale = locale === 'ar' ? 'en' : 'ar';
     store.set('locale', locale);
     mount();
+    // The whole page was drawn again; the keyboard stays on the button it was on.
+    document.querySelector<HTMLElement>('[data-testid="lang-switch"]')?.focus();
   });
-  const themeButton = h('button', { type: 'button', class: 'ghost', 'aria-label': t(locale, 'themeLabel'), 'data-testid': 'theme-switch' }, t(locale, theme === 'dark' ? 'themeLight' : 'themeDark'));
+  const themeButton = h('button', { type: 'button', class: 'ghost', 'data-testid': 'theme-switch' });
+  const nameTheme = (): void => {
+    themeButton.textContent = t(locale, theme === 'dark' ? 'themeLight' : 'themeDark');
+    // Starts with the word on the button, so that saying what one sees presses it.
+    themeButton.setAttribute('aria-label', `${themeButton.textContent}: ${t(locale, 'themeLabel')}`);
+  };
+  nameTheme();
   themeButton.addEventListener('click', () => {
     theme = theme === 'dark' ? 'light' : 'dark';
     store.set('theme', theme);
     applyTheme(theme);
-    themeButton.textContent = t(locale, theme === 'dark' ? 'themeLight' : 'themeDark');
+    nameTheme();
   });
 
   const links: Array<[Route, string, string]> = [
@@ -94,14 +108,51 @@ function mount(): void {
     },
   });
   const saveProblem = h('p', { class: 'honest', role: 'alert', 'data-testid': 'save-problem', hidden: true }, t(locale, isLocal ? 'localSaveFailed' : 'browserSaveFailed'));
-  (localStore ?? store).onError = () => {
+  const notSaved = (code?: string): void => {
+    saveProblem.textContent = t(locale, code === 'changed-elsewhere' ? 'savedElsewhere' : isLocal ? 'localSaveFailed' : 'browserSaveFailed');
     saveProblem.hidden = false;
   };
+  if (localStore) localStore.onError = notSaved;
+  else store.onError = notSaved;
+  const unread = h('div', { class: 'honest', role: 'alert', 'data-testid': 'unread-work', hidden: true });
+  const showUnread = (): void => {
+    const problem = workspace.unread;
+    unread.hidden = problem === null;
+    if (!problem) return unread.replaceChildren();
+    const get = h('button', { type: 'button', class: 'secondary', 'data-testid': 'unread-get' }, t(locale, 'unreadGet'));
+    get.addEventListener('click', () => saveFile('qa-platform-unread-work.json', problem.raw, 'application/json'));
+    const go = h('button', { type: 'button', class: 'ghost', 'data-testid': 'unread-done' }, t(locale, problem.kept ? 'unreadDone' : 'unreadStart'));
+    go.addEventListener('click', () => {
+      workspace.letUnreadGo();
+      showUnread();
+    });
+    unread.replaceChildren(h('p', {}, problem.lost === null ? t(locale, 'unreadAll') : t(locale, 'unreadSome', { n: problem.lost }), ' ', t(locale, problem.kept ? 'unreadKept' : 'unreadNoRoom')), h('div', { class: 'chips' }, get, go));
+  };
+  showUnread();
   const other = h('div', { id: 'page' });
   const main = h('main', { id: 'main', tabindex: '-1' }, lab, other);
 
+  /** Where the keyboard is on the page, to put it back there when the same page is drawn again. */
+  const placeKept = (): (() => void) | null => {
+    const el = document.activeElement;
+    if (!(el instanceof HTMLElement) || !other.contains(el)) return null;
+    const row = el.closest('[data-ref]')?.getAttribute('data-ref');
+    const what = `${row ? `[data-ref="${CSS.escape(row)}"] ` : ''}${el.id ? `#${CSS.escape(el.id)}` : el.dataset.testid ? `[data-testid="${CSS.escape(el.dataset.testid)}"]` : el.localName}`;
+    const at = [...other.querySelectorAll(what)].indexOf(el);
+    return () => {
+      const now = other.querySelectorAll<HTMLElement>(what);
+      if (!other.contains(document.activeElement)) (now[at] ?? now[now.length - 1])?.focus({ preventScroll: true });
+      // What was pressed is gone, for example a deleted row.
+      if (!other.contains(document.activeElement)) main.focus({ preventScroll: true });
+    };
+  };
+
+  let shown: Route | null = null;
   const showRoute = (): void => {
     const route = routeFromHash();
+    const back = shown === route ? placeKept() : null;
+    shown = route;
+    document.title = `${navLinks.get(route)?.textContent ?? ''} - ${brand.name[locale]}`;
     for (const [name, link] of navLinks) {
       if (name === route) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
@@ -113,18 +164,32 @@ function mount(): void {
     const page = route === 'home' ? homePage(locale, showRoute) : route === 'manual' ? manualPage(locale, showRoute) : route === 'checks' ? checksPage(locale, BASE, showRoute) : route === 'report' ? reportPage(locale, showRoute) : route === 'library' ? libraryPage(locale, BASE, showRoute) : route === 'quality' ? qualityPage(locale, BASE) : route === 'runs' ? runsPage(locale, BASE) : route === 'android' || route === 'ios' ? phonePage(locale, BASE, route) : route === 'later' ? laterPage(locale) : route === 'settings' ? settingsPage(locale, mount) : '';
     other.replaceChildren(page);
     if (route === 'lab' && window.location.hash.includes('?at=issue')) labApi.showIssues();
+    back?.();
     showEvidence();
   };
   // Home and Library show saved work, so they follow it as it changes (a run finishing, an import).
   unsubscribe();
   unsubscribe = workspace.subscribe(() => {
+    showUnread();
     const route = routeFromHash();
     if (route === 'home') showRoute();
   });
-  window.onhashchange = showRoute;
+  window.onhashchange = () => {
+    showRoute();
+    // A new page starts at its top, for the eye and for the keyboard.
+    if (main.contains(document.activeElement)) return;
+    main.focus({ preventScroll: true });
+    if (main.getBoundingClientRect().top < 0) window.scrollTo(0, 0);
+  };
+  const skip = h('a', { class: 'skip', href: '#main' }, t(locale, 'skip'));
+  skip.addEventListener('click', (event) => {
+    // "#main" is no page of ours: following it would open the Lab.
+    event.preventDefault();
+    main.focus();
+  });
 
   root.replaceChildren(
-    h('a', { class: 'skip', href: '#main' }, t(locale, 'skip')),
+    skip,
     h(
       'header',
       { class: 'top' },
@@ -133,6 +198,7 @@ function mount(): void {
       h('div', { class: 'tools' }, langButton, themeButton),
     ),
     saveProblem,
+    unread,
     main,
     h('footer', { class: 'foot' }, h('span', {}, t(locale, 'footer')), ' ', h('a', { href: brand.repoUrl, rel: 'noopener' }, t(locale, 'footerRepo'))),
   );

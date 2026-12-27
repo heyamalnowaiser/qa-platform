@@ -1,0 +1,562 @@
+{
+ "version": 2,
+ "glossary": [
+  {
+   "term": "the basket",
+   "locale": "en",
+   "kind": "page",
+   "value": "cart"
+  }
+ ],
+ "tests": [
+  {
+   "id": "t-g0jo9b",
+   "title": "Open the login page, type \"demo@shop.test\" in \"Email\", type \"demo1234\" in \"Password\", click \"Log in\", check that \"Welcome, Demo\" is visible",
+   "locale": "en",
+   "appId": "dukkan",
+   "test": {
+    "id": "t-g0jo9b",
+    "title": "Open the login page, type \"demo@shop.test\" in \"Email\", type \"demo1234\" in \"Password\", click \"Log in\", check that \"Welcome, Demo\" is visible",
+    "locale": "en",
+    "appId": "dukkan",
+    "startPath": "demo/shop/?lang=en#/",
+    "source": "Open the login page, type \"demo@shop.test\" in \"Email\", type \"demo1234\" in \"Password\", click \"Log in\", check that \"Welcome, Demo\" is visible",
+    "steps": [
+     {
+      "kind": "open",
+      "source": "Open the login page",
+      "pageId": "login",
+      "path": "demo/shop/?lang=en#/login",
+      "id": "s1"
+     },
+     {
+      "kind": "fill",
+      "source": "type \"demo@shop.test\" in \"Email\"",
+      "target": {
+       "name": "Email"
+      },
+      "value": "demo@shop.test",
+      "id": "s2"
+     },
+     {
+      "kind": "fill",
+      "source": "type \"demo1234\" in \"Password\"",
+      "target": {
+       "name": "Password"
+      },
+      "value": "demo1234",
+      "id": "s3"
+     },
+     {
+      "kind": "click",
+      "source": "click \"Log in\"",
+      "target": {
+       "name": "Log in"
+      },
+      "id": "s4"
+     },
+     {
+      "kind": "expectVisible",
+      "source": "check that \"Welcome, Demo\" is visible",
+      "text": "Welcome, Demo",
+      "id": "s5"
+     }
+    ]
+   },
+   "type": "automation",
+   "createdAt": 1798397614379,
+   "history": [
+    {
+     "at": 1766500002000,
+     "result": "passed",
+     "cause": null,
+     "reason": "all-checks-held",
+     "attempts": 1
+    }
+   ],
+   "lastRun": {
+    "at": 1766500002000,
+    "result": "passed",
+    "cause": null,
+    "reason": "all-checks-held",
+    "attempts": 1
+   },
+   "locators": {
+    "s1": {
+     "strategy": "text",
+     "text": "x"
+    },
+    "s2": {
+     "strategy": "text",
+     "text": "x"
+    },
+    "s3": {
+     "strategy": "text",
+     "text": "x"
+    },
+    "s4": {
+     "strategy": "role",
+     "role": "button",
+     "name": "Log in"
+    },
+    "s5": {
+     "strategy": "text",
+     "text": "x"
+    }
+   }
+  },
+  {
+   "id": "t-csxh4l",
+   "title": "Add two items, open the cart page and check the total is 105 SAR",
+   "locale": "en",
+   "appId": "dukkan",
+   "test": {
+    "id": "t-csxh4l",
+    "title": "Add two items, open the cart page and check the total is 105 SAR",
+    "locale": "en",
+    "appId": "dukkan",
+    "startPath": "demo/shop/?lang=en#/",
+    "source": "Add two items, open the cart page and check the total is 105 SAR",
+    "steps": [
+     {
+      "kind": "open",
+      "source": "Add two items",
+      "pageId": "products",
+      "path": "demo/shop/?lang=en#/",
+      "viaMacro": "add-items",
+      "id": "s1"
+     },
+     {
+      "kind": "click",
+      "source": "Add two items",
+      "target": {
+       "name": "Add to cart: Arabic coffee"
+      },
+      "viaMacro": "add-items",
+      "id": "s2"
+     },
+     {
+      "kind": "click",
+      "source": "Add two items",
+      "target": {
+       "name": "Add to cart: Dates box"
+      },
+      "viaMacro": "add-items",
+      "id": "s3"
+     },
+     {
+      "kind": "open",
+      "source": "open the cart page",
+      "pageId": "cart",
+      "path": "demo/shop/?lang=en#/cart",
+      "id": "s4"
+     },
+     {
+      "kind": "expectValue",
+      "source": "check the total is 105 SAR",
+      "label": "total",
+      "expected": {
+       "number": 105,
+       "unit": "SAR"
+      },
+      "id": "s5"
+     }
+    ]
+   },
+   "type": "automation",
+   "createdAt": 1798397614379,
+   "history": [
+    {
+     "at": 1766500002000,
+     "result": "passed",
+     "cause": null,
+     "reason": "all-checks-held",
+     "attempts": 1
+    },
+    {
+     "at": 1766500002000,
+     "result": "failed",
+     "cause": "product-bug",
+     "reason": "check-failed",
+     "attempts": 1,
+     "failedStep": 5,
+     "note": {
+      "code": "text-not-seen",
+      "params": {
+       "text": "x"
+      }
+     },
+     "healed": 1
+    }
+   ],
+   "lastRun": {
+    "at": 1766500002000,
+    "result": "failed",
+    "cause": "product-bug",
+    "reason": "check-failed",
+    "attempts": 1,
+    "failedStep": 5,
+    "note": {
+     "code": "text-not-seen",
+     "params": {
+      "text": "x"
+     }
+    },
+    "healed": 1
+   },
+   "locators": {
+    "s1": {
+     "strategy": "text",
+     "text": "x"
+    },
+    "s2": {
+     "strategy": "role",
+     "role": "button",
+     "name": "Add to cart: Arabic coffee"
+    },
+    "s3": {
+     "strategy": "role",
+     "role": "button",
+     "name": "Add to cart: Dates box"
+    },
+    "s4": {
+     "strategy": "text",
+     "text": "x"
+    },
+    "s5": {
+     "strategy": "text",
+     "text": "x"
+    }
+   }
+  },
+  {
+   "id": "t-nrywdb",
+   "title": "أضف منتجين، افتح السلة، اكتب \"SAVE10\" في \"كود الخصم\"، اضغط \"تطبيق\"، تأكد أن \"OLD\" غير ظاهر",
+   "locale": "ar",
+   "appId": "dukkan",
+   "test": {
+    "id": "t-nrywdb",
+    "title": "أضف منتجين، افتح السلة، اكتب \"SAVE10\" في \"كود الخصم\"، اضغط \"تطبيق\"، تأكد أن \"OLD\" غير ظاهر",
+    "locale": "ar",
+    "appId": "dukkan",
+    "startPath": "demo/shop/?lang=ar#/",
+    "source": "أضف منتجين، افتح السلة، اكتب \"SAVE10\" في \"كود الخصم\"، اضغط \"تطبيق\"، تأكد أن \"OLD\" غير ظاهر",
+    "steps": [
+     {
+      "kind": "open",
+      "source": "أضف منتجين",
+      "pageId": "products",
+      "path": "demo/shop/?lang=ar#/",
+      "viaMacro": "add-items",
+      "id": "s1"
+     },
+     {
+      "kind": "click",
+      "source": "أضف منتجين",
+      "target": {
+       "name": "أضف للسلة: قهوة عربية"
+      },
+      "viaMacro": "add-items",
+      "id": "s2"
+     },
+     {
+      "kind": "click",
+      "source": "أضف منتجين",
+      "target": {
+       "name": "أضف للسلة: علبة تمر"
+      },
+      "viaMacro": "add-items",
+      "id": "s3"
+     },
+     {
+      "kind": "open",
+      "source": "افتح السلة",
+      "pageId": "cart",
+      "path": "demo/shop/?lang=ar#/cart",
+      "id": "s4"
+     },
+     {
+      "kind": "fill",
+      "source": "اكتب \"SAVE10\" في \"كود الخصم\"",
+      "target": {
+       "name": "كود الخصم"
+      },
+      "value": "SAVE10",
+      "id": "s5"
+     },
+     {
+      "kind": "click",
+      "source": "اضغط \"تطبيق\"",
+      "target": {
+       "name": "تطبيق"
+      },
+      "id": "s6"
+     },
+     {
+      "kind": "expectHidden",
+      "source": "تأكد أن \"OLD\" غير ظاهر",
+      "text": "OLD",
+      "id": "s7"
+     }
+    ]
+   },
+   "type": "automation",
+   "createdAt": 1798397614379,
+   "history": [
+    {
+     "at": 1766500002000,
+     "result": "passed",
+     "cause": null,
+     "reason": "all-checks-held",
+     "attempts": 1
+    }
+   ],
+   "lastRun": {
+    "at": 1766500002000,
+    "result": "passed",
+    "cause": null,
+    "reason": "all-checks-held",
+    "attempts": 1
+   },
+   "locators": {
+    "s1": {
+     "strategy": "text",
+     "text": "x"
+    },
+    "s2": {
+     "strategy": "role",
+     "role": "button",
+     "name": "أضف للسلة: قهوة عربية"
+    },
+    "s3": {
+     "strategy": "role",
+     "role": "button",
+     "name": "أضف للسلة: علبة تمر"
+    },
+    "s4": {
+     "strategy": "text",
+     "text": "x"
+    },
+    "s5": {
+     "strategy": "text",
+     "text": "x"
+    },
+    "s6": {
+     "strategy": "role",
+     "role": "button",
+     "name": "تطبيق"
+    },
+    "s7": {
+     "strategy": "text",
+     "text": "x"
+    }
+   },
+   "customCode": "await page.waitForTimeout(5);"
+  },
+  {
+   "id": "t-1wpcv5g",
+   "title": "Sign in, book two appointments, open my appointments and check the fees is 350 SAR",
+   "locale": "en",
+   "appId": "mawid",
+   "test": {
+    "id": "t-1wpcv5g",
+    "title": "Sign in, book two appointments, open my appointments and check the fees is 350 SAR",
+    "locale": "en",
+    "appId": "mawid",
+    "startPath": "demo/clinic/?lang=en#/",
+    "source": "Sign in, book two appointments, open my appointments and check the fees is 350 SAR",
+    "steps": [
+     {
+      "kind": "open",
+      "source": "Sign in",
+      "pageId": "signin",
+      "path": "demo/clinic/?lang=en#/signin",
+      "viaMacro": "sign-in",
+      "id": "s1"
+     },
+     {
+      "kind": "fill",
+      "source": "Sign in",
+      "target": {
+       "name": "Mobile number"
+      },
+      "value": "0500000000",
+      "viaMacro": "sign-in",
+      "id": "s2"
+     },
+     {
+      "kind": "fill",
+      "source": "Sign in",
+      "target": {
+       "name": "PIN"
+      },
+      "value": "4321",
+      "viaMacro": "sign-in",
+      "id": "s3"
+     },
+     {
+      "kind": "click",
+      "source": "Sign in",
+      "target": {
+       "name": "Sign in"
+      },
+      "viaMacro": "sign-in",
+      "id": "s4"
+     },
+     {
+      "kind": "open",
+      "source": "book two appointments",
+      "pageId": "doctors",
+      "path": "demo/clinic/?lang=en#/",
+      "viaMacro": "book",
+      "id": "s5"
+     },
+     {
+      "kind": "click",
+      "source": "book two appointments",
+      "target": {
+       "name": "Book: Dr. Salem"
+      },
+      "viaMacro": "book",
+      "id": "s6"
+     },
+     {
+      "kind": "click",
+      "source": "book two appointments",
+      "target": {
+       "name": "Book: Dr. Huda"
+      },
+      "viaMacro": "book",
+      "id": "s7"
+     },
+     {
+      "kind": "open",
+      "source": "open my appointments",
+      "pageId": "mine",
+      "path": "demo/clinic/?lang=en#/mine",
+      "id": "s8"
+     },
+     {
+      "kind": "expectValue",
+      "source": "check the fees is 350 SAR",
+      "label": "fees",
+      "expected": {
+       "number": 350,
+       "unit": "SAR"
+      },
+      "id": "s9"
+     }
+    ]
+   },
+   "type": "automation",
+   "createdAt": 1798397614380,
+   "history": [
+    {
+     "at": 1766500002000,
+     "result": "passed",
+     "cause": null,
+     "reason": "all-checks-held",
+     "attempts": 1
+    }
+   ],
+   "lastRun": {
+    "at": 1766500002000,
+    "result": "passed",
+    "cause": null,
+    "reason": "all-checks-held",
+    "attempts": 1
+   },
+   "locators": {
+    "s1": {
+     "strategy": "text",
+     "text": "x"
+    },
+    "s2": {
+     "strategy": "text",
+     "text": "x"
+    },
+    "s3": {
+     "strategy": "text",
+     "text": "x"
+    },
+    "s4": {
+     "strategy": "role",
+     "role": "button",
+     "name": "Sign in"
+    },
+    "s5": {
+     "strategy": "text",
+     "text": "x"
+    },
+    "s6": {
+     "strategy": "role",
+     "role": "button",
+     "name": "Book: Dr. Salem"
+    },
+    "s7": {
+     "strategy": "role",
+     "role": "button",
+     "name": "Book: Dr. Huda"
+    },
+    "s8": {
+     "strategy": "text",
+     "text": "x"
+    },
+    "s9": {
+     "strategy": "text",
+     "text": "x"
+    }
+   }
+  }
+ ],
+ "issues": [
+  {
+   "fingerprint": "dukkan|x",
+   "kind": "finding",
+   "appId": "dukkan",
+   "locale": "en",
+   "what": {
+    "code": "finding-sum-mismatch",
+    "params": {
+     "detail": "1+1=3"
+    }
+   },
+   "steps": [
+    "Open the cart page"
+   ],
+   "testIds": [],
+   "id": "i-my67i88q-1",
+   "count": 1,
+   "firstSeen": 1798397614394,
+   "lastSeen": 1798397614394,
+   "status": "open"
+  },
+  {
+   "fingerprint": "dukkan|y",
+   "kind": "failed-check",
+   "appId": "dukkan",
+   "locale": "en",
+   "what": {
+    "code": "text-not-seen",
+    "params": {
+     "text": "x"
+    }
+   },
+   "steps": [
+    "Open the cart page"
+   ],
+   "testIds": [
+    "t-csxh4l"
+   ],
+   "id": "i-my67i88q-2",
+   "count": 1,
+   "firstSeen": 1798397614394,
+   "lastSeen": 1798397614394,
+   "status": "open"
+  }
+ ],
+ "scenarios": {
+  "sc-1": "accepted",
+  "sc-2": "rejected"
+ }
+}

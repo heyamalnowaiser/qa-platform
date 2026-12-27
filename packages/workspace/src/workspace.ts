@@ -219,7 +219,10 @@ export function parseIssue(i: unknown): Issue | null {
 }
 
 /** Reads untrusted JSON (an import file or old storage) into a workspace, dropping anything malformed. */
-export function parseWorkspace(raw: string): Workspace | null {
+export const parseWorkspace = (raw: string): Workspace | null => readWorkspace(raw)?.work ?? null;
+
+/** The same, with the number of a person's own things (tests, issues, manual work, words) that could not be read. Null when nothing could. */
+export function readWorkspace(raw: string): { work: Workspace; lost: number } | null {
   let data: unknown;
   try {
     data = JSON.parse(raw);
@@ -276,22 +279,79 @@ export function parseWorkspace(raw: string): Workspace | null {
   if (isObject(data.scenarios)) {
     for (const [id, decision] of Object.entries(data.scenarios)) if (decision === 'accepted' || decision === 'rejected') ws.scenarios[id] = decision;
   }
-  return ws;
+  const lost = (['tests', 'issues', 'features', 'cases', 'sessions', 'situations', 'glossary'] as const).reduce((sum, name) => sum + (Array.isArray(data[name]) ? Math.max(0, data[name].length - ws[name].length) : 0), 0);
+  return { work: ws, lost };
 }
+
+/** Saved work that could not be read, whole or in part. What was there is never written over without a copy. */
+export interface Unread {
+  raw: string;
+  /** How many things are missing; null when nothing could be read. */
+  lost: number | null;
+  /** False when there was no room for a copy: then nothing new is saved until the person has decided. */
+  kept: boolean;
+}
+const COPIES = [1, 2, 3];
 
 type Listener = () => void;
 
 export class WorkspaceStore {
-  private data: Workspace;
+  private data: Workspace = emptyWorkspace();
   private readonly listeners = new Set<Listener>();
 
   private key = KEY;
+  private problem: Unread | null = null;
 
   constructor(private readonly store: KeyValueStore) {
-    const raw = store.get(KEY);
-    this.data = (raw ? parseWorkspace(raw) : null) ?? emptyWorkspace();
+    this.take();
+  }
+
+  /** Reads what is saved. Work nobody can read is put aside before anything new may take its place. */
+  private take(): void {
+    const raw = this.store.get(this.key);
+    const read = raw ? readWorkspace(raw) : null;
+    this.data = read?.work ?? emptyWorkspace();
     // Tests from before the ledger start here, with no earlier record.
     follow(this.data, Date.now(), true);
+    if (raw && (!read || read.lost > 0)) this.problem = { raw, lost: read ? read.lost : null, kept: this.putAside(raw) };
+    else {
+      const earlier = COPIES.map((n) => this.store.get(this.copyKey(n))).find((copy) => copy !== null) ?? null;
+      this.problem = earlier === null ? null : { raw: earlier, lost: readWorkspace(earlier)?.lost ?? null, kept: true };
+    }
+  }
+
+  private copyKey(n: number): string {
+    return `unread:${this.key}:${n}`;
+  }
+
+  private putAside(raw: string): boolean {
+    for (const n of COPIES) {
+      const there = this.store.get(this.copyKey(n));
+      if (there === raw) return true;
+      if (there !== null) continue;
+      this.store.set(this.copyKey(n), raw);
+      return this.store.get(this.copyKey(n)) === raw;
+    }
+    return false;
+  }
+
+  /** Saved work that could not be read, until the person says what to do with it. */
+  get unread(): Unread | null {
+    return this.problem;
+  }
+
+  /** The person has the unreadable work, or does not need it: the copies go, and saving goes on. */
+  letUnreadGo(): void {
+    for (const n of COPIES) this.store.remove(this.copyKey(n));
+    this.problem = null;
+    this.commit();
+  }
+
+  /** The same work was changed in another window: what is saved now counts, so neither window writes over the other. */
+  refresh(key: string): void {
+    if (key !== this.key) return;
+    this.take();
+    for (const listener of [...this.listeners]) listener();
   }
 
   /**
@@ -300,10 +360,7 @@ export class WorkspaceStore {
    */
   open(projectId: string | null): void {
     this.key = projectId ? `${KEY}:${projectId}` : KEY;
-    const raw = this.store.get(this.key);
-    this.data = (raw ? parseWorkspace(raw) : null) ?? emptyWorkspace();
-    // Tests from before the ledger start here, with no earlier record.
-    follow(this.data, Date.now(), true);
+    this.take();
     for (const listener of [...this.listeners]) listener();
   }
 
@@ -318,7 +375,8 @@ export class WorkspaceStore {
 
   private commit(): void {
     follow(this.data, Date.now());
-    this.store.set(this.key, JSON.stringify(this.data));
+    // The only copy of work that could not be read is still in this place.
+    if (this.problem?.kept !== false) this.store.set(this.key, JSON.stringify(this.data));
     for (const listener of [...this.listeners]) listener();
   }
 

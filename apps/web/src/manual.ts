@@ -398,7 +398,7 @@ export function manualPage(locale: Locale, rerender: () => void): HTMLElement {
         const [up, down] = [group[i - 1], group[i + 1]];
         list.append(caseRow(c, { ...(up ? { up } : {}), ...(down ? { down } : {}) }));
       });
-      box.append(h('div', {}, ...(features.length > 0 ? [h('h3', { dir: 'auto' }, `${name} (${group.length})`)] : []), list));
+      box.append(h('div', {}, ...(features.length > 0 ? [h('h2', { class: 'group', dir: 'auto' }, `${name} (${group.length})`)] : []), list));
     }
     return box;
   };

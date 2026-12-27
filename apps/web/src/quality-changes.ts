@@ -24,7 +24,7 @@ export function changeQuality(locale: Locale, base: string): HTMLElement {
       box.append(
         h('h2', {}, title),
         h('p', { class: 'muted' }, t(locale, 'qdIntro', { cases: now.cases, projects: now.projects })),
-        h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': title }, h('table', {}, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, ''), ...(['qdMissed', 'qdExtra', 'qdAll'] as const).map((key) => h('th', { scope: 'col' }, t(locale, key))))), h('tbody', {}, ...(before ? [row(t(locale, 'qdBefore'), before)] : []), row(t(locale, 'qdNow'), now)))),
+        h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': title }, h('table', {}, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t(locale, 'qWhen')), ...(['qdMissed', 'qdExtra', 'qdAll'] as const).map((key) => h('th', { scope: 'col' }, t(locale, key))))), h('tbody', {}, ...(before ? [row(t(locale, 'qdBefore'), before)] : []), row(t(locale, 'qdNow'), now)))),
         h('p', { class: 'honest' }, t(locale, 'qdLimits')),
       );
       if (now.wronglySkipped.length > 0) box.append(h('ul', { class: 'mini-steps' }, ...now.wronglySkipped.map((line) => h('li', { dir: 'auto' }, line))));

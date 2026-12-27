@@ -31,7 +31,7 @@ import { healBox } from './heals';
 import { trustAbout, trustView } from './trust';
 import { currentProfile, lexiconFor, workspace } from './session';
 import { h } from './ui';
-import { exportWorkspace, homeSummary, importWorkspace, picturesOf, savedBugAnswer, type SavedTest } from './workspace';
+import { exportWorkspace, homeSummary, importWorkspace, picturesOf, savedBugAnswer, type ImportFile, type SavedTest } from './workspace';
 
 interface CloudTest {
   title: string;
@@ -131,8 +131,10 @@ export function laterPage(locale: Locale): HTMLElement {
 function dateText(locale: Locale, at: number | string): string {
   const date = new Date(at);
   if (Number.isNaN(date.getTime())) return String(at);
-  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+  return DATES[locale].format(date);
 }
+/** Made once: making one for every row took an eighth of the time of a large Library. */
+const DATES: Record<Locale, Intl.DateTimeFormat> = { ar: new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { dateStyle: 'medium', timeStyle: 'short' }), en: new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) };
 
 /** The report a test was made from, in one line. */
 const bugTitle = (locale: Locale, saved: SavedTest): string => {
@@ -274,17 +276,40 @@ export function libraryPage(locale: Locale, base: string, rerender: () => void):
     });
   });
   const file = h('input', { type: 'file', accept: 'application/json,.json', id: 'import-file', class: 'visually-hidden', 'data-testid': 'library-import' });
+  const askImport = h('div', { class: 'confirm', hidden: true, role: 'alertdialog', 'aria-label': tr('libImport'), 'data-testid': 'import-ask' });
+  const countOf = (ws: typeof workspace.value): string => tr('libImportCount', { tests: ws.tests.length, issues: ws.issues.length, cases: ws.cases.length });
   file.addEventListener('change', () => {
     const chosen = file.files?.[0];
+    // The same file may be chosen again after "Cancel".
+    file.value = '';
     if (!chosen) return;
     const bring = async (): Promise<void> => {
       const read = importWorkspace(await chosen.text(), DEMO_PASSWORDS);
       if (!read) return say('libImportBad');
+      const { tests, issues, features, cases, sessions, checks, situations, glossary } = workspace.value;
+      if ([tests, issues, features, cases, sessions, checks, situations, glossary].some((list) => list.length > 0) || read.lost > 0) {
+        const replace = h('button', { type: 'button', class: 'danger', 'data-testid': 'import-yes' }, tr('libImportYes'));
+        replace.addEventListener('click', () => void take(read).catch(() => say('libImportBad')));
+        const leave = h('button', { type: 'button', class: 'ghost', 'data-testid': 'import-no' }, tr('cancel'));
+        leave.addEventListener('click', () => {
+          askImport.hidden = true;
+          file.focus();
+        });
+        askImport.replaceChildren(h('p', {}, tr('libImportAsk', { here: countOf(workspace.value), file: countOf(read.workspace) }), read.lost > 0 ? ` ${tr('libImportLost', { n: read.lost })}` : ''), h('div', { class: 'chips' }, replace, leave));
+        askImport.hidden = false;
+        return leave.focus();
+      }
+      await take(read);
+    };
+    const take = async (read: ImportFile): Promise<void> => {
       const before = picturesOf(workspace.value);
-      for (const [id, picture] of Object.entries(read.pictures)) await pictures().put(id, picture).catch(() => undefined);
+      let missing = 0;
+      for (const [id, picture] of Object.entries(read.pictures)) await pictures().put(id, picture).catch(() => missing++);
       workspace.replace(read.workspace);
       dropPictures(before);
-      say('libImported');
+      if (missing === 0) return say('libImported');
+      flash = tr('libImportedNoPictures', { n: missing });
+      rerender();
     };
     // A file nobody can read, or one that stops half way, says so and changes nothing.
     void bring().catch(() => say('libImportBad'));
@@ -307,20 +332,21 @@ export function libraryPage(locale: Locale, base: string, rerender: () => void):
     no.focus();
   });
   tools.append(exportButton, file, importLabel, reset);
-  page.append(tools, confirm);
+  page.append(tools, askImport, confirm);
 
   if (tests.length === 0) page.append(h('p', { class: 'state', 'data-testid': 'library-empty' }, tr('libEmpty')));
   else {
-    page.append(changesBox(locale, rerender, go));
+    // The tests come first; what the words mean comes after them.
+    const about = h('section', { class: 'about', 'aria-labelledby': 'lib-about' }, h('h2', { id: 'lib-about' }, tr('libAbout')), trustAbout(locale));
     const proof = proofBox(locale, base, rerender);
-    page.append(h('details', { class: 'editor', 'data-testid': 'proof-about' }, h('summary', {}, tr('pfTitle')), h('p', {}, tr('pfIntro')), h('p', { class: 'muted' }, tr('pfSafe'))), proof.view);
+    about.append(h('details', { class: 'editor', 'data-testid': 'proof-about' }, h('summary', {}, tr('pfTitle')), h('p', {}, tr('pfIntro')), h('p', { class: 'muted' }, tr('pfSafe'))));
     const personas = personaBox(locale, base, rerender);
-    page.append(h('details', { class: 'editor', 'data-testid': 'persona-about' }, h('summary', {}, tr('psTitle')), h('p', {}, tr('psIntro')), h('p', { class: 'muted' }, tr('psRules'))), personas.view);
+    about.append(h('details', { class: 'editor', 'data-testid': 'persona-about' }, h('summary', {}, tr('psTitle')), h('p', {}, tr('psIntro')), h('p', { class: 'muted' }, tr('psRules'))));
     const busy = (): boolean => isRunning() || checksRunning() || proofRunning() || personaRunning();
     const failures = trialBox(failureTrial(locale), locale, base, rerender, busy);
-    page.append(h('details', { class: 'editor', 'data-testid': 'failures-about' }, h('summary', {}, tr('fsTitle')), h('p', {}, tr('fsIntro')), h('p', { class: 'muted' }, tr('fsRules'))), failures.view);
+    about.append(h('details', { class: 'editor', 'data-testid': 'failures-about' }, h('summary', {}, tr('fsTitle')), h('p', {}, tr('fsIntro')), h('p', { class: 'muted' }, tr('fsRules'))));
     const twins = trialBox(twinTrial(locale), locale, base, rerender, busy);
-    page.append(h('details', { class: 'editor', 'data-testid': 'twins-about' }, h('summary', {}, tr('twTitle')), h('p', {}, tr('twIntro')), h('p', { class: 'muted' }, tr('twRules'))), twins.view);
+    about.append(h('details', { class: 'editor', 'data-testid': 'twins-about' }, h('summary', {}, tr('twTitle')), h('p', {}, tr('twIntro')), h('p', { class: 'muted' }, tr('twRules'))));
     // One column for all of them: a column each made the table wider than the page.
     const tries = [['psColumn', personas], ['fsColumn', failures], ['twColumn', twins]] as const;
     const body = h('tbody');
@@ -328,12 +354,9 @@ export function libraryPage(locale: Locale, base: string, rerender: () => void):
       const run = saved.lastRun;
       const bug = savedBugAnswer(saved);
       const result = run ? h('span', { class: `pill ${bug ? BUG_TONE[bug] : run.result}`, 'data-result': run.result, ...(bug ? { 'data-bug': bug } : {}) }, bug ? bugAnswerLabel(locale, bug) : resultLabel(locale, run.result)) : h('span', { class: 'pill' }, tr('libNever'));
+      const runOne = saved.test.steps.length > 0 ? h('button', { type: 'button', class: 'secondary', 'data-testid': 'library-run' }, tr('libRun')) : null;
+      runOne?.addEventListener('click', () => go([saved.test]));
       const actions = h('div', { class: 'chips' });
-      if (saved.test.steps.length > 0) {
-        const runOne = h('button', { type: 'button', class: 'secondary', 'data-testid': 'library-run' }, tr('libRun'));
-        runOne.addEventListener('click', () => go([saved.test]));
-        actions.append(runOne);
-      }
       if (saved.type === 'first-manual') {
         const promote = h('button', { type: 'button', class: 'ghost' }, tr('toAutomation'));
         promote.addEventListener('click', () => (workspace.updateTest(saved.id, (s) => (s.type = 'automation')), rerender()));
@@ -348,7 +371,7 @@ export function libraryPage(locale: Locale, base: string, rerender: () => void):
           { 'data-test': saved.id, 'data-ref': `test:${saved.id}` },
           h('td', { dir: 'auto' }, saved.title, h('br'), h('span', { class: 'muted' }, saved.locale === 'ar' ? 'العربية' : 'English')),
           h('td', {}, h('span', { class: 'tag' }, tr(TYPE_LABEL[saved.type])), saved.fromBug ? h('span', { class: 'tag', 'data-testid': 'from-bug', title: bugTitle(locale, saved) }, tr('bgTag')) : null),
-          h('td', {}, result, run ? h('div', { class: 'muted' }, dateText(locale, run.at)) : null, run?.note && run.result !== 'passed' ? h('div', { class: 'muted', dir: 'auto' }, noteText(locale, run.note)) : null),
+          h('td', {}, result, run ? h('div', { class: 'muted' }, dateText(locale, run.at)) : null, run?.note && run.result !== 'passed' ? h('div', { class: 'muted', dir: 'auto' }, noteText(locale, run.note)) : null, runOne ? h('div', { class: 'chips' }, runOne) : null),
           h('td', { 'data-label': tr('pfColumn') }, proof.cell(saved)),
           h('td', { 'data-label': tr('libTries') }, h('div', { class: 'tries' }, ...tries.map(([name, one]) => { const cell = one.cell(saved); return h('div', {}, cell.querySelector('.pill') ? h('span', { class: 'muted' }, tr(name)) : null, cell); }))),
           h('td', { 'data-label': tr('trTitle') }, saved.type === 'automation' && saved.test.steps.length > 0 ? trustView(locale, saved, false) : null),
@@ -356,7 +379,7 @@ export function libraryPage(locale: Locale, base: string, rerender: () => void):
         ),
       );
     }
-    page.append(trustAbout(locale), h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': tr('libTitle') }, h('table', { class: 'stack', 'data-testid': 'library-table' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, tr('libTest')), h('th', { scope: 'col' }, tr('libType')), h('th', { scope: 'col' }, tr('libLast')), h('th', { scope: 'col' }, tr('pfColumn')), h('th', { scope: 'col' }, tr('libTries')), h('th', { scope: 'col' }, tr('trTitle')), h('th', { scope: 'col' }, tr('libActions')))), body)));
+    page.append(h('div', { class: 'library-work' }, proof.view, personas.view, failures.view, twins.view), h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': tr('libTable') }, h('table', { class: 'stack', 'data-testid': 'library-table' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, tr('libTest')), h('th', { scope: 'col' }, tr('libType')), h('th', { scope: 'col' }, tr('libLast')), h('th', { scope: 'col' }, tr('pfColumn')), h('th', { scope: 'col' }, tr('libTries')), h('th', { scope: 'col' }, tr('trTitle')), h('th', { scope: 'col' }, tr('libActions')))), body)), changesBox(locale, rerender, go), about);
   }
 
   const repairs = healBox(locale, rerender);
@@ -467,7 +490,7 @@ function renderQuality(locale: Locale, base: string, data: QualityResults): HTML
     { class: 'runs' },
     h('dl', { class: 'meta' }, h('div', {}, h('dt', {}, tr('qMeasured')), h('dd', { 'data-testid': 'quality-date' }, dateText(locale, data.generatedAt)))),
     h('p', { class: 'totals', 'data-testid': 'quality-totals' }, tr('qTotals', { bugs: data.totals.bugs, correct: data.totals.correct, harmless: data.totals.harmless, apps: data.apps.length })),
-    h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': tr('qTitle') }, h('table', { 'data-testid': 'quality-table' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, tr('qMeasure')), h('th', { scope: 'col' }, tr('qTarget')), h('th', { scope: 'col' }, tr('qResult')), h('th', { scope: 'col' }, tr('qSample')), h('th', { scope: 'col' }, tr('qStatus')))), body)),
+    h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': tr('qMeasure') }, h('table', { 'data-testid': 'quality-table' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, tr('qMeasure')), h('th', { scope: 'col' }, tr('qTarget')), h('th', { scope: 'col' }, tr('qResult')), h('th', { scope: 'col' }, tr('qSample')), h('th', { scope: 'col' }, tr('qStatus')))), body)),
     h('p', { class: 'muted' }, tr('qLanguageNote')),
     ...(data.fresh && data.fresh.length > 0
       ? [

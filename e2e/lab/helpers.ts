@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { expect, type Page } from '@playwright/test';
 
 // The evidence snapshot is shown in an iframe with sandbox="" so it can never run code.
@@ -37,4 +39,19 @@ export const VERDICT_WAIT = { timeout: 60_000 };
 export const noSideScroll = async (page: Page): Promise<void> => {
   await page.evaluate(() => document.querySelectorAll('details').forEach((one) => (one.open = true)));
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+};
+
+const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
+export interface RuleProblem {
+  id: string;
+  nodes: string[];
+}
+/** What the automatic rules of axe-core find on the page as it is now: WCAG 2.0 to 2.2, A and AA, and good practice. */
+export const ruleProblems = async (page: Page): Promise<RuleProblem[]> => {
+  await page.evaluate(AXE);
+  return page.evaluate(async () => {
+    const { axe } = window as unknown as { axe: { run: (context: unknown, options: unknown) => Promise<{ violations: Array<{ id: string; nodes: Array<{ target: unknown[]; failureSummary: string }> }> }> } };
+    const found = await axe.run({ exclude: ['iframe'] }, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] }, rules: { 'target-size': { enabled: true } }, iframes: false });
+    return found.violations.map((one) => ({ id: one.id, nodes: one.nodes.slice(0, 4).map((node) => `${node.target.join(' ')}: ${node.failureSummary.split('\n').slice(1, 3).join(' ').trim()}`) }));
+  });
 };

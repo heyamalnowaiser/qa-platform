@@ -24,6 +24,7 @@ export interface LocalState {
   projects: SiteProjectInfo[];
   busy: 'explore' | 'run' | 'login' | 'check' | 'prove' | 'persona' | 'failures' | 'twins' | null;
   demoWorkspace: string | null;
+  demoRevision: string;
   dataDir: string;
   ai: { enabled: boolean; provider: string; models: Record<string, string> };
 }
@@ -82,7 +83,7 @@ export type LoginEvent = { type: 'opened' } | { type: 'done'; saved: boolean } |
 export const localApi = {
   state: (): Promise<LocalState> => call('GET', '/api/state'),
   createProject: async (url: string): Promise<SiteProjectInfo> => (await call<{ project: SiteProjectInfo }>('POST', '/api/projects', { url })).project,
-  project: (id: string): Promise<{ project: SiteProjectInfo; site: SiteData | null; workspace: string | null }> => call('GET', `/api/projects/${id}`),
+  project: (id: string): Promise<{ project: SiteProjectInfo; site: SiteData | null; workspace: string | null; revision: string }> => call('GET', `/api/projects/${id}`),
   changeProject: async (id: string, change: { writes?: 'ask' | 'allow'; name?: string }): Promise<SiteProjectInfo> => (await call<{ project: SiteProjectInfo }>('PATCH', `/api/projects/${id}`, change)).project,
   removeProject: (id: string): Promise<unknown> => call('DELETE', `/api/projects/${id}`),
   removeSession: (id: string): Promise<unknown> => call('DELETE', `/api/projects/${id}/session`),
@@ -99,16 +100,27 @@ export const localApi = {
   quit: (): Promise<unknown> => call('POST', '/api/quit', {}),
 };
 
+/** Where a change waits while the page loads again. */
+const LEFT = 'qa-left:';
+
 /**
  * Saved work kept by the local app in a folder on this computer, instead of in the browser.
  * Reads come from memory (filled when a project is opened); every change is sent to the
- * local app in order. A failed save is reported, never swallowed.
+ * local app in order, and only the newest of those that wait. A failed save is reported, never swallowed.
  */
 export class LocalWorkspaceStore implements KeyValueStore {
   private readonly cache = new Map<string, string>();
-  private queue: Promise<unknown> = Promise.resolve();
-  /** Called when a save did not reach the disk, so the interface can say so. */
-  onError: (() => void) | null = null;
+  /** What is on disk as far as this window knows, so that it never writes over the work of another one. */
+  private readonly revisions = new Map<string, string>();
+  private readonly waiting = new Map<string, string>();
+  private sending = false;
+  /** Called when a save did not reach the disk, so the interface can say so. "changed-elsewhere": another window saved first. */
+  onError: ((code: string) => void) | null = null;
+
+  /** Something is still on its way to the disk. */
+  get saving(): boolean {
+    return this.sending || this.waiting.size > 0;
+  }
 
   private static nameOf(key: string): string | null {
     if (key === 'workspace') return 'demo';
@@ -116,7 +128,17 @@ export class LocalWorkspaceStore implements KeyValueStore {
   }
 
   /** Puts what the local app has on disk into memory, without writing it back. */
-  load(key: string, value: string | null): void {
+  load(key: string, value: string | null, revision: string): void {
+    const name = LocalWorkspaceStore.nameOf(key);
+    if (name) this.revisions.set(name, revision);
+    // A change that was on its way when the local app had been started anew is taken up again, if nothing came between.
+    const left = name ? sessionStorage.getItem(LEFT + name) : null;
+    if (name && left !== null) {
+      sessionStorage.removeItem(LEFT + name);
+      const change = JSON.parse(left) as { base: string; value: string };
+      if (change.base === revision) return this.set(key, change.value);
+      this.onError?.('changed-elsewhere');
+    }
     if (value === null) this.cache.delete(key);
     else this.cache.set(key, value);
   }
@@ -129,7 +151,33 @@ export class LocalWorkspaceStore implements KeyValueStore {
     this.cache.set(key, value);
     const name = LocalWorkspaceStore.nameOf(key);
     if (!name) return;
-    this.queue = this.queue.then(() => call('PUT', `/api/workspace/${name}`, { value })).catch(() => this.onError?.());
+    this.waiting.set(name, value);
+    if (!this.sending) void this.send();
+  }
+
+  private async send(): Promise<void> {
+    this.sending = true;
+    for (let next = this.waiting.entries().next(); !next.done; next = this.waiting.entries().next()) {
+      const [name, value] = next.value;
+      this.waiting.delete(name);
+      const base = this.revisions.get(name) ?? '';
+      try {
+        this.revisions.set(name, (await call<{ revision: string }>('PUT', `/api/workspace/${name}`, { value, base })).revision);
+      } catch (error) {
+        const code = error instanceof LocalError ? error.code : 'failed';
+        // The page is about to load again with a new pass; the change waits for it here.
+        if (code === 'no-token') {
+          try {
+            sessionStorage.setItem(LEFT + name, JSON.stringify({ base, value: this.waiting.get(name) ?? value }));
+            continue;
+          } catch {
+            // No room for it: say that it was not saved.
+          }
+        }
+        this.onError?.(code);
+      }
+    }
+    this.sending = false;
   }
 
   remove(key: string): void {

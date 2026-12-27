@@ -26,6 +26,8 @@ const HERE = import.meta.dirname;
 const WEB = join(HERE, 'web');
 const TOKEN = randomBytes(32).toString('hex');
 const MAX_BODY = 6 * 1024 * 1024;
+/** Saved work is one text that grows for years; refusing it would lose a person's work. */
+const MAX_WORK = 100 * 1024 * 1024;
 const IDLE_EXIT_MS = 12 * 60 * 60_000;
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.map': 'application/json; charset=utf-8' };
 const COMMON = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Cross-Origin-Resource-Policy': 'same-origin', 'Cache-Control': 'no-store' } as const;
@@ -50,12 +52,12 @@ function json(res: ServerResponse, status: number, body: unknown): void {
   res.end(JSON.stringify(body));
 }
 
-async function body(req: IncomingMessage): Promise<Record<string, unknown>> {
+async function body(req: IncomingMessage, most = MAX_BODY): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of req as AsyncIterable<Buffer>) {
     size += chunk.length;
-    if (size > MAX_BODY) throw new Refused(413, 'too-large');
+    if (size > most) throw new Refused(413, 'too-large');
     chunks.push(chunk);
   }
   if (size === 0) return {};
@@ -109,6 +111,7 @@ function state(): Record<string, unknown> {
     projects: store.projects(),
     busy: engine.busy,
     demoWorkspace: store.workspace('demo'),
+    demoRevision: store.revision('demo'),
     dataDir: dataDir(),
     // AI is prepared and switched off. Nothing here can turn it on.
     ai: { enabled: false, provider: 'OpenRouter', models: MODELS },
@@ -130,8 +133,10 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string): Pro
   }
   if (head === 'workspace' && method === 'PUT' && id) {
     if (id !== 'demo') projectOf(id);
-    const { value } = await body(req);
+    const { value, base } = await body(req, MAX_WORK);
     if (typeof value !== 'string') throw new Refused(400, 'bad-workspace');
+    // Another window saved since this one read the work: neither may write over the other without a word.
+    if (typeof base === 'string' && base !== store.revision(id)) throw new Refused(409, 'changed-elsewhere');
     let parsed: unknown;
     try {
       parsed = JSON.parse(value);
@@ -140,7 +145,7 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string): Pro
     }
     // A value that is asked for at every run is never written to disk, whatever the page sent.
     store.saveWorkspace(id, JSON.stringify(scrubStored(parsed)));
-    return json(res, 200, { saved: true });
+    return json(res, 200, { saved: true, revision: store.revision(id) });
   }
   if (head === 'pictures' && id && action) {
     if (id !== 'demo') projectOf(id);
@@ -172,7 +177,7 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string): Pro
     if (method === 'GET') {
       // What the command line or an AI assistant did since the last visit joins the saved work here, before the page reads it.
       takeIn(store, project.id);
-      return json(res, 200, { project: store.info(project.id), site: store.site(project.id), workspace: store.workspace(project.id) });
+      return json(res, 200, { project: store.info(project.id), site: store.site(project.id), workspace: store.workspace(project.id), revision: store.revision(project.id) });
     }
     if (method === 'PATCH') {
       const change = await body(req);
