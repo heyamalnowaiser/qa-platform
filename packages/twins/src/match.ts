@@ -55,9 +55,17 @@ function lineUp(a: readonly TwinNode[], b: readonly TwinNode[]): Array<[TwinNode
   while (i < n || j < m) {
     const [x, y] = [a[i] ?? null, b[j] ?? null];
     const like = x && y ? score(x, y) : -1;
-    if (x && y && like > 0 && Math.abs(at(i, j) - (like + at(i + 1, j + 1))) < 1e-9) out.push([x, y]), i++, j++;
-    else if (y === null || (x && at(i + 1, j) >= at(i, j + 1))) out.push([x, null]), i++;
-    else out.push([null, y]), j++;
+    if (x && y && like > 0 && Math.abs(at(i, j) - (like + at(i + 1, j + 1))) < 1e-9) {
+      out.push([x, y]);
+      i++;
+      j++;
+    } else if (y === null || (x && at(i + 1, j) >= at(i, j + 1))) {
+      out.push([x, null]);
+      i++;
+    } else {
+      out.push([null, y]);
+      j++;
+    }
   }
   return out;
 }
