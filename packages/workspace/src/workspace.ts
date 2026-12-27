@@ -1,3 +1,4 @@
+import { cleanPages, visitedPages } from './visited';
 import { noteSeen, parseFromBug, resultOf, sawBug, type FromBug } from './bug';
 import { healInUse, HEALS_KEPT, parseHeals, type HealDecision, type HealRecord, type HealReview, type ProposedHeal } from './heals';
 import { CHECKS_KEPT, parseChecks, type CheckResult } from '@qa/checks';
@@ -34,6 +35,8 @@ export interface SavedRun {
   weakChecks?: number;
   /** For a test made from a bug report: was a text of the report on the screen when it failed? Missing when the report names none. */
   sawBug?: boolean;
+  /** Every page a passing run was on (see ./visited). Runs of earlier versions do not have it. */
+  pages?: string[];
 }
 
 export interface SavedTest {
@@ -185,7 +188,7 @@ export function parseWorkspace(raw: string): Workspace | null {
     for (const t of data.tests) {
       if (!isObject(t) || !validTest(t.test) || !text(t.id, 80) || !text(t.title)) continue;
       const type: ScenarioType = t.type === 'manual' || t.type === 'first-manual' ? t.type : 'automation';
-      const saved: SavedTest = { id: t.id, title: t.title, locale: t.test.locale, appId: t.test.appId, test: t.test, type, createdAt: typeof t.createdAt === 'number' ? t.createdAt : 0, history: Array.isArray(t.history) ? (t.history as unknown[]).filter((r): r is SavedRun => isObject(r) && typeof r.at === 'number').slice(-HISTORY) : [] };
+      const saved: SavedTest = { id: t.id, title: t.title, locale: t.test.locale, appId: t.test.appId, test: t.test, type, createdAt: typeof t.createdAt === 'number' ? t.createdAt : 0, history: Array.isArray(t.history) ? (t.history as unknown[]).filter((r): r is SavedRun => isObject(r) && typeof r.at === 'number').slice(-HISTORY).map(withPages) : [] };
       if (isObject(t.lastRun)) saved.lastRun = t.lastRun as unknown as SavedRun;
       if (isObject(t.locators)) saved.locators = t.locators as Record<string, ResolvedLocator>;
       if (text(t.customCode, 100_000)) saved.customCode = t.customCode;
@@ -663,6 +666,13 @@ export function locatorsOf(run: RunResult): Record<string, ResolvedLocator> {
   return out;
 }
 
+/** A list of pages that is not whole is dropped: the test then counts as "not recorded" and is always chosen. */
+function withPages(run: SavedRun): SavedRun {
+  const { pages, ...rest } = run;
+  const clean = cleanPages(pages);
+  return clean ? { ...rest, pages: clean } : rest;
+}
+
 export function summariseRun(test: TestCase, run: RunResult, healed = 0, bug?: Pick<FromBug, 'saw'>): SavedRun {
   const { verdict } = run;
   const summary: SavedRun = { at: run.finishedAt, result: verdict.result, cause: verdict.cause, reason: verdict.reason, attempts: verdict.attempts, steps: stepsMark(test) };
@@ -677,6 +687,8 @@ export function summariseRun(test: TestCase, run: RunResult, healed = 0, bug?: P
   if (healed > 0) summary.healed = healed;
   const saw = bug ? sawBug(bug, run) : undefined;
   if (saw !== undefined) summary.sawBug = saw;
+  const pages = verdict.result === 'passed' ? visitedPages(run) : null;
+  if (pages) summary.pages = pages;
   return summary;
 }
 

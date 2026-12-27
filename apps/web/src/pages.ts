@@ -10,7 +10,9 @@ import { isRunning, labApi } from './lab';
 import { failureTrial } from './failures';
 import { personaBox, personaRunning } from './personas';
 import { failureQuality } from './quality-failures';
+import { changeQuality } from './quality-changes';
 import { trialBox } from './trial';
+import { changesBox } from './changes';
 import { proofBox, proofRunning } from './prove';
 import { allPictures, dropPictures, pictures } from './pictures';
 import { SAMPLES, STARTER_IDS } from './samples';
@@ -303,6 +305,7 @@ export function libraryPage(locale: Locale, base: string, rerender: () => void):
 
   if (tests.length === 0) page.append(h('p', { class: 'state', 'data-testid': 'library-empty' }, tr('libEmpty')));
   else {
+    page.append(changesBox(locale, rerender, go));
     const proof = proofBox(locale, base, rerender);
     page.append(h('details', { class: 'editor', 'data-testid': 'proof-about' }, h('summary', {}, tr('pfTitle')), h('p', {}, tr('pfIntro')), h('p', { class: 'muted' }, tr('pfSafe'))), proof.view);
     const personas = personaBox(locale, base, rerender);
@@ -492,6 +495,6 @@ export function qualityPage(locale: Locale, base: string): HTMLElement {
     .catch(() => {
       slot.replaceChildren(h('p', { class: 'state error', role: 'alert' }, t(locale, 'qError')));
     });
-  page.append(healQuality(locale, base, (at) => dateText(locale, at)), proofQuality(locale, base, (at) => dateText(locale, at)), criticQuality(locale, base, (at) => dateText(locale, at)), personaQuality(locale, base, (at) => dateText(locale, at)), failureQuality(locale, base, (at) => dateText(locale, at)), localQuality(locale, base, (at) => dateText(locale, at)));
+  page.append(healQuality(locale, base, (at) => dateText(locale, at)), proofQuality(locale, base, (at) => dateText(locale, at)), criticQuality(locale, base, (at) => dateText(locale, at)), personaQuality(locale, base, (at) => dateText(locale, at)), failureQuality(locale, base, (at) => dateText(locale, at)), changeQuality(locale, base), localQuality(locale, base, (at) => dateText(locale, at)));
   return page;
 }

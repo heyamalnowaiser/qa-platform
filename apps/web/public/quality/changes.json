@@ -1,0 +1,16 @@
+{
+ "generatedAt": "2026-12-27T11:33:36.383Z",
+ "sets": [
+  {
+   "set": "set-1",
+   "projects": 3,
+   "cases": 36,
+   "affected": 125,
+   "chosenRightly": 125,
+   "wronglySkipped": [],
+   "notAffected": 211,
+   "chosenNeedlessly": 130,
+   "everything": 25
+  }
+ ]
+}

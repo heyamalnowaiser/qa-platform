@@ -4,6 +4,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod';
 import { REPORT_MAX } from '@qa/authoring';
 import { adviseRelease } from '@qa/advisor';
+import { DIFF_MAX } from '@qa/changes';
 import { CHECK_KINDS, RUNS_IN, type CheckKind } from '@qa/checks';
 import { hideSecrets, type Locale, type Result } from '@qa/core';
 import { PERSONAS } from '@qa/personas';
@@ -12,7 +13,7 @@ import { DeskError, type Desk } from './desk';
 import { Busy } from './engine';
 import { EVIDENCE_KEPT } from './evidence';
 import { secretsFromEnv } from './secrets';
-import { advise, bugLines, checkLines, evidenceLines, issueLines, readingLines, reportLines, screenLines, stepLines, verdictLines, word, worst } from './tell';
+import { advise, affectedBy, affectedLines, bugLines, checkLines, evidenceLines, issueLines, readingLines, reportLines, screenLines, stepLines, verdictLines, word, worst } from './tell';
 
 /**
  * QA Platform for AI assistants, over MCP on standard input and output. The assistant can look and
@@ -239,6 +240,17 @@ export function buildMcp(desk: Desk): McpServer {
         const { lines, critique } = input.text === undefined ? { lines: requirementLines(work, target.id), critique: critiqueOf(work, target.id) } : critiqueText(input.text);
         if (lines.length === 0) return answer(input.text === undefined ? 'No requirement is written in this project.' : 'There is no line to read.');
         return answer(fromWebsite(critiqueLines(input.language, lines, critique).map((line) => hideSecrets(line, [...desk.hidden(target)]))));
+      }),
+  );
+
+  server.registerTool(
+    'affected_tests',
+    { title: 'Tests a change can affect', description: 'Give the text of a code difference (git diff). Answers which saved tests it can affect, each with the reason, and which were skipped. A change that cannot be tied to a page chooses every test. The text is only read: nothing in it is run and no file is opened. Run the chosen ones with request_check.', inputSchema: { project, diff: z.string().min(1).max(DIFF_MAX).describe('The output of git diff'), language }, annotations: LOOKS },
+    (input) =>
+      guarded(undefined, () => {
+        const target = desk.project(input.project);
+        const selection = affectedBy(desk.work(target), desk.profileOf(target), input.diff);
+        return answer(`everything: ${selection.everything}`, `run: ${selection.selected.map((one) => one.id).join(', ') || '-'}`, `skipped: ${selection.skipped.map((one) => one.id).join(', ') || '-'}`, fromWebsite(affectedLines(input.language, selection, desk.hidden(target))));
       }),
   );
 

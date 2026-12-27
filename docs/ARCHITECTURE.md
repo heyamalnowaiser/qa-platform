@@ -21,12 +21,14 @@ packages/personas    tester personalities: what each does differently and where,
                      advice or undecided, the record that is kept (pure)   (imports core, proof)
 packages/failures    failure simulation: what was seen while something went wrong, and
                      what that counts as (pure)                    (imports core, proof, personas)
+packages/changes     change-aware testing: reads a diff, ties files to pages, chooses tests
+                     (pure)                                                (imports nothing)
 packages/advisor     the release advice: what was not tested, the answer, the reasons with
                      their evidence (pure)    (imports core, workspace, checks, proof, personas, failures)
 packages/critic      the requirement critic: rules, findings, known-answer score
                      (pure)                                      (imports core, language)
 packages/reports     result words, tables, Excel, CSV, bug reports, words of the
-                     checks, coverage, trend, steadiness, proof in words (imports core, workspace, checks, proof, critic, personas, failures, advisor)
+                     checks, coverage, trend, steadiness, proof in words (imports core, workspace, checks, proof, critic, personas, failures, advisor, changes)
 packages/authoring   a test in words and as code, secrets sealed out of it, and the
                      issue a run leaves behind      (imports core, codegen, explorer, language, workspace)
 packages/runner-playwright  the local engine: the Lab's page code inside a real browser,
@@ -219,6 +221,17 @@ request_check -> runs saved tests -> { result, cause, failedStep, evidence: "ev-
 - **`apps/local/src/mcp.ts`**: `request_check` answers as structured content and as the same JSON in text, with codes and ids of our own only. `read_evidence` quotes the page between the marks of `fromWebsite()`.
 - **`apps/local/src/evidence.ts`, `store.ts`**: one file per run in the project's folder, the newest 200 kept, no pictures, secrets already hidden by the engine.
 - The runs reach the app through the inbox, like those of the command line. No tool writes the workspace. Proved by `e2e/local/agent-loop.spec.ts` with a scripted client. Rules: decisions 165 to 169.
+
+## Change-aware testing (Stage 9)
+
+```
+diff text -> parseDiff -> placeOf(file): one page | does not run | unknown
+saved tests -> testsAndPages (pages of the last passing run) -> selectTests -> { selected + reasons, skipped + reasons }
+```
+
+- **`packages/changes`** is pure and imports nothing. Unknown is the default: a file must earn "one page" by the layout of a known framework, and lose nothing to other files that the changed lines show.
+- **`workspace/visited.ts`** records and compares pages. **Screens and words:** `apps/web/src/changes.ts`, `reports/change-words.ts`, the `affected` command and the MCP tool `affected_tests`.
+- Measured by `npm run benchmark:changes` on `benchmark/changes/set-1.json`; an ordinary test run fails when the published numbers are not those of the rules. Rules: decisions 170 to 173.
 
 ## Test model (`packages/core/src/model.ts`)
 

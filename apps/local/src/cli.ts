@@ -15,7 +15,7 @@ import { Busy, Engine } from './engine';
 import { serveMcp } from './mcp';
 import { secretsFromEnv } from './secrets';
 import { Store } from './store';
-import { advise, bugLines, checkLines, evidenceLines, readingLines, reportLines, verdictLines, word, worst } from './tell';
+import { advise, affectedBy, affectedLines, bugLines, checkLines, evidenceLines, readingLines, reportLines, verdictLines, word, worst } from './tell';
 
 /** QA Platform in a terminal. Exit codes: 0 passed or done, 1 failed, 2 no verdict (inconclusive or blocked), 3 could not start. */
 
@@ -50,6 +50,7 @@ const HELP = `QA Platform, command line
                                  --status 200 --contains text --field a.b --equals value   (for api)
   report <project>               what the saved work says
                                  --out file.xlsx | file.csv (--table ${TABLE_IDS.join('|')})
+  affected <project> <file|->    which saved tests a code difference (git diff) can affect, each with its reason, and which not
   release <project>              can we release? What was not tested, then go, no-go or needs review, with reasons
                                  --version "2.4.1"  first writes down which version is installed now:
                                  results from before no longer count. Exit code 0 go, 1 no-go, 2 needs review.
@@ -140,7 +141,7 @@ async function main(): Promise<number> {
       print(...critiqueLines(locale, lines, critique).map((line) => hideSecrets(line, hide)));
       return critique.findings.length > 0 || critique.read.length === 0 ? 2 : 0;
     }
-    if (!['explore', 'show', 'tests', 'run', 'try', 'break', 'say', 'bug', 'check', 'report', 'release'].includes(command)) throw new Usage(`Unknown command: ${command}`);
+    if (!['explore', 'show', 'tests', 'run', 'try', 'break', 'say', 'bug', 'check', 'report', 'release', 'affected'].includes(command)) throw new Usage(`Unknown command: ${command}`);
     if (!wanted) throw new Usage(`Which project? ${command} <project>`);
     const project = desk.project(wanted);
     const step = (line: string, status: string): void => aside(`  [${status}] ${line}`);
@@ -243,6 +244,14 @@ async function main(): Promise<number> {
       const results = await desk.check(project, { ...(rest === undefined ? {} : { path: rest }), kinds, size: flags.phone ? 'phone' : 'desktop', locale, ...(kinds.includes('api') ? { api: { status, ...(flags.contains ? { contains: flags.contains } : {}), ...(flags.field ? { field: flags.field, ...(flags.equals ? { equals: flags.equals } : {}) } : {}) } } : {}) }, (check) => aside(`  ${checkName(locale, check.kind)}: ${check.result}`));
       print(...results.flatMap((check) => [...checkLines(locale, check), '']), word(locale, 'kept'));
       return results.length < kinds.length ? 2 : CODE[worst(results.map((check) => check.result))];
+    }
+    if (command === 'affected') {
+      if (!rest) throw new Usage('Which code difference? affected <project> <file|->   for example: git diff | npm run qa -- affected <project> -');
+      const file = resolve(process.env.INIT_CWD ?? process.cwd(), rest);
+      if (rest !== '-' && !existsSync(file)) throw new Usage(`There is no file ${file}`);
+      const selection = affectedBy(desk.work(project), desk.profileOf(project), readFileSync(rest === '-' ? 0 : file, 'utf8'));
+      print(...affectedLines(locale, selection, desk.hidden(project)));
+      return 0;
     }
     if (command === 'release') {
       if (flags.version !== undefined && !desk.setVersion(project, flags.version)) aside('  That is the version already, or it has no name.');
