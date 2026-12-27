@@ -64,6 +64,12 @@ describe('what differs', () => {
     expect(kinds(page('ltr', ['p', 'Hello', { words: 'left' }]), page('rtl', ['p', 'أهلاً', { words: 'left' }]))).toEqual(['not-mirrored ar أهلاً']);
     expect(kinds(page('ltr', ['p', 'Hello', { words: 'right' }]), page('rtl', ['p', 'أهلاً', { words: 'right' }]))).toEqual(['not-mirrored en Hello']);
   });
+  it('is a row that stayed as it was: said once, and the price at its end does not blame the other language', () => {
+    const row = (label: string, price: string, first: 'left' | 'right'): Made => ['div', '', {}, ['span', label, { box: first }], ['span', price, { box: first === 'left' ? 'right' : 'left' }]];
+    expect(kinds(page('ltr', row('Total', '45 SAR', 'left')), page('rtl', row('المجموع', '45 ريال', 'left')))).toEqual(['not-mirrored ar المجموع 45 ريال']);
+    expect(kinds(page('ltr', row('Total', '45 SAR', 'right')), page('rtl', row('المجموع', '45 ريال', 'right')))).toEqual(['not-mirrored en Total 45 SAR']);
+    expect(kinds(page('ltr', row('Total', '45 SAR', 'left')), page('rtl', row('المجموع', '45 ريال', 'right')))).toEqual([]);
+  });
   it('is the direction of the whole page, said once and not for every line', () => {
     expect(kinds(page('ltr', ['p', 'Hello', { words: 'left' }]), { ...page('rtl', ['p', 'أهلاً', { words: 'left' }]), dir: 'ltr' })).toEqual(['direction ar ltr']);
   });

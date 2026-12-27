@@ -66,14 +66,27 @@ export function comparePages(first: TwinPage, second: TwinPage, from: Locale, to
     if (!pair) continue;
     if (node.text && pair.text) texts++;
     if (!!node.cut !== !!pair.cut) add('cut', node.cut ? from : to, node.cut ? said(node) : said(pair), node.cut ? said(pair) : said(node));
-    // Pushed to the very same side in both languages: one of them did not turn round. The direction of the page says which.
-    if (!mirrored) continue;
-    const letters = count(pair.whole, ARABIC) + count(pair.whole, LATIN) > 0;
-    if (letters && ((node.words && node.words === pair.words) || (node.box && node.box === pair.box))) {
-      const side = node.words && node.words === pair.words ? node.words : node.box;
-      const wrong = (side === 'left') === (first.dir === 'ltr') ? to : from;
-      add('not-mirrored', wrong, wrong === from ? said(node) : said(pair), wrong === from ? said(pair) : said(node));
-    }
   }
+
+  // Pushed to the very same side in both languages: one of them did not turn round. Things that stand in one row
+  // turn round together, so a row is said once, at its outermost, and its first thing says which language is wrong:
+  // a price at the end of a row is on the right because the row reads from the left.
+  const sideOf = (node: TwinNode): 'left' | 'right' | null => {
+    const pair = pairs.get(node.path);
+    if (!pair || count(pair.whole, ARABIC) + count(pair.whole, LATIN) === 0) return null;
+    return node.words && node.words === pair.words ? node.words : node.box && node.box === pair.box ? node.box : null;
+  };
+  const look = (node: TwinNode): void => {
+    const still = node.kids.filter((kid) => sideOf(kid) !== null);
+    const [head] = still;
+    if (head) {
+      const wrong = (sideOf(head) === 'left') === (first.dir === 'ltr') ? to : from;
+      const whole = still.length > 1 ? node : head;
+      const pair = pairs.get(whole.path) ?? head;
+      add('not-mirrored', wrong, said(wrong === from ? whole : pair), said(wrong === from ? pair : whole));
+    }
+    for (const kid of node.kids) if (!still.includes(kid)) look(kid);
+  };
+  if (mirrored) look(first.body);
   return { differences: out, texts };
 }
