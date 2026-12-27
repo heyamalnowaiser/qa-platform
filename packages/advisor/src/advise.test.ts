@@ -118,3 +118,19 @@ it('a no-go stays a no-go beside other reasons, and both lists are given', () =>
   expect(codes(advice, 'review')).toEqual(['never-run']);
   expect(codes(advice, 'no-go')).toEqual(['test-failed', 'issue-open']);
 });
+
+describe('situations the tests must reach', () => {
+  const one = { id: 'g1', appId: APP, locale: 'en' as const, text: 'The cart page', at: 1, condition: { kind: 'text' as const, text: 'Cart' } };
+  const ran = (looked?: { asked: string[]; met: Array<{ id: string; step: number }> }): SavedTest => {
+    const base = saved('a');
+    return { ...base, lastRun: { ...base.lastRun, ...(looked ? { looked } : {}) } } as SavedTest;
+  };
+  it('hold back a go until a run reached every one of them', () => {
+    expect(advise(work({ situations: [one], tests: [ran({ asked: ['g1'], met: [{ id: 'g1', step: 1 }] })] })).answer).toBe('go');
+    expect(advise(work({ situations: [one], tests: [ran({ asked: ['g1'], met: [] })] }))).toMatchObject({ answer: 'needs-review' });
+    expect(codes(advise(work({ situations: [one], tests: [ran({ asked: ['g1'], met: [] })] })), 'review')).toEqual(['situation-never']);
+    expect(codes(advise(work({ situations: [one], tests: [ran()] })), 'review')).toEqual(['situation-open']);
+    expect(codes(advise(work({ situations: [{ ...one, condition: null, why: 'not-understood' }] })), 'review')).toEqual(['situation-open']);
+    expect(advise(work({ situations: [{ ...one, appId: 'other' }] })).answer).toBe('go');
+  });
+});

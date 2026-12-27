@@ -10,6 +10,8 @@ import { trustAbout, trustView } from './trust';
 import { currentProfile, currentProject, lexiconFor, workspace } from './session';
 import { h } from './ui';
 import { adviceView } from './advice';
+import { situationSay } from '@qa/reports';
+import { situationList } from './situations';
 import { strictBox } from './strict';
 import { homeSummary, latestChecks, savedBugAnswer } from './workspace';
 
@@ -68,6 +70,7 @@ export function reportPage(locale: Locale, rerender: () => void): HTMLElement {
   const fromBugs = ws.tests.filter((one) => one.appId === profile.id && one.fromBug);
   const print = h('button', { type: 'button', class: 'primary', 'data-testid': 'report-print' }, tr('rpPrint'));
   print.addEventListener('click', () => window.print());
+  const situations = situationList(locale, null);
   const byHand = ws.cases.filter((one) => one.appId === profile.id).length;
 
   return h(
@@ -125,6 +128,7 @@ export function reportPage(locale: Locale, rerender: () => void): HTMLElement {
     ...(broken.length === 0
       ? []
       : [section('fsTitle', h('p', { class: 'muted' }, tr('fsRules')), ...broken.flatMap((one) => { const report = failuresOf(one); return report ? [h('div', { class: 'trust-row', 'data-testid': 'report-failures' }, h('h3', { dir: 'auto' }, safe(one.title)), failurePill(locale, one, report), h('span', { class: 'muted' }, ` ${stamp(report.at)}`), failuresFound(locale, one, report, sayHere))] : []; }))]),
+    situations ? h('section', { 'data-testid': 'report-situations' }, h('h2', {}, situationSay(locale, 'title')), situations) : null,
     strictBox(locale, null),
     section('hlTitle', healLines(locale)),
     section(

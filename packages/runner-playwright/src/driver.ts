@@ -1,4 +1,4 @@
-import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, hideAcross, holdsSecret, QUIET_MS, SETTLE_CAP_MS, unsupportedStep, valueMatches, type Driver, type Evidence, type PageLink, type PageSurvey, type Step, type StepObservation } from '@qa/core';
+import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, hideAcross, holdsSecret, QUIET_MS, SETTLE_CAP_MS, unsupportedStep, valueMatches, type Driver, type Evidence, type PageLink, type PageSurvey, type Step, type StepObservation, type ValueSpec } from '@qa/core';
 import type { BrowserContext, ElementHandle, Page, Route } from '@playwright/test';
 import { demoSends, nothingAsked, cameLate, requestMark, sameAddress, type Asked, type MissingLabel, type NetFailure, type Notice } from '@qa/runner-web';
 import type { ClickProbe, FieldProbe, PageAgent } from './agent';
@@ -771,6 +771,11 @@ export class PlaywrightDriver implements Driver {
 
   async seesNow(text: string): Promise<boolean> {
     return (await this.ask<boolean>('seesText', text)) === true;
+  }
+
+  async valueNow(label: string, expected: ValueSpec): Promise<boolean> {
+    const seen = await this.ask<string | null>('labelled', label);
+    return seen !== null && valueMatches(seen, label, expected);
   }
 
   async capture(): Promise<Evidence> {

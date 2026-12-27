@@ -24,6 +24,8 @@ const REASON: Record<ReasonCode, Pair> = {
   'first-manual': ['Ideas to test by hand that nobody has written as a case yet: {n}', 'أفكار للاختبار اليدوي ما انكتبت كحالة للحين: {n}'],
   'case-open': ['Manual cases not done, not finished, or rewritten since: {n}', 'حالات يدوية ما انعملت أو ما اكتملت أو تعدّلت بعدها: {n}'],
   'requirement-bare': ['Requirements that no test or case covers: {n}', 'متطلبات ما يغطيها أي اختبار أو حالة: {n}'],
+  'situation-never': ['Situations the tests must reach and never did: {n}', 'حالات لازم توصل لها الاختبارات وما وصلت: {n}'],
+  'situation-open': ['Situations that no run has looked for yet, or that cannot be checked: {n}', 'حالات ما دوّر عليها أي تشغيل للحين، أو ما تنفحص: {n}'],
   'version-unknown': ['Which version was tested is not known. The platform cannot see it, and nobody has written it down.', 'ما نعرف أي إصدار انختبر. المنصة ما تقدر تشوفه، وما أحد كتبه.'],
   'other-version': ['Results from before the version "{version}" was named: {n}', 'نتائج من قبل ما ينكتب الإصدار "{version}": {n}'],
   'too-old': ['Results older than {days} days: {n}', 'نتائج أقدم من {days} أيام: {n}'],

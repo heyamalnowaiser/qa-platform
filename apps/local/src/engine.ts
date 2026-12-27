@@ -8,9 +8,11 @@ import { exploreSite } from '@qa/explorer';
 import { detectLocale } from '@qa/language';
 import { PlaywrightDriver, sameSite } from '@qa/runner-playwright';
 import { HealingDriver, type Heal } from '@qa/runner-web';
+import { lookFor } from '@qa/situations';
 import { onlyDemo } from './address';
 import { runChecks, type CheckOrder } from './checks';
 import { isRelativePath } from './guard';
+import { workOf } from './inbox';
 import { hideEverywhere, withSecrets } from './secrets';
 import type { Project, SiteData, Store } from './store';
 
@@ -178,7 +180,7 @@ export class Engine {
    */
   async run(project: Project, test: TestCase, approved: readonly string[], healing: boolean, send: Send, secrets: ReadonlyMap<string, string> = new Map()): Promise<void> {
     const job = this.begin('run', project.id);
-    const inner = this.driver(project, approved);
+    const inner = lookFor(this.driver(project, approved), workOf(this.store, project.id).value.situations);
     const driver = healing ? new HealingDriver(inner) : inner;
     job.cancel = () => inner.close();
     try {

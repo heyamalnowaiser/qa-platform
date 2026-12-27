@@ -286,6 +286,27 @@ The **Library** has a section **How strict are the tests?** It writes down every
 - Tests you saved before this version begin with "No earlier record".
 - The same list, without the button, is in the Report, on the "Strictness" sheet of Excel and CSV, and in short in `report` on the command line. Only you can accept, in the app.
 
+## Situations the tests must reach
+
+A test can pass every day and never come near the case you worry about. In the **Library**, under **Situations the tests must reach**, write what they have to run into at least once, one per line, in English or Arabic:
+
+- `"Your cart is empty" is visible` (a text on the screen)
+- `"Total" is 150` (a value)
+- `The cart page` (a page of the app)
+
+Every run of a saved test looks for each of them after every step. Then each line says one of these:
+
+| Answer | It means |
+|---|---|
+| Reached | A saved test saw it, and you see which test and after which step |
+| Never reached | It was looked for in the last runs and nobody saw it |
+| Not looked for yet | No saved test has run since you wrote it |
+| Cannot be checked | Not understood, or an action, something that must *not* be there, a judgement, or several things in one line. Write one text, value or page |
+
+Put a text in quotation marks. Without them only names the platform has seen in your app count.
+
+A situation that is not reached makes the release advice "Needs review". It never changes the result of a test. The list is also in the Report, on the "Situations" sheet of Excel and CSV, and in `report` on the command line.
+
 ## Can we release?
 
 **Home** and the **Report** answer with one of three words: **Go**, **No-go** or **Needs review**. It is advice. You decide; the platform releases nothing and stops nothing.
@@ -344,6 +365,7 @@ The assistant is a program of its own with its own account and cost. QA Platform
 
 ## What it cannot do yet
 
+- Situations are looked for after each step, not in between. A message that is gone before the step ends is not seen. They work for web tests, not for tests on phones.
 - The strictness ledger counts checks and compares their kind and words. It does not know whether a check looks at the right thing.
 - Choosing tests by a code change never reads your project. When one page quietly uses the file of another page and the changed lines do not show it, a test can be missed. It was measured on made-up projects only, and it often chooses more than needed (130 of 211 tests that were not affected).
 - The loop for coding assistants was tried with a scripted program that speaks MCP. No real AI assistant was used. An assistant that may change files on your computer can also change the saved work by hand; the MCP server cannot stop that.

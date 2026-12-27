@@ -239,6 +239,12 @@ saved tests -> testsAndPages (pages of the last passing run) -> selectTests -> {
 - Passwords are hidden before a text enters the ledger, because it outlives the test.
 - **Screens and words:** `apps/web/src/strict.ts` (Library and Report), `reports/strict-words.ts`, the "Strictness" sheet, `strictLines` in the short report. Rules: decisions 174 to 178.
 
+## Must-reach situations (Stage 9)
+
+- **`packages/situations`** is pure. `read.ts` turns a sentence into one condition (text, value or page) with the same reader as a test, and refuses a guess. `look.ts` has `lookFor(driver, situations)`: it wraps `capture()` and writes `evidence.situations`; `lookedIn()` sums up a run into `SavedRun.looked`; `stateOfSituation()` gives the answer.
+- Both engines wrap their driver for ordinary runs only, so a personality, a broken network or a twin run does not count as "reached". The one method an engine adds for it (`valueNow`) is asked for in this package (`SituationSite`), so the core and the phone engines were not touched.
+- **Screens and words:** `apps/web/src/situations.ts`, `reports/situation-words.ts`, the "Situations" sheet. Rules: decisions 179 to 183.
+
 ## Test model (`packages/core/src/model.ts`)
 
 - `TestCase`: id, title, locale, app id, start path, the plain-language source, and `Step[]`.
