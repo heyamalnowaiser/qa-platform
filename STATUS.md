@@ -2,7 +2,7 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-27 (Stage 9, part A; see "Stage 9")
+Last updated: 2026-12-27 (Stage 9, part B; see "Stage 9")
 
 ## Stage 9: stand-out features 7 to 10 and three chosen ideas (started 2026-12-27)
 
@@ -10,8 +10,8 @@ Delivered in seven parts, each a pull request of its own. The owner has accepted
 
 | Part | What | State |
 |---|---|---|
-| A | Failure simulation (feature 7) | DONE: this pull request |
-| B | Release advisor (feature 9) | not merged |
+| A | Failure simulation (feature 7) | DONE: [pull request 26](https://github.com/heyamalnowaiser/qa-platform/pull/26) |
+| B | Release advisor (feature 9) | DONE: this pull request |
 | C | Coding-agent loop (feature 10) | not merged |
 | D | Change-aware testing (feature 8) | not merged |
 | E | Suite strictness ledger (idea A2) | not merged |
@@ -48,6 +48,23 @@ The personalities of Stage 8 use the same press, so they were measured again: st
 - A double press that puts two in the cart is "could not decide": only a person knows whether that is wanted.
 - It breaks requests, not live connections (WebSocket), and not whole page loads.
 - How often it is right on other websites was not measured. Web tests only, not phones. A problem found here does not become an issue by itself.
+
+### Part B: what exists
+
+- **"Can we release?"** on Home and in the Report: go, no-go or needs review. It opens with what was not tested; then the answer; then every reason with a link to its evidence. The rules are decisions 158 to 164, each with a test.
+- Never "go" when evidence is missing, older than 7 days, from another version, from steps that changed since, or without a verdict; when a repair was not reviewed; when nobody said which version was tested. A failing test or an open issue of high severity (or one nobody rated) is a "no-go".
+- The platform cannot see which version is installed and says so. A person writes the version on Home or on the command line.
+- It advises only, and the page says that the person decides. It replaces the older, simpler answer on Home, so there is one answer.
+- Also on the command line (`release`, `report`) and in MCP (`release_advice`, read only).
+
+### Part B: measured
+
+Nothing is measured here: it is a fixed set of rules, and each rule has a test, including an empty workspace. Whether seven days is the right limit for a team is a judgement, not a result.
+
+### Part B: what it does not do
+
+- It reads the saved work only. It knows nothing about results in other tools, and nothing about phones.
+- It trusts the version the person wrote; it cannot check it.
 
 ## Stage 8: stand-out features 4 to 6 (2026-12-26)
 
