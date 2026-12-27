@@ -11,7 +11,7 @@ No new features. Delivered in four parts, each a pull request of its own. The ow
 | Part | What | State |
 |---|---|---|
 | A | Records, security review, known engine gaps | DONE: [pull request 33](https://github.com/heyamalnowaiser/qa-platform/pull/33) |
-| B | Accessibility, performance, everyday use | DONE: pull request PRB |
+| B | Accessibility, performance, everyday use | DONE: pull request 34 |
 | C | Final proof on frozen code | not started |
 | D | Documents and handover | not started |
 
