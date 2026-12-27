@@ -130,7 +130,7 @@ textarea { font: inherit; width: 100%; resize: vertical; border-radius: 10px; bo
 .recorded-text { font-size: 0.86rem; color: var(--muted); padding-top: 6px; overflow-wrap: anywhere; }
 summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; min-height: 24px; }
 
-.page { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(16px, 3vw, 32px); display: grid; gap: 14px; max-width: 980px; margin: 0 auto; }
+.page { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(16px, 3vw, 32px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; max-width: 980px; margin: 0 auto; }
 .lead { color: var(--muted); max-width: 70ch; }
 .runs { display: grid; gap: 12px; }
 .totals { font-weight: 700; }
@@ -202,7 +202,7 @@ select, input[type="text"] { font: inherit; border-radius: 10px; border: 1px sol
 .diff .add { color: var(--passed); font-weight: 700; }
 .diff .remove { color: var(--failed); text-decoration: line-through; }
 .diff .muted { font-family: var(--font); }
-.proposal, .editor { display: grid; gap: 8px; margin-top: 12px; }
+.proposal, .editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 12px; }
 .editor[open] { border-top: 1px solid var(--line); padding-top: 10px; }
 .problems { padding-inline-start: 20px; font-size: 0.88rem; }
 textarea.code { width: 100%; max-height: none; white-space: pre; resize: vertical; }
@@ -391,3 +391,5 @@ img.android-shot { min-width: 24px; min-height: 48px; }
 
 /* The Library: a running check shows here, above the tests; when nothing runs it takes no room. */
 .about { display: grid; gap: 12px; }
+.library-work .proof { gap: 0; }
+.library-work .proof > :not(:empty):not([hidden]):not(.chips:has(> button[hidden])) { margin-block-end: 10px; }

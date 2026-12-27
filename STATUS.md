@@ -2,7 +2,7 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-27 (Stage 10, part A; see "Stage 10")
+Last updated: 2026-12-27 (Stage 10, part B; see "Stage 10")
 
 ## Stage 10: hardening and final proof (started 2026-12-27)
 
@@ -11,7 +11,7 @@ No new features. Delivered in four parts, each a pull request of its own. The ow
 | Part | What | State |
 |---|---|---|
 | A | Records, security review, known engine gaps | DONE: [pull request 33](https://github.com/heyamalnowaiser/qa-platform/pull/33) |
-| B | Accessibility, performance, everyday use | not started |
+| B | Accessibility, performance, everyday use | DONE: pull request PRB |
 | C | Final proof on frozen code | not started |
 | D | Documents and handover | not started |
 
@@ -31,6 +31,38 @@ No new features. Delivered in four parts, each a pull request of its own. The ow
 - Still missed: a button switched off by mistake, and a payment answered with another action's words. Six of the 24 situations are not suggested, among them signing in or out half way. One of the six is suggested with another wrong password, which our count does not accept.
 - One of 40 suggested tests expects the wrong thing on the clean app: that adding the same thing twice gives two. That rule is older. The suggestion is marked for a person to check first.
 - Whether any of this changes the held-out score is not known before the one run in part C.
+
+### Part B: what was done
+
+**Saved work** (decisions 198 to 201; `e2e/lab/saved-work.spec.ts`, `e2e/lab/leaving.spec.ts`, `e2e/local/saved-work.spec.ts`). Six ways to lose work or get a wrong result were found, and each is fixed with a test:
+
+| What happened before | Now |
+|---|---|
+| Saved work that could not be read was written over | A copy is kept, and the page says so |
+| Two windows wrote over each other | The browser windows follow each other; the local app refuses the second one and says so |
+| The local app refused saved work over 6 MB | The limit is 100 MB |
+| The last change was lost when the local app was started anew | It is saved after the page has loaded again |
+| An import replaced everything without asking | It asks first, with numbers |
+| Leaving the Lab during a run made a good test end "inconclusive" | The run goes on unseen |
+
+Work saved by every earlier version (nine files, written by the real code of each merge) opens whole.
+
+**Accessibility, WCAG 2.2 AA.** The automatic rules (axe-core) find nothing on all 11 pages of the site, in Arabic and English, light and dark, phone and desktop size, folded and opened; the same for Settings, the Lab and the Library in the local app. The main tasks work with the keyboard alone. At 400% zoom, and with the wider spacing WCAG names, nothing is cut off or needs sideways scrolling (one table did). What the rules did not see and the walk did: the skip link opened the Lab from every page, all pages had the same title, and the keyboard was thrown to the top whenever a page was drawn again.
+
+- **Not verified:** nobody used a screen reader. A person still has to hear whether a run is told clearly while it goes on, whether the big tables make sense, and whether Arabic beside English is read in the right voice. A real phone's keyboard and its own screen reader were not tried either.
+
+**Speed** (`node scripts/measure-speed.mjs`). Measured on 2026-12-27 on three of GitHub's machines, slowed to a phone (processor 4 times slower, slow 4G), before and after in turns, 9 turns each; the middle value in seconds. "Large" is 200 tests with 50 runs each, 300 cases by hand and 150 issues.
+
+| What | Before (`363ad66`) | After |
+|---|---|---|
+| First words on the screen | 2.04 | 0.44 |
+| First page can be used | 2.05 | 2.12 (6 KB more to load) |
+| Large: Library opens | 0.70 | 0.31 |
+| Large: Report opens | 0.49 | 0.25 |
+| Large: one word saved in the Library | 0.94 | 0.54 |
+| Large: Home, By hand, loading again | 0.06, 0.27, 0.44 | no real change |
+
+**The Library at 375 px.** "Run all" was on the first screen, but the first test was more than one screen down and its "Run" was the last thing in it. Now the tests come first, "Run" stands beside the last result, and the explanations come after the tests. No function was removed.
 
 ## Stage 9: stand-out features 7 to 10 and three chosen ideas (started 2026-12-27)
 

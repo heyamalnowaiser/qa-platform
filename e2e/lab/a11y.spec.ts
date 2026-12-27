@@ -174,3 +174,27 @@ for (const locale of ['en', 'ar'] as const) {
     expect(errors).toEqual([]);
   });
 }
+
+test('nothing is cut off or needs sideways scrolling at 400% zoom, also with wider letter and line spacing', async ({ page }) => {
+  // 1280 pixels at 400% are 320; the spacing is the one WCAG 1.4.12 names.
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const locale of ['ar', 'en'] as const) {
+    await openLab(page, locale);
+    await page.evaluate(([work, l]) => {
+      localStorage.setItem('qa-platform:workspace', work ?? '');
+      localStorage.setItem('qa-platform:locale', l ?? '');
+    }, [WORK, locale]);
+    for (const name of PAGES) {
+      await page.goto(`./#/${name}`);
+      await page.reload();
+      await expect(page.locator('main h1:visible').first()).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      await noSideScroll(page);
+      await page.addStyleTag({ content: '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }' });
+      const cut = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('button, .button, .pill, .tag, nav a')].filter((one) => one.checkVisibility({ visibilityProperty: true }) && one.scrollWidth > one.clientWidth + 1 && getComputedStyle(one).overflowX !== 'visible').map((one) => one.textContent?.slice(0, 40)));
+      expect(cut, `${name} ${locale}`).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${name} ${locale}`).toBeLessThanOrEqual(1);
+    }
+  }
+});
