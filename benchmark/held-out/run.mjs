@@ -13,7 +13,10 @@ const ROOT = resolve(HERE, '..', '..');
  * Runs after the first one. Each was asked for by the owner, has a name and a reason, and is scored once.
  * Without a name from this list, scoring again is refused.
  */
-const NAMED = { 'after-fixes': { folder: 'run-2', why: 'The owner asked to score the same cases once more after the Stage 3X fixes (pull request 11).' } };
+const NAMED = {
+  'after-fixes': { folder: 'run-2', why: 'The owner asked to score the same cases once more after the Stage 3X fixes (pull request 11).' },
+  'final-code': { folder: 'run-3', why: 'the final frozen code of Stage 10, scored once (owner, 2026-12-27)' },
+};
 const dry = process.argv.includes('--dry');
 const name = process.argv.find((arg) => arg.startsWith('--named='))?.slice('--named='.length);
 if (name !== undefined && !Object.hasOwn(NAMED, name)) throw new Error(`There is no run named "${name}".`);

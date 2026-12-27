@@ -6,7 +6,10 @@ them, and do not tune the product against them** (rule in `AGENTS.md`).
 - Cases: `sentences.json`, `tests.json`, `faults.json`, `harmless.json`, `scenarios.json`, `injection.json`. Format: `FORMAT.md`.
 - `harness/`, `parts/`: run the product through its public functions and count. They change nothing in the product.
 - `dry/`: a few throw-away cases to test the harness itself. They are not part of the benchmark.
-- `results/run-1/`: the raw result of the first scored run. It is never rewritten.
+- `results/run-1/`, `run-2/`, `run-3/`: the raw result of each scored run, one folder per run (`run-3` exists only once
+  it is scored and published). None is ever rewritten.
+- `lock.test.ts`: tests the run lock on a copy of `run.mjs` with a stand-in for vitest. It scores nothing:
+  `npx vitest run -c benchmark/held-out/vitest.config.ts benchmark/held-out/lock.test`.
 
 ```
 npm run benchmark:held-out -- set       # the cases against the demo apps, without the engine
@@ -28,6 +31,22 @@ npm run benchmark:held-out -- --named=after-fixes compare   # every verdict that
 Cases, expected answers, targets and counting rules are the ones of commit `34ce94c`. The harness records one more thing,
 which no score reads: how many pictures were left out on purpose in the made-up password cases. A repeat on the same
 cases is weaker evidence than a fresh exam: the fixes were made knowing the totals and categories of run 1.
+
+### Run 3, "final code"
+
+The owner allowed one more run on 2026-12-27, for the final frozen code of Stage 10. It is scored once, like run 2, and
+no other name is allowed. Commit everything first: the run records the current commit as the one it scored.
+
+```
+npm run build && npm run build:local                        # the browser parts use the built apps
+npm run benchmark:held-out -- --named=final-code score
+npm run benchmark:held-out -- --named=final-code publish    # -> held-out-run-3.json; the files of runs 1 and 2 stay
+npm run benchmark:held-out -- --named=final-code compare    # every verdict that moved since run 1, not since run 2
+```
+
+Cases, expected answers, targets and counting rules are still the ones of commit `34ce94c`. This is a second repeat on
+known totals: the code was changed knowing the totals and categories of runs 1 and 2. It is weaker evidence than a fresh
+exam, and a better score here does not prove the same score on new cases. A fresh exam needs new cases.
 
 ## Who wrote the cases, and what they had seen
 
