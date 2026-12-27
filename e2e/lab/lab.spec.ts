@@ -369,6 +369,9 @@ test('language, theme and pages work with the keyboard and without errors', asyn
   await expect(page.getByTestId('quality-fresh').locator('tbody tr')).toHaveCount(4);
   await expect(page.locator('[data-measure="fresh-handled"] [data-met="false"]')).toBeVisible();
   await expect(page.getByTestId('quality-disclaimer')).toBeVisible();
+  // Every target of the spec stands in one table, first on the page, with what was missed shown as missed.
+  await expect(page.getByTestId('quality-final-table').locator('tbody tr')).toHaveCount(14);
+  await expect(page.getByTestId('quality-final-table').locator('[data-met="false"]').first()).toBeVisible();
   // The held-out exam: the page shows exactly what the two stored runs say, side by side, missed targets included.
   for (const [run, file] of [['before', 'held-out'], ['after', 'held-out-run-2']] as const) {
     const held = (await (await page.request.get(`./quality/${file}.json`)).json()) as { measures: Array<{ id: string; met?: boolean }> };

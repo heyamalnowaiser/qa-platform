@@ -21,6 +21,7 @@ import { proofBox, proofRunning } from './prove';
 import { allPictures, dropPictures, pictures } from './pictures';
 import { SAMPLES, STARTER_IDS } from './samples';
 import { isLocal } from './local';
+import { finalQuality } from './quality-final';
 import { heldOutQuality } from './quality-held';
 import { localQuality } from './quality-local';
 import { falseHealsBeside, healQuality } from './quality-heals';
@@ -513,7 +514,7 @@ function renderQuality(locale: Locale, base: string, data: QualityResults): HTML
 
 export function qualityPage(locale: Locale, base: string): HTMLElement {
   const slot = h('div', { 'aria-live': 'polite' }, h('p', { class: 'state' }, t(locale, 'qLoading')));
-  const page = h('section', { class: 'page wide', 'aria-labelledby': 'quality-title' }, h('h1', { id: 'quality-title' }, t(locale, 'qTitle')), h('p', { class: 'lead', 'data-testid': 'quality-disclaimer' }, t(locale, 'qIntro')), heldOutQuality(locale, base, (at) => dateText(locale, at)), slot);
+  const page = h('section', { class: 'page wide', 'aria-labelledby': 'quality-title' }, h('h1', { id: 'quality-title' }, t(locale, 'qTitle')), h('p', { class: 'lead', 'data-testid': 'quality-disclaimer' }, t(locale, 'qIntro')), finalQuality(locale, base, (at) => dateText(locale, at)), heldOutQuality(locale, base, (at) => dateText(locale, at)), slot);
   fetch(`${base}quality/results.json`, { cache: 'no-store' })
     .then(async (response) => {
       if (response.status === 404) return null;
