@@ -22,7 +22,8 @@ test.describe('a website that was not cleared for changes', () => {
   test.beforeEach(async () => {
     site = await serveRoughSite();
   });
-  test.afterEach(() => site.close());
+  // Where the tests are skipped there is no site.
+  test.afterEach(() => (site as RoughSite | undefined)?.close());
 
   async function run(startPath: string, steps: Loose[], more: { approved?: string[]; writes?: 'allow' } = {}): Promise<{ run: RunResult; says: string; note: Record<string, string> }> {
     const driver = new PlaywrightDriver({ baseUrl: site.origin, agentSource: AGENT, newContext: () => browser.newContext({ serviceWorkers: 'block' }), timeoutMs: 1500, screenshots: false, approved: new Set(more.approved ?? []), ...(more.writes ? { writes: more.writes } : {}) });
@@ -74,7 +75,9 @@ test.describe('a website that was not cleared for changes', () => {
     const read = await run('drift', [{ kind: 'expectVisible', text: 'Inside only' }]);
     expect(read.says).toBe('blocked left-site');
     expect(JSON.stringify(read.run)).not.toContain('zebras');
-    const typed = await run('drift', [{ kind: 'expectHidden', text: 'Never' }, { kind: 'fill', target: { name: 'Password' }, value: 'Zx9-secret' }]);
+    // The page moves 0.7 seconds after it opens. Six looks take longer than that on any machine; one look did not on a fast one.
+    const looks = Array.from({ length: 6 }, (): Loose => ({ kind: 'expectHidden', text: 'Never' }));
+    const typed = await run('drift', [...looks, { kind: 'fill', target: { name: 'Password' }, value: 'Zx9-secret' }]);
     expect(typed.says).toBe('blocked left-site');
     expect(site.other.join()).not.toContain('Zx9');
   });
