@@ -1,5 +1,6 @@
 import type { ResolvedLocator, TestCase } from '@qa/core';
 import { parseCheck, type CheckResult } from '@qa/checks';
+import { parseFailures, type FailureReport } from '@qa/failures';
 import { parsePersona, type PersonaReport } from '@qa/personas';
 import type { NewIssue } from '@qa/authoring';
 import { parseIssue, parseWorkspace, picturesOf, WorkspaceStore, type Issue, type KeyValueStore, type SavedRun } from '@qa/workspace';
@@ -19,7 +20,8 @@ export type Entry =
   | { kind: 'test'; test: TestCase; bug?: { at: number; saw: string[]; issue: NewIssue } }
   | { kind: 'issue'; at: number; issue: NewIssue }
   | { kind: 'check'; check: CheckResult }
-  | { kind: 'persona'; testId: string; report: PersonaReport };
+  | { kind: 'persona'; testId: string; report: PersonaReport }
+  | { kind: 'failures'; testId: string; report: FailureReport };
 
 const RESULTS = ['passed', 'failed', 'inconclusive', 'blocked'];
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -50,6 +52,10 @@ function readEntry(line: string): Entry | null {
     const report = parsePersona(value.report);
     return report && typeof value.testId === 'string' ? { kind: 'persona', testId: value.testId, report } : null;
   }
+  if (value.kind === 'failures') {
+    const report = parseFailures(value.report);
+    return report && typeof value.testId === 'string' ? { kind: 'failures', testId: value.testId, report } : null;
+  }
   if (value.kind === 'issue') {
     const issue = asIssue(value.issue);
     return issue && typeof value.at === 'number' ? { kind: 'issue', at: value.at, issue } : null;
@@ -75,6 +81,7 @@ function apply(work: WorkspaceStore, entry: Entry): void {
     // The app may have tried it again since, or the line is read twice: the newer one stays.
     return known && known.at >= entry.report.at ? undefined : work.recordPersona(entry.testId, entry.report);
   }
+  if (entry.kind === 'failures') return (work.test(entry.testId)?.failures?.at ?? 0) >= entry.report.at ? undefined : work.recordFailures(entry.testId, entry.report);
   // The same line read twice (the app was stopped in between) changes nothing.
   if (entry.kind === 'test' && entry.bug) return void (work.test(entry.test.id)?.fromBug ?? work.saveBugTest(entry.test, entry.bug.saw, entry.bug.issue, entry.bug.at));
   if (entry.kind === 'test') return void (work.test(entry.test.id) ?? work.saveTest(entry.test));

@@ -1,9 +1,10 @@
-import { hideSecrets, type Locale, type Result } from '@qa/core';
-import { bugAnswerLabel, bugAnswerWhy, BUG_TONE, criticCounts, criticLimits, critiqueOf, findingLine, checkName, checkNote, coverageOf, ENOUGH_RUNS, issueTitle, personasOf, resultLabel, stamp as plainStamp, steadinessOf, trendOf, type CoverRow, type CoverState, type Tally } from '@qa/reports';
+import { hideSecrets, type Locale, type Result, type Step } from '@qa/core';
+import { bugAnswerLabel, bugAnswerWhy, BUG_TONE, criticCounts, criticLimits, critiqueOf, findingLine, checkName, checkNote, coverageOf, ENOUGH_RUNS, issueTitle, failuresOf, personasOf, resultLabel, stamp as plainStamp, steadinessOf, trendOf, type CoverRow, type CoverState, type Tally } from '@qa/reports';
 import { sayStep, secretByName } from '@qa/authoring';
 import { exportBox, hiddenValues } from './exports';
 import { healLines } from './heals';
 import { t, type StringKey } from './i18n';
+import { failurePill, failuresFound } from './failures';
 import { personaFound, personaPill } from './personas';
 import { trustAbout, trustView } from './trust';
 import { currentProfile, currentProject, lexiconFor, workspace } from './session';
@@ -60,7 +61,9 @@ export function reportPage(locale: Locale): HTMLElement {
   );
 
   const tried = ws.tests.filter((one) => one.appId === profile.id && personasOf(one).length > 0);
+  const broken = ws.tests.filter((one) => one.appId === profile.id && failuresOf(one));
   const secretName = secretByName(lexiconFor(profile, locale));
+  const sayHere = (step: Step): string => safe(sayStep(profile, locale, step, step.kind === 'fill' && (step.secret !== undefined || secretName(step.target.name))));
   const issues = summary.broken.issues;
   const fromBugs = ws.tests.filter((one) => one.appId === profile.id && one.fromBug);
   const [answer, why, tone] = RELEASE[summary.release];
@@ -119,7 +122,10 @@ export function reportPage(locale: Locale): HTMLElement {
     section('trReport', steady.length === 0 ? h('p', { class: 'state' }, tr('rpNoTests')) : trustAbout(locale), ...steady.map((one) => h('div', { class: 'trust-row' }, h('h3', { dir: 'auto' }, safe(one.test.title)), trustView(locale, one.test, true)))),
     ...(tried.length === 0
       ? []
-      : [section('psTitle', h('p', { class: 'muted' }, tr('psRules')), ...tried.map((one) => h('div', { class: 'trust-row', 'data-testid': 'report-persona' }, h('h3', { dir: 'auto' }, safe(one.title)), ...personasOf(one).map((report) => h('div', {}, personaPill(locale, one, report), h('span', { class: 'muted' }, ` ${stamp(report.at)}`), personaFound(locale, one, report, (step) => safe(sayStep(profile, locale, step, step.kind === 'fill' && (step.secret !== undefined || secretName(step.target.name)))))))))) ]),
+      : [section('psTitle', h('p', { class: 'muted' }, tr('psRules')), ...tried.map((one) => h('div', { class: 'trust-row', 'data-testid': 'report-persona' }, h('h3', { dir: 'auto' }, safe(one.title)), ...personasOf(one).map((report) => h('div', {}, personaPill(locale, one, report), h('span', { class: 'muted' }, ` ${stamp(report.at)}`), personaFound(locale, one, report, sayHere)))))) ]),
+    ...(broken.length === 0
+      ? []
+      : [section('fsTitle', h('p', { class: 'muted' }, tr('fsRules')), ...broken.flatMap((one) => { const report = failuresOf(one); return report ? [h('div', { class: 'trust-row', 'data-testid': 'report-failures' }, h('h3', { dir: 'auto' }, safe(one.title)), failurePill(locale, one, report), h('span', { class: 'muted' }, ` ${stamp(report.at)}`), failuresFound(locale, one, report, sayHere))] : []; }))]),
     section('hlTitle', healLines(locale)),
     section(
       'ckTitle',

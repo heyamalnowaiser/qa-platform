@@ -587,7 +587,11 @@ export class PlaywrightDriver implements Driver {
     await page.mouse.click(x, y);
     await sleep(50);
     // A page that was loaded in between holds no guard. It is not pressed at all.
-    if (await page.evaluate((name) => (window as unknown as Record<string, Agent>)[name]?.targetAlive() ?? false, AGENT_GLOBAL).catch(() => false)) await page.mouse.click(x, y, { clickCount: 2 });
+    if (await page.evaluate((name) => (window as unknown as Record<string, Agent>)[name]?.targetAlive() ?? false, AGENT_GLOBAL).catch(() => false)) {
+      // Not `mouse.click` with a count of two: that is two whole presses more, three in all.
+      await page.mouse.down({ clickCount: 2 });
+      await page.mouse.up({ clickCount: 2 });
+    }
     const late = Date.now() - began > QUICK_MS;
     const elsewhere = await page.evaluate((name) => (window as unknown as Record<string, Agent>)[name]?.anyTarget() ?? false, AGENT_GLOBAL).catch(() => false);
     return late || elsewhere;

@@ -13,16 +13,18 @@ packages/codegen     Playwright TypeScript generator and reader; Android and iOS
 packages/explorer    walks an app through a Driver and draws its map       (imports core, language)
 packages/scenarios   scenario suggestions from a profile and a map         (imports core, language)
 packages/workspace   the user's saved work: tests, runs, issues, features, manual
-                     cases and sessions; export and import   (imports core, language, scenarios, proof, personas)
+                     cases and sessions; export and import   (imports core, language, scenarios, proof, personas, failures)
 packages/checks      page checks: what was seen in, verdict out (pure)      (imports core)
 packages/proof       "prove it can fail": which breaks fit a test, what counts as
                      proof, the record that is kept (pure)                 (imports core)
 packages/personas    tester personalities: what each does differently and where, bug,
                      advice or undecided, the record that is kept (pure)   (imports core, proof)
+packages/failures    failure simulation: what was seen while something went wrong, and
+                     what that counts as (pure)                    (imports core, proof, personas)
 packages/critic      the requirement critic: rules, findings, known-answer score
                      (pure)                                      (imports core, language)
 packages/reports     result words, tables, Excel, CSV, bug reports, words of the
-                     checks, coverage, trend, steadiness, proof in words (imports core, workspace, checks, proof, critic, personas)
+                     checks, coverage, trend, steadiness, proof in words (imports core, workspace, checks, proof, critic, personas, failures)
 packages/authoring   a test in words and as code, secrets sealed out of it, and the
                      issue a run leaves behind      (imports core, codegen, explorer, language, workspace)
 packages/runner-playwright  the local engine: the Lab's page code inside a real browser,
@@ -178,6 +180,23 @@ saved test + personality -> ordinary run (must pass) -> planMoments (one differe
 - **Kept apart:** `SavedTest.personas`, one report for each personality, dropped when the steps change. History, last result, issues, Trust Score and the release answer never read it. Work saved earlier has no such field and opens as before.
 - **Screens and words:** `apps/web/src/personas.ts` (Library and Report), `reports/persona-words.ts`; the `try` command and the MCP tool `try_as_user` call the same functions.
 - **Measured** by `npm run benchmark:personas` (`apps/web/src/persona-set/cases.ts`), written to `quality/personas.json` and shown by `quality-personas.ts`. The very first try is kept in `benchmark/personas/first-try.json`. Rules: decisions 142 to 149.
+
+## Failure simulation (Stage 9)
+
+```
+saved test -> ordinary run (must pass; WatchingDriver writes down what every press asks for and shows)
+   -> slow, offline, session, api: at the two last presses that ask the server something
+        FailureDriver: listen -> cause -> press -> watch the page -> mend -> facts -> outcome
+        "bad" -> the same once more -> bad both times: bad; otherwise undecided
+   -> double: tryMoment of @qa/personas (the impatient press), and a count of what was sent
+   -> report, kept on the saved test beside its proof
+```
+
+- **`packages/failures`** is pure. `model.ts` has the outcomes and every reason, `driver.ts` judges one press, `try.ts` runs it all. The verdict rules are not touched.
+- **The engines cause it** (`FailureSite`: `listen`, `asked`, `cause`, `mend`, `notice`, `typedIn`). In `runner-playwright` the network gate answers the page's own `fetch` and XHR requests itself (500, 401 or no connection), so a broken request never leaves the computer; a slow one is held up and then passes the same rules as ever. In the Lab, `runner-web/src/failures.ts` does it at the `fetch` of the frame, which is enough for our two demo apps.
+- **What was sent** is compared by a short mark of method, address and body, never kept as text.
+- **Kept apart** like the personalities: `SavedTest.failures`, dropped when the steps change, read by no verdict, history, issue or score.
+- **Screens and words:** `apps/web/src/failures.ts` on the shared Library box `trial.ts`, `reports/failure-words.ts`; the `break` command and the MCP tool `try_failures`. Measured by `npm run benchmark:failures` (`apps/web/src/failure-set/cases.ts`). Rules: decisions 150 to 156.
 
 ## Test model (`packages/core/src/model.ts`)
 

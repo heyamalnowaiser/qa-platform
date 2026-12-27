@@ -3,6 +3,7 @@ import { healInUse, HEALS_KEPT, parseHeals, type HealDecision, type HealRecord, 
 import { CHECKS_KEPT, parseChecks, type CheckResult } from '@qa/checks';
 import type { Cause, Locale, Note, ReasonCode, ResolvedLocator, Result, RunResult, TestCase } from '@qa/core';
 import type { GlossaryEntry } from '@qa/language';
+import { parseFailures, type FailureReport } from '@qa/failures';
 import { parsePersona, type PersonaReport } from '@qa/personas';
 import { isCurrent, parseProof, stepsMark, type Proof } from '@qa/proof';
 import type { ScenarioType } from '@qa/scenarios';
@@ -56,6 +57,8 @@ export interface SavedTest {
   proof?: Proof;
   /** What each tester personality found last, for the steps as they were then. Its runs are not runs of the test either. */
   personas?: PersonaReport[];
+  /** What the failure simulation found last, for the steps as they were then. No run of the test either. */
+  failures?: FailureReport;
   /** Set for a test made from a bug report: which one, and whether the bug was ever seen with these steps. */
   fromBug?: FromBug;
 }
@@ -190,6 +193,8 @@ export function parseWorkspace(raw: string): Workspace | null {
       if (proof) saved.proof = proof;
       const personas = Array.isArray(t.personas) ? (t.personas as unknown[]).slice(0, 10).flatMap((one) => parsePersona(one) ?? []) : [];
       if (personas.length > 0) saved.personas = personas.filter((one, i) => personas.findIndex((other) => other.persona === one.persona) === i);
+      const failures = parseFailures(t.failures);
+      if (failures) saved.failures = failures;
       const bug = parseFromBug(t.fromBug);
       if (bug) saved.fromBug = bug;
       ws.tests.push(saved);
@@ -302,6 +307,7 @@ export class WorkspaceStore {
       if (JSON.stringify([existing.test.startPath, existing.test.steps]) !== JSON.stringify([test.startPath, test.steps])) {
         delete existing.proof;
         delete existing.personas;
+        delete existing.failures;
       }
       existing.test = test;
       existing.title = test.title;
@@ -328,6 +334,15 @@ export class WorkspaceStore {
     // The test may have been edited or removed while its proof was running.
     if (!saved || !isCurrent(proof, saved.test)) return;
     saved.proof = proof;
+    this.commit();
+  }
+
+  /** Keeps what the failure simulation found, in place of what it found before. The test's last run and its history are not touched. */
+  recordFailures(id: string, report: FailureReport): void {
+    const saved = this.test(id);
+    // The test may have been edited or removed meanwhile.
+    if (!saved || report.steps !== stepsMark(saved.test)) return;
+    saved.failures = report;
     this.commit();
   }
 

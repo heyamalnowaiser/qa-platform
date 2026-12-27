@@ -8,6 +8,7 @@ import { LabChecks } from './lab-checks';
 import { isLocal, localApi, LocalError } from './local';
 import { dropPictures, picturesView } from './pictures';
 import { personaRunning } from './personas';
+import { trialRunning } from './trial';
 import { proofRunning } from './prove';
 import { currentProfile, currentProject, workspace } from './session';
 import { h } from './ui';
@@ -118,7 +119,7 @@ export function checksPage(locale: Locale, base: string, rerender: () => void): 
 
   const work = async (job: () => Promise<void>): Promise<void> => {
     if (state.running) return;
-    if (isRunning() || proofRunning() || personaRunning()) {
+    if (isRunning() || proofRunning() || personaRunning() || trialRunning()) {
       status.textContent = tr('localBusy');
       return;
     }

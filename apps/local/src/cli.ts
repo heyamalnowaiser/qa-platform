@@ -5,7 +5,8 @@ import { REPORT_MAX } from '@qa/authoring';
 import { CHECK_KINDS, RUNS_IN, type CheckKind } from '@qa/checks';
 import { hideSecrets, type Locale, type Result } from '@qa/core';
 import type { CriticLine, Critique } from '@qa/critic';
-import { bugAnswerLabel, checkName, critiqueLines, critiqueOf, critiqueText, personaLines, personaName, requirementLines, resultLabel, toCsv, toXlsx, workTables, TABLE_IDS, type TableId } from '@qa/reports';
+import { bugAnswerLabel, checkName, critiqueLines, critiqueOf, critiqueText, failureLines, personaLines, personaName, requirementLines, resultLabel, toCsv, toXlsx, workTables, TABLE_IDS, type TableId } from '@qa/reports';
+import { failureState } from '@qa/failures';
 import { PERSONAS, stateOf } from '@qa/personas';
 import { projectFrom } from './address';
 import { Desk, DeskError } from './desk';
@@ -33,6 +34,8 @@ const HELP = `QA Platform, command line
   try <project> <test>           do a saved test as another kind of user:
                                  --as new, --as impatient or --as keyboard (all three without it)
                                  Nothing is ever sent on a real site this way.
+  break <project> <test>         do a saved test while something really goes wrong: slow network, offline,
+                                 expired session, server error, double click. Only in the test browser.
   bug <project> <file|->         make a test from a written bug report (- reads what is piped in)
                                  It checks what should happen: it fails while the bug is there.
                                  --expected "<words>"  when the report does not say it
@@ -192,6 +195,13 @@ async function main(): Promise<number> {
       }
       print(word(locale, 'personaKept'));
       return states.includes('bug') ? 1 : states.every((one) => one === 'fine') ? 0 : 2;
+    }
+    if (command === 'break') {
+      if (!rest) throw new Usage('Which test? break <project> <test>');
+      const tried = await desk.tryFailures(project, rest, secretsFromEnv(), (n, of) => aside(`  ${n}/${of}`));
+      print(...failureLines(locale, tried.test, tried.report, tried.say), '', word(locale, 'personaKept'));
+      const state = failureState(tried.report, tried.test);
+      return state === 'bad' ? 1 : state === 'well' ? 0 : 2;
     }
     if (command === 'say') {
       if (!rest) throw new Usage('What should be tested? say <project> "<words>"');

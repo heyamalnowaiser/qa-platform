@@ -10,6 +10,7 @@ import { isRunning } from './lab';
 import { localApi, LocalError } from './local';
 import { proofRunning } from './prove';
 import { currentProfile, currentProject, lexiconFor, workspace } from './session';
+import { trialRunning } from './trial';
 import { h } from './ui';
 import type { SavedTest } from './workspace';
 
@@ -102,7 +103,7 @@ export function personaBox(locale: Locale, base: string, rerender: () => void): 
 
   const start = async (saved: SavedTest, persona: Persona, secrets: Record<string, string>): Promise<void> => {
     if (state.running) return;
-    if (isRunning() || checksRunning() || proofRunning()) {
+    if (isRunning() || checksRunning() || proofRunning() || trialRunning()) {
       status.textContent = tr('localBusy');
       return;
     }

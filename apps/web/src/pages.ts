@@ -4,9 +4,13 @@ import { coverPicker, type Covers } from './cover';
 import { bugAnswerLabel, BUG_TONE } from '@qa/reports';
 import { DEMO_PASSWORDS, EXAMPLE_VALUES, exportBox, saveFile } from './exports';
 import { LATER, measureLabel, noteText, resultLabel, t, type StringKey } from './i18n';
-import { labApi } from './lab';
-import { personaBox } from './personas';
-import { proofBox } from './prove';
+import { checksRunning } from './checks';
+import { isRunning, labApi } from './lab';
+import { failureTrial } from './failures';
+import { personaBox, personaRunning } from './personas';
+import { failureQuality } from './quality-failures';
+import { trialBox } from './trial';
+import { proofBox, proofRunning } from './prove';
 import { allPictures, dropPictures, pictures } from './pictures';
 import { SAMPLES, STARTER_IDS } from './samples';
 import { isLocal } from './local';
@@ -311,6 +315,9 @@ export function libraryPage(locale: Locale, base: string, rerender: () => void):
     page.append(h('details', { class: 'editor', 'data-testid': 'proof-about' }, h('summary', {}, tr('pfTitle')), h('p', {}, tr('pfIntro')), h('p', { class: 'muted' }, tr('pfSafe'))), proof.view);
     const personas = personaBox(locale, base, rerender);
     page.append(h('details', { class: 'editor', 'data-testid': 'persona-about' }, h('summary', {}, tr('psTitle')), h('p', {}, tr('psIntro')), h('p', { class: 'muted' }, tr('psRules'))), personas.view);
+    const busy = (): boolean => isRunning() || checksRunning() || proofRunning() || personaRunning();
+    const failures = trialBox(failureTrial(locale), locale, base, rerender, busy);
+    page.append(h('details', { class: 'editor', 'data-testid': 'failures-about' }, h('summary', {}, tr('fsTitle')), h('p', {}, tr('fsIntro')), h('p', { class: 'muted' }, tr('fsRules'))), failures.view);
     const body = h('tbody');
     for (const saved of tests) {
       const run = saved.lastRun;
@@ -339,12 +346,13 @@ export function libraryPage(locale: Locale, base: string, rerender: () => void):
           h('td', {}, result, run ? h('div', { class: 'muted' }, dateText(locale, run.at)) : null, run?.note && run.result !== 'passed' ? h('div', { class: 'muted', dir: 'auto' }, noteText(locale, run.note)) : null),
           h('td', { 'data-label': tr('pfColumn') }, proof.cell(saved)),
           h('td', { 'data-label': tr('psColumn') }, personas.cell(saved)),
+          h('td', { 'data-label': tr('fsColumn') }, failures.cell(saved)),
           h('td', { 'data-label': tr('trTitle') }, saved.type === 'automation' && saved.test.steps.length > 0 ? trustView(locale, saved, false) : null),
           h('td', {}, actions, features.length > 0 && saved.type === 'automation' ? covers(saved) : null),
         ),
       );
     }
-    page.append(trustAbout(locale), h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': tr('libTitle') }, h('table', { class: 'stack', 'data-testid': 'library-table' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, tr('libTest')), h('th', { scope: 'col' }, tr('libType')), h('th', { scope: 'col' }, tr('libLast')), h('th', { scope: 'col' }, tr('pfColumn')), h('th', { scope: 'col' }, tr('psColumn')), h('th', { scope: 'col' }, tr('trTitle')), h('th', { scope: 'col' }, tr('libActions')))), body)));
+    page.append(trustAbout(locale), h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': tr('libTitle') }, h('table', { class: 'stack', 'data-testid': 'library-table' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, tr('libTest')), h('th', { scope: 'col' }, tr('libType')), h('th', { scope: 'col' }, tr('libLast')), h('th', { scope: 'col' }, tr('pfColumn')), h('th', { scope: 'col' }, tr('psColumn')), h('th', { scope: 'col' }, tr('fsColumn')), h('th', { scope: 'col' }, tr('trTitle')), h('th', { scope: 'col' }, tr('libActions')))), body)));
   }
 
   const repairs = healBox(locale, rerender);
@@ -491,6 +499,6 @@ export function qualityPage(locale: Locale, base: string): HTMLElement {
     .catch(() => {
       slot.replaceChildren(h('p', { class: 'state error', role: 'alert' }, t(locale, 'qError')));
     });
-  page.append(healQuality(locale, base, (at) => dateText(locale, at)), proofQuality(locale, base, (at) => dateText(locale, at)), criticQuality(locale, base, (at) => dateText(locale, at)), personaQuality(locale, base, (at) => dateText(locale, at)), localQuality(locale, base, (at) => dateText(locale, at)));
+  page.append(healQuality(locale, base, (at) => dateText(locale, at)), proofQuality(locale, base, (at) => dateText(locale, at)), criticQuality(locale, base, (at) => dateText(locale, at)), personaQuality(locale, base, (at) => dateText(locale, at)), failureQuality(locale, base, (at) => dateText(locale, at)), localQuality(locale, base, (at) => dateText(locale, at)));
   return page;
 }

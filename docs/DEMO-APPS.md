@@ -10,6 +10,7 @@ Add these to a demo app's address, or to the Lab's own address (the Lab then tes
 |--------|---------|
 | `?bugs=B4` or `?bugs=B4,B7` | Turn on exactly these seeded bugs |
 | `?bugs=P1` | Turn on a problem that only a tester personality finds |
+| `?bugs=F1` | Turn on a problem that only shows when something goes wrong (failure simulation) |
 | `?bugs=none` | No bugs at all (the correct app) |
 | `?ui=H2` | Turn on a harmless UI change |
 | `?latency=450` | The app answers after this many milliseconds (default 120, at most 5000) |
@@ -66,6 +67,18 @@ Problems for the tester personalities (`?bugs=P1`): an ordinary run of the match
 | SHOP-P6 | "Apply" can have the focus, but no key presses it | keyboard |
 | SHOP-P7 | Nothing shows that "Add to cart" has the keyboard focus | keyboard (advice) |
 | SHOP-P8 | The coupon is lost when the page is left and opened again before the answer | impatient |
+
+Problems for the failure simulation (`?bugs=F1`). They show only when the network, the server or a quick hand goes wrong. Every action of both apps asks a small file beside the page (`server.json?send=...`) first, so that there is a real request to break; the file keeps nothing.
+
+| ID | Problem | Shows with |
+|----|---------|----------|
+| SHOP-F1 | An order the server refused is confirmed | server error |
+| SHOP-F2 | "Add to cart" says nothing | offline |
+| SHOP-F3 | The page waits for ever after a refused coupon | server error |
+| SHOP-F4 | A slow answer is waited for without any sign | slow network |
+| SHOP-F5 | The order is sent twice, and nothing shows it | double click |
+| SHOP-F6 | The coupon that was typed is gone | offline |
+| SHOP-F7 | An order that is not answered soon is sent a second time | slow network |
 
 Harmless UI changes:
 
@@ -124,6 +137,18 @@ Problems for the tester personalities:
 | CLINIC-P4 | No link leads to "My appointments" | new user (advice) |
 | CLINIC-P5 | Nothing on the screen says what the insurance field is for | new user (advice) |
 | CLINIC-P6 | The Tab key does not leave the insurance field | keyboard |
+
+Problems for the failure simulation:
+
+| ID | Problem | Shows with |
+|----|---------|----------|
+| CLINIC-F1 | Booking says nothing | expired session |
+| CLINIC-F2 | A payment is confirmed | expired session |
+| CLINIC-F3 | The insurance number that was typed is gone | server error |
+| CLINIC-F4 | Booking waits for ever | offline |
+| CLINIC-F5 | An answer that took long is thrown away | slow network |
+| CLINIC-F6 | Two quick presses pay twice, and nothing shows it | double click |
+| CLINIC-F7 | Signing in says nothing | server error |
 
 Harmless UI changes:
 
