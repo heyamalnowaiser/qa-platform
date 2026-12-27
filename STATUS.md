@@ -34,7 +34,7 @@ No new features. Delivered in four parts, each a pull request of its own. The ow
 
 ### Part B: what was done
 
-**Saved work** (decisions 198 to 201; `e2e/lab/saved-work.spec.ts`, `e2e/lab/leaving.spec.ts`, `e2e/local/saved-work.spec.ts`). Six ways to lose work or get a wrong result were found, and each is fixed with a test:
+**Saved work** (decisions 198 to 201 and 205; `e2e/lab/saved-work.spec.ts`, `e2e/lab/leaving.spec.ts`, `e2e/local/saved-work.spec.ts`). Six ways to lose work or get a wrong result were found, and each is fixed with a test:
 
 | What happened before | Now |
 |---|---|
@@ -44,6 +44,21 @@ No new features. Delivered in four parts, each a pull request of its own. The ow
 | The last change was lost when the local app was started anew | It is saved after the page has loaded again |
 | An import replaced everything without asking | It asks first, with numbers |
 | Leaving the Lab during a run made a good test end "inconclusive" | The run goes on unseen |
+
+Then another agent, which had not written this, read the result and found eight more gaps. Each is fixed with a test that failed before (`apps/web/src/local.test.ts`, `pictures.test.ts`, `workspace.test.ts`, `apps/local/src/store.test.ts`):
+
+| Gap | Now |
+|---|---|
+| A change made while the local app was off was gone after the next reload | It is kept and saved |
+| A change that could not be taken up again after a reload was dropped unsaid | It is said, and offered as a file |
+| Pictures were deleted although the change was refused | They go only after the change is saved |
+| A file that could not be opened counted as "no work" | The page says so, and nothing is written |
+| "Delete the copy" removed copies nobody had seen | Only the one that was shown |
+| From the 501st manual session on, the newest was cut off | Nothing saved is cut off |
+| A failed save could wait with no message | It is said, and the browser asks before the tab closes |
+| A long import could land in another project opened meanwhile | It stops |
+
+**Known and left:** two browser windows that save within the same few milliseconds can still overwrite each other.
 
 Work saved by every earlier version (nine files, written by the real code of each merge) opens whole.
 

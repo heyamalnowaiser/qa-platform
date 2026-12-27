@@ -92,14 +92,21 @@ export class Store {
   workspace(name: string): string | null {
     try {
       return readFileSync(this.workFile(name), 'utf8');
-    } catch {
-      return null;
+    } catch (error) {
+      // Only "there is no such file" means that there is no work yet. A file that is there and cannot be opened is never taken for that.
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+      throw error;
     }
   }
 
-  /** A mark of what is on disk now; it is another one after every change, whoever made it. */
+  /** The saved work with a mark of it, from one reading. The mark is another one after every change, whoever made it. */
+  work(name: string): { text: string | null; revision: string } {
+    const text = this.workspace(name);
+    return { text, revision: createHash('sha256').update(text ?? '').digest('hex') };
+  }
+
   revision(name: string): string {
-    return createHash('sha256').update(this.workspace(name) ?? '').digest('hex');
+    return this.work(name).revision;
   }
 
   /** Files that were seen to be readable, or were put aside, since this program started. */

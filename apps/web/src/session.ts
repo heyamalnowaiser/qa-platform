@@ -72,6 +72,8 @@ export async function bootLocal(): Promise<void> {
 
 export async function openProject(id: string): Promise<void> {
   if (!localStore) return;
+  // What is still on its way to the disk belongs to what is read now.
+  await localStore.settled(`workspace:${id}`);
   const data = await localApi.project(id);
   project = { info: data.project, site: data.site };
   projects = projects.some((entry) => entry.id === id) ? projects.map((entry) => (entry.id === id ? data.project : entry)) : [...projects, data.project];

@@ -2,7 +2,7 @@ import type { Locale } from '@qa/core';
 import { checkPicturesOf, isPicture, newId, PICTURE_MAX, picturesOf, type PictureStore } from '@qa/workspace';
 import { t } from './i18n';
 import { isLocal, LocalPictures } from './local';
-import { currentProject, workspace } from './session';
+import { currentProject, localStore, workspace } from './session';
 import { h } from './ui';
 
 /** Pictures in the browser's own database: far more room than the text storage, and still only on this device. */
@@ -89,11 +89,18 @@ export async function keepPicture(file: File): Promise<string | null> {
   }
 }
 
-/** Removes the pictures that `before` pointed at and nothing points at any more. */
+/**
+ * Removes the pictures that `before` pointed at and nothing points at any more. Only once the change is saved:
+ * the work that is still in its place would otherwise point at pictures that are gone.
+ */
 export function dropPictures(before: ReadonlySet<string>): void {
   const now = picturesOf(workspace.value);
   const gone = [...before].filter((id) => !now.has(id));
-  if (gone.length > 0) void pictures().remove(gone).catch(() => undefined);
+  if (gone.length === 0 || !workspace.stored) return;
+  // Taken now: another project may be open by the time the change is on the disk.
+  const [place, project] = [pictures(), currentProject()?.info.id];
+  const saved = localStore ? localStore.settled(project ? `workspace:${project}` : 'workspace') : Promise.resolve(true);
+  void saved.then((yes) => (yes ? place.remove(gone) : undefined)).catch(() => undefined);
 }
 
 /** What a person attached, for the export file. The visual check's own pictures stay here. */

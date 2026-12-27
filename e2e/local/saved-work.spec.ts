@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
@@ -47,7 +47,8 @@ test.describe('the work on this computer', () => {
     await page.getByTestId('glossary-value').fill('Cart');
     await page.getByTestId('glossary-add').click();
   };
-  const onDisk = (): string => readFileSync(file(), 'utf8');
+  /** Nothing until the first save. */
+  const onDisk = (): string => (existsSync(file()) ? readFileSync(file(), 'utf8') : '');
 
   test('two windows: the second to save is told, and the first one keeps its work', async ({ page, context }) => {
     await start();
@@ -105,5 +106,56 @@ test.describe('the work on this computer', () => {
     await word(page, 'after the restart');
     await expect.poll(onDisk, { timeout: 20_000 }).toContain('after the restart');
     await expect(page.getByTestId('glossary-list')).toContainText('after the restart');
+  });
+
+  test('a change made while the app was off survives when the next thing is not a save', async ({ page }) => {
+    await start();
+    await library(page);
+    await stop();
+    await word(page, 'while it was off');
+    await expect(page.getByTestId('save-problem')).toContainText('could not be saved');
+    await start();
+    // Any other call: the old pass makes the page load again.
+    await page.getByTestId('nav-lab').click();
+    await page.getByTestId('site-address').fill('http://127.0.0.1:1/');
+    await page.getByTestId('site-explore').click();
+    await expect.poll(onDisk, { timeout: 20_000 }).toContain('while it was off');
+    await page.getByTestId('nav-library').click();
+    await expect(page.getByTestId('glossary-list')).toContainText('while it was off');
+    await expect(page.getByTestId('save-problem')).toBeHidden();
+  });
+
+  test('a change that another program was faster than is said after the restart, and can be downloaded', async ({ page }) => {
+    await start();
+    await library(page);
+    await word(page, 'on the disk');
+    await expect.poll(onDisk).toContain('on the disk');
+    await stop();
+    await word(page, 'too late');
+    await expect(page.getByTestId('save-problem')).toContainText('could not be saved');
+    writeFileSync(file(), old());
+    await start();
+    await page.reload();
+    const problem = page.getByTestId('save-problem');
+    await expect(problem).toContainText('changed somewhere else');
+    const download = page.waitForEvent('download');
+    await page.getByTestId('unsaved-get').click();
+    expect(readFileSync(await (await download).path(), 'utf8')).toContain('too late');
+    // Another language draws the page again; the message stays until the person has read it.
+    await page.getByTestId('lang-switch').click();
+    await expect(problem).toBeVisible();
+    await page.getByTestId('unsaved-done').click();
+    await expect(problem).toBeHidden();
+  });
+
+  test('saved work that is there and cannot be opened is not shown as "nothing", and stays as it is', async ({ page }) => {
+    mkdirSync(file());
+    await start();
+    await page.addInitScript(() => window.top === window && localStorage.setItem('qa-platform:locale', 'en'));
+    await page.goto(`${APP}#/library`);
+    await expect(page.getByTestId('save-problem')).toContainText('could not be opened');
+    await word(page, 'new');
+    await expect(page.getByTestId('save-problem')).toContainText('could not be saved');
+    expect(statSync(file()).isDirectory()).toBe(true);
   });
 });
