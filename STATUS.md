@@ -40,6 +40,8 @@ Delivered in seven parts, each a pull request of its own. The owner has accepted
 
 **The first try was worse** and is kept in `benchmark/failures/first-try.json`: the same 28 of 28, but 44 false alarms in the local app, all "sent twice". The quick double press of our own engine, from Stage 8, was three presses. It is two now.
 
+**A wrong "handled well" was found later**, by a check that failed once on GitHub: on a slow computer the second press could come after the answer, and an app that sends twice looked fine. That is "not tried" now (decision 157). Everything was measured again after this change, and all numbers stayed the same.
+
 The personalities of Stage 8 use the same press, so they were measured again: still 30 of 30 found in the local app, 20 of 20 in the Lab, no false alarm. The table in "Stage 8" shows the numbers of then; "could not decide" for the impatient user in the local app is 58 now, not 60. Both measurements ran on GitHub's machines, split over eight at a time, because the owner's computer was too busy for tests that measure time.
 
 ### Part A: what it does not do
