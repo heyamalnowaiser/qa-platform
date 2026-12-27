@@ -1,0 +1,31 @@
+# Temporary, on this branch only: the new cases for the known gaps, with the engine before and after Stage 10. Never merged.
+name: Measure
+on:
+  push:
+    branches: [claude/stage-10-measure]
+permissions:
+  contents: read
+jobs:
+  part:
+    name: ${{ matrix.engine }} ${{ matrix.what }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [before, after]
+        what: ['explore-en G1,G2,G3', 'explore-en G4,G5,G6', 'explore-en G7,G8,G9', 'explore-en G10,G11,G12', 'explore-ar G1,G2,G3', 'explore-ar G4,G5,G6', 'explore-ar G7,G8,G9', 'explore-ar G10,G11,G12', critical, scenarios]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - if: matrix.engine == 'before'
+        run: git checkout 363ad669a6c97cc726340e57dc28107e68f7a5b1 -- packages/explorer packages/scenarios packages/runner-web/src/dom.ts
+      - run: |
+          read -r SHOW_GAPS SHOW_FAULTS <<< "$WHAT"
+          export SHOW_GAPS
+          if [ -n "$SHOW_FAULTS" ]; then export SHOW_FAULTS; else unset SHOW_FAULTS; fi
+          npx vitest run apps/web/src/gap-set/show --silent=false 2>&1 | grep -aoE "GAP .*|FAIL.*|Tests .*"
+        env: { WHAT: '${{ matrix.what }}' }
