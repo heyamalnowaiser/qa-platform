@@ -136,7 +136,7 @@ async function main(): Promise<number> {
       print(...critiqueLines(locale, lines, critique).map((line) => hideSecrets(line, hide)));
       return critique.findings.length > 0 || critique.read.length === 0 ? 2 : 0;
     }
-    if (!['explore', 'show', 'tests', 'run', 'try', 'say', 'bug', 'check', 'report'].includes(command)) throw new Usage(`Unknown command: ${command}`);
+    if (!['explore', 'show', 'tests', 'run', 'try', 'break', 'say', 'bug', 'check', 'report'].includes(command)) throw new Usage(`Unknown command: ${command}`);
     if (!wanted) throw new Usage(`Which project? ${command} <project>`);
     const project = desk.project(wanted);
     const step = (line: string, status: string): void => aside(`  [${status}] ${line}`);

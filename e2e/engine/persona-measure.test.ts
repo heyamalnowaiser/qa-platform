@@ -66,7 +66,7 @@ describe('tester personalities, measured', () => {
     await browser?.close();
     await site?.close();
     if (copy) rmSync(copy, { recursive: true, force: true });
-  });
+  }, 60_000);
 
   const onLab = async (test: TestCase, bugs: string, persona: Persona): Promise<PersonaReport> => {
     const host = new JsdomHost(DEMO_MOUNTS, `bugs=${bugs}`);
