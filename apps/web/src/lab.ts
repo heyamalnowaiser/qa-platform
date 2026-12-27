@@ -3,6 +3,7 @@ import { generatePlaywright, parsePlaywright } from '@qa/codegen';
 import { pagePath, runTest, type AppProfile, type Locale, type RunResult, type Step, type StepRecord, type StepStatus, type TestCase } from '@qa/core';
 import { DEFAULT_LIMITS, explore, type ExploreOptions } from '@qa/explorer';
 import { buildTestCase, closestChoices, stepSignature, testFromSteps, understand, type Choice, type ChoiceKind, type DraftStep, type Part, type QuestionOption, type Understanding } from '@qa/language';
+import { lookFor } from '@qa/situations';
 import { DomDriver, HealingDriver, type Heal, type HealStop } from '@qa/runner-web';
 import { scenariosFor as scenariosForTopic, type Scenario, type ScenarioCategory } from '@qa/scenarios';
 import { createBuilder, type BuilderKind } from './builder';
@@ -1209,7 +1210,7 @@ export function createLab(options: LabOptions): HTMLElement {
     const held = state.secrets.get(test.id);
     const filled: TestCase = held ? { ...test, steps: test.steps.map((step) => (step.kind === 'fill' && step.secret === 'ask' ? { ...step, value: held.get(step.id) ?? '' } : step)) } : test;
     const ready: TestCase = workspace.test(test.id)?.fromBug ? { ...filled, startPath: onThisVariant(filled.startPath), steps: filled.steps.map((step) => (step.kind === 'open' ? { ...step, path: onThisVariant(step.path) } : step)) } : filled;
-    const dom = new DomDriver(host, live ? { onTarget: point } : {});
+    const dom = lookFor(new DomDriver(host, live ? { onTarget: point } : {}), workspace.value.situations.filter((one) => one.appId === test.appId));
     const driver = healing ? new HealingDriver(dom) : dom;
     const current = state.current;
     const run = await runTest(ready, driver, {

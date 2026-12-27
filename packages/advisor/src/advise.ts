@@ -2,6 +2,7 @@ import type { Result } from '@qa/core';
 import { failureState } from '@qa/failures';
 import { stateOf } from '@qa/personas';
 import { isCurrent, stepsMark } from '@qa/proof';
+import { stateOfSituation } from '@qa/situations';
 import { healInUse, lastSessions, latestChecks, openDrops, resultOf, sessionResult, versionAt, versionNow, type SavedTest, type VersionMark, type Workspace } from '@qa/workspace';
 
 /**
@@ -17,7 +18,7 @@ export type Answer = 'go' | 'no-go' | 'needs-review';
 export const FRESH_DAYS = 7;
 const DAY = 86_400_000;
 
-export type EvidenceKind = 'test' | 'issue' | 'case' | 'check' | 'heal' | 'requirement' | 'drop';
+export type EvidenceKind = 'test' | 'issue' | 'case' | 'check' | 'heal' | 'requirement' | 'drop' | 'situation';
 export interface EvidenceRef {
   kind: EvidenceKind;
   id: string;
@@ -34,7 +35,7 @@ export interface EvidenceRef {
 export type Weight = 'no-go' | 'review' | 'note';
 
 /** Nothing was tested there. They come first. */
-export const UNTESTED = ['nothing-saved', 'only-by-hand', 'never-run', 'first-manual', 'case-open', 'requirement-bare', 'version-unknown', 'other-version', 'too-old', 'steps-changed', 'no-page-checks', 'no-failures', 'phones'] as const;
+export const UNTESTED = ['nothing-saved', 'only-by-hand', 'never-run', 'first-manual', 'case-open', 'requirement-bare', 'situation-never', 'situation-open', 'version-unknown', 'other-version', 'too-old', 'steps-changed', 'no-page-checks', 'no-failures', 'phones'] as const;
 /** Something was tested, and this came out. */
 export const FOUND = ['test-failed', 'issue-open', 'issue-minor', 'case-bad', 'no-verdict', 'bug-not-reproduced', 'page-check-failed', 'page-check-open', 'repair-waiting', 'repair-not-reviewed', 'repair-wrong', 'failure-bad', 'persona-bug', 'got-weaker', 'weak-test'] as const;
 export type ReasonCode = (typeof UNTESTED)[number] | (typeof FOUND)[number];
@@ -46,6 +47,8 @@ const WEIGHT: Record<ReasonCode, Weight> = {
   'first-manual': 'review',
   'case-open': 'review',
   'requirement-bare': 'review',
+  'situation-never': 'review',
+  'situation-open': 'review',
   'version-unknown': 'review',
   'other-version': 'review',
   'too-old': 'review',
@@ -166,6 +169,13 @@ export function adviseRelease(ws: Workspace, appId: string, now: number): Releas
   for (const feature of mine(ws.features))
     for (const requirement of feature.requirements)
       if (!auto.some((one) => one.requirementIds?.includes(requirement.id)) && !cases.some((one) => one.requirementIds.includes(requirement.id))) say('requirement-bare', { kind: 'requirement', id: requirement.id, title: requirement.text });
+
+  /* ---------- What the tests had to run into ---------- */
+  const runs = tests.flatMap((one) => (one.lastRun ? [{ testId: one.id, title: one.title, at: one.lastRun.at, looked: one.lastRun.looked }] : []));
+  for (const one of mine(ws.situations)) {
+    const is = stateOfSituation(one, runs);
+    if (is.state !== 'reached') say(is.state === 'never' ? 'situation-never' : 'situation-open', { kind: 'situation', id: one.id, title: one.text });
+  }
 
   /* ---------- Issues, repairs, page checks ---------- */
   for (const issue of mine(ws.issues)) {

@@ -9,6 +9,7 @@ import { healDecisionLabel, healReviewLabel } from './heal-words';
 import type { Cell, Sheet } from './sheet';
 import { failureBrief } from './failure-words';
 import { personaBrief } from './persona-words';
+import { conditionText, situationLabel, situationsOf, situationWhy } from './situation-words';
 import { strictChecks, strictWhat } from './strict-words';
 import { trustOf } from './trust';
 import { trustWords } from './trust-words';
@@ -16,8 +17,8 @@ import { noteText, pick, resultLabel, type Pair } from './words';
 
 /** The user's work as tables: the one source for the Excel file, the CSV files and the command line. */
 
-export type TableId = 'cases' | 'sessions' | 'bugs' | 'tests' | 'requirements' | 'checks' | 'heals' | 'release' | 'strictness';
-export const TABLE_IDS: readonly TableId[] = ['cases', 'sessions', 'bugs', 'tests', 'requirements', 'checks', 'heals', 'release', 'strictness'];
+export type TableId = 'cases' | 'sessions' | 'bugs' | 'tests' | 'requirements' | 'checks' | 'heals' | 'release' | 'strictness' | 'situations';
+export const TABLE_IDS: readonly TableId[] = ['cases', 'sessions', 'bugs', 'tests', 'requirements', 'checks', 'heals', 'release', 'strictness', 'situations'];
 
 const W = {
   cases: ['Manual cases', 'الحالات اليدوية'],
@@ -99,6 +100,9 @@ const W = {
   reason: ['Reason', 'السبب'],
   part: ['Part', 'القسم'],
   strictness: ['Strictness', 'الصرامة'],
+  situations: ['Situations', 'الحالات المطلوبة'],
+  situation: ['Situation', 'الحالة المطلوبة'],
+  readAs: ['How it was read', 'كيف انقرت'],
   happened: ['What happened', 'وش صار'],
   checksWas: ['Checks before', 'التحققات قبل'],
   checksNow: ['Checks now', 'التحققات الحين'],
@@ -210,6 +214,7 @@ export function workTables(ws: Workspace, options: TableOptions): Record<TableId
     checks: clean({ name: w('checks'), columns: cols('check', 'page', 'width', 'result', 'why', 'problems', 'when'), rows: checkRows }),
     heals: clean({ name: w('heals'), columns: cols('test', 'oldName', 'newName', 'decision', 'review', 'when'), rows: healRows }),
     release: clean({ name: w('release'), columns: cols('answer', 'part', 'weight', 'reason', 'evidence', 'id', 'when'), rows: releaseRows }),
+    situations: clean({ name: w('situations'), columns: cols('situation', 'readAs', 'result', 'why'), rows: situationsOf(ws, appId).map(({ one, is }): Cell[] => [one.text, one.condition ? conditionText(locale, one.condition) : '', situationLabel(locale, is.state), situationWhy(locale, is).join('\n')]) }),
     strictness: clean({ name: w('strictness'), columns: cols('test', 'happened', 'checksWas', 'checksNow', 'suiteChecks', 'suiteExact', 'suiteAbsent', 'suiteSkipped', 'when'), rows: strictRows }),
   };
 }

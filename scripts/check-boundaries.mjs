@@ -19,16 +19,17 @@ const ALLOWED = {
   'packages/failures': ['@qa/core', '@qa/personas', '@qa/proof'],
   'packages/explorer': ['@qa/core', '@qa/language'],
   'packages/scenarios': ['@qa/core', '@qa/language'],
-  'packages/workspace': ['@qa/core', '@qa/checks', '@qa/proof', '@qa/personas', '@qa/failures', '@qa/language', '@qa/scenarios'],
+  'packages/workspace': ['@qa/core', '@qa/checks', '@qa/proof', '@qa/personas', '@qa/failures', '@qa/language', '@qa/scenarios', '@qa/situations'],
   'packages/changes': [],
-  'packages/advisor': ['@qa/core', '@qa/checks', '@qa/failures', '@qa/personas', '@qa/proof', '@qa/workspace'],
-  'packages/reports': ['@qa/core', '@qa/changes', '@qa/advisor', '@qa/personas', '@qa/failures', '@qa/critic', '@qa/checks', '@qa/proof', '@qa/workspace'],
+  'packages/situations': ['@qa/core', '@qa/language'],
+  'packages/advisor': ['@qa/core', '@qa/situations', '@qa/checks', '@qa/failures', '@qa/personas', '@qa/proof', '@qa/workspace'],
+  'packages/reports': ['@qa/core', '@qa/situations', '@qa/changes', '@qa/advisor', '@qa/personas', '@qa/failures', '@qa/critic', '@qa/checks', '@qa/proof', '@qa/workspace'],
   'packages/authoring': ['@qa/core', '@qa/codegen', '@qa/explorer', '@qa/language', '@qa/workspace'],
-  'apps/local': ['@qa/core', '@qa/changes', '@qa/advisor', '@qa/personas', '@qa/failures', '@qa/critic', '@qa/proof', '@qa/authoring', '@qa/checks', '@qa/explorer', '@qa/language', '@qa/runner-playwright', '@qa/runner-web', '@qa/provider-openrouter', '@qa/workspace', '@qa/reports'],
-  'apps/web': ['@qa/core', '@qa/changes', '@qa/advisor', '@qa/personas', '@qa/failures', '@qa/critic', '@qa/proof', '@qa/authoring', '@qa/checks', '@qa/language', '@qa/codegen', '@qa/runner-web', '@qa/explorer', '@qa/scenarios', '@qa/workspace', '@qa/reports'],
+  'apps/local': ['@qa/core', '@qa/situations', '@qa/changes', '@qa/advisor', '@qa/personas', '@qa/failures', '@qa/critic', '@qa/proof', '@qa/authoring', '@qa/checks', '@qa/explorer', '@qa/language', '@qa/runner-playwright', '@qa/runner-web', '@qa/provider-openrouter', '@qa/workspace', '@qa/reports'],
+  'apps/web': ['@qa/core', '@qa/situations', '@qa/changes', '@qa/advisor', '@qa/personas', '@qa/failures', '@qa/critic', '@qa/proof', '@qa/authoring', '@qa/checks', '@qa/language', '@qa/codegen', '@qa/runner-web', '@qa/explorer', '@qa/scenarios', '@qa/workspace', '@qa/reports'],
 };
 // Engine packages must stay free of browser-only or Node-only runtime imports.
-const NO_PLATFORM = ['packages/core', 'packages/language', 'packages/codegen', 'packages/explorer', 'packages/scenarios', 'packages/provider-openrouter', 'packages/workspace', 'packages/reports', 'packages/checks', 'packages/authoring', 'packages/proof', 'packages/critic', 'packages/personas', 'packages/failures', 'packages/advisor', 'packages/changes'];
+const NO_PLATFORM = ['packages/core', 'packages/language', 'packages/codegen', 'packages/explorer', 'packages/scenarios', 'packages/provider-openrouter', 'packages/workspace', 'packages/reports', 'packages/checks', 'packages/authoring', 'packages/proof', 'packages/critic', 'packages/personas', 'packages/failures', 'packages/advisor', 'packages/changes', 'packages/situations'];
 
 function files(dir) {
   const out = [];

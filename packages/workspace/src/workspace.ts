@@ -9,6 +9,7 @@ import { isCurrent, parseProof, stepsMark, type Proof } from '@qa/proof';
 import type { ScenarioType } from '@qa/scenarios';
 import { caseFrom, newId, parseCases, parseFeatures, parseSessions, sessionFrom, lastSessions, sessionResult, type CaseDraft, type Feature, type ManualCase, type ManualSession, type SessionStep } from './manual';
 import type { KeyValueStore } from './storage';
+import { lookedIn, parseLooked, parseSituations, SITUATIONS_KEPT, type Looked, type Situation } from '@qa/situations';
 import { acceptDrop, emptyLedger, follow, parseLedger, type Ledger } from './strictness';
 import { cleanPages, visitedPages } from './visited';
 import { cleanVersion, parseVersions, versionNow, VERSIONS_KEPT, type Versions } from './versions';
@@ -38,6 +39,8 @@ export interface SavedRun {
   sawBug?: boolean;
   /** Every page a passing run was on (see ./visited). Runs of earlier versions do not have it. */
   pages?: string[];
+  /** Which must-reach situations this run looked for, and where it saw them. */
+  looked?: Looked;
 }
 
 export interface SavedTest {
@@ -125,6 +128,8 @@ export interface Workspace {
   versions: Versions;
   /** Added in Stage 9: how strict the tests are, and every change of it (see ./strictness). */
   ledger: Ledger;
+  /** Added in Stage 9: what the tests have to run into at least once, in the user's words. */
+  situations: Situation[];
 }
 
 export interface Baseline {
@@ -137,7 +142,7 @@ const KEY = 'workspace';
 /** Runs kept per test: enough to see a trend, small enough for a browser's storage. */
 export const HISTORY = 50;
 
-export const emptyWorkspace = (): Workspace => ({ version: 2, glossary: [], tests: [], issues: [], scenarios: {}, features: [], cases: [], sessions: [], checks: [], baselines: {}, heals: [], versions: {}, ledger: emptyLedger() });
+export const emptyWorkspace = (): Workspace => ({ version: 2, glossary: [], tests: [], issues: [], scenarios: {}, features: [], cases: [], sessions: [], checks: [], baselines: {}, heals: [], versions: {}, ledger: emptyLedger(), situations: [] });
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isLocale = (v: unknown): v is Locale => v === 'en' || v === 'ar';
@@ -192,7 +197,7 @@ export function parseWorkspace(raw: string): Workspace | null {
       if (!isObject(t) || !validTest(t.test) || !text(t.id, 80) || !text(t.title)) continue;
       const type: ScenarioType = t.type === 'manual' || t.type === 'first-manual' ? t.type : 'automation';
       const saved: SavedTest = { id: t.id, title: t.title, locale: t.test.locale, appId: t.test.appId, test: t.test, type, createdAt: typeof t.createdAt === 'number' ? t.createdAt : 0, history: Array.isArray(t.history) ? (t.history as unknown[]).filter((r): r is SavedRun => isObject(r) && typeof r.at === 'number').slice(-HISTORY).map(withPages) : [] };
-      if (isObject(t.lastRun)) saved.lastRun = t.lastRun as unknown as SavedRun;
+      if (isObject(t.lastRun)) saved.lastRun = withPages(t.lastRun as unknown as SavedRun);
       if (isObject(t.locators)) saved.locators = t.locators as Record<string, ResolvedLocator>;
       if (text(t.customCode, 100_000)) saved.customCode = t.customCode;
       if (text(t.scenarioId, 80)) saved.scenarioId = t.scenarioId;
@@ -222,6 +227,7 @@ export function parseWorkspace(raw: string): Workspace | null {
   ws.heals = parseHeals(data.heals);
   ws.versions = parseVersions(data.versions);
   ws.ledger = parseLedger(data.ledger);
+  ws.situations = parseSituations(data.situations);
   if (isObject(data.baselines)) for (const [key, b] of Object.entries(data.baselines)) if (key.length < 2100 && isObject(b) && typeof b.pictureId === 'string' && /^[a-z0-9][a-z0-9-]{0,59}$/.test(b.pictureId)) ws.baselines[key] = { pictureId: b.pictureId, at: count(b.at, 0) };
   if (isObject(data.scenarios)) {
     for (const [id, decision] of Object.entries(data.scenarios)) if (decision === 'accepted' || decision === 'rejected') ws.scenarios[id] = decision;
@@ -402,6 +408,20 @@ export class WorkspaceStore {
     if (last) saved.lastRun = last;
     if (locators && last === summary) saved.locators = locators;
     if (saved.fromBug) noteSeen(saved.fromBug, summary, saved.test);
+    this.commit();
+  }
+
+  /* ---------- Must-reach situations ---------- */
+
+  addSituation(given: Omit<Situation, 'id' | 'at'>, now = Date.now()): boolean {
+    if (this.data.situations.length >= SITUATIONS_KEPT || this.data.situations.some((one) => one.appId === given.appId && one.text === given.text)) return false;
+    this.data.situations.push({ ...given, id: newId('g'), at: now });
+    this.commit();
+    return true;
+  }
+
+  removeSituation(id: string): void {
+    this.data.situations = this.data.situations.filter((one) => one.id !== id);
     this.commit();
   }
 
@@ -687,9 +707,9 @@ export function locatorsOf(run: RunResult): Record<string, ResolvedLocator> {
 
 /** A list of pages that is not whole is dropped: the test then counts as "not recorded" and is always chosen. */
 function withPages(run: SavedRun): SavedRun {
-  const { pages, ...rest } = run;
-  const clean = cleanPages(pages);
-  return clean ? { ...rest, pages: clean } : rest;
+  const { pages, looked, ...rest } = run;
+  const [clean, seen] = [cleanPages(pages), parseLooked(looked)];
+  return { ...rest, ...(clean ? { pages: clean } : {}), ...(seen ? { looked: seen } : {}) };
 }
 
 export function summariseRun(test: TestCase, run: RunResult, healed = 0, bug?: Pick<FromBug, 'saw'>): SavedRun {
@@ -708,6 +728,8 @@ export function summariseRun(test: TestCase, run: RunResult, healed = 0, bug?: P
   if (saw !== undefined) summary.sawBug = saw;
   const pages = verdict.result === 'passed' ? visitedPages(run) : null;
   if (pages) summary.pages = pages;
+  const looked = lookedIn(run, test.steps.map((step) => step.id));
+  if (looked) summary.looked = looked;
   return summary;
 }
 

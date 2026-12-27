@@ -1,4 +1,4 @@
-import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, hideAcross, hideSecrets, holdsSecret, QUIET_MS, SETTLE_CAP_MS, unsupportedStep, valueMatches, type Driver, type Evidence, type PageSurvey, type Step, type StepObservation } from '@qa/core';
+import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, hideAcross, hideSecrets, holdsSecret, QUIET_MS, SETTLE_CAP_MS, unsupportedStep, valueMatches, type Driver, type Evidence, type PageSurvey, type Step, type StepObservation, type ValueSpec } from '@qa/core';
 import { nothingAsked, noticeOf, PageNetwork, typedState, type Asked, type NetFailure, type Notice } from './failures';
 import { PageFaults } from './faults';
 import { missingLabel } from './missing';
@@ -269,6 +269,11 @@ export class DomDriver implements Driver {
 
   async seesNow(text: string): Promise<boolean> {
     return findVisibleText(this.host.document(), text, this.dom) !== null;
+  }
+
+  async valueNow(label: string, expected: ValueSpec): Promise<boolean> {
+    const seen = labelledText(this.host.document(), label, this.dom);
+    return seen !== null && valueMatches(seen, label, expected);
   }
 
   async survey(): Promise<PageSurvey> {

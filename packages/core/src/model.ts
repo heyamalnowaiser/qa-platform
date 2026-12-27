@@ -226,6 +226,8 @@ export interface Evidence {
   structure?: string;
   /** Set when there is no picture because the driver could not be sure it hides the secret that was typed. */
   pictureLeftOut?: 'secret';
+  /** The user's must-reach situations that were looked for, by id, and whether each was on the screen (see @qa/situations). */
+  situations?: Record<string, boolean>;
 }
 
 export interface StepRecord {
@@ -332,6 +334,8 @@ export interface Driver {
   links?(): Promise<PageLink[]>;
   /** Is this text on the screen right now, by the same rule a visible-check uses, without waiting? Optional per driver. */
   seesNow?(text: string): Promise<boolean>;
+  /** Does this label show this value right now, by the rule of a value check, without waiting? Optional per driver. */
+  valueNow?(label: string, expected: ValueSpec): Promise<boolean>;
   /** Values that must never reach evidence, given before they are typed. A driver adds what it types into secret fields itself. */
   protect?(values: readonly string[]): void;
   /** Did the page show this value, anywhere the driver can read, when this evidence was taken? Asked when a value turns out to be a secret later on. */
