@@ -89,7 +89,10 @@ test('command line: add, explore, test in words, save, run again, check, report 
   expect((await qa(home, ['check', id, 'https://example.com/', '--kinds', 'ui'])).code).toBe(3);
 
   const report = await qa(home, ['report', id]);
-  expect(report.out).toContain('No. Something is failing');
+  // One answer everywhere: the release advice, with what was not tested before it.
+  expect(report.out).toContain('Can we release? No-go');
+  expect(report.out).toContain('Saved tests that failed in their last run: 1');
+  expect(report.out.indexOf('Not tested:')).toBeLessThan(report.out.indexOf('Can we release?'));
   expect(report.out).toContain('Automated tests: 2. Passed 1, failed 1');
   expect(report.out).toContain('Runs kept: 4, on 1 day(s).');
   expect(report.out).toContain('Not enough runs to speak of a trend');
@@ -260,7 +263,8 @@ test('MCP through the official client: tests only what the user added, answers w
     expect((await ask('check_page', { project: id, kinds: ['nonsense'] }).catch(() => ({ isError: true }))).isError).toBe(true);
     // Tests that are not saved leave no result; the page checks do.
     const report = (await ask('get_report', { project: id })).text;
-    expect(report).toContain('Not enough evidence');
+    expect(report).toContain('Nothing is saved for this app, so nothing was tested.');
+    expect(report).toContain('Can we release? Needs review');
     expect(report).toContain('Page checks, newest of each: 2');
     expect((await ask('get_open_issues', { project: id })).text).toContain('No open issue');
     // Two jobs at once: one browser, one job. The second is told so.
