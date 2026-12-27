@@ -1,7 +1,7 @@
 import type { AppProfile, Driver, Evidence, RunResult } from '@qa/core';
 import type { Lexicon } from '@qa/language';
 import { describe, expect, it } from 'vitest';
-import { isOnPage, lookedIn, lookFor, parseLooked, parseSituations, readSituation, stateOfSituation, type Condition, type Situation } from './index';
+import { isOnPage, lookedIn, lookFor, parseLooked, parseSituations, readSituation, stateOfSituation, type Condition, type Situation, type LookedEvidence } from './index';
 
 const profile: AppProfile = {
   id: 'shop', basePath: 'demo/shop/', macros: [], names: { en: 'Shop', ar: 'المتجر' },
@@ -72,7 +72,7 @@ describe('looking during a run', () => {
   it('asks the driver what is on the screen, not the text of the page, and writes it into the evidence', async () => {
     const driver = lookFor({ capture: () => Promise.resolve(evidence('/demo/shop/#/cart')), seesNow: () => Promise.resolve(false) } as unknown as Driver, list);
     // This driver cannot read values, so "d" is not in the answer at all.
-    expect((await driver.capture()).situations).toEqual({ a: false, b: true });
+    expect(((await driver.capture()) as LookedEvidence).situations).toEqual({ a: false, b: true });
   });
   it('leaves the evidence alone when there is nothing to look for', async () => {
     const driver = lookFor({ capture: () => Promise.resolve(evidence()) } as unknown as Driver, [one('c', null)]);
@@ -80,7 +80,7 @@ describe('looking during a run', () => {
   });
   it('a page that cannot be asked is not a "no", and the run goes on', async () => {
     const driver = lookFor({ capture: () => Promise.resolve(evidence()), seesNow: () => Promise.reject(new Error('gone')) } as unknown as Driver, list);
-    expect((await driver.capture()).situations).toEqual({ b: false });
+    expect(((await driver.capture()) as LookedEvidence).situations).toEqual({ b: false });
   });
   it('keeps the first step that reached it, over all attempts', () => {
     const run = { attempts: [{ steps: [{ stepId: 's1', evidence: { situations: { a: false, b: false } } }, { stepId: 's3', evidence: { situations: { a: true, b: false } } }] }, { steps: [{ stepId: 's2', evidence: { situations: { a: true } } }, { stepId: 's3', evidence: {} }] }] } as unknown as RunResult;
