@@ -241,6 +241,31 @@ Good to know:
 - Only the places your test goes through are tried. "Nothing went wrong" does not mean that there is nothing.
 - When you change the steps of the test, the old answers go away. Not for the Android and iOS runs.
 
+## When something goes wrong
+
+In the **Library**, press **Simulate failures** beside a saved test. The test is done again while one thing really goes wrong, one at a time:
+
+| Failure | What happens |
+|---|---|
+| **Slow network** | The answer to a press is held up for four seconds. |
+| **Offline** | The connection is cut just before the press. |
+| **Session expired** | The sign-in is no longer valid. Only when the test signs in first, or you saved a sign-in for the site. |
+| **Server error** | The server answers the press with an error. |
+| **Double click** | The press is done twice, quickly. |
+
+Each one ends in one of four answers:
+
+- **Handled well:** the app said that it did not work and kept what was typed, asked to sign in again, or showed that it was still working and then finished.
+- **Handled badly**, seen twice: it confirmed something the server refused, waited for ever, said nothing, lost what was typed, sent the same thing twice, showed no sign of waiting, or a check of the test failed afterwards.
+- **Could not decide:** for example, the app said something in words we do not know as an error. You see the words; you judge.
+- **Not tried:** with the reason. For example, no press of the test asks the server for anything. This is never counted as "handled well".
+
+Good to know:
+
+- The failure happens **only in the test browser**. Nothing is sent to a real website: a press that would order, pay, delete or send is not done.
+- A press that opens a whole new page is not tried: without a connection the browser shows its own page there, not the app's.
+- Your test, its last result, history, issues and Trust Score stay as they are. What was found stands in the Library, the Report and the "Tests" sheet of Excel and CSV.
+
 ## Command line and AI assistants
 
 Both use the engine of the local app, the same rules and the same saved work. They need the project folder and `npm install` once, like the app.
@@ -254,6 +279,7 @@ npm run qa -- explore <project>
 npm run qa -- say <project> "Click \"Cart\", check that \"Your cart is empty\" is visible"
 npm run qa -- run <project> all
 npm run qa -- try <project> <test> --as impatient
+npm run qa -- break <project> <test>
 npm run qa -- bug <project> report.txt --save
 npm run qa -- critic requirements.txt
 npm run qa -- check <project> --kinds accessibility,links
@@ -270,7 +296,7 @@ npm run qa -- report <project> --out work.xlsx
 
 The assistant is a program of its own with its own account and cost. QA Platform calls no AI and needs no key. What a tool answers, including text from your website, goes to that assistant.
 
-- **An assistant can** list your websites, read one, run a saved test, run a test written in words or made from a bug report (not saved), do a saved test as another kind of user, check a page, review requirements by the rules, and read the report and the open issues.
+- **An assistant can** list your websites, read one, run a saved test, run a test written in words or made from a bug report (not saved), do a saved test as another kind of user or while something goes wrong, check a page, review requirements by the rules, and read the report and the open issues.
 - **It cannot** add a website, approve a step that sends or changes data, accept a changed picture, or save, change or delete a test. These stay with you, in the app.
 - On a real site, a step that would send or change data is always held here, also for a site where you allowed it in the app. On your own computer (`localhost`) tests may press and type.
 - **Results** of saved tests and page checks appear in the app when you open or reload the project.
@@ -278,6 +304,7 @@ The assistant is a program of its own with its own account and cost. QA Platform
 
 ## What it cannot do yet
 
+- The failure simulation reads "it did not work" from known words in Arabic and English. An icon alone, a colour, or a message that is gone within a fifth of a second is not recognised. It breaks requests, not live connections (WebSocket).
 - The tester personalities do not judge looks or how easy something is, and they know three ways of being different, not every kind of person. A screen reader, a slow phone and a small screen are not among them.
 - A bug report about looks, speed, or something that happens only sometimes cannot become a test: there is no exact text or number to check. The line is shown as not understood.
 - The requirement rules cannot say whether a requirement is right or forgotten, and they compare two lines only when the words are nearly the same.

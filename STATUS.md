@@ -2,7 +2,54 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-26 (Stage 8, part C; see "Stage 8")
+Last updated: 2026-12-27 (Stage 9, part A; see "Stage 9")
+
+## Stage 9: stand-out features 7 to 10 and three chosen ideas (started 2026-12-27)
+
+Delivered in seven parts, each a pull request of its own. The owner has accepted neither Stage 8 nor Stage 9 yet.
+
+| Part | What | State |
+|---|---|---|
+| A | Failure simulation (feature 7) | DONE: this pull request |
+| B | Release advisor (feature 9) | not merged |
+| C | Coding-agent loop (feature 10) | not merged |
+| D | Change-aware testing (feature 8) | not merged |
+| E | Suite strictness ledger (idea A2) | not merged |
+| F | Must-reach situations (idea A1) | not merged |
+| G | Twin runs, Arabic and English (idea A5) | not merged |
+
+### Part A: what exists
+
+- **Library, "Simulate failures"**: a saved test is done again while one thing really goes wrong: slow network, offline, expired session, server error, double click. Each is caused at the two presses nearest to the last check.
+- Four answers: **handled well**, **handled badly** (seen in two runs), **could not decide**, **not tried**. All five failures always have a line, and "not tried" says why. The rules are decisions 150 to 157.
+- The failure exists only in the test browser. On a real site a press that sends something is not done.
+- Kept beside the test. Its last result, history, issues and Trust Score do not change.
+- Also in the Report, on the "Tests" sheet (Excel, CSV), on the command line (`break`) and in MCP (`try_failures`). On the site and in the local app.
+
+### Part A: measured (`npm run benchmark:failures`, shown on the Quality page)
+
+14 problems were put into the two demo apps, each with a test that passes in the ordinary run (28 of 28, in English and Arabic). The clean apps ran the 40 benchmark behaviours in both languages, 80 tests in each engine. We wrote the problems and the feature: development evidence, not an exam.
+
+| | Local app | Lab |
+|---|---|---|
+| Problems found and named rightly | 28 of 28 | 28 of 28 |
+| Clean apps: failures caused | 546 | 546 |
+| False alarms ("handled badly") | 0 | 0 |
+| Could not decide (all of them double clicks) | 62 | 62 |
+| Not tried (nothing to break) | 70 | 70 |
+
+**The first try was worse** and is kept in `benchmark/failures/first-try.json`: the same 28 of 28, but 44 false alarms in the local app, all "sent twice". The quick double press of our own engine, from Stage 8, was three presses. It is two now.
+
+**A wrong "handled well" was found later**, by a check that failed once on GitHub: on a slow computer the second press could come after the answer, and an app that sends twice looked fine. That is "not tried" now (decision 157). Everything was measured again after this change, and all numbers stayed the same.
+
+The personalities of Stage 8 use the same press, so they were measured again: still 30 of 30 found in the local app, 20 of 20 in the Lab, no false alarm. The table in "Stage 8" shows the numbers of then; "could not decide" for the impatient user in the local app is 58 now, not 60. Both measurements ran on GitHub's machines, split over eight at a time, because the owner's computer was too busy for tests that measure time.
+
+### Part A: what it does not do
+
+- "It did not work" is recognised from known words in Arabic and English. An icon alone, a colour, or a message that is gone within a fifth of a second is not.
+- A double press that puts two in the cart is "could not decide": only a person knows whether that is wanted.
+- It breaks requests, not live connections (WebSocket), and not whole page loads.
+- How often it is right on other websites was not measured. Web tests only, not phones. A problem found here does not become an issue by itself.
 
 ## Stage 8: stand-out features 4 to 6 (2026-12-26)
 
@@ -699,7 +746,7 @@ Checked again by hand on the live link:
 | 6 | Manual testing and reports, CLI, MCP | DONE (2026-12-26), waiting for the owner to accept it; see "Stage 6: result" |
 | 7 | Stand-out features 1 to 3 | DONE (2026-12-26), waiting for the owner to accept it; see "Stage 7" |
 | 8 | Stand-out features 4 to 6 | DONE (2026-12-26), waiting for the owner to accept it; see "Stage 8" |
-| 9 | Stand-out features 7 to 10, plus chosen new ideas | not started |
+| 9 | Stand-out features 7 to 10, plus chosen new ideas | IN PROGRESS; see "Stage 9" |
 | 10 | Hardening and final proof | not started |
 
 ## Stage 1: what exists

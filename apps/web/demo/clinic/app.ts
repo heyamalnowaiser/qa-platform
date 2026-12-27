@@ -5,7 +5,7 @@
  * As shipped it has no bugs switched on. All data lives in memory; the only
  * account is a demo account that exists nowhere else.
  */
-import { demoOptions, type DemoOptions } from '../shop/app';
+import { askServer, demoOptions, keepingTyped, type DemoOptions } from '../shop/app';
 
 type Lang = 'en' | 'ar';
 type MsgKind = 'ok' | 'bad';
@@ -37,6 +37,7 @@ const T = {
     insurance: 'Insurance number', applyInsurance: 'Apply insurance', insuranceOk: 'Insurance applied: 20% covered', insuranceExpired: 'This insurance has expired',
     insuranceUnknown: 'Insurance not found', pay: 'Confirm and pay', paid: 'Payment received',
     demoNote: 'Demo app for testing. No real doctors, patients or payments.',
+    wait: 'Please wait, still working', offline: 'No connection. Check your internet and try again', refused: 'Sorry, that did not work. Please try again', expired: 'Your session has ended. Sign in again',
   },
   ar: {
     clinic: 'موعد', doctors: 'الأطباء', mine: 'مواعيدي', account: 'حسابي', signOut: 'تسجيل الخروج',
@@ -48,6 +49,7 @@ const T = {
     insurance: 'رقم التأمين', applyInsurance: 'تطبيق التأمين', insuranceOk: 'تم تطبيق التأمين: تغطية 20%', insuranceExpired: 'انتهت صلاحية هذا التأمين',
     insuranceUnknown: 'التأمين غير موجود', pay: 'تأكيد ودفع', paid: 'تم استلام الدفع',
     demoNote: 'تطبيق تجريبي للاختبار. لا يوجد أطباء أو مراجعون أو مدفوعات حقيقية.',
+    wait: 'لحظة، جاري التنفيذ', offline: 'ما فيه اتصال. تأكد من الإنترنت وحاول مرة ثانية', refused: 'عذراً، ما ضبطت. حاول مرة ثانية', expired: 'انتهت الجلسة. سجّل الدخول من جديد',
   },
 } as const;
 
@@ -88,8 +90,44 @@ export function mountClinic(win: Window, options: DemoOptions = demoOptions(win.
     refused: false,
   };
 
-  const later = (fn: () => void): void => {
-    win.setTimeout(fn, options.latencyMs);
+  /** Actions the server has not answered yet. The same one is not sent again meanwhile. */
+  const flying = new Set<string>();
+  /** `often`: pressing it again gets an answer of its own ("you already booked this doctor"). */
+  const later = (what: string, fn: () => void, often = false): void => {
+    if (!often && flying.has(what)) return;
+    flying.add(what);
+    const redraw = (kind: MsgKind, text: string): void => {
+      state.message = { kind, text };
+      keepingTyped(document.getElementById('app'), render);
+    };
+    let late = false;
+    askServer(
+      win,
+      what,
+      options.latencyMs,
+      (reply) => {
+        flying.delete(what);
+        if (state.message?.text === t.wait) state.message = null;
+        // SEEDED PROBLEM CLINIC-F5: an answer that took long is thrown away.
+        if (bug('F5') && late) return render();
+        // SEEDED PROBLEM CLINIC-F2: a payment is confirmed although the session had ended.
+        if (reply === 'ok' || (bug('F2') && reply === 'expired' && what === 'pay')) return fn();
+        // SEEDED PROBLEM CLINIC-F1: when the session has ended, booking says nothing.
+        if (bug('F1') && reply === 'expired' && what.startsWith('book')) return;
+        // SEEDED PROBLEM CLINIC-F7: when the server fails, signing in says nothing.
+        if (bug('F7') && reply === 'refused' && what === 'sign-in') return;
+        // SEEDED PROBLEM CLINIC-F4: without a connection, booking waits for ever.
+        if (bug('F4') && reply === 'offline' && what.startsWith('book')) return redraw('ok', t.wait);
+        if (reply === 'expired') state.signedIn = false;
+        // SEEDED PROBLEM CLINIC-F3: when the server fails, the insurance number that was typed is gone.
+        if (bug('F3') && reply === 'refused') return say('bad', t.refused);
+        redraw('bad', t[reply]);
+      },
+      () => {
+        late = true;
+        redraw('ok', t.wait);
+      },
+    );
   };
   const money = (amount: number): string => `${Number.isInteger(amount) ? amount : amount.toFixed(2)} ${t.currency}`;
 
@@ -117,7 +155,7 @@ export function mountClinic(win: Window, options: DemoOptions = demoOptions(win.
       button.addEventListener('click', () => {
         const pressedAt = state.moves;
         const knownThen = state.booked.includes(doctor.id);
-        later(() => {
+        later(`book-${doctor.id}`, () => {
           // SEEDED PROBLEM CLINIC-P2: a booking is lost when the page is left before the answer.
           if (bug('P2') && state.moves !== pressedAt) return;
           // SEEDED BUG CLINIC-B1: a visitor who is not signed in can book.
@@ -138,7 +176,7 @@ export function mountClinic(win: Window, options: DemoOptions = demoOptions(win.
           // SEEDED BUG CLINIC-B14: nothing confirms the booking.
           if (bug('B14')) render();
           else say('ok', t.booked);
-        });
+        }, true);
       });
       const row = [el('strong', {}, doctor.name[lang]), el('span', { class: 'muted' }, doctor.field[lang]), el('span', {}, money(doctor.fee)), button];
       list.append(el('li', { class: 'doctor' }, ...(ui('H4') ? [el('div', { class: 'doctor', style: 'border:0;padding:0;flex:1' }, ...row)] : row)));
@@ -155,7 +193,7 @@ export function mountClinic(win: Window, options: DemoOptions = demoOptions(win.
       // SEEDED BUG CLINIC-B16: spaces inside the mobile number are not ignored.
       const typedMobile = bug('B16') ? mobile.value : mobile.value.replace(/\s+/g, '');
       const typedPin = pin.value;
-      later(() => {
+      later('sign-in', () => {
         // SEEDED BUG CLINIC-B20: sending an empty form does nothing at all.
         if (bug('B20') && typedMobile === '' && typedPin === '') return;
         // SEEDED BUG CLINIC-B12: an empty PIN is accepted.  SEEDED BUG CLINIC-B11: any PIN is accepted.
@@ -187,7 +225,7 @@ export function mountClinic(win: Window, options: DemoOptions = demoOptions(win.
       if (!doctor) return;
       const cancel = el('button', { type: 'button', class: 'quiet', 'aria-label': `${t.cancel}: ${doctor.name[lang]}` }, t.cancel);
       cancel.addEventListener('click', () =>
-        later(() => {
+        later(`cancel-${index}`, () => {
           // SEEDED BUG CLINIC-B7: the first appointment is cancelled, whichever one was chosen.
           state.booked.splice(bug('B7') ? 0 : index, 1);
           say('ok', t.cancelled);
@@ -205,7 +243,7 @@ export function mountClinic(win: Window, options: DemoOptions = demoOptions(win.
     apply.addEventListener('click', () => {
       // SEEDED BUG CLINIC-B18: the number is compared exactly, so small letters are refused.
       const typed = bug('B18') ? number.value.trim() : number.value.trim().toUpperCase();
-      later(() => {
+      later('insurance', () => {
         // SEEDED BUG CLINIC-B13: the insurance covers 2% instead of 20%.
         const rate = bug('B13') ? 0.02 : 0.2;
         // SEEDED PROBLEM CLINIC-P3: after the button was pressed with an empty field, no number is found any more.
@@ -248,7 +286,7 @@ export function mountClinic(win: Window, options: DemoOptions = demoOptions(win.
 
     const pay = el('button', { type: 'button' }, t.pay);
     pay.addEventListener('click', () =>
-      later(() => {
+      later('pay', () => {
         // SEEDED BUG CLINIC-B9: the appointments stay listed as unpaid after paying.
         if (!bug('B9')) {
           state.booked = [];
@@ -256,7 +294,8 @@ export function mountClinic(win: Window, options: DemoOptions = demoOptions(win.
         }
         state.coverRate = 0;
         say('ok', t.paid);
-      }),
+        // SEEDED PROBLEM CLINIC-F6: two quick presses pay twice, and nothing on the screen shows it.
+      }, bug('F6')),
     );
     section.append(pay);
     return section;

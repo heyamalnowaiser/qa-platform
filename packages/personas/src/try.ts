@@ -40,6 +40,40 @@ export function weigh(run: RunResult, driver: Pick<PersonaDriver, 'placed' | 'ha
   return result === 'blocked' ? 'stopped' : 'unclear';
 }
 
+/** One go through the test with one thing done differently (or nothing, for null). */
+async function goOnce(test: TestCase, driver: Driver & PersonaSite, moment: Moment | null, how: PersonaDriverOptions = {}): Promise<{ run: RunResult; as: PersonaDriver }> {
+  const as = new PersonaDriver(driver, test, moment, how);
+  return { run: await runTest(test, as), as };
+}
+
+/** The same thing done slowly, as a calm person would. */
+export const goCalmly = async (test: TestCase, driver: Driver & PersonaSite, moment: Moment): Promise<RunResult> => (await goOnce(test, driver, moment, { calm: true })).run;
+
+/**
+ * One moment, judged. Whatever fails twice is done once more calmly; only when that passes is it the
+ * haste, the address or the mouse that made the difference. Null when it was stopped.
+ * The failure simulation (@qa/failures) uses this as it is for its double press.
+ */
+export async function tryMoment(test: TestCase, driver: Driver & PersonaSite, moment: Moment, silent: ReadonlySet<string>, stopped: () => boolean = () => false): Promise<{ result: MomentResult; as: PersonaDriver } | null> {
+  let { run, as } = await goOnce(test, driver, moment, { silent });
+  if (stopped()) return null;
+  if (as.late) {
+    // There were no two quick presses on the control. That says nothing about the app, so it is done once more.
+    ({ run, as } = await goOnce(test, driver, moment, { silent }));
+    if (stopped()) return null;
+  }
+  let said = weigh(run, as);
+  if (said === 'suspect') {
+    const { result } = (await goCalmly(test, driver, moment)).verdict;
+    if (stopped()) return null;
+    said = result === 'passed' ? 'suspect' : result === 'failed' ? 'same-slowly' : 'unclear';
+  }
+  const saw = sawOf(run);
+  if (said === 'fine') return { as, result: { ...moment, outcome: 'fine' } };
+  if (said === 'suspect' && saw) return { as, result: { ...moment, outcome: 'bug', saw, ...(as.hard ? { fact: as.hard } : {}) } };
+  return { as, result: { ...moment, outcome: 'undecided', why: said === 'suspect' ? 'unclear' : said, ...(saw ? { saw } : {}) } };
+}
+
 /**
  * Does a saved test again as one personality. First the ordinary run: a test that does not pass by
  * itself says nothing about a personality. Then one difference at a time. Whatever then fails twice is
@@ -58,13 +92,8 @@ export async function tryPersona(test: TestCase, driver: Driver & PersonaSite, p
   const end = (rest: Partial<PersonaReport> = {}): PersonaReport => ({ ...report, at: now(), ...rest });
   if (!test.steps.some(isCheck)) return end({ why: 'no-checks', left: 0 });
 
-  const go = async (moment: Moment | null, how: PersonaDriverOptions = {}): Promise<{ run: RunResult; as: PersonaDriver }> => {
-    const as = new PersonaDriver(driver, test, moment, how);
-    return { run: await runTest(test, as), as };
-  };
-
   options.onEvent?.({ type: 'first' });
-  const first = await go(null, { look: persona === 'new' });
+  const first = await goOnce(test, driver, null, { look: persona === 'new' });
   if (stopped()) return null;
   if (first.run.verdict.result !== 'passed') {
     const { result, reason, failedStepId } = first.run.verdict;
@@ -75,26 +104,11 @@ export async function tryPersona(test: TestCase, driver: Driver & PersonaSite, p
 
   for (const [i, moment] of plan.moments.entries()) {
     options.onEvent?.({ type: 'moment', moment, n: i + 1, of: plan.moments.length });
-    let { run, as } = await go(moment, { silent: first.as.unanswered });
-    if (stopped()) return null;
-    if (as.late) {
-      // There were no two quick presses on the control. That says nothing about the app, so it is done once more.
-      ({ run, as } = await go(moment, { silent: first.as.unanswered }));
-      if (stopped()) return null;
-    }
+    const done = await tryMoment(test, driver, moment, first.as.unanswered, stopped);
+    if (!done) return null;
+    const { as, result } = done;
     for (const one of as.advice) if (!report.advice.some((known) => known.stepId === one.stepId && known.code === one.code)) report.advice.push(one);
     if (as.tabs > 0) report.tabs = (report.tabs ?? 0) + as.tabs;
-    let said = weigh(run, as);
-    let result: MomentResult;
-    if (said === 'suspect') {
-      const calm = await go(moment, { calm: true });
-      if (stopped()) return null;
-      said = calm.run.verdict.result === 'passed' ? 'suspect' : calm.run.verdict.result === 'failed' ? 'same-slowly' : 'unclear';
-    }
-    const saw = sawOf(run);
-    if (said === 'fine') result = { ...moment, outcome: 'fine' };
-    else if (said === 'suspect' && saw) result = { ...moment, outcome: 'bug', saw, ...(as.hard ? { fact: as.hard } : {}) };
-    else result = { ...moment, outcome: 'undecided', why: said === 'suspect' ? 'unclear' : said, ...(saw ? { saw } : {}) };
     report.moments.push(result);
   }
   return end();

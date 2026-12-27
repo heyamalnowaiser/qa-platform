@@ -6,7 +6,7 @@ import { REPORT_MAX } from '@qa/authoring';
 import { CHECK_KINDS, RUNS_IN, type CheckKind } from '@qa/checks';
 import { hideSecrets, type Locale } from '@qa/core';
 import { PERSONAS } from '@qa/personas';
-import { bugAnswerLabel, critiqueLines, critiqueOf, critiqueText, personaLines, requirementLines, resultLabel } from '@qa/reports';
+import { bugAnswerLabel, critiqueLines, critiqueOf, critiqueText, failureLines, personaLines, requirementLines, resultLabel } from '@qa/reports';
 import { DeskError, type Desk } from './desk';
 import { Busy } from './engine';
 import { secretsFromEnv } from './secrets';
@@ -111,6 +111,16 @@ export function buildMcp(desk: Desk): McpServer {
       guarded(extra.signal, async () => {
         const tried = await desk.tryAs(desk.project(input.project), input.test, input.as, secretsFromEnv());
         return answer(fromWebsite(personaLines(input.language, tried.test, tried.report, tried.say)), word(input.language, 'personaKept'));
+      }),
+  );
+
+  server.registerTool(
+    'try_failures',
+    { title: 'Try a saved test while something goes wrong', description: 'Does one saved test again while one thing around the app really fails, in the test browser only: slow network, offline, expired session, server error, double click. Says for each one: handled well, handled badly (seen twice), could not decide, or not tried and why. On a real site nothing is ever sent. Can take a few minutes. The answer is kept beside the test; its last result does not change.', inputSchema: { project, test: z.string().min(1).max(200).describe('Test id from list_saved_tests'), language }, annotations: TESTS },
+    (input, extra) =>
+      guarded(extra.signal, async () => {
+        const tried = await desk.tryFailures(desk.project(input.project), input.test, secretsFromEnv());
+        return answer(fromWebsite(failureLines(input.language, tried.test, tried.report, tried.say)), word(input.language, 'personaKept'));
       }),
   );
 

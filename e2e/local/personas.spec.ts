@@ -22,6 +22,8 @@ add.onclick=()=>{say('Tea added');fetch('/add',{method:'POST'}).catch(()=>{});};
 push.onclick=()=>{document.getElementById('top').innerHTML='<p>Pushed</p><p style="height:80px"></p>';};
 ping.onclick=()=>{say('Hello');navigator.sendBeacon('/beacon','x');new Image().src='/seen.png';};</script></body>`;
 
+const COUNT = `<!doctype html><title>Count</title><body><button id="b">Count</button><p id="out"></p><script>let n=0,d=0;const say=()=>{out.textContent=n+' presses, '+d+' double';};b.onclick=()=>{n++;say();};b.ondblclick=()=>{d++;say();};</script></body>`;
+
 let server: Server;
 let origin = '';
 let sent: string[] = [];
@@ -29,7 +31,7 @@ test.beforeAll(async () => {
   server = createServer((req, res) => {
     if (req.method !== 'GET') sent.push(`${req.method} ${req.url}`);
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    res.end(PAGE);
+    res.end(req.url === '/count' ? COUNT : PAGE);
   });
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
   origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
@@ -74,6 +76,18 @@ test('nothing is ever sent, on none of the ways, also where changes are allowed'
   const keys = await as(testOf(press('s1', 'Show offers'), sees('s2', 'Two offers')), 'keyboard', 'ask');
   expect(keys.moments).toMatchObject([{ way: 'keys', outcome: 'fine' }]);
   expect(sent).toEqual([]);
+});
+
+test('a quick double press is two presses, not three', async ({ browser }, info) => {
+  test.skip(info.project.name !== 'desktop', 'the engine has one browser size of its own');
+  const driver = new PlaywrightDriver({ baseUrl: origin, agentSource: AGENT, newContext: () => browser.newContext(), sendNothing: 'hold', screenshots: false, timeoutMs: 800 });
+  try {
+    await driver.reset('count');
+    expect(await driver.press({ id: 's1', kind: 'click', source: '', target: { name: 'Count' } }, 'twice')).toMatchObject({ status: 'ok' });
+    expect(await driver.seesNow('2 presses, 1 double')).toBe(true);
+  } finally {
+    await driver.close();
+  }
 });
 
 async function openLocal(page: Page, locale: 'en' | 'ar'): Promise<void> {

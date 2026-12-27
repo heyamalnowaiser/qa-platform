@@ -66,7 +66,7 @@ describe('tester personalities, measured', () => {
     await browser?.close();
     await site?.close();
     if (copy) rmSync(copy, { recursive: true, force: true });
-  });
+  }, 60_000);
 
   const onLab = async (test: TestCase, bugs: string, persona: Persona): Promise<PersonaReport> => {
     const host = new JsdomHost(DEMO_MOUNTS, `bugs=${bugs}`);
@@ -99,14 +99,14 @@ describe('tester personalities, measured', () => {
       const localClean = cleanJobs(PERSONAS);
       const labJobs = [...labCases.map((c) => () => onLab(c.test, c.one.problem, c.one.persona)), ...labClean.map((c) => () => onLab(c.test, 'none', c.persona))];
       const localJobs = [...cases.map((c) => () => onLocal(c.test, c.one.problem, c.one.persona)), ...localClean.map((c) => () => onLocal(c.test, 'none', c.persona))];
-      // Shared out over several programs (scripts/measure-personas.mjs): many runs in one slow each other down, and then
+      // Shared out over several programs (scripts/measure-parts.mjs): many runs in one slow each other down, and then
       // a quick press is not quick any more. One engine after the other, for the same reason.
-      const raw = process.env.PERSONA_RAW;
-      const [part = 0, parts = 1] = (process.env.PERSONA_SHARD ?? '0/1').split('/').map(Number);
+      const raw = process.env.MEASURE_RAW;
+      const [part = 0, parts = 1] = (process.env.MEASURE_SHARD ?? '0/1').split('/').map(Number);
       const mine = async (jobs: Array<() => Promise<PersonaReport>>, side: number): Promise<Array<PersonaReport | null>> => pool(jobs, side, async (job) => (jobs.indexOf(job) % parts === part ? job() : null));
       let labSaid: PersonaReport[];
       let localSaid: PersonaReport[];
-      if (raw && !process.env.PERSONA_SHARD) {
+      if (raw && !process.env.MEASURE_SHARD) {
         const all = readdirSync(raw).filter((name) => /^\d+\.json$/.test(name)).map((name) => JSON.parse(readFileSync(join(raw, name), 'utf8')) as Array<Array<PersonaReport | null>>);
         const joined = (which: number, count: number): PersonaReport[] => Array.from({ length: count }, (_, i) => all.map((one) => one[which]?.[i]).find((one) => one) as PersonaReport);
         [labSaid, localSaid] = [joined(0, labJobs.length), joined(1, localJobs.length)];

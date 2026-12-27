@@ -1,4 +1,4 @@
-import { accessibleName, browserAsks, clean, coverage, findClickable, findField, findVisibleText, isSecretField, isVisible, labelledText, leafTexts, linkTo, lookAtArabic, lookAtLayout, lookAtLinks, missingLabel, namelessOnScreen, PageFaults, surveyDocument, visibleText, type Coverage, type DomOptions, type MissingLabel, type PageArabic, type PageLayout } from '@qa/runner-web';
+import { accessibleName, browserAsks, clean, coverage, findClickable, findField, findVisibleText, isSecretField, isVisible, labelledText, leafTexts, linkTo, lookAtArabic, lookAtLayout, lookAtLinks, missingLabel, namelessOnScreen, noticeOf, PageFaults, typedState, surveyDocument, visibleText, type Coverage, type DomOptions, type MissingLabel, type Notice, type PageArabic, type PageLayout } from '@qa/runner-web';
 import type { PageLink, PageSurvey, ResolvedLocator, ValueSpec } from '@qa/core';
 import { AGENT_GLOBAL } from './agent-name';
 import type { BotSample, ClickInfo } from './safety';
@@ -133,6 +133,13 @@ const agent = {
   nameless(asked: string): 'no-words' | 'no-label' | null {
     const [kind, name] = JSON.parse(asked) as ['click' | 'fill', string];
     return namelessOnScreen(document, kind, name, DOM);
+  },
+  /* For the failure simulation: only reading. */
+  notice(): Notice {
+    return noticeOf(document, DOM);
+  },
+  typedIn(name: string): 'kept' | 'empty' | 'gone' {
+    return typedState(document, name, DOM);
   },
   /** What a select holds now. */
   chosen(): { value: string; label: string } {

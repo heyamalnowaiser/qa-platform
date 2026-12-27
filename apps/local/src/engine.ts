@@ -1,6 +1,7 @@
 import { chromium, type Browser, type BrowserContext } from '@playwright/test';
 import type { CheckResult } from '@qa/checks';
 import { robotsRules, runTest, type RunEvent, type RunResult, type Step, type TestCase } from '@qa/core';
+import { tryFailures, type FailureReport } from '@qa/failures';
 import { tryPersona, type Persona, type PersonaReport } from '@qa/personas';
 import { proveTest, type Proof } from '@qa/proof';
 import { exploreSite } from '@qa/explorer';
@@ -18,7 +19,7 @@ import type { Project, SiteData, Store } from './store';
  * test, or a sign-in window. Every job works on one project, which is one website the user named.
  */
 
-export type JobKind = 'explore' | 'run' | 'login' | 'check' | 'prove' | 'persona';
+export type JobKind = 'explore' | 'run' | 'login' | 'check' | 'prove' | 'persona' | 'failures';
 export type Send = (event: Record<string, unknown>) => void;
 
 interface Job {
@@ -236,12 +237,21 @@ export class Engine {
    * and even there every request that is not a plain read is stopped. Nothing of these runs is saved.
    */
   async persona(project: Project, test: TestCase, persona: Persona, send: Send, secrets: ReadonlyMap<string, string> = new Map()): Promise<PersonaReport | null> {
-    const job = this.begin('persona', project.id);
+    return this.trial('persona', project, test, send, secrets, (ready, driver, stopped) => tryPersona(ready, driver, persona, { stopped, onEvent: (event) => send(event.type === 'moment' ? { type: 'moment', way: event.moment.way, n: event.n, of: event.of } : { type: event.type }) }));
+  }
+
+  /** Does a saved test again while something around the app goes wrong, in the test browser only. The same rules as for a personality. */
+  async failures(project: Project, test: TestCase, send: Send, secrets: ReadonlyMap<string, string> = new Map()): Promise<FailureReport | null> {
+    return this.trial('failures', project, test, send, secrets, (ready, driver, stopped) => tryFailures(ready, driver, { stopped, onEvent: (event) => send(event) }));
+  }
+
+  private async trial<T>(kind: JobKind, project: Project, test: TestCase, send: Send, secrets: ReadonlyMap<string, string>, work: (test: TestCase, driver: PlaywrightDriver, stopped: () => boolean) => Promise<T | null>): Promise<T | null> {
+    const job = this.begin(kind, project.id);
     const demo = onlyDemo(project.origin, [test.startPath, ...test.steps.flatMap((step) => (step.kind === 'open' ? [step.path] : []))]);
-    const driver = new PlaywrightDriver({ screenshots: false, baseUrl: project.origin, agentSource: this.agentSource, newContext: this.contextFor(project), sendNothing: demo ? 'try' : 'hold' });
+    const driver = new PlaywrightDriver({ screenshots: false, baseUrl: project.origin, agentSource: this.agentSource, newContext: this.contextFor(project), sendNothing: demo ? 'try' : 'hold', signedIn: this.store.hasSession(project.id) });
     job.cancel = () => driver.close();
     try {
-      const found = await tryPersona(withSecrets(test, secrets), driver, persona, { stopped: () => job.stopped, onEvent: (event) => send(event.type === 'moment' ? { type: 'moment', way: event.moment.way, n: event.n, of: event.of } : { type: event.type }) });
+      const found = await work(withSecrets(test, secrets), driver, () => job.stopped);
       const report = found && hideEverywhere(found, secrets.values());
       send(report ? { type: 'done', report } : { type: 'stopped' });
       return report;

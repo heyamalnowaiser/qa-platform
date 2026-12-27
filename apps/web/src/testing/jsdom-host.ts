@@ -17,6 +17,8 @@ export class JsdomHost implements PageHost {
     /** Extra query added to every load, e.g. "latency=5&bugs=none". */
     private readonly extraQuery = '',
     private readonly origin = 'http://demo.test/',
+    /** The demo apps ask a server that answers at once. Without it they work by a timer, and there is no request that could go wrong. */
+    private readonly server = false,
   ) {}
 
   private url(path: string): URL {
@@ -58,6 +60,7 @@ export class JsdomHost implements PageHost {
     };
     for (const [name, value] of local) dom.window.localStorage.setItem(name, value);
     for (const [name, value] of session) dom.window.sessionStorage.setItem(name, value);
+    if (this.server) Object.assign(dom.window, { fetch: async () => new Response('{"ok":true}', { headers: { 'Content-Type': 'application/json' } }), Response });
     mount(dom.window as unknown as Window);
   }
 

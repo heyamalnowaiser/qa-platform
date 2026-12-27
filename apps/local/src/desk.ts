@@ -4,11 +4,12 @@ import { hideSecrets, type Locale, type Result, type RunResult, type Step, type 
 import type { SiteData } from '@qa/explorer';
 import { buildTestCase, detectLocale, lexiconFromMap, understand, type Understanding } from '@qa/language';
 import { baselineKey, bugAnswer, knownPasswords, locatorsOf, resultOf, savedBugAnswer, summariseRun, type BugAnswer, type FromBug, type SavedRun, type Workspace } from '@qa/workspace';
+import type { FailureReport } from '@qa/failures';
 import type { Persona, PersonaReport } from '@qa/personas';
 import { stepsMark } from '@qa/proof';
 import { isLoopback } from './address';
 import { WIDTHS, type CheckOrder, type WidthName } from './checks';
-import { checkTest, type Engine } from './engine';
+import { checkTest, type Engine, type Send } from './engine';
 import { isRelativePath } from './guard';
 import { putAway, workOf } from './inbox';
 import { hideEverywhere, runSecrets } from './secrets';
@@ -184,6 +185,19 @@ export class Desk {
 
   /** A saved test done the way a tester personality would. Kept beside the test, never as a run of it. */
   async tryAs(project: Project, wanted: string, persona: Persona, secrets: Readonly<Record<string, string>> = {}, onMoment?: (n: number, of: number) => void): Promise<{ test: TestCase; report: PersonaReport; say: (step: Step) => string }> {
+    const done = await this.trial(project, wanted, secrets, (test, send, values) => this.engine.persona(project, test, persona, send, values), onMoment);
+    putAway(this.store, project.id, { kind: 'persona', testId: done.test.id, report: done.report });
+    return done;
+  }
+
+  /** A saved test done again while something around the app goes wrong. Kept beside the test as well. */
+  async tryFailures(project: Project, wanted: string, secrets: Readonly<Record<string, string>> = {}, onStep?: (n: number, of: number) => void): Promise<{ test: TestCase; report: FailureReport; say: (step: Step) => string }> {
+    const done = await this.trial(project, wanted, secrets, (test, send, values) => this.engine.failures(project, test, send, values), onStep);
+    putAway(this.store, project.id, { kind: 'failures', testId: done.test.id, report: done.report });
+    return done;
+  }
+
+  private async trial<T>(project: Project, wanted: string, secrets: Readonly<Record<string, string>>, work: (test: TestCase, send: Send, values: ReadonlyMap<string, string>) => Promise<T | null>, onStep?: (n: number, of: number) => void): Promise<{ test: TestCase; report: T; say: (step: Step) => string }> {
     const saved = this.savedTest(project, wanted);
     const { about } = this.about(project);
     const test = checkTest(saved.test, project);
@@ -191,13 +205,12 @@ export class Desk {
     const values = runSecrets(secrets, test.steps);
     if (!values.ok) throw new DeskError('needs-secret', test.steps.filter((step) => step.kind === 'fill' && step.secret === 'ask' && !(step.id in secrets)).map((step) => step.id).join(', '));
     const report = await this.ask(
-      (send) => this.engine.persona(project, test, persona, send, values.values),
-      (event) => (event.type === 'done' ? (event.report as PersonaReport) : undefined),
+      (send) => work(test, send, values.values),
+      (event) => (event.type === 'done' ? (event.report as T) : undefined),
       (event) => {
-        if (event.type === 'moment') onMoment?.(Number(event.n), Number(event.of));
+        if (event.type === 'moment' || event.type === 'failure') onStep?.(Number(event.n), Number(event.of));
       },
     );
-    putAway(this.store, project.id, { kind: 'persona', testId: test.id, report });
     const hide = [...values.values.values(), ...this.hidden(project)];
     return { test, report, say: (step) => this.words(about, test, step, hide) };
   }
