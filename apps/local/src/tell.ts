@@ -68,17 +68,26 @@ export function readingLines(locale: Locale, reading: ReportReading, steps: read
   ];
 }
 
+const citedOf = (run: RunResult): RunResult['attempts'][number] | undefined => run.attempts.find((attempt) => attempt.number === run.verdict.citedAttempt);
+/** The step that decided, or the last one. */
+const decisive = (run: RunResult): RunResult['attempts'][number]['steps'][number] | undefined => citedOf(run)?.steps.find((one) => one.stepId === run.verdict.failedStepId) ?? citedOf(run)?.steps.at(-1);
+
+/** Every step in words with what became of it. It quotes the page. */
+export const stepLines = (locale: Locale, run: RunResult, lines: readonly string[]): string[] =>
+  lines.map((line, index) => {
+    const record = citedOf(run)?.steps.find((one) => one.index === index);
+    return `${index + 1}. [${record ? MARK[record.status] : ' '}] ${line}${record ? ` : ${noteText(locale, record.note)}` : ` (${word(locale, 'notRun')})`}`;
+  });
+
+/** The text on the page at the step that decided. All of it is the page's. */
+export const screenLines = (run: RunResult): string[] => decisive(run)?.evidence.visibleText.split('\n').map((line) => line.trim()).filter(Boolean) ?? [];
+
 /** What was done and seen. It quotes the page. */
 export function evidenceLines(locale: Locale, ran: Ran): string[] {
   const { run, lines } = ran;
-  const cited = run.attempts.find((attempt) => attempt.number === run.verdict.citedAttempt);
-  const steps = lines.map((line, index) => {
-    const record = cited?.steps.find((one) => one.index === index);
-    return `${index + 1}. [${record ? MARK[record.status] : ' '}] ${line}${record ? ` : ${noteText(locale, record.note)}` : ` (${word(locale, 'notRun')})`}`;
-  });
-  const last = cited?.steps.find((one) => one.stepId === run.verdict.failedStepId) ?? cited?.steps.at(-1);
-  const screen = last?.evidence.visibleText.split('\n').map((line) => line.trim()).filter(Boolean).slice(0, 15) ?? [];
-  return [`${word(locale, 'steps')}:`, ...steps, ...(last ? [`${word(locale, 'address')}: ${last.evidence.url}`] : []), ...(run.verdict.result !== 'passed' && screen.length > 0 ? [`${word(locale, 'screen')}:`, ...screen.map((line) => `  | ${line.slice(0, 200)}`)] : [])];
+  const last = decisive(run);
+  const screen = screenLines(run).slice(0, 15);
+  return [`${word(locale, 'steps')}:`, ...stepLines(locale, run, lines), ...(last ? [`${word(locale, 'address')}: ${last.evidence.url}`] : []), ...(run.verdict.result !== 'passed' && screen.length > 0 ? [`${word(locale, 'screen')}:`, ...screen.map((line) => `  | ${line.slice(0, 200)}`)] : [])];
 }
 
 export function checkLines(locale: Locale, check: CheckResult): string[] {
