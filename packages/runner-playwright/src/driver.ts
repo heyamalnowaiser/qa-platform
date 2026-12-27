@@ -1,6 +1,6 @@
 import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, hideAcross, holdsSecret, QUIET_MS, SETTLE_CAP_MS, unsupportedStep, valueMatches, type Driver, type Evidence, type PageLink, type PageSurvey, type Step, type StepObservation } from '@qa/core';
 import type { BrowserContext, ElementHandle, Page, Route } from '@playwright/test';
-import { QUICK_MS, sameAddress, type MissingLabel } from '@qa/runner-web';
+import { demoSends, nothingAsked, QUICK_MS, requestMark, sameAddress, type Asked, type MissingLabel, type NetFailure, type Notice } from '@qa/runner-web';
 import type { ClickProbe, FieldProbe, PageAgent } from './agent';
 import { AGENT_GLOBAL } from './agent-name';
 import { KeyboardHand } from './keyboard';
@@ -50,6 +50,8 @@ export interface PlaywrightDriverOptions {
   sendNothing?: 'hold' | 'try';
   /** How long the page is left alone after a press nobody waited for. */
   calmMs?: number;
+  /** The context starts with a sign-in the user saved for this site. */
+  signedIn?: boolean;
 }
 
 type Agent = PageAgent;
@@ -98,6 +100,10 @@ export class PlaywrightDriver implements Driver {
   private ignoring = false;
   /** A fault was put into this attempt: from here on no press may send anything, whatever the user allows in ordinary runs. */
   private faulted = false;
+
+  /** The failure that is being caused, and what the page asked for since `listen` (failure simulation). */
+  private failure: { kind: NetFailure; delayMs: number } | null = null;
+  private heard = nothingAsked();
 
   constructor(private readonly options: PlaywrightDriverOptions) {
     this.base = new URL(options.baseUrl);
@@ -176,6 +182,73 @@ export class PlaywrightDriver implements Driver {
     return (await this.ask<boolean>('pageFailed')) === true;
   }
 
+  /* ---------- Failures of the connection and the server (FailureSite in @qa/failures) ---------- */
+
+  /** The project keeps a sign-in for this site, so every attempt starts signed in. */
+  get signedIn(): boolean {
+    return this.options.signedIn ?? false;
+  }
+
+  async listen(): Promise<void> {
+    this.heard = nothingAsked();
+  }
+
+  async asked(): Promise<Asked> {
+    return { ...this.heard, sent: [...this.heard.sent] };
+  }
+
+  /** From now on this happens to every request a script of the page makes to the site. In this test browser only. */
+  async cause(kind: NetFailure, delayMs = 0): Promise<void> {
+    this.failure = { kind, delayMs };
+    if (kind === 'offline') await this.context?.setOffline(true);
+    if (kind === 'session') await this.context?.clearCookies();
+  }
+
+  async mend(): Promise<void> {
+    const was = this.failure;
+    this.failure = null;
+    if (was?.kind === 'offline') await this.context?.setOffline(false);
+  }
+
+  async notice(): Promise<Notice> {
+    const seen = await this.ask<Notice>('notice');
+    return { ...seen, texts: hideAcross(seen.texts, this.typed) };
+  }
+
+  async typedIn(name: string): Promise<'kept' | 'empty' | 'gone'> {
+    return this.ask('typedIn', name);
+  }
+
+  /**
+   * Writes a request down and does the failure to it. True when the request was dealt with here: then it never
+   * leaves this computer, whatever it would have sent. A slow one is only held up, and passes the rules below after that.
+   */
+  private async failed(route: Route, url: URL): Promise<boolean> {
+    const request = route.request();
+    if (!sameSite(url.hostname, this.base.hostname)) return false;
+    const { heard, failure } = this;
+    if (request.resourceType() === 'document') {
+      heard.pages++;
+      return false;
+    }
+    if (request.resourceType() !== 'fetch' && request.resourceType() !== 'xhr') return false;
+    const sends = !isRead(request.method()) || (this.options.sendNothing === 'try' && demoSends(url.href));
+    heard.asked++;
+    if (sends) heard.sent.push(requestMark(request.method(), url.href, request.postData() ?? ''));
+    if (!failure) return false;
+    heard.hit++;
+    if (sends) heard.hitSends++;
+    if (failure.kind === 'slow') {
+      heard.open++;
+      await sleep(failure.delayMs);
+      heard.open--;
+      return false;
+    }
+    if (failure.kind === 'offline') await route.abort('internetdisconnected');
+    else await route.fulfill({ status: failure.kind === 'api' ? 500 : 401, contentType: 'application/json', headers: { 'access-control-allow-origin': request.headers().origin ?? '*', 'access-control-allow-credentials': 'true' }, body: '{"error":"test"}' });
+    return true;
+  }
+
   /** Every request passes here. Two rules: the address bar stays on the named site, and an unapproved step sends nothing. */
   private async guard(route: Route): Promise<void> {
     const request = route.request();
@@ -192,6 +265,7 @@ export class PlaywrightDriver implements Driver {
           this.left = url.host;
           return await route.abort('blockedbyclient');
         }
+        if (await this.failed(route, url)) return;
         if (this.gate === 'closed' && !isRead(request.method())) {
           this.stops++;
           const mine = sameSite(url.hostname, this.base.hostname) || request.resourceType() === 'document';
@@ -219,6 +293,7 @@ export class PlaywrightDriver implements Driver {
     this.popups = [];
     this.ignoring = false;
     this.faulted = false;
+    this.failure = null;
     const context = await this.options.newContext();
     this.context = context;
     this.pictures = new PictureTaker(context);

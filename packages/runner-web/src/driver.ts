@@ -1,4 +1,5 @@
 import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, hideAcross, hideSecrets, holdsSecret, QUIET_MS, SETTLE_CAP_MS, unsupportedStep, valueMatches, type Driver, type Evidence, type PageSurvey, type Step, type StepObservation } from '@qa/core';
+import { nothingAsked, noticeOf, PageNetwork, typedState, type Asked, type NetFailure, type Notice } from './failures';
 import { PageFaults } from './faults';
 import { missingLabel } from './missing';
 import { browserAsks, QUICK_MS, linkTo, namelessOnScreen, sameAddress } from './persona';
@@ -119,6 +120,47 @@ export class DomDriver implements Driver {
 
   async pageFailed(): Promise<boolean> {
     return this.faultsHere().pageFailed();
+  }
+
+  /* ---------- Failures of the connection and the server (FailureSite in @qa/failures) ---------- */
+
+  /** One per loaded page, like the faults. Only pages that are asked about get one. */
+  private network: { doc: Document; page: PageNetwork } | null = null;
+
+  private networkHere(): PageNetwork {
+    const doc = this.host.document();
+    if (this.network?.doc !== doc) {
+      const view = doc.defaultView;
+      if (!view) throw new Error('The page under test is not reachable');
+      this.network = { doc, page: new PageNetwork(view as Window & typeof globalThis) };
+    }
+    return this.network.page;
+  }
+
+  async listen(): Promise<void> {
+    this.networkHere().listen();
+  }
+
+  /** A page that was loaded again since then has asked for a whole page. */
+  async asked(): Promise<Asked> {
+    return this.network?.doc === this.host.document() ? this.network.page.asked() : { ...nothingAsked(), pages: 1 };
+  }
+
+  async cause(kind: NetFailure, delayMs = 0): Promise<void> {
+    this.networkHere().cause(kind, delayMs);
+  }
+
+  async mend(): Promise<void> {
+    if (this.network?.doc === this.host.document()) this.network.page.mend();
+  }
+
+  async notice(): Promise<Notice> {
+    const seen = noticeOf(this.host.document(), this.dom);
+    return { ...seen, texts: hideAcross(seen.texts, this.secrets) };
+  }
+
+  async typedIn(name: string): Promise<'kept' | 'empty' | 'gone'> {
+    return typedState(this.host.document(), name, this.dom);
   }
 
   private async waitFor<T>(probe: () => T | null): Promise<T | null> {

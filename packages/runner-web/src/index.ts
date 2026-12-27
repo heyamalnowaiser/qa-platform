@@ -7,3 +7,4 @@ export * from './cover';
 export * from './look';
 export * from './faults';
 export * from './persona';
+export * from './failures';
