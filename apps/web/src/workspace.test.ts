@@ -4,7 +4,7 @@ import { adviseRelease } from '@qa/advisor';
 import type { RunResult, TestCase } from '@qa/core';
 import type { KeyValueStore } from './storage';
 import { stepsMark, type Proof } from '@qa/proof';
-import { codeWithoutSecrets, emptyWorkspace, exportWorkspace, homeSummary, importWorkspace, parseWorkspace, WorkspaceStore } from './workspace';
+import { codeWithoutSecrets, emptyWorkspace, exportWorkspace, homeSummary, importWorkspace, parseWorkspace, WorkspaceStore, type Workspace } from './workspace';
 
 class MemoryStore implements KeyValueStore {
   data = new Map<string, string>();
@@ -270,6 +270,62 @@ describe('saved work that cannot be read is never lost without a word', () => {
     expect(store.get('workspace')).toBe('broken');
     ws.letUnreadGo();
     expect(new WorkspaceStore(store).value.tests.map((t) => t.id)).toEqual(['new']);
+  });
+
+  it('lets go only of the copy that was shown; an older one is shown next', () => {
+    const store = new MemoryStore();
+    store.set('workspace', 'broken A');
+    new WorkspaceStore(store).saveTest(test('a'));
+    store.set('workspace', 'broken B');
+    const ws = new WorkspaceStore(store);
+    ws.saveTest(test('b'));
+    const first = ws.unread?.raw;
+    ws.letUnreadGo();
+    expect([first, ws.unread?.raw].sort()).toEqual(['broken A', 'broken B']);
+    ws.letUnreadGo();
+    expect(ws.unread).toBeNull();
+    expect(new WorkspaceStore(store).unread).toBeNull();
+  });
+
+  it('starting again with every place for a copy taken keeps the copies', () => {
+    const store = new MemoryStore();
+    for (const raw of ['one', 'two', 'three', 'four']) {
+      store.set('workspace', raw);
+      new WorkspaceStore(store);
+    }
+    const ws = new WorkspaceStore(store);
+    expect(ws.unread).toMatchObject({ raw: 'four', kept: false });
+    ws.letUnreadGo();
+    ws.saveTest(test('new'));
+    expect(ws.unread).toMatchObject({ kept: true });
+    expect(new WorkspaceStore(store).value.tests.map((t) => t.id)).toEqual(['new']);
+  });
+
+  it('the newest manual session is there however many came before, and long code is not dropped unsaid', () => {
+    const base = JSON.parse(whole()) as Workspace;
+    const old = JSON.parse(readFileSync(new URL('./testing/old-work/stage-9.json', import.meta.url), 'utf8')) as Workspace;
+    const [session] = old.sessions;
+    if (!session || !base.tests[0]) throw new Error('nothing to copy');
+    base.sessions = Array.from({ length: 700 }, (_, i) => ({ ...session, id: `s-${i}` }));
+    base.tests[0].customCode = 'x'.repeat(150_000);
+    const store = new MemoryStore();
+    store.set('workspace', JSON.stringify(base));
+    const ws = new WorkspaceStore(store);
+    expect(ws.unread).toBeNull();
+    expect(ws.value.sessions.at(-1)?.id).toBe('s-699');
+    expect(ws.value.tests[0]?.customCode).toHaveLength(150_000);
+    base.tests[0].customCode = 'x'.repeat(1_000_001);
+    expect(importWorkspace(JSON.stringify(base), [])?.lost).toBe(1);
+  });
+
+  it('knows whether what is here is what is saved', () => {
+    const store = new MemoryStore();
+    const ws = new WorkspaceStore(store);
+    ws.saveTest(test('a'));
+    expect(ws.stored).toBe(true);
+    store.set = () => undefined;
+    ws.saveTest(test('b'));
+    expect(ws.stored).toBe(false);
   });
 
   it('takes up what another window saved, so neither writes over the other', () => {

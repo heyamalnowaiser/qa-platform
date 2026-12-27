@@ -8,7 +8,7 @@ import { h } from './ui';
  * and, beside it, the result on the cases used while building. Both are read from the files the runs wrote, so this
  * table cannot say anything else than the parts below it.
  */
-export const LATEST_EXAM = 'held-out-run-2';
+export const LATEST_EXAM = 'held-out-run-3';
 type Words = readonly [english: string, arabic: string];
 interface Row {
   id: string;

@@ -30,7 +30,7 @@ import { personaQuality } from './quality-personas';
 import { proofQuality } from './quality-proof';
 import { healBox } from './heals';
 import { trustAbout, trustView } from './trust';
-import { currentProfile, lexiconFor, workspace } from './session';
+import { currentProfile, currentProject, lexiconFor, workspace } from './session';
 import { h } from './ui';
 import { exportWorkspace, homeSummary, importWorkspace, picturesOf, savedBugAnswer, type ImportFile, type SavedTest } from './workspace';
 
@@ -287,8 +287,8 @@ export function libraryPage(locale: Locale, base: string, rerender: () => void):
     const bring = async (): Promise<void> => {
       const read = importWorkspace(await chosen.text(), DEMO_PASSWORDS);
       if (!read) return say('libImportBad');
-      const { tests, issues, features, cases, sessions, checks, situations, glossary } = workspace.value;
-      if ([tests, issues, features, cases, sessions, checks, situations, glossary].some((list) => list.length > 0) || read.lost > 0) {
+      const { ledger, ...own } = workspace.value;
+      if ([...Object.values(own), ledger.base, ledger.log].some((part) => Object.keys(part).length > 0) || read.lost > 0) {
         const replace = h('button', { type: 'button', class: 'danger', 'data-testid': 'import-yes' }, tr('libImportYes'));
         replace.addEventListener('click', () => void take(read).catch(() => say('libImportBad')));
         const leave = h('button', { type: 'button', class: 'ghost', 'data-testid': 'import-no' }, tr('cancel'));
@@ -302,10 +302,14 @@ export function libraryPage(locale: Locale, base: string, rerender: () => void):
       }
       await take(read);
     };
+    const project = currentProject()?.info.id;
+    const place = pictures();
     const take = async (read: ImportFile): Promise<void> => {
-      const before = picturesOf(workspace.value);
       let missing = 0;
-      for (const [id, picture] of Object.entries(read.pictures)) await pictures().put(id, picture).catch(() => missing++);
+      for (const [id, picture] of Object.entries(read.pictures)) await place.put(id, picture).catch(() => missing++);
+      // Many pictures take a while. The person said yes for the project that was open then, not for the one that is open now.
+      if (currentProject()?.info.id !== project) return say('libImportMoved');
+      const before = picturesOf(workspace.value);
       workspace.replace(read.workspace);
       dropPictures(before);
       if (missing === 0) return say('libImported');

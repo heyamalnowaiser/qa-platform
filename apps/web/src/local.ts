@@ -35,12 +35,15 @@ export class LocalError extends Error {
   }
 }
 
+/** Puts what has not reached the disk where the next load of the page finds it. False when that is not possible. */
+let keepUnsaved = (): boolean => true;
+
 async function ask(method: string, path: string, body?: unknown): Promise<Response> {
   const response = await fetch(path, { method, headers: { 'X-QA-Token': TOKEN ?? '', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   if (!response.ok) {
     const problem = (await response.json().catch(() => ({}))) as { error?: string };
     // The local app was restarted since this page was opened, so the page's pass is old: one fresh load gets the new one.
-    if (problem.error === 'no-token' && Date.now() - Number(sessionStorage.getItem('qa-reloaded') ?? 0) > 10_000) {
+    if (problem.error === 'no-token' && Date.now() - Number(sessionStorage.getItem('qa-reloaded') ?? 0) > 10_000 && keepUnsaved()) {
       sessionStorage.setItem('qa-reloaded', String(Date.now()));
       window.location.reload();
     }
@@ -104,22 +107,74 @@ export const localApi = {
 const LEFT = 'qa-left:';
 
 /**
+ * Work that is not on the disk. "changed-elsewhere": another window saved first. "came-between": the same,
+ * found out only after the page had loaded again. Anything else: the local app could not be reached or could not write.
+ */
+export interface Unsaved {
+  code: string;
+  name: string;
+  value: string;
+}
+const lost = (code: string): boolean => code === 'changed-elsewhere' || code === 'came-between';
+
+/**
  * Saved work kept by the local app in a folder on this computer, instead of in the browser.
  * Reads come from memory (filled when a project is opened); every change is sent to the
- * local app in order, and only the newest of those that wait. A failed save is reported, never swallowed.
+ * local app in order, and only the newest of those that wait. A change stays in `unsaved` until the
+ * disk has it, so that it can be sent again, and a failed save is reported, never swallowed.
  */
 export class LocalWorkspaceStore implements KeyValueStore {
   private readonly cache = new Map<string, string>();
   /** What is on disk as far as this window knows, so that it never writes over the work of another one. */
   private readonly revisions = new Map<string, string>();
   private readonly waiting = new Map<string, string>();
-  private sending = false;
-  /** Called when a save did not reach the disk, so the interface can say so. "changed-elsewhere": another window saved first. */
-  onError: ((code: string) => void) | null = null;
+  private readonly unsaved = new Map<string, { value: string; code: string | null }>();
+  private sending: Promise<void> | null = null;
+  /** The page is on its way to a new load, and everything unsaved is kept for it. */
+  private leaving = false;
+  private listener: ((problem: Unsaved | null) => void) | null = null;
+  private problem: Unsaved | null = null;
 
-  /** Something is still on its way to the disk. */
+  constructor() {
+    keepUnsaved = () => {
+      if (!this.keep()) return false;
+      this.leaving = true;
+      // The page is still here when the person chose to stay.
+      setTimeout(() => (this.leaving = false), 5000);
+      return true;
+    };
+  }
+
+  /** Called when a save did not reach the disk, so the interface can say so, and with null when it did after all. What went wrong before somebody listened is told at once. */
+  set onError(listener: ((problem: Unsaved | null) => void) | null) {
+    this.listener = listener;
+    if (this.problem) listener?.(this.problem);
+  }
+
+  private tell(problem: Unsaved | null): void {
+    this.problem = problem;
+    this.listener?.(problem);
+  }
+
+  /** The person has read it, or has the change as a file. */
+  letGo(): void {
+    this.tell(null);
+  }
+
+  /** The saved work is there and could not be opened: nothing here may look like "there is none". */
+  cannotOpen(): void {
+    this.tell({ code: 'cannot-open', name: '', value: '' });
+  }
+
+  /** Something is not on the disk yet and would be gone with the page. */
   get saving(): boolean {
-    return this.sending || this.waiting.size > 0;
+    return !this.leaving && [...this.unsaved.values()].some((one) => one.code === null || !lost(one.code));
+  }
+
+  /** Waits until nothing is on its way any more. True when the last change of this work is on the disk. */
+  async settled(key: string): Promise<boolean> {
+    while (this.sending) await this.sending;
+    return !this.unsaved.has(LocalWorkspaceStore.nameOf(key) ?? '');
   }
 
   private static nameOf(key: string): string | null {
@@ -127,17 +182,31 @@ export class LocalWorkspaceStore implements KeyValueStore {
     return key.startsWith('workspace:') ? key.slice('workspace:'.length) : null;
   }
 
+  /** Keeps every unsaved change for the next load of this page in this tab. */
+  keep(): boolean {
+    try {
+      for (const [name, { value, code }] of this.unsaved) if (code === null || !lost(code)) sessionStorage.setItem(LEFT + name, JSON.stringify({ base: this.revisions.get(name) ?? '', value }));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   /** Puts what the local app has on disk into memory, without writing it back. */
   load(key: string, value: string | null, revision: string): void {
     const name = LocalWorkspaceStore.nameOf(key);
-    if (name) this.revisions.set(name, revision);
-    // A change that was on its way when the local app had been started anew is taken up again, if nothing came between.
-    const left = name ? sessionStorage.getItem(LEFT + name) : null;
-    if (name && left !== null) {
+    if (name) {
+      // A change that did not reach the disk, in this page or before it was loaded again, is taken up again if nothing came between.
+      const here = this.unsaved.get(name);
+      const left = sessionStorage.getItem(LEFT + name);
       sessionStorage.removeItem(LEFT + name);
-      const change = JSON.parse(left) as { base: string; value: string };
-      if (change.base === revision) return this.set(key, change.value);
-      this.onError?.('changed-elsewhere');
+      const change = here && !lost(here.code ?? '') ? { base: this.revisions.get(name) ?? '', value: here.value } : left === null ? null : (JSON.parse(left) as { base: string; value: string });
+      this.revisions.set(name, revision);
+      this.unsaved.delete(name);
+      if (change && change.value !== value) {
+        if (change.base === revision) return this.set(key, change.value);
+        this.tell({ code: 'came-between', name, value: change.value });
+      }
     }
     if (value === null) this.cache.delete(key);
     else this.cache.set(key, value);
@@ -152,32 +221,28 @@ export class LocalWorkspaceStore implements KeyValueStore {
     const name = LocalWorkspaceStore.nameOf(key);
     if (!name) return;
     this.waiting.set(name, value);
-    if (!this.sending) void this.send();
+    this.unsaved.set(name, { value, code: null });
+    this.sending ??= this.send().finally(() => (this.sending = null));
   }
 
   private async send(): Promise<void> {
-    this.sending = true;
     for (let next = this.waiting.entries().next(); !next.done; next = this.waiting.entries().next()) {
       const [name, value] = next.value;
       this.waiting.delete(name);
       const base = this.revisions.get(name) ?? '';
       try {
         this.revisions.set(name, (await call<{ revision: string }>('PUT', `/api/workspace/${name}`, { value, base })).revision);
+        if (this.waiting.has(name)) continue;
+        this.unsaved.delete(name);
+        if (this.problem?.name === name && !lost(this.problem.code)) this.tell(null);
       } catch (error) {
         const code = error instanceof LocalError ? error.code : 'failed';
-        // The page is about to load again with a new pass; the change waits for it here.
-        if (code === 'no-token') {
-          try {
-            sessionStorage.setItem(LEFT + name, JSON.stringify({ base, value: this.waiting.get(name) ?? value }));
-            continue;
-          } catch {
-            // No room for it: say that it was not saved.
-          }
-        }
-        this.onError?.(code);
+        // A newer change is sent next; it holds this one.
+        if (this.waiting.has(name)) continue;
+        this.unsaved.set(name, { value, code });
+        this.tell({ code, name, value });
       }
     }
-    this.sending = false;
   }
 
   remove(key: string): void {

@@ -11,6 +11,11 @@ const ROOT = resolve(import.meta.dirname, '..');
 const OUT = join(ROOT, 'apps/web/public/quality/smoke.json');
 const rounds = Number(process.argv[2] ?? 50);
 if (!Number.isInteger(rounds) || rounds < 1) throw new Error('Usage: node scripts/measure-smoke.mjs [rounds]');
+const playwright = (args, more = {}) => spawnSync(process.execPath, ['node_modules/@playwright/test/cli.js', 'test', '--retries=0', ...args], { cwd: ROOT, ...more });
+// First the Lab writes the suite: what is replayed is its code of today, never files left from another day.
+rmSync(join(ROOT, 'e2e/generated'), { recursive: true, force: true });
+const made = playwright(['-c', 'e2e/playwright.lab.config.ts', '--project=desktop', '--reporter=line', '-g', 'example ".*" gives'], { stdio: 'inherit' });
+if (made.status !== 0) throw new Error('The Lab could not write the suite');
 const reports = mkdtempSync(join(tmpdir(), 'qa-smoke-'));
 const failures = [];
 let runs = 0;
@@ -18,7 +23,7 @@ let passed = 0;
 let size = 0;
 for (let round = 1; round <= rounds; round++) {
   const report = join(reports, `${round}.json`);
-  spawnSync(process.execPath, ['node_modules/@playwright/test/cli.js', 'test', '-c', 'e2e/playwright.generated.config.ts', '--retries=0', '--reporter=json'], { cwd: ROOT, stdio: 'ignore', env: { ...process.env, PLAYWRIGHT_JSON_OUTPUT_NAME: report } });
+  playwright(['-c', 'e2e/playwright.generated.config.ts', '--reporter=json'], { stdio: 'ignore', env: { ...process.env, PLAYWRIGHT_JSON_OUTPUT_NAME: report } });
   const stats = existsSync(report) ? JSON.parse(readFileSync(report, 'utf8')).stats : null;
   const all = stats ? stats.expected + stats.unexpected + stats.flaky + stats.skipped : 0;
   size = Math.max(size, all);
