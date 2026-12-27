@@ -2,7 +2,7 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-27 (Stage 9, part E; see "Stage 9")
+Last updated: 2026-12-27 (Stage 9, part F; see "Stage 9")
 
 ## Stage 9: stand-out features 7 to 10 and three chosen ideas (started 2026-12-27)
 
@@ -14,8 +14,8 @@ Delivered in seven parts, each a pull request of its own. The owner has accepted
 | B | Release advisor (feature 9) | DONE: [pull request 27](https://github.com/heyamalnowaiser/qa-platform/pull/27) |
 | C | Coding-agent loop (feature 10) | DONE: [pull request 28](https://github.com/heyamalnowaiser/qa-platform/pull/28) |
 | D | Change-aware testing (feature 8) | DONE: [pull request 29](https://github.com/heyamalnowaiser/qa-platform/pull/29) |
-| E | Suite strictness ledger (idea A2) | DONE: this pull request |
-| F | Must-reach situations (idea A1) | not merged |
+| E | Suite strictness ledger (idea A2) | DONE: [pull request 30](https://github.com/heyamalnowaiser/qa-platform/pull/30) |
+| F | Must-reach situations (idea A1) | DONE: this pull request |
 | G | Twin runs, Arabic and English (idea A5) | not merged |
 
 ### Part A: what exists
@@ -121,6 +121,24 @@ Nothing is measured here; it counts, and the counting rules are tested.
 
 - It compares the kind and the words of checks. It does not know whether a check looks at the right thing, and other words count as a change, not as a drop.
 - Cases by hand have no strictness.
+
+### Part F: what exists
+
+- **Library, "Situations the tests must reach"**: write them in English or Arabic, one per line: a text, a value or a page. Every run of a saved test looks for each one after every step.
+- Four answers: **reached** (which test, after which step), **never reached**, **not looked for yet**, **cannot be checked** (with the reason). Nothing is guessed: a name that is not in quotation marks and that exploring never saw is "not understood". The rules are decisions 179 to 183.
+- It is judged only from what the runs recorded, and it changes no result.
+- **The release advice uses it:** a situation that is not reached makes it "needs review".
+- On the site and in the local app, in the Report, the Excel and CSV files, and shown in the report of the command line and MCP. They are written in the app only.
+
+### Part F: measured
+
+Nothing is measured here. How many everyday sentences the reader understands was not counted; what it does not understand it says.
+
+### Part F: what it does not do
+
+- A run looks once after each step. A message that is gone before the step ends is not seen.
+- One text, value or page per line. No actions, no "must not be there", no judgements.
+- Web tests only. Phone engines were not touched.
 
 ## Stage 8: stand-out features 4 to 6 (2026-12-26)
 
