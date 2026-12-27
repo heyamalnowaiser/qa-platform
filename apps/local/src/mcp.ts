@@ -3,6 +3,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import { REPORT_MAX } from '@qa/authoring';
+import { adviseRelease } from '@qa/advisor';
 import { CHECK_KINDS, RUNS_IN, type CheckKind } from '@qa/checks';
 import { hideSecrets, type Locale } from '@qa/core';
 import { PERSONAS } from '@qa/personas';
@@ -10,7 +11,7 @@ import { bugAnswerLabel, critiqueLines, critiqueOf, critiqueText, failureLines, 
 import { DeskError, type Desk } from './desk';
 import { Busy } from './engine';
 import { secretsFromEnv } from './secrets';
-import { bugLines, checkLines, evidenceLines, issueLines, readingLines, reportLines, verdictLines, word } from './tell';
+import { advise, bugLines, checkLines, evidenceLines, issueLines, readingLines, reportLines, verdictLines, word } from './tell';
 
 /**
  * QA Platform for AI assistants, over MCP on standard input and output. The assistant can look and
@@ -187,6 +188,17 @@ export function buildMcp(desk: Desk): McpServer {
         const { lines, critique } = input.text === undefined ? { lines: requirementLines(work, target.id), critique: critiqueOf(work, target.id) } : critiqueText(input.text);
         if (lines.length === 0) return answer(input.text === undefined ? 'No requirement is written in this project.' : 'There is no line to read.');
         return answer(fromWebsite(critiqueLines(input.language, lines, critique).map((line) => hideSecrets(line, [...desk.hidden(target)]))));
+      }),
+  );
+
+  server.registerTool(
+    'release_advice',
+    { title: 'Release advice', description: 'Go, no-go or needs review, read from saved work only. It opens with what was not tested, and every reason names the ids of its evidence. It is never "go" when evidence is missing, older than a week, from before the installed version was named, or without a verdict. It only advises: the user decides, and only the user can say which version is installed.', inputSchema: { project, language }, annotations: LOOKS },
+    (input) =>
+      guarded(undefined, () => {
+        const target = desk.project(input.project);
+        const work = desk.work(target);
+        return answer(`answer: ${adviseRelease(work, target.id, Date.now()).answer}`, fromWebsite(advise(input.language, work, target.id, desk.hidden(target))));
       }),
   );
 

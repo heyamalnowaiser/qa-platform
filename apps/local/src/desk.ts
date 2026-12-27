@@ -3,7 +3,7 @@ import type { CheckKind, CheckResult } from '@qa/checks';
 import { hideSecrets, type Locale, type Result, type RunResult, type Step, type TestCase } from '@qa/core';
 import type { SiteData } from '@qa/explorer';
 import { buildTestCase, detectLocale, lexiconFromMap, understand, type Understanding } from '@qa/language';
-import { baselineKey, bugAnswer, knownPasswords, locatorsOf, resultOf, savedBugAnswer, summariseRun, type BugAnswer, type FromBug, type SavedRun, type Workspace } from '@qa/workspace';
+import { cleanVersion, baselineKey, bugAnswer, knownPasswords, locatorsOf, resultOf, savedBugAnswer, summariseRun, type BugAnswer, type FromBug, type SavedRun, type Workspace, versionNow } from '@qa/workspace';
 import type { FailureReport } from '@qa/failures';
 import type { Persona, PersonaReport } from '@qa/personas';
 import { stepsMark } from '@qa/proof';
@@ -195,6 +195,14 @@ export class Desk {
     const done = await this.trial(project, wanted, secrets, (test, send, values) => this.engine.failures(project, test, send, values), onStep);
     putAway(this.store, project.id, { kind: 'failures', testId: done.test.id, report: done.report });
     return done;
+  }
+
+  /** A person says which version is installed. Not offered over MCP: only a person knows. False when it is that version already. */
+  setVersion(project: Project, name: string): boolean {
+    const entry = { kind: 'version', appId: project.id, name: cleanVersion(name), at: Date.now() } as const;
+    if (entry.name === '' || versionNow(this.work(project), project.id)?.name === entry.name) return false;
+    putAway(this.store, project.id, entry);
+    return true;
   }
 
   private async trial<T>(project: Project, wanted: string, secrets: Readonly<Record<string, string>>, work: (test: TestCase, send: Send, values: ReadonlyMap<string, string>) => Promise<T | null>, onStep?: (n: number, of: number) => void): Promise<{ test: TestCase; report: T; say: (step: Step) => string }> {

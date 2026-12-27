@@ -138,7 +138,7 @@ test('on the page: check, accept a picture, see the change, file a bug, and find
   await page.goto('./#/report');
   await expect(page.getByTestId('report-bugs')).toContainText('تغيّر الشكل');
   await expect(page.getByTestId('report-checks')).toContainText('شكل الصفحة');
-  await expect(page.getByTestId('report-release')).toHaveAttribute('data-release', 'no');
+  await expect(page.getByTestId('report-release')).toHaveAttribute('data-release', 'no-go');
   // The accepted picture is still there after a reload.
   await page.goto('./#/checks');
   await page.reload();

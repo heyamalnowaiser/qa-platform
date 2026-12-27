@@ -13,3 +13,4 @@ export * from './bug-words';
 export * from './critic-words';
 export * from './failure-words';
 export * from './persona-words';
+export * from './advice-words';

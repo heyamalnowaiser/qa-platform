@@ -7,6 +7,7 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@qa/authoring": "0.1.0",
+    "@qa/advisor": "0.1.0",
     "@qa/checks": "0.1.0",
     "@qa/core": "0.1.0",
     "@qa/critic": "0.1.0",

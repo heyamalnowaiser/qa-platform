@@ -52,7 +52,7 @@ for (const [locale, sentence, notEnough] of [['en', 'Click "Add to cart: Saffron
     }, locale);
     await page.goto('./#/report');
     await page.reload();
-    await expect(page.getByTestId('report-release')).toHaveAttribute('data-release', 'no');
+    await expect(page.getByTestId('report-release')).toHaveAttribute('data-release', 'no-go');
     const named = /"([^"]+)"/.exec(await page.getByTestId('report-why').innerText())?.[1] ?? '';
     await expect(page.getByTestId('report').getByRole('heading', { name: named, exact: true })).toBeVisible();
     await expect(page.getByTestId('report-failed-tests')).toContainText('A');

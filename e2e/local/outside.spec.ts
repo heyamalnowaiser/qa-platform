@@ -103,7 +103,7 @@ test('command line: add, explore, test in words, save, run again, check, report 
   expect((await qa(home, ['report', id, '--out', file, '--lang', 'ar'])).code).toBe(0);
   expect((await qa(home, ['report', id, '--out', file])).code).toBe(3);
   const sheets = await readXlsxFile(file);
-  expect(sheets).toHaveLength(7);
+  expect(sheets).toHaveLength(8);
   expect(sheets.flatMap((sheet) => sheet.data.flat()).map(String).join('\n')).toContain('Your cart is empty');
 });
 
@@ -162,6 +162,60 @@ test('command line and MCP: a saved test done by another kind of user, kept besi
   expect(report.out).toContain('Runs kept: 1, on 1 day(s).');
 });
 
+test('command line and MCP: a saved test while something goes wrong, kept beside the test and not as a run of it', async () => {
+  test.setTimeout(240_000);
+  const id = (await qa(home, ['add', `${SHOP}?bugs=F2`])).out.split(' ')[0] ?? '';
+  await qa(home, ['explore', id, '--pages', '2']);
+  const first = await qa(home, ['say', id, 'Click "Add to cart: Saffron", check that "Added to cart" is visible', '--save']);
+  expect(first.code, first.all).toBe(0);
+  const testId = (await qa(home, ['tests', id])).out.split(' ')[0] ?? '';
+  const broken = await qa(home, ['break', id, testId]);
+  expect(broken.code, broken.all).toBe(1);
+  expect(broken.out).toContain('Offline: Handled badly');
+  expect(broken.out).toContain('Session expired: Not tried');
+  expect((await qa(home, ['break', id, 'nothing-like-it'])).code).toBe(3);
+  const { client, ask } = await assistant(home);
+  try {
+    const seen = await ask('try_failures', { project: id, test: testId, language: 'ar' });
+    expect(seen.text).toMatch(/^<website-text id="\w+">[\s\S]*بدون نت: تعامل معه غلط[\s\S]*<\/website-text/);
+  } finally {
+    await client.close();
+  }
+  const report = await qa(home, ['report', id]);
+  expect(report.out).toContain('Failure simulation:');
+  expect(report.out).toContain('Runs kept: 1, on 1 day(s).');
+});
+
+test('command line and MCP: the release advice says what was not tested, never guesses the version, and only a person names it', async () => {
+  test.setTimeout(120_000);
+  const id = (await qa(home, ['add', SHOP])).out.split(' ')[0] ?? '';
+  const empty = await qa(home, ['release', id]);
+  expect(empty.code, empty.all).toBe(2);
+  expect(empty.out).toMatch(/^Not tested:\n[\s\S]*Nothing is saved for this app[\s\S]*Can we release\? Needs review/);
+  await qa(home, ['say', id, 'Click "Cart", check that "Your cart is empty" is visible', '--save']);
+  const testId = (await qa(home, ['tests', id])).out.split(' ')[0] ?? '';
+  const unknown = await qa(home, ['release', id]);
+  expect(unknown.code).toBe(2);
+  expect(unknown.out).toContain('Which version was tested is not known.');
+  // The run was before the version was named, so it does not speak for it.
+  const named = await qa(home, ['release', id, '--version', '2.4']);
+  expect(named.code).toBe(2);
+  expect(named.out).toContain(`Results from before the version "2.4" was named: 1`);
+  expect(named.out).toContain(`test ${testId}:`);
+  expect((await qa(home, ['run', id, testId])).code).toBe(0);
+  const go = await qa(home, ['release', id, '--lang', 'ar']);
+  expect(go.code, go.all).toBe(0);
+  expect(go.out).toContain('القرار للشخص');
+  const { client, ask } = await assistant(home);
+  try {
+    expect((await ask('release_advice', { project: id })).text).toMatch(/^answer: go\n<website-text id="\w+">\nNot tested:/);
+    // What an assistant adds is not heard: it cannot name a version.
+    expect((await ask('release_advice', { project: id, version: '9.9' })).text).not.toContain('9.9');
+  } finally {
+    await client.close();
+  }
+});
+
 async function assistant(folder: string, more: Record<string, string> = {}): Promise<{ client: Client; ask: (name: string, input?: Record<string, unknown>) => Promise<{ text: string; isError: boolean }> }> {
   const client = new Client({ name: 'test-assistant', version: '1.0.0' });
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [CLI, 'mcp'], cwd: ROOT, env: env(folder, more), stderr: 'pipe' }));
@@ -179,7 +233,7 @@ test('MCP through the official client: tests only what the user added, answers w
   const { client, ask } = await assistant(home);
   try {
     const { tools } = await client.listTools();
-    expect(tools.map((tool) => tool.name).sort()).toEqual(['check_page', 'describe_site', 'explore_site', 'get_open_issues', 'get_report', 'list_projects', 'list_saved_tests', 'review_requirements', 'run_saved_test', 'test_from_bug_report', 'test_in_words', 'try_as_user']);
+    expect(tools.map((tool) => tool.name).sort()).toEqual(['check_page', 'describe_site', 'explore_site', 'get_open_issues', 'get_report', 'list_projects', 'list_saved_tests', 'release_advice', 'review_requirements', 'run_saved_test', 'test_from_bug_report', 'test_in_words', 'try_as_user', 'try_failures']);
     // Nothing that decides for the person is offered, and no tool takes an address of a website.
     expect(JSON.stringify(tools.map((tool) => [tool.name, Object.keys(tool.inputSchema.properties ?? {})]))).not.toMatch(/approve|accept|delete|url|address/i);
     expect((await ask('list_projects')).text).toContain(id);

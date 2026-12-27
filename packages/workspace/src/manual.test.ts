@@ -110,21 +110,15 @@ describe('manual sessions', () => {
     expect(parseSessions(raw.map((s) => ({ ...s, source: 'machine', status: 'running' })))[0]).toMatchObject({ source: 'manual', status: 'paused' });
   });
 
-  it('never lets a manual pass alone say "yes" on Home, and lets a manual failure stop a "yes"', () => {
+  it('counts what a person found on its own, never as a run of a test', () => {
     const { ws, id, steps } = start();
     for (const step of steps) ws.recordStep(id, step, { result: 'passed' });
     ws.finishSession(id);
-    expect(homeSummary(ws.value, 'dukkan').release).toBe('no-evidence');
-    const auto = login('a', 'x', 'Email');
-    ws.saveTest(auto);
-    ws.updateTest('a', (t) => (t.lastRun = { at: 1, result: 'passed', cause: null, reason: 'all-checks-held', attempts: 1 }));
-    expect(homeSummary(ws.value, 'dukkan').release).toBe('yes');
+    expect(homeSummary(ws.value, 'dukkan').counts).toMatchObject({ tests: 0, passed: 0 });
     const second = ws.startSession(ws.value.cases[0]?.id ?? '');
     ws.recordStep(second?.id ?? '', steps[0] ?? '', { result: 'failed' });
     ws.finishSession(second?.id ?? '');
-    const summary = homeSummary(ws.value, 'dukkan');
-    expect(summary.release).toBe('needs-review');
-    expect(summary.needsYou.byHandBad).toHaveLength(1);
+    expect(homeSummary(ws.value, 'dukkan').needsYou.byHandBad).toHaveLength(1);
   });
 });
 

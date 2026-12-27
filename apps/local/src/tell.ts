@@ -1,7 +1,8 @@
 import { askText, missingText, noteOfLine, roleLabel, type ReportReading } from '@qa/authoring';
+import { adviseRelease } from '@qa/advisor';
 import type { CheckResult } from '@qa/checks';
 import { hideSecrets, type Locale, type Result, type RunResult, type StepStatus } from '@qa/core';
-import { bugAnswerLabel, bugAnswerWhy, criticCounts, criticSay, critiqueOf, findingLine, causeLabel, checkName, checkNote, coverageOf, ENOUGH_RUNS, foundText, healSummary, issueTitle, noteText, failureBrief, failuresOf, personaBrief, personasOf, reasonText, resultLabel, stamp, steadinessOf, trendOf, trustOf, trustWords } from '@qa/reports';
+import { adviceLines, bugAnswerLabel, bugAnswerWhy, criticCounts, criticSay, critiqueOf, findingLine, causeLabel, checkName, checkNote, coverageOf, ENOUGH_RUNS, foundText, healSummary, issueTitle, noteText, failureBrief, failuresOf, personaBrief, personasOf, reasonText, resultLabel, stamp, steadinessOf, trendOf, trustOf, trustWords } from '@qa/reports';
 import { healStats, homeSummary, latestChecks, savedBugAnswer, type BugAnswer, type Workspace } from '@qa/workspace';
 import type { Ran } from './desk';
 
@@ -24,11 +25,6 @@ const W = {
   limits: ['Limits', 'الحدود'],
   wrong: ['wrong', 'غلط'],
   look: ['for a person to decide', 'يحتاج نظرة شخص'],
-  release: ['Can we release?', 'نقدر نطلق؟'],
-  'rel-no-evidence': ['Not enough evidence. No saved test has run.', 'ما فيه دليل كافي. ما اشتغل أي اختبار محفوظ.'],
-  'rel-no': ['No. Something is failing or an issue is open.', 'لا. فيه شيء فاشل أو مشكلة مفتوحة.'],
-  'rel-needs-review': ['A person has to look first. Something is unclear, unfinished or was never run.', 'لازم شخص يشوف أول. فيه شيء مو واضح أو ما اكتمل أو ما اشتغل.'],
-  'rel-yes': ['Yes, as far as the saved tests go.', 'نعم، على حد الاختبارات المحفوظة.'],
   counts: ['Automated tests: {tests}. Passed {passed}, failed {failed}, no verdict {other}, never run {notRun}.', 'الاختبارات الآلية: {tests}. ناجح {passed}، فاشل {failed}، بدون حكم {other}، ما اشتغل {notRun}.'],
   byHand: ['By hand, judged by a person: {n} cases, {open} not finished, {bad} failed or blocked.', 'يدوي، بحكم شخص: {n} حالة، {open} ما اكتملت، {bad} فاشلة أو متعطلة.'],
   bugs: ['Open issues: {n}', 'المشاكل المفتوحة: {n}'],
@@ -109,6 +105,9 @@ export function trustLines(locale: Locale, ws: Workspace, appId: string, hide: r
   }).map((line) => hideSecrets(line, [...hide]))];
 }
 
+/** Whether the saved work allows a release: what was not tested first, then the answer, with the id of every piece of evidence. */
+export const advise = (locale: Locale, ws: Workspace, appId: string, hide: readonly string[]): string[] => adviceLines(locale, ws, adviseRelease(ws, appId, Date.now())).map((line) => hideSecrets(line, [...hide]));
+
 /** The report in short: counted from saved work only, and "not enough" where it is. */
 export function reportLines(locale: Locale, ws: Workspace, appId: string, hide: readonly string[]): string[] {
   const summary = homeSummary(ws, appId);
@@ -124,7 +123,8 @@ export function reportLines(locale: Locale, ws: Workspace, appId: string, hide: 
   const guards = ws.tests.filter((one) => one.appId === appId && one.fromBug);
   const count = (state: string): number => steady.filter((one) => one.state === state).length;
   return [
-    `${word(locale, 'release')} ${word(locale, `rel-${summary.release}`)}`,
+    ...advise(locale, ws, appId, hide),
+    '',
     word(locale, 'counts', summary.counts),
     word(locale, 'byHand', { n: ws.cases.filter((one) => one.appId === appId).length, open: summary.needsYou.byHandOpen.length, bad: summary.needsYou.byHandBad.length }),
     cover.requirements.total > 0 ? word(locale, 'coverage', cover.requirements) : word(locale, 'noCoverage'),
