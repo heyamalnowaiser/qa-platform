@@ -20,6 +20,7 @@ const ALLOWED = {
   'packages/explorer': ['@qa/core', '@qa/language'],
   'packages/scenarios': ['@qa/core', '@qa/language'],
   'packages/workspace': ['@qa/core', '@qa/checks', '@qa/proof', '@qa/personas', '@qa/failures', '@qa/language', '@qa/scenarios'],
+  'packages/changes': [],
   'packages/advisor': ['@qa/core', '@qa/checks', '@qa/failures', '@qa/personas', '@qa/proof', '@qa/workspace'],
   'packages/reports': ['@qa/core', '@qa/advisor', '@qa/personas', '@qa/failures', '@qa/critic', '@qa/checks', '@qa/proof', '@qa/workspace'],
   'packages/authoring': ['@qa/core', '@qa/codegen', '@qa/explorer', '@qa/language', '@qa/workspace'],
