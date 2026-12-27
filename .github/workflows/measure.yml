@@ -1,0 +1,64 @@
+# Temporary, on this branch only: the timed measurements of Stage 9, one program per machine. Never merged.
+name: Measure
+on:
+  push:
+    branches: [claude/stage-9-measure]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  part:
+    name: ${{ matrix.what }} ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [personas, failures]
+        part: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build && npm run build:local
+      - run: mkdir -p raw && npx vitest run e2e/engine/${{ matrix.what == 'personas' && 'persona' || 'failure' }}-measure
+        env:
+          RUN_BENCHMARK: ${{ matrix.what }}
+          MEASURE_RAW: ${{ github.workspace }}/raw
+          MEASURE_SHARD: ${{ matrix.part }}/8
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with: { name: 'raw-${{ matrix.what }}-${{ matrix.part }}', path: raw }
+  join:
+    needs: part
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [personas, failures]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build && npm run build:local
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh run download ${{ github.run_id }} --pattern 'raw-${{ matrix.what }}-*' --dir parts && mkdir -p raw && cp parts/*/*.json raw/ && ls raw
+      - run: npx vitest run e2e/engine/${{ matrix.what == 'personas' && 'persona' || 'failure' }}-measure
+        env:
+          RUN_BENCHMARK: ${{ matrix.what }}
+          MEASURE_RAW: ${{ github.workspace }}/raw
+          PERSONA_LOG: ${{ github.workspace }}/log-personas.txt
+          FAILURE_LOG: ${{ github.workspace }}/log-failures.txt
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: result-${{ matrix.what }}
+          path: |
+            apps/web/public/quality/${{ matrix.what }}.json
+            log-*.txt
