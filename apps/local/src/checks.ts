@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from '@playwright/test';
+import type { BrowserContext, Page, Request } from '@playwright/test';
 import { CHECK_KINDS, couldNot, judgeAccessibility, judgeApi, judgeArabic, judgeConsole, judgeLayout, judgeLinks, judgeSpeed, judgeVisual, SPEED_LOADS, type ApiExpectation, type CheckKind, type CheckResult, type Judged, type LoadTimes } from '@qa/checks';
 import type { Locale } from '@qa/core';
 import { accessibilityOf, AGENT_GLOBAL, arabicOf, botCheckIn, calm, ConsoleWatch, isAllowedHost, layoutOf, linksOf, maskSecrets, maskUrl, picturesOfPage, PlaywrightDriver, SPEED_PROBE, speedOf, type BotSample } from '@qa/runner-playwright';
@@ -66,6 +66,15 @@ async function trouble(page: Page, status: number): Promise<Judged | null> {
   return bot && botCheckIn(bot) === 'page' ? couldNot('', 'why-bot') : null;
 }
 
+/** The page itself, and not a frame in it. A window that is only opening has no frame yet, and asking for it throws. */
+function isMainPage(request: Request): boolean {
+  try {
+    return request.isNavigationRequest() && !request.frame().parentFrame();
+  } catch {
+    return false;
+  }
+}
+
 export async function runChecks(tools: CheckTools, project: Project, order: CheckOrder, send: (event: CheckEvent) => void): Promise<CheckResult[]> {
   const size = WIDTHS[order.size];
   const host = new URL(project.origin).host;
@@ -91,8 +100,7 @@ export async function runChecks(tools: CheckTools, project: Project, order: Chec
         const context = await tools.context(size);
         watch = new ConsoleWatch(context, host);
         context.on('response', (response) => {
-          const request = response.request();
-          if (request.isNavigationRequest() && !request.frame().parentFrame() && !(response.status() >= 300 && response.status() < 400)) status = response.status();
+          if (isMainPage(response.request()) && !(response.status() >= 300 && response.status() < 400)) status = response.status();
         });
         return context;
       },

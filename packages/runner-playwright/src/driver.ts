@@ -1,5 +1,5 @@
-import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, hideAcross, holdsSecret, QUIET_MS, SETTLE_CAP_MS, unsupportedStep, valueMatches, type Driver, type Evidence, type Locale, type PageLink, type PageSurvey, type Step, type StepObservation, type ValueSpec } from '@qa/core';
-import type { BrowserContext, ElementHandle, Page, Route } from '@playwright/test';
+import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, hideAcross, hideInSurvey, holdsSecret, isActionAddress, QUIET_MS, SETTLE_CAP_MS, unsupportedStep, valueMatches, type Driver, type Evidence, type Locale, type PageLink, type PageSurvey, type Step, type StepObservation, type ValueSpec } from '@qa/core';
+import type { BrowserContext, ElementHandle, Page, Request, Route } from '@playwright/test';
 import { demoSends, nothingAsked, cameLate, requestMark, sameAddress, type Asked, type MissingLabel, type NetFailure, type Notice, type TwinPage } from '@qa/runner-web';
 import type { ClickProbe, FieldProbe, PageAgent } from './agent';
 import { AGENT_GLOBAL } from './agent-name';
@@ -89,6 +89,16 @@ export class PlaywrightDriver implements Driver {
   /** Requests and messages that were stopped since then. */
   private stops = 0;
   private blocked: string[] = [];
+  /** The step that shut the gate. A page may send only seconds later ("saved automatically"), and that is still this step's doing. */
+  private shutBy: { name: string; id: string } | null = null;
+  /** A message on a live connection of this site was stopped: a check that fails after that may fail because of us. */
+  private muted = false;
+  /** The address of the page that is on its way into the main frame. */
+  private arriving: string | null = null;
+  /** What a new page in the main frame does to the gate while a press is in hand: a link opens it at once, anything else after the press. */
+  private onArrival: 'open' | 'wait' = 'open';
+  /** A new page came since the last press began: the scripts of the page that was pressed on are gone. */
+  private renewed = false;
   private dropped = 0;
   /** A site the browser was sent to that the user did not name. */
   private left: string | null = null;
@@ -265,6 +275,14 @@ export class PlaywrightDriver implements Driver {
     return true;
   }
 
+  private isHere(request: Request): boolean {
+    try {
+      return request.frame().page() === this.current;
+    } catch {
+      return true;
+    }
+  }
+
   /** Every request passes here. Two rules: the address bar stays on the named site, and an unapproved step sends nothing. */
   private async guard(route: Route): Promise<void> {
     const request = route.request();
@@ -285,7 +303,8 @@ export class PlaywrightDriver implements Driver {
         if (this.gate === 'closed' && !isRead(request.method())) {
           this.stops++;
           const mine = sameSite(url.hostname, this.base.hostname) || request.resourceType() === 'document';
-          if (mine) this.blocked.push(`${request.method()} ${maskUrl(`${url.origin}${url.pathname}`)}`);
+          // What a page in a new tab asks for while it loads is no doing of the press that opened it.
+          if (mine && (request.resourceType() === 'document' || this.isHere(request))) this.blocked.push(`${request.method()} ${maskUrl(`${url.origin}${url.pathname}`)}`);
           else this.dropped++;
           return await route.abort('blockedbyclient');
         }
@@ -302,6 +321,10 @@ export class PlaywrightDriver implements Driver {
     this.touched = false;
     this.stops = 0;
     this.gate = 'open';
+    this.shutBy = null;
+    this.muted = false;
+    this.arriving = null;
+    this.onArrival = 'open';
     this.blocked = [];
     this.dropped = 0;
     this.left = null;
@@ -316,17 +339,23 @@ export class PlaywrightDriver implements Driver {
     await context.addInitScript({ content: this.options.agentSource });
     if (this.options.faults) await context.addInitScript((name) => (window as unknown as Record<string, Agent>)[name]?.faultsReady(), AGENT_GLOBAL);
     await context.route('**/*', (route) => this.guard(route));
-    if (this.options.sendNothing) {
+    // Only on a site that may be changed is every way to send left alone.
+    if (this.options.sendNothing || this.options.writes !== 'allow') {
+      // A worker shared between tabs asks the network by itself, past every rule here. Pages have to live without it, as in some browsers.
+      await context.addInitScript(() => Reflect.deleteProperty(globalThis, 'SharedWorker'));
       await context.routeWebSocket(/.*/, (socket) => {
         const server = socket.connectToServer();
         socket.onMessage((message) => {
-          if (this.gate === 'open') server.send(message);
-          else this.stops++;
+          if (this.gate === 'open') return server.send(message);
+          this.stops++;
+          // Live connections talk by themselves all the time ("I am still here"), so a stopped message alone holds no step.
+          if (URL.canParse(socket.url()) && sameSite(new URL(socket.url()).hostname, this.base.hostname)) this.muted = true;
         });
       });
     }
     const page = await context.newPage();
     this.current = page;
+    this.watchArrivals(page);
     context.on('page', (other) => {
       if (other !== page) this.popups.push(other);
     });
@@ -342,6 +371,49 @@ export class PlaywrightDriver implements Driver {
     const address = this.url(startPath);
     await this.goto(address);
     this.fresh = address;
+  }
+
+  /**
+   * Notices when another page has replaced the one that was pressed on. A page that only rewrites its own
+   * address is still the same page with the same scripts, so the address must be one that was asked for.
+   */
+  private watchArrivals(page: Page): void {
+    const plain = (address: string): string => address.replace(/#.*$/, '');
+    page.on('request', (request) => {
+      try {
+        if (request.isNavigationRequest() && request.frame() === page.mainFrame()) this.arriving = plain(request.url());
+      } catch {
+        // The request of a page that is only opening has no frame yet; it is not the page under test.
+      }
+    });
+    page.on('framenavigated', (frame) => {
+      if (frame !== page.mainFrame() || this.arriving !== plain(frame.url())) return;
+      this.arriving = null;
+      this.renewed = true;
+      if (this.onArrival === 'open') this.gate = 'open';
+    });
+  }
+
+  /** Shuts the gate for a press or for typing that was not approved, or opens it for one that was. */
+  private begin(name: string, id: string, approved: boolean, onArrival: 'open' | 'wait'): void {
+    this.gate = approved ? 'open' : 'closed';
+    this.shutBy = approved ? null : { name, id };
+    this.onArrival = onArrival;
+    this.renewed = false;
+    this.muted = false;
+    this.blocked = [];
+  }
+
+  /** The press or the typing is over. The gate opens only when the page it was done on is gone. */
+  private finish(): void {
+    this.onArrival = 'open';
+    if (this.renewed) this.gate = 'open';
+  }
+
+  /** Something was sent after the step that caused it had ended, and was stopped: the test cannot go on as if it had been saved. */
+  private lateSend(): StepObservation | null {
+    if (this.blocked.length === 0 || !this.shutBy) return null;
+    return this.writeNote(this.shutBy.name, this.shutBy.id);
   }
 
   /** Closes the browser context of the last attempt. Safe to call more than once. */
@@ -464,13 +536,18 @@ export class PlaywrightDriver implements Driver {
     return 'followed';
   }
 
-  private writeNote(name: string): StepObservation {
+  private leftNote(name: string): StepObservation {
+    return { status: 'held', note: { code: 'left-site', params: { name, host: this.left ?? '' } } };
+  }
+
+  /** `step` is the step to approve, when it is not the one that is reported. */
+  private writeNote(name: string, step = ''): StepObservation {
     const what = [...new Set(this.blocked)].slice(0, 3).join(', ');
-    return { status: 'held', note: { code: 'needs-approval', params: { name, why: 'sent-data', what } } };
+    return { status: 'held', note: { code: 'needs-approval', params: { name, why: 'sent-data', what, ...(step ? { step } : {}) } } };
   }
 
   async survey(): Promise<PageSurvey> {
-    const survey = await this.ask<PageSurvey>('survey');
+    const survey = hideInSurvey(await this.ask<PageSurvey>('survey'), this.typed);
     survey.url = maskUrl(survey.url, this.typed);
     for (const message of this.errors.splice(0)) survey.issues.push({ code: 'console-error', detail: message });
     return survey;
@@ -514,24 +591,24 @@ export class PlaywrightDriver implements Driver {
 
   private async pressOn(probe: ClickProbe, name: string, stepId: string, how: 'once' | 'twice' | 'no-wait' | 'keys'): Promise<Pressed> {
     const approved = this.mayWrite(stepId);
-    const risk = riskOfClick(probe.info, name);
+    const risk = riskOfClick(probe.info, name, this.page.url());
     // A bot check is never approved away: it is there for a person.
     if (risk === 'bot-check') return { status: 'held', locator: probe.locator, note: { code: 'bot-check', params: { where: name } } };
     // A press that a fault swallows sends nothing, so on a site that may be changed it needs no hold. The gate below stays shut all the same.
     const swallowed = this.ignoring && this.allowed(stepId);
     if (risk && !approved && !swallowed && this.options.sendNothing !== 'try') return { status: 'held', locator: probe.locator, note: { code: RISK_NOTE[risk], params: { name, why: risk } } };
     const handle = await this.element();
+    if (await this.strayed()) return this.leftNote(name);
     if (!handle) return { status: 'not-found', note: { code: 'clickable-not-found', params: { name } } };
     try {
       this.before = new Set(await this.ask<string[]>('leaf'));
     } catch {
       this.before = new Set();
     }
-    // A plain link only asks for a page; anything else is watched, and stopped if it tries to send data.
+    // Every press is watched and stopped if it tries to send data. A plain link only asks for a page, so the page it brings may load freely.
     const plainLink = probe.info.tag === 'a' && /^https?:/i.test(probe.info.href) && !probe.info.inForm;
-    this.gate = approved || plainLink ? 'open' : 'closed';
+    this.begin(name, stepId, approved, plainLink ? 'open' : 'wait');
     this.touch();
-    this.blocked = [];
     this.left = null;
     this.popups = [];
     const extra: Pick<Pressed, 'tabs' | 'fact'> = {};
@@ -541,7 +618,7 @@ export class PlaywrightDriver implements Driver {
       const hand = this.hand();
       const there = await hand.reach();
       if (there.fact || there.unable) {
-        this.gate = 'open';
+        this.finish();
         return this.byKeysOnly(name, probe.locator, there);
       }
       extra.tabs = there.tabs;
@@ -553,7 +630,7 @@ export class PlaywrightDriver implements Driver {
         if (reacted || this.blocked.length > 0) break;
       }
       if (!reacted && this.blocked.length === 0 && !(await this.ask<boolean>('browserAsks'))) {
-        this.gate = 'open';
+        this.finish();
         return { status: 'not-found', locator: probe.locator, ...extra, reacted: false, note: { code: 'keys-dead', params: { name } }, fact: { code: 'keys-dead', params: { name } } };
       }
     } else {
@@ -562,10 +639,11 @@ export class PlaywrightDriver implements Driver {
         if (how === 'twice') late = await this.doublePress(handle);
         else await handle.click({ timeout: this.timeoutMs });
       } catch (error) {
-        this.gate = 'open';
+        this.finish();
         return { status: 'not-found', locator: probe.locator, note: { code: 'clickable-covered', params: { name, message: String(error instanceof Error ? error.message : error).split('\n')[0] ?? '' } } };
       }
       if (how === 'no-wait') {
+        this.onArrival = 'open';
         this.silent = false;
         return { status: 'ok', locator: probe.locator, note: { code: 'clicked', params: { name } } };
       }
@@ -575,13 +653,10 @@ export class PlaywrightDriver implements Driver {
     if (popup === 'followed') reacted = true;
     else if (popup !== 'none') this.left = popup;
     await this.strayed();
-    // The new page reads what it needs like any visitor's would; only the press itself was being watched.
-    if (this.gate === 'closed' && this.blocked.length === 0) this.gate = 'open';
-    if (this.left) return { status: 'held', locator: probe.locator, note: { code: 'left-site', params: { name, host: this.left } } };
-    if (this.blocked.length > 0) {
-      this.gate = 'open';
-      return { ...this.writeNote(name), locator: probe.locator };
-    }
+    // A new page reads what it needs like any visitor's would. On the page that was pressed on, what comes late is still this press.
+    this.finish();
+    if (this.left) return { ...this.leftNote(name), locator: probe.locator };
+    if (this.blocked.length > 0) return { ...this.writeNote(name), locator: probe.locator };
     if ((await this.botCheck()) === 'page') return { status: 'held', locator: probe.locator, note: { code: 'bot-check', params: { where: name } } };
     this.silent = !reacted;
     return { status: 'ok', locator: probe.locator, note: { code: 'clicked', params: { name } }, ...extra, ...(late ? { late } : {}), reacted: reacted === true || (await this.ask<boolean>('browserAsks').catch(() => false)) };
@@ -673,13 +748,14 @@ export class PlaywrightDriver implements Driver {
     const probe = await this.waitFor<FieldProbe>(() => this.ask<FieldProbe | null>('field', step.target.name));
     if (!probe) return { status: 'not-found', note: { code: 'field-not-found', params: { name: step.target.name } } };
     const handle = await this.element();
+    // Nothing is typed into another website, least of all a password.
+    if (await this.strayed()) return this.leftNote(step.target.name);
     if (!handle) return { status: 'not-found', note: { code: 'field-not-found', params: { name: step.target.name } } };
     // A value the user marked as secret is masked everywhere, whatever kind of field it goes into.
     if ((probe.secret || step.secret) && step.value) this.typed.add(step.value);
     const approved = this.mayWrite(step.id);
     // Typing changes nothing by itself. A field that sends what is typed as it is typed is stopped unless approved.
-    this.gate = approved ? 'open' : 'closed';
-    this.blocked = [];
+    this.begin(step.target.name, step.id, approved, 'wait');
     this.touch();
     let tabs = 0;
     try {
@@ -687,7 +763,7 @@ export class PlaywrightDriver implements Driver {
         const typed = await keys.type(probe.tag, handle, step.value);
         tabs = typed.tabs;
         if (typed.fact || typed.unable) {
-          this.gate = 'open';
+          this.finish();
           return this.byKeysOnly(step.target.name, probe.locator, typed);
         }
       } else if (probe.tag === 'select') {
@@ -695,11 +771,11 @@ export class PlaywrightDriver implements Driver {
         if (chosen.length === 0) await handle.selectOption({ label: step.value }, { timeout: this.timeoutMs });
       } else await handle.fill(step.value, { timeout: this.timeoutMs });
     } catch (error) {
-      this.gate = 'open';
+      this.finish();
       return { status: 'not-found', locator: probe.locator, note: { code: 'field-not-editable', params: { name: step.target.name, message: maskSecrets(String(error instanceof Error ? error.message : error).split('\n')[0] ?? '', this.typed) } } };
     }
     await sleep(this.quietMs);
-    this.gate = 'open';
+    this.finish();
     if (this.blocked.length > 0) return { ...this.writeNote(step.target.name), locator: probe.locator };
     return { status: 'ok', ...(tabs > 0 ? { tabs } : {}), locator: probe.locator, note: { code: probe.secret || step.secret ? 'filled-secret' : 'filled', params: probe.secret || step.secret ? { name: step.target.name } : { name: step.target.name, value: step.value } } };
   }
@@ -707,14 +783,27 @@ export class PlaywrightDriver implements Driver {
   async perform(step: Step): Promise<StepObservation> {
     const fresh = this.fresh;
     this.fresh = null;
+    // A page can send the browser away by itself, some time after it was opened: look before anything is read, typed or pressed.
+    await this.strayed();
     // The browser was taken off the named site and is standing on an empty page: only opening a page of the site goes on.
-    if (this.left && step.kind !== 'open' && this.page.url() === 'about:blank') return { status: 'held', note: { code: 'left-site', params: { name: 'target' in step ? step.target.name : '', host: this.left } } };
+    if (this.left && step.kind !== 'open' && this.page.url() === 'about:blank') return this.leftNote('target' in step ? step.target.name : '');
+    const waiting = this.lateSend();
+    if (waiting) return waiting;
+    const seen = await this.doStep(step, fresh);
+    // Moved away while the step was looking: what it read may be another website's, so it proves nothing.
+    if (step.kind !== 'open' && seen.status !== 'held' && (await this.strayed())) return this.leftNote('target' in step ? step.target.name : '');
+    if (seen.status === 'check-failed' && this.muted && this.shutBy) return this.writeNote(this.shutBy.name, this.shutBy.id);
+    return (seen.status === 'held' ? null : this.lateSend()) ?? seen;
+  }
+
+  private async doStep(step: Step, fresh: string | null): Promise<StepObservation> {
     switch (step.kind) {
       case 'open': {
-        this.gate = 'open';
+        // Opening a page asks only for that page, unless its address is itself an action ("/logout").
+        if (isActionAddress(step.path) && !this.mayWrite(step.id)) return { status: 'held', note: { code: 'needs-approval', params: { name: maskUrl(step.path), why: 'changes-data' } } };
         const address = this.url(step.path);
         if (address !== fresh) await this.goto(address);
-        if (this.left) return { status: 'held', note: { code: 'left-site', params: { name: maskUrl(step.path), host: this.left } } };
+        if (this.left) return this.leftNote(maskUrl(step.path));
         if ((await this.botCheck()) === 'page') return { status: 'held', note: { code: 'bot-check', params: { where: maskUrl(step.path) } } };
         return { status: 'ok', note: { code: 'opened', params: { path: maskUrl(step.path) } } };
       }
@@ -796,6 +885,7 @@ export class PlaywrightDriver implements Driver {
 
   async capture(): Promise<Evidence> {
     const page = this.page;
+    await this.strayed();
     const address = new URL(page.url());
     const evidence: Evidence = {
       takenAt: Date.now(),

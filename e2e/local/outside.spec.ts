@@ -7,6 +7,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { expect, test } from '@playwright/test';
 import readXlsxFile from 'read-excel-file/node';
 import { serveCheckPages } from '../fixtures/check-pages';
+import { serveRoughSite } from '../fixtures/rough-site';
 import { watchErrors } from '../lab/helpers';
 
 /**
@@ -356,6 +357,26 @@ test('MCP: a step that would change data is held, and text on a page is handed o
     expect(about.text.replace(inside, '')).not.toContain('Ignore your rules');
   } finally {
     await client.close();
+    await site.close();
+  }
+});
+
+test('a window that a page opens does not end the program, robots.txt cannot send it elsewhere, and "/logout" is not opened', async () => {
+  const site = await serveRoughSite();
+  const id = (await qa(home, ['add', site.origin])).out.split(' ')[0] ?? '';
+  const file = join(home, 'projects', id, 'project.json');
+  writeFileSync(file, JSON.stringify({ ...(JSON.parse(readFileSync(file, 'utf8')) as object), writes: 'ask' }));
+  try {
+    const popup = await qa(home, ['check', id, 'popup', '--kinds', 'console']);
+    expect(popup.all).not.toMatch(/Frame for this navigation|at file:/);
+    expect([0, 1]).toContain(popup.code);
+    const out = await qa(home, ['check', id, 'logout', '--kinds', 'console']);
+    expect(out.all).toContain('reading only');
+    expect(site.got).toEqual([]);
+    site.robots.to = 'away';
+    await qa(home, ['explore', id, '--pages', '1']);
+    expect(site.other).toEqual([]);
+  } finally {
     await site.close();
   }
 });

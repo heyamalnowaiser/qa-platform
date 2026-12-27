@@ -149,3 +149,115 @@ describe('general checks while exploring', { timeout: 60_000 }, () => {
     expect((await run('none', { knownGood: good.map })).findings).toEqual([]);
   });
 });
+
+/** A made-up club with a sign-in and four pages, for the checks that need more to compare with. */
+type ClubFault = 'none' | 'link-elsewhere' | 'answers-like-leaving' | 'no-refusal' | 'no-heading' | 'only-heading';
+
+const club: AppProfile = {
+  id: 'club',
+  names: { en: 'Club', ar: 'نادي' },
+  basePath: 'club/',
+  startPageId: 'home',
+  pages: [
+    { id: 'home', route: '#/', names: { en: ['home'], ar: ['الرئيسية'] } },
+    { id: 'door', route: '#/door', names: { en: ['door'], ar: ['الباب'] } },
+    { id: 'rules', route: '#/rules', names: { en: ['rules'], ar: ['القواعد'] } },
+    { id: 'desk', route: '#/desk', names: { en: ['desk'], ar: ['المكتب'] } },
+  ],
+  macros: [
+    {
+      id: 'enter',
+      phrases: { en: [{ text: 'say the word' }], ar: [{ text: 'ادخل' }] },
+      steps: { en: ['Open the door page', 'Type "blue42" in "Word"', 'Click "Go in"'], ar: ['افتح صفحة الباب', 'اكتب "blue42" في "Word"', 'اضغط "Go in"'] },
+      success: { en: 'Welcome in', ar: 'Welcome in' },
+      failure: { en: 'Wrong word', ar: 'Wrong word' },
+    },
+  ],
+};
+
+function clubDriver(fault: ClubFault): Driver {
+  const all = ['Chess', 'Tennis', 'Judo'];
+  let joined: string[] = [];
+  let page = 'home';
+  let message = '';
+  let word = '';
+  const ok: StepObservation = { status: 'ok', note: { code: 'ok', params: {} } };
+  const missing: StepObservation = { status: 'not-found', note: { code: 'not-found', params: {} } };
+  const survey = (): PageSurvey => ({
+    url: `club/${club.pages.find((one) => one.id === page)?.route ?? ''}`,
+    title: 'Club',
+    buttons: page === 'home' ? all.map((one) => (joined.includes(one) ? `Leave: ${one}` : `Join: ${one}`)) : page === 'door' ? ['Go in'] : [],
+    links: ['Rules', 'Desk'],
+    fields: page === 'door' ? [{ name: 'Word', secret: true, required: false, submit: 'Go in' }] : [],
+    headings: fault === 'no-heading' && page === 'rules' ? [] : [`This is ${page}`],
+    messages: message ? [message] : [],
+    values: page === 'home' ? [{ label: 'Groups', value: `${joined.length} groups` }] : [],
+    texts: page === 'desk' ? ['Open from nine'] : page === 'rules' && fault !== 'only-heading' ? ['Be kind'] : [],
+    rows: [],
+    issues: [],
+  });
+  const reset = async (): Promise<void> => {
+    joined = [];
+    page = 'home';
+    message = '';
+    word = '';
+  };
+  return {
+    kind: 'in-page',
+    reset,
+    perform: async (step: Step): Promise<StepObservation> => {
+      if (step.kind === 'open') {
+        page = step.pageId;
+        message = '';
+        return ok;
+      }
+      if (step.kind === 'fill' && page === 'door') {
+        word = step.value;
+        return ok;
+      }
+      if (step.kind !== 'click') return missing;
+      const name = step.target.name;
+      const now = survey();
+      if (![...now.buttons, ...now.links].includes(name)) return missing;
+      const [verb, item = ''] = name.split(': ');
+      if (name === 'Rules' || name === 'Desk') {
+        page = fault === 'link-elsewhere' ? 'desk' : name.toLowerCase();
+        message = '';
+      } else if (name === 'Go in') message = word === 'blue42' ? 'Welcome in' : fault === 'no-refusal' ? 'Something went wrong' : 'Wrong word';
+      else if (verb === 'Join') {
+        joined.push(item);
+        message = fault === 'answers-like-leaving' && item === 'Judo' ? 'You left the group' : 'You are in the group';
+      } else {
+        joined = joined.filter((one) => one !== item);
+        message = 'You left the group';
+      }
+      return ok;
+    },
+    capture: async () => ({ takenAt: 0, url: survey().url, title: 'Club', visibleText: '' }),
+    survey: async () => survey(),
+    reload: async () => {
+      message = '';
+    },
+  };
+}
+
+describe('checks that compare one part of the app with the others', { timeout: 60_000 }, () => {
+  const codes = async (fault: ClubFault): Promise<string[]> => [...new Set((await explore(clubDriver(fault), club, 'en', { quietMs: 0, pollMs: 0 })).findings.map((f) => `${f.code}: ${f.detail}`))];
+
+  it('says nothing about the healthy app', async () => {
+    expect(await codes('none')).toEqual([]);
+  });
+  it('a link named after one page that opens another', async () => {
+    expect(await codes('link-elsewhere')).toEqual(['wrong-page: Rules: desk']);
+  });
+  it('one button that answers with the words of another action', async () => {
+    expect(await codes('answers-like-leaving')).toEqual(['odd-answer: Join: Judo: "You left the group"']);
+  });
+  it('a wrong password that is not answered with the refusal the profile names', async () => {
+    expect(await codes('no-refusal')).toEqual(['wrong-refusal: enter, Word: Wrong word']);
+  });
+  it('the only page without a heading, and the only one with nothing under it', async () => {
+    expect(await codes('no-heading')).toEqual(['no-heading: rules']);
+    expect(await codes('only-heading')).toEqual(['empty-page: rules']);
+  });
+});

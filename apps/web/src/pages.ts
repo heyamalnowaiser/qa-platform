@@ -277,15 +277,17 @@ export function libraryPage(locale: Locale, base: string, rerender: () => void):
   file.addEventListener('change', () => {
     const chosen = file.files?.[0];
     if (!chosen) return;
-    void chosen.text().then(async (text) => {
-      const read = importWorkspace(text, DEMO_PASSWORDS);
+    const bring = async (): Promise<void> => {
+      const read = importWorkspace(await chosen.text(), DEMO_PASSWORDS);
       if (!read) return say('libImportBad');
       const before = picturesOf(workspace.value);
       for (const [id, picture] of Object.entries(read.pictures)) await pictures().put(id, picture).catch(() => undefined);
       workspace.replace(read.workspace);
       dropPictures(before);
       say('libImported');
-    });
+    };
+    // A file nobody can read, or one that stops half way, says so and changes nothing.
+    void bring().catch(() => say('libImportBad'));
   });
   const importLabel = h('label', { for: 'import-file', class: 'button secondary', title: tr('libImportLabel') }, tr('libImport'));
   const reset = h('button', { type: 'button', class: 'ghost', 'data-testid': 'library-reset' }, tr('libReset'));

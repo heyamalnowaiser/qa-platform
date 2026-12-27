@@ -1,5 +1,17 @@
 import type { PageHost } from '@qa/runner-web';
 
+/**
+ * The address of a page of our own demo apps. Anything else is refused: this frame shares its origin with the
+ * app itself (and, on the public site, with other pages of the same owner), so a test from an imported file
+ * that opens "#/settings" would press the app's own buttons.
+ */
+export function demoAddress(siteBase: string, path: string): URL {
+  const demos = new URL(`${siteBase}demo/`, window.location.origin);
+  const target = new URL(siteBase + path, window.location.origin);
+  if (target.origin !== demos.origin || !target.pathname.startsWith(demos.pathname)) throw new Error('Only the pages of the demo apps can be opened here');
+  return target;
+}
+
 /** Backs the in-page driver with a same-origin iframe. */
 export class IframeHost implements PageHost {
   constructor(
@@ -9,7 +21,7 @@ export class IframeHost implements PageHost {
   ) {}
 
   private url(path: string): URL {
-    return new URL(this.siteBase + path, window.location.origin);
+    return demoAddress(this.siteBase, path);
   }
 
   address(path: string): string {

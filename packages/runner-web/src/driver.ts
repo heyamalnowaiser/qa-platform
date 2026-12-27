@@ -1,4 +1,4 @@
-import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, hideAcross, hideSecrets, holdsSecret, QUIET_MS, SETTLE_CAP_MS, unsupportedStep, valueMatches, type Driver, type Evidence, type PageSurvey, type Step, type StepObservation, type ValueSpec } from '@qa/core';
+import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, hideAcross, hideSecrets, hideInSurvey, holdsSecret, QUIET_MS, SETTLE_CAP_MS, unsupportedStep, valueMatches, type Driver, type Evidence, type PageSurvey, type Step, type StepObservation, type ValueSpec } from '@qa/core';
 import { placeOfStep, readTwin, type TwinPage } from './twin';
 import { nothingAsked, noticeOf, PageNetwork, typedState, type Asked, type NetFailure, type Notice } from './failures';
 import { PageFaults } from './faults';
@@ -279,8 +279,8 @@ export class DomDriver implements Driver {
 
   async survey(): Promise<PageSurvey> {
     const survey = surveyDocument(this.host.document(), this.dom);
-    for (const message of this.host.takeErrors?.() ?? []) survey.issues.push({ code: 'console-error', detail: this.hide(message) });
-    return survey;
+    for (const message of this.host.takeErrors?.() ?? []) survey.issues.push({ code: 'console-error', detail: message });
+    return hideInSurvey(survey, this.secrets);
   }
 
   /* ---------- Reading a page for a twin run (TwinSite in @qa/twins) ---------- */

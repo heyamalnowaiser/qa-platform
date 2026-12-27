@@ -10,6 +10,16 @@ export function isActionAddress(address: string): boolean {
   return ACTION_ADDRESS.test(address);
 }
 
+/**
+ * A path inside a site, never an address of its own: what a test step may open. Judged by what a browser
+ * would make of it, so blanks before "https://", a backslash and "//other.site" are all caught.
+ */
+export function isInsidePath(path: unknown): path is string {
+  if (typeof path !== 'string' || path.length > 300 || path.includes('\\')) return false;
+  const base = 'http://site.invalid/';
+  return URL.canParse(path, base) && new URL(path, base).origin === new URL(base).origin && !/^\s*[a-z][a-z0-9+.-]*:/i.test(path);
+}
+
 const FILE = /\.(?:pdf|zip|rar|7z|gz|tar|exe|msi|dmg|apk|ipa|docx?|xlsx?|pptx?|csv|mp[34]|avi|mov|wav|png|jpe?g|gif|webp|svg|ico|bmp|css|js|json|xml|rss|atom|woff2?|ttf)$/i;
 
 /** An address that hands over a file instead of showing a page. */
@@ -60,6 +70,27 @@ export function addressShape(address: string): string {
 }
 
 /**
+ * One rule of a robots.txt: it fits from the start of a path, "*" stands for anything and a "$" at the end
+ * for the end of the path. Written by the site, so it is matched piece by piece and never as a pattern:
+ * a pattern with many stars can keep a computer busy for hours.
+ */
+function robotsRule(rule: string): (path: string) => boolean {
+  const toEnd = rule.endsWith('$');
+  const [first = '', ...rest] = (toEnd ? rule.slice(0, -1) : rule).split('*');
+  return (path) => {
+    if (!path.startsWith(first)) return false;
+    let at = first.length;
+    for (const [i, piece] of rest.entries()) {
+      if (toEnd && i === rest.length - 1) return path.length - piece.length >= at && path.endsWith(piece);
+      const found = path.indexOf(piece, at);
+      if (found < 0) return false;
+      at = found + piece.length;
+    }
+    return !toEnd || at === path.length;
+  };
+}
+
+/**
  * The paths a site asks automatic visitors to stay out of, from its robots.txt (the rules for every visitor, "*").
  * Returns a function that says whether a path may be visited. A site without the file allows everything.
  */
@@ -84,13 +115,12 @@ export function robotsRules(text: string): (path: string) => boolean {
     if (field === 'disallow') disallow.push(value);
     else if (field === 'allow') allow.push(value);
   }
-  const matcher = (rule: string): RegExp => new RegExp(`^${rule.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\\\$$/, '$')}`);
-  const rules = [...allow.map((rule) => ({ rule, ok: true })), ...disallow.map((rule) => ({ rule, ok: false }))].map((entry) => ({ ...entry, test: matcher(entry.rule) }));
+  const rules = [...allow.map((rule) => ({ rule, ok: true })), ...disallow.map((rule) => ({ rule, ok: false }))].map((entry) => ({ ...entry, fits: robotsRule(entry.rule) }));
   return (path: string): boolean => {
     // The longest matching rule wins; "allow" wins a tie.
     let best: { rule: string; ok: boolean } | null = null;
     for (const entry of rules) {
-      if (!entry.test.test(path)) continue;
+      if (!entry.fits(path)) continue;
       if (!best || entry.rule.length > best.rule.length || (entry.rule.length === best.rule.length && entry.ok)) best = entry;
     }
     return best ? best.ok : true;

@@ -1,4 +1,4 @@
-import { HIDDEN, hideSecrets, secretsIn, type TestCase } from '@qa/core';
+import { HIDDEN, hideSecrets, isSecretName, secretsIn, type TestCase } from '@qa/core';
 import { isPicture, isPictureId } from './pictures';
 import { parseWorkspace, type Workspace } from './workspace';
 
@@ -40,6 +40,18 @@ function mapTexts(value: unknown, change: (text: string) => string): unknown {
   return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, OWN_WORDS.has(key) ? item : mapTexts(item, change)]));
 }
 
+/**
+ * Code a person edited and that could not be turned into steps is kept as they wrote it. What it types into a
+ * password field is taken out, and with "known" also every typed value the test itself does not type: in a file
+ * that leaves the app nobody can tell whether it is a password.
+ */
+export function codeWithoutSecrets(code: string, known?: ReadonlySet<string>): string {
+  return code
+    .split('\n')
+    .map((line) => line.replace(/(\.(?:fill|type|pressSequentially)\(\s*)(['"`])((?:\\.|(?!\2)[^\\])*)\2/g, (whole, call: string, quote: string, value: string) => (value !== '' && (isSecretName(line.replace(value, '')) || (known && !known.has(value.replace(/\\(.)/g, '$1')))) ? `${call}${quote}${HIDDEN}${quote}` : whole)))
+    .join('\n');
+}
+
 /** The values a test types into password fields. */
 export const passwordsOf = (test: TestCase): string[] => secretsIn(test.steps).filter((value) => value.trim() !== '');
 
@@ -66,6 +78,7 @@ export function exportWorkspace(ws: Workspace, demo: readonly string[], pictures
       return { ...step, value: '', secret: 'ask' };
     });
     if (asked) asks++;
+    if (saved.customCode !== undefined) saved.customCode = codeWithoutSecrets(saved.customCode, new Set([...open, ...saved.test.steps.flatMap((step) => (step.kind === 'fill' ? [step.value] : []))]));
   }
   const dummies = new Set(ws.tests.flatMap((saved) => saved.test.steps.flatMap((step) => (step.kind === 'fill' && step.secret === 'dummy' ? [step.value] : []))));
   const hide = own.filter((value) => !dummies.has(value));

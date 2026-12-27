@@ -42,6 +42,21 @@ describe('riskOfClick', () => {
   });
 });
 
+describe('a link that is a button in disguise', () => {
+  const here = 'https://example.com/list?page=2';
+  const link = (href: string): ClickInfo => info({ tag: 'a', href });
+  it('is judged by its name when it leads nowhere', () => {
+    expect(riskOfClick(link(`${here}#`), 'Delete account', here)).toBe('changes-data');
+    expect(riskOfClick(link(`${here}#remove`), 'Remove item', here)).toBe('changes-data');
+    expect(riskOfClick(link(`${here}#`), 'Show more', here)).toBeNull();
+  });
+  it('stays a link when it leads to another page or to a page of the same app', () => {
+    expect(riskOfClick(link('https://example.com/orders#new'), 'Order history', here)).toBeNull();
+    expect(riskOfClick(link(`${here}#/login`), 'Log in', here)).toBeNull();
+    expect(riskOfClick(link(here), 'Log in', here)).toBeNull();
+  });
+});
+
 describe('the site the user named', () => {
   it('allows the same host with or without www, and nothing else', () => {
     expect(isAllowedHost('www.example.com', 'example.com')).toBe(true);

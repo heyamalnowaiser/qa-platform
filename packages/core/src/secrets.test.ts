@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { HIDDEN, hideAcross, hideInRecord, hideSecrets, holdsSecret, secretsIn } from './secrets';
-import type { StepRecord } from './model';
+import { HIDDEN, hideAcross, hideInRecord, hideInSurvey, hideSecrets, holdsSecret, secretsIn } from './secrets';
+import type { PageSurvey, StepRecord } from './model';
 
 describe('hiding a secret in a text', () => {
   const value = 'Ab#1 é"<x>';
@@ -29,6 +29,19 @@ describe('hiding a secret in a text', () => {
   it('finds a value split over several texts and keeps the rest of each', () => {
     expect(hideAcross(['Hi Zx', '9', '-ab, bye'], ['Zx9-ab'])).toEqual([`Hi ${HIDDEN}`, '', ', bye']);
     expect(hideAcross(['one Zx9-ab two Zx9', '-ab'], ['Zx9-ab'])).toEqual([`one ${HIDDEN} two ${HIDDEN}`, '']);
+  });
+});
+
+describe('hiding in a reading of the live page', () => {
+  const survey: PageSurvey = { url: '/me?p=Zx9-abc', title: 'Zx9-abc', buttons: ['Copy Zx9-abc'], links: ['Password help'], fields: [{ name: 'Password', required: true, secret: true, submit: 'Log in' }], headings: ['Your password is', 'Zx9-abc'], messages: ['Saved Zx9-', 'abc'], values: [{ label: 'Password', value: 'Zx9-abc' }], texts: ['zx9-ABC'], rows: [['Password', 'Zx9-abc']], issues: [{ code: 'console-error', detail: 'bad Zx9-abc' }] };
+  it('takes the value out of every text of it', () => {
+    const clean = hideInSurvey(survey, ['Zx9-abc']);
+    expect(JSON.stringify(clean)).not.toMatch(/zx9|abc/i);
+    expect(clean).toMatchObject({ links: ['Password help'], fields: [{ name: 'Password', submit: 'Log in' }], values: [{ label: 'Password', value: '[hidden]' }] });
+  });
+  it('keeps the names of controls when the value is a plain word, and everything when there is no value', () => {
+    expect(hideInSurvey(survey, ['password'])).toMatchObject({ links: ['Password help'], fields: [{ name: 'Password' }], headings: ['Your [hidden] is', 'Zx9-abc'] });
+    expect(hideInSurvey(survey, [''])).toBe(survey);
   });
 });
 

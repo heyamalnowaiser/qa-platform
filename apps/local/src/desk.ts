@@ -1,6 +1,6 @@
 import { bareProfile, failureIssue, questionText, readReport, reportIssue, testFromReport, type ReportReading, sayStep, sealSecrets, secretByName, secretFieldOf, secretSteps, siteFindingIssue, tellStep, type About } from '@qa/authoring';
 import type { CheckKind, CheckResult } from '@qa/checks';
-import { type AppProfile, hideSecrets, type Locale, type Result, type RunResult, type Step, type TestCase } from '@qa/core';
+import { type AppProfile, hideSecrets, isActionAddress, type Locale, type Result, type RunResult, type Step, type TestCase } from '@qa/core';
 import type { SiteData } from '@qa/explorer';
 import { buildTestCase, detectLocale, lexiconFromMap, understand, type Understanding } from '@qa/language';
 import { cleanVersion, baselineKey, bugAnswer, knownPasswords, locatorsOf, resultOf, savedBugAnswer, summariseRun, type BugAnswer, type FromBug, type SavedRun, type Workspace, versionNow } from '@qa/workspace';
@@ -44,7 +44,7 @@ export type Said =
 /** A refusal with a code the caller words. */
 export class DeskError extends Error {
   constructor(
-    readonly code: 'no-project' | 'many-projects' | 'no-test' | 'many-tests' | 'bad-test' | 'needs-secret' | 'bad-path' | 'stopped' | 'failed',
+    readonly code: 'no-project' | 'many-projects' | 'no-test' | 'many-tests' | 'bad-test' | 'needs-secret' | 'bad-path' | 'action-path' | 'stopped' | 'failed',
     readonly detail = '',
   ) {
     super(detail ? `${code}: ${detail}` : code);
@@ -315,6 +315,8 @@ export class Desk {
     // "/products" is a path here; "//other.site" is another website written short.
     const path = (input.path ?? project.startPath).replace(/^\/(?!\/)/, '');
     if (!isRelativePath(path)) throw new DeskError('bad-path', input.path);
+    // Opening "/logout" is doing it. On a site that must not be changed only a person may, in the app.
+    if (project.writes !== 'allow' && isActionAddress(path)) throw new DeskError('action-path', path);
     const before = this.work(project).baselines[baselineKey(path, WIDTHS[input.size].width)]?.pictureId;
     const results: CheckResult[] = [];
     await this.engine.check(project, { kinds: [...input.kinds], path, size: input.size, locale: input.locale, ...(before ? { before } : {}), ...(input.api ? { api: input.api } : {}) }, (event) => {

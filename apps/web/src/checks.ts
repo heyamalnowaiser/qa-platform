@@ -159,12 +159,12 @@ export function checksPage(locale: Locale, base: string, rerender: () => void): 
     const frame = h('iframe', { title: tr('ckFrame'), style: `width:${WIDTH[state.size]}px` });
     stage.replaceChildren(frame);
     stage.hidden = false;
-    const lab = new LabChecks(frame);
+    const lab = new LabChecks(frame, base);
     for (const kind of chosen) {
       if (state.stop) break;
       status.textContent = tr('ckRunning', { name: checkName(locale, kind) });
       const from = Date.now();
-      const judged = await lab.run(kind, base + path);
+      const judged = await lab.run(kind, path);
       // The user went to another page: the frame is gone, and what came back says nothing about the app.
       if (!frame.isConnected) {
         state.stop = true;

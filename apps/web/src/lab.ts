@@ -19,7 +19,7 @@ import { createBugReader, resetBugReader } from './from-bug';
 import { healReview } from './heals';
 import { h } from './ui';
 import { bugAnswerLabel, bugAnswerWhy, BUG_TONE } from '@qa/reports';
-import { savedBugAnswer, type BugAnswer, type Issue, type Severity } from './workspace';
+import { codeWithoutSecrets, savedBugAnswer, type BugAnswer, type Issue, type Severity } from './workspace';
 
 type Tab = 'scenarios' | 'steps' | 'code' | 'evidence' | 'issues';
 type Params = Record<string, string | number>;
@@ -420,7 +420,8 @@ export function createLab(options: LabOptions): HTMLElement {
     }
     if (verdict.reason === 'needs-judgement') card.append(judgement(message));
     if (verdict.reason === 'needs-approval' && verdict.failedStepId && state.current?.run === run) {
-      const stepId = verdict.failedStepId;
+      // Data that was sent late is held at a later step; the one to approve is the step that caused it.
+      const stepId = run.attempts.find((a) => a.number === verdict.citedAttempt)?.steps.find((r) => r.stepId === verdict.failedStepId)?.note.params.step ?? verdict.failedStepId;
       const held = test.steps.find((s) => s.id === stepId);
       const allow = button(
         tr('approveRun'),
@@ -881,7 +882,7 @@ export function createLab(options: LabOptions): HTMLElement {
           // Never overwrite an edit that cannot be converted: keep it, and leave the steps alone.
           current.problems = { kind: 'code', items: result.problems };
           current.customCode = area.value;
-          workspace.updateTest(current.test.id, (saved) => (saved.customCode = area.value));
+          workspace.updateTest(current.test.id, (saved) => (saved.customCode = codeWithoutSecrets(area.value)));
         } else {
           const next = withSteps(current.test, result.steps, profile);
           current.proposal = { kind: 'code', next, diff: diffLines(planLines(current.test, profile), planLines(next, profile)) };

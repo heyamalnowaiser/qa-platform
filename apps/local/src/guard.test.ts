@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isRelativePath, isSafeId, refusalFor, safeFilePath, type RequestFacts } from './guard';
+import { isRelativePath, isSafeId, pathOf, refusalFor, safeFilePath, type RequestFacts } from './guard';
 
 const config = { port: 4173, token: 'a'.repeat(64) };
 const ask = (over: Partial<RequestFacts> = {}): RequestFacts => ({ method: 'GET', path: '/api/state', host: '127.0.0.1:4173', origin: undefined, fetchSite: 'same-origin', token: config.token, contentType: undefined, ...over });
@@ -51,6 +51,10 @@ describe('paths and ids', () => {
     expect(safeFilePath('/assets/app.js')).toBe('assets/app.js');
     expect(safeFilePath('/')).toBe('');
     for (const bad of ['/../secret', '/a/%2e%2e/b', '/a\\b', '/.env', '/c:/windows', '/a/%00', '/%E0%A4%A']) expect(safeFilePath(bad), bad).toBeNull();
+  });
+  it('names the path of a request, and says so when it is no address at all', () => {
+    expect([pathOf('/api/state?x=1'), pathOf(undefined), pathOf('*'), pathOf('/%')]).toEqual(['/api/state', '/', '/*', '/%']);
+    expect(['//', '//:80/', '/\\', 'http://['].map(pathOf)).toEqual([null, null, null, null]);
   });
   it('accepts only plain ids for folders', () => {
     expect(isSafeId('example-com-1x2y')).toBe(true);

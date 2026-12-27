@@ -13,7 +13,7 @@ import { DeskError, type Desk } from './desk';
 import { Busy } from './engine';
 import { EVIDENCE_KEPT } from './evidence';
 import { secretsFromEnv } from './secrets';
-import { advise, affectedBy, affectedLines, bugLines, checkLines, evidenceLines, issueLines, readingLines, reportLines, screenLines, stepLines, verdictLines, word, worst } from './tell';
+import { advise, affectedBy, affectedLines, bugLines, checkLines, evidenceLines, issueLines, plain, readingLines, reportLines, screenLines, stepLines, verdictLines, word, worst } from './tell';
 
 /**
  * QA Platform for AI assistants, over MCP on standard input and output. The assistant can look and
@@ -36,12 +36,13 @@ const WHY: Record<DeskError['code'], string> = {
   'bad-test': 'This test cannot run on a website.',
   'needs-secret': 'This test types a value that is never saved. The user runs it in the app, or puts the value in the environment of this server (QA_SECRET_<STEP>). Do not ask the user to write it in the chat. Steps:',
   'bad-path': 'That is not a path on this website. Other websites cannot be opened.',
+  'action-path': 'Opening that address does something on the site (it signs out, deletes or adds), and this site is for reading only.',
   stopped: 'Stopped before it finished.',
   failed: 'The browser did not finish the job.',
 };
 
 type Answer = { content: Array<{ type: 'text'; text: string }>; structuredContent?: Record<string, unknown>; isError?: boolean };
-const answer = (...lines: string[]): Answer => ({ content: [{ type: 'text', text: lines.join('\n') }] });
+const answer = (...lines: string[]): Answer => ({ content: [{ type: 'text', text: plain(lines.join('\n')) }] });
 
 /** The marks carry a number the page cannot know, so its text cannot close them. */
 function fromWebsite(lines: readonly string[]): string {
@@ -74,7 +75,8 @@ export function buildMcp(desk: Desk): McpServer {
     try {
       return await job();
     } catch (error) {
-      const text = error instanceof DeskError ? `${WHY[error.code]}${/:$/.test(WHY[error.code]) ? ` ${error.detail}` : ''}` : error instanceof Busy ? 'Another job is running. This server does one at a time.' : `It did not work: ${error instanceof Error ? (error.message.split('\n')[0] ?? '').slice(0, 300) : 'unknown error'}`;
+      const text = error instanceof DeskError ? `${WHY[error.code]}${/:$/.test(WHY[error.code]) ? ` ${error.detail}` : ''}` : error instanceof Busy ? 'Another job is running. This server does one at a time.' : // An error can quote the page, so its words are handed over as the page's.
+          `It did not work.\n${fromWebsite([error instanceof Error ? (error.message.split('\n')[0] ?? '').slice(0, 300) : 'unknown error'])}`;
       return { ...answer(text), isError: true };
     } finally {
       signal?.removeEventListener('abort', stop);

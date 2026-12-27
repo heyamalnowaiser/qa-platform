@@ -356,7 +356,7 @@ export interface SurveyField {
 export interface SurveyIssue {
   /** Which element it is, in a few words of markup (tag, where it leads, what it holds). Optional; secrets never appear in it. */
   element?: string;
-  code: 'unnamed-control' | 'unlabelled-field' | 'duplicate-id' | 'image-without-alt' | 'raw-text' | 'wrong-direction' | 'foreign-text' | 'console-error' | 'sum-mismatch' | 'negative-amount' | 'duplicate-control' | 'percent-mismatch';
+  code: 'unnamed-control' | 'unlabelled-field' | 'duplicate-id' | 'image-without-alt' | 'raw-text' | 'wrong-direction' | 'foreign-text' | 'console-error' | 'sum-mismatch' | 'negative-amount' | 'duplicate-control' | 'percent-mismatch' | 'empty-value';
   detail: string;
 }
 export interface PageSurvey {

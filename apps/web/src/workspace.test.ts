@@ -3,7 +3,7 @@ import { adviseRelease } from '@qa/advisor';
 import type { RunResult, TestCase } from '@qa/core';
 import type { KeyValueStore } from './storage';
 import { stepsMark, type Proof } from '@qa/proof';
-import { emptyWorkspace, exportWorkspace, homeSummary, importWorkspace, parseWorkspace, WorkspaceStore } from './workspace';
+import { codeWithoutSecrets, emptyWorkspace, exportWorkspace, homeSummary, importWorkspace, parseWorkspace, WorkspaceStore } from './workspace';
 
 class MemoryStore implements KeyValueStore {
   data = new Map<string, string>();
@@ -53,6 +53,50 @@ describe('workspace: save, export, import, reset', () => {
   it('drops an imported test that points at another site', () => {
     const evil = { version: 2, tests: [{ id: 'x', title: 'x', test: { ...test('x'), startPath: 'https://example.com/' } }, { id: 'y', title: 'y', test: { ...test('y'), steps: [{ id: 's1', kind: 'open', pageId: 'p', source: '', path: '//example.com' }] } }, { id: 'ok', title: 'ok', test: test('ok') }] };
     expect(parseWorkspace(JSON.stringify(evil))?.tests.map((t) => t.id)).toEqual(['ok']);
+  });
+
+  it('drops a step that lacks a field it is read by, and a run with no known result, and keeps the rest', () => {
+    const step = (more: object): object => ({ id: 's1', source: 'x', ...more });
+    const broken = [step({ kind: 'click' }), step({ kind: 'fill', target: { name: 'Email' } }), step({ kind: 'fill', value: 'x' }), step({ kind: 'expectVisible' }), step({ kind: 'expectValue', label: 'Total' }), step({ kind: 'open', path: ' https://elsewhere.invalid/' }), step({ kind: 'open', path: '/\\elsewhere.invalid' })];
+    const good = { at: 5, result: 'failed', reason: 'check-failed', cause: 'product-bug', attempts: 1 };
+    const file = JSON.stringify({
+      version: 2,
+      tests: [
+        ...broken.map((one, i) => ({ id: `b${i}`, title: 'Broken', test: { ...test(`b${i}`), steps: [one] } })),
+        { id: 'ok', title: 'Fine', test: test('ok'), lastRun: { at: 1 }, history: [{ at: 1 }, { ...good, result: 'splendid' }, { ...good, note: 'x', cause: 'moon' }, good] },
+      ],
+    });
+    const read = parseWorkspace(file);
+    expect(read?.tests.map((one) => one.id)).toEqual(['ok']);
+    expect(read?.tests[0]?.lastRun).toBeUndefined();
+    expect(read?.tests[0]?.history).toEqual([{ ...good, cause: null }, good]);
+  });
+
+  it('keeps the work that is here when new work cannot be taken in, and goes on saving', () => {
+    const store = new MemoryStore();
+    const ws = new WorkspaceStore(store);
+    ws.saveTest(test('mine'));
+    const broken = { ...emptyWorkspace(), tests: [{ id: 'x', title: 'x', locale: 'en', appId: 'dukkan', type: 'automation', createdAt: 0, history: [], test: { ...test('x'), steps: [{ id: 's1', kind: 'expectVisible' }] } }] } as unknown as ReturnType<typeof emptyWorkspace>;
+    try {
+      ws.replace(broken);
+      ws.replace({ ...emptyWorkspace(), tests: null } as unknown as ReturnType<typeof emptyWorkspace>);
+    } catch {
+      // Refusing is fine; losing what was here is not.
+    }
+    ws.saveTest(test('later'));
+    expect(new WorkspaceStore(store).value.tests.map((one) => one.id)).toContain('later');
+  });
+
+  it('never lets a typed password leave in code that was edited by hand', () => {
+    const ws = new WorkspaceStore(new MemoryStore());
+    const typed: TestCase = { ...test('a'), steps: [{ id: 's1', kind: 'fill', source: 'x', target: { name: 'City' }, value: 'Riyadh' }] };
+    ws.saveTest(typed);
+    const code = ["await page.getByLabel('Password').fill('Real\\'Pass-77!');", "await page.locator('#x').fill(\"Other-88\");", "await page.getByLabel('City').fill('Riyadh');", 'const odd = 1;'].join('\n');
+    ws.updateTest('a', (saved) => (saved.customCode = codeWithoutSecrets(code)));
+    expect(ws.value.tests[0]?.customCode).toBe(code.replace("Real\\'Pass-77!", '[hidden]'));
+    const file = exportWorkspace(ws.value, []).text;
+    expect(file).not.toMatch(/Pass-77|Other-88/);
+    expect(file).toContain("fill('Riyadh')");
   });
 
   it('replaces a glossary term instead of keeping two meanings', () => {

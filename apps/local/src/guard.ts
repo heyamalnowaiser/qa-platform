@@ -1,3 +1,5 @@
+import { isInsidePath } from '@qa/core';
+
 /**
  * Who may talk to the local app. It listens on this computer only, but a browser will happily let
  * any website the user visits send requests to 127.0.0.1, so "local" alone protects nothing.
@@ -56,6 +58,12 @@ export function refusalFor(facts: RequestFacts, config: GuardConfig): Refusal | 
   return null;
 }
 
+/** The path a request names, without its query. Null for a target that is no address at all ("//"), which must be refused and not trip the server. */
+export function pathOf(target: string | undefined): string | null {
+  const address = target ?? '/';
+  return URL.canParse(address, 'http://local.invalid') ? new URL(address, 'http://local.invalid').pathname : null;
+}
+
 /** A file path inside the folder being served, or null when the request tries to leave it. */
 export function safeFilePath(urlPath: string): string | null {
   let decoded: string;
@@ -74,4 +82,4 @@ export function safeFilePath(urlPath: string): string | null {
 export const isSafeId = (id: string): boolean => /^[a-z0-9][a-z0-9-]{0,59}$/.test(id);
 
 /** A path inside the site, never an address of its own: what a test step may open. */
-export const isRelativePath = (path: unknown): path is string => typeof path === 'string' && path.length <= 300 && !/^[a-z][a-z0-9+.-]*:|^\/\/|\\/i.test(path);
+export const isRelativePath = isInsidePath;
