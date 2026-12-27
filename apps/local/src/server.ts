@@ -10,7 +10,7 @@ import { projectFrom } from './address';
 import { takeIn } from './inbox';
 import { PERSONAS } from '@qa/personas';
 import { runSecrets, scrubStored } from './secrets';
-import { isSafeId, PING, refusalFor, safeFilePath } from './guard';
+import { isSafeId, pathOf, PING, refusalFor, safeFilePath } from './guard';
 import { dataDir, Store, type Project } from './store';
 
 /**
@@ -284,24 +284,34 @@ function serveFile(res: ServerResponse, urlPath: string, head: boolean): void {
   const type = TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream';
   let content: Buffer | string = readFileSync(file);
   // Only the app's own first page is given the token; the demo apps and every other file are not.
-  if (file === join(WEB, 'index.html')) content = content.toString('utf8').replace('<head>', `<head>\n    <meta name="qa-local" content="${TOKEN}" />`);
-  res.writeHead(200, { ...COMMON, 'Content-Type': type, 'X-Frame-Options': 'SAMEORIGIN' });
+  const own = file === join(WEB, 'index.html');
+  if (own) content = content.toString('utf8').replace('<head>', `<head>\n    <meta name="qa-local" content="${TOKEN}" />`);
+  res.writeHead(200, {
+    ...COMMON,
+    'Content-Type': type,
+    // The demo apps run inside the app's own frame. The app itself, which holds the token, is never shown in one.
+    'X-Frame-Options': own ? 'DENY' : 'SAMEORIGIN',
+  });
   res.end(head ? undefined : content);
 }
 
 const server = createServer((req, res) => {
   lastRequest = Date.now();
-  const url = new URL(req.url ?? '/', 'http://local.invalid');
+  const path = pathOf(req.url);
+  if (path === null) {
+    req.resume();
+    return json(res, 400, { error: 'bad-path' });
+  }
   const header = (name: string): string | undefined => {
     const value = req.headers[name];
     return Array.isArray(value) ? value[0] : value;
   };
-  const refusal = refusalFor({ method: req.method ?? 'GET', path: url.pathname, host: header('host'), origin: header('origin'), fetchSite: header('sec-fetch-site'), token: header('x-qa-token'), contentType: header('content-type') }, { port, token: TOKEN });
+  const refusal = refusalFor({ method: req.method ?? 'GET', path: path, host: header('host'), origin: header('origin'), fetchSite: header('sec-fetch-site'), token: header('x-qa-token'), contentType: header('content-type') }, { port, token: TOKEN });
   if (refusal) {
     req.resume();
     return json(res, 403, { error: refusal });
   }
-  const work = url.pathname === PING || url.pathname.startsWith('/api/') ? api(req, res, url.pathname) : Promise.resolve().then(() => serveFile(res, url.pathname, req.method === 'HEAD'));
+  const work = path === PING || path.startsWith('/api/') ? api(req, res, path) : Promise.resolve().then(() => serveFile(res, path, req.method === 'HEAD'));
   work.catch((error: unknown) => {
     if (res.headersSent) return res.end();
     if (error instanceof Refused) return json(res, error.status, { error: error.code });

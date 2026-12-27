@@ -6,7 +6,7 @@ Last updated: 2026-12-27 (Stage 9, part G; see "Stage 9")
 
 ## Stage 9: stand-out features 7 to 10 and three chosen ideas (started 2026-12-27)
 
-Delivered in seven parts, each a pull request of its own. The owner has accepted neither Stage 8 nor Stage 9 yet.
+Delivered in seven parts, each a pull request of its own (26 to 32), merged and live at `363ad66`. **Accepted by the owner on 2026-12-27.**
 
 | Part | What | State |
 |---|---|---|
@@ -16,7 +16,7 @@ Delivered in seven parts, each a pull request of its own. The owner has accepted
 | D | Change-aware testing (feature 8) | DONE: [pull request 29](https://github.com/heyamalnowaiser/qa-platform/pull/29) |
 | E | Suite strictness ledger (idea A2) | DONE: [pull request 30](https://github.com/heyamalnowaiser/qa-platform/pull/30) |
 | F | Must-reach situations (idea A1) | DONE: [pull request 31](https://github.com/heyamalnowaiser/qa-platform/pull/31) |
-| G | Twin runs, Arabic and English (idea A5) | DONE: this pull request |
+| G | Twin runs, Arabic and English (idea A5) | DONE: [pull request 32](https://github.com/heyamalnowaiser/qa-platform/pull/32) |
 
 ### Part A: what exists
 
@@ -170,7 +170,7 @@ In the first try some lines beside the right one blamed the wrong language for a
 
 ## Stage 8: stand-out features 4 to 6 (2026-12-26)
 
-Delivered in three parts, each a pull request of its own. The owner has not accepted the stage yet.
+Delivered in three parts, each a pull request of its own. **Accepted by the owner on 2026-12-27.**
 
 | Part | What | State |
 |---|---|---|
@@ -862,9 +862,9 @@ Checked again by hand on the live link:
 | 5 | iOS | DONE (2026-12-26): recorded simulator runs published, 1119 of 1120 results as expected in 10 rounds, on our own demo app only; see "Stage 5: iOS, result" |
 | 6 | Manual testing and reports, CLI, MCP | DONE (2026-12-26), waiting for the owner to accept it; see "Stage 6: result" |
 | 7 | Stand-out features 1 to 3 | DONE (2026-12-26), waiting for the owner to accept it; see "Stage 7" |
-| 8 | Stand-out features 4 to 6 | DONE (2026-12-26), waiting for the owner to accept it; see "Stage 8" |
-| 9 | Stand-out features 7 to 10, plus chosen new ideas | IN PROGRESS; see "Stage 9" |
-| 10 | Hardening and final proof | not started |
+| 8 | Stand-out features 4 to 6 | DONE (2026-12-26) and ACCEPTED by the owner (2026-12-27); see "Stage 8" |
+| 9 | Stand-out features 7 to 10, plus chosen new ideas | DONE and ACCEPTED by the owner (2026-12-27); see "Stage 9" |
+| 10 | Hardening and final proof | IN PROGRESS; see "Stage 10" |
 
 ## Stage 1: what exists
 

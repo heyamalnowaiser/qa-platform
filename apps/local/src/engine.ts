@@ -7,7 +7,7 @@ import { tryPersona, type Persona, type PersonaReport } from '@qa/personas';
 import { proveTest, type Proof } from '@qa/proof';
 import { exploreSite } from '@qa/explorer';
 import { detectLocale } from '@qa/language';
-import { PlaywrightDriver, sameSite } from '@qa/runner-playwright';
+import { isAllowedHost, PlaywrightDriver, sameSite } from '@qa/runner-playwright';
 import { HealingDriver, type Heal } from '@qa/runner-web';
 import { lookFor } from '@qa/situations';
 import { onlyDemo } from './address';
@@ -59,10 +59,22 @@ export function checkTest(value: unknown, project: Project): TestCase | null {
   return value as TestCase;
 }
 
-/** The site's own wishes about automatic visitors. A site without the file allows everything. */
-async function wishesOf(project: Project): Promise<((path: string) => boolean) | undefined> {
+/**
+ * The site's own wishes about automatic visitors. A site without the file allows everything.
+ * A site may send this request on ("www." to without, http to https), but only to itself: this computer
+ * must not be made to ask an address somewhere else, for example inside the user's own network.
+ */
+export async function wishesOf(project: Pick<Project, 'origin'>): Promise<((path: string) => boolean) | undefined> {
   try {
-    const answer = await fetch(new URL('/robots.txt', project.origin), { signal: AbortSignal.timeout(5000), redirect: 'follow' });
+    const host = new URL(project.origin).host;
+    let address = new URL('/robots.txt', project.origin);
+    const signal = AbortSignal.timeout(5000);
+    let answer = await fetch(address, { signal, redirect: 'manual' });
+    for (let hops = 0; hops < 3 && answer.status >= 300 && answer.status < 400; hops++) {
+      address = new URL(answer.headers.get('location') ?? '', address);
+      if (!/^https?:$/.test(address.protocol) || !isAllowedHost(address.host, host)) return undefined;
+      answer = await fetch(address, { signal, redirect: 'manual' });
+    }
     if (answer.ok && /text\/plain/i.test(answer.headers.get('content-type') ?? '')) return robotsRules((await answer.text()).slice(0, 200_000));
   } catch {
     // No answer is no wish.

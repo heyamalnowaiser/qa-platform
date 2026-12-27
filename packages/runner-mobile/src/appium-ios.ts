@@ -70,10 +70,11 @@ export class AppiumIosPhone extends AppiumSession implements Phone {
   /**
    * While one app takes the place of another (a start, a crash) the tool still names the one that is gone, and answers that
    * it "is not running". That is a moment between two screens, not a broken tool, so it is asked again until there is a
-   * screen. When there is none for ten seconds, that is an error.
+   * screen. When there is none for thirty seconds, that is an error: after a crash a slow Mac has needed more than ten,
+   * and opening a link is given the same thirty.
    */
   override async source(): Promise<string> {
-    const deadline = Date.now() + 10000;
+    const deadline = Date.now() + 30000;
     for (;;) {
       try {
         return await super.source();

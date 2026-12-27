@@ -19,7 +19,7 @@ export const DIFF_MAX = 2_000_000;
 
 /** `a/src/x` as git writes it; a name with odd letters stands in quotes with bytes as \ooo. */
 function nameOf(raw: string): string | null {
-  let name = raw.replace(/\t.*$/, '').trim();
+  let name = (raw.split('\t', 1)[0] ?? '').trim();
   if (name === '/dev/null') return null;
   if (name.startsWith('"') && name.endsWith('"')) {
     const bytes: number[] = [];

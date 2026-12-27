@@ -289,6 +289,18 @@ describe('saying which element a problem is about', () => {
     expect(issues.find((issue) => issue.code === 'image-without-alt')?.element).toBe('<img src=".../logo.png">');
   });
 
+  it('names a label whose number is missing, only when its neighbours have theirs', () => {
+    const missing = (rows: string[][]): string[] => {
+      document.body.innerHTML = `<dl>${rows.map(([label, value]) => `<div><dt>${label ?? ''}</dt><dd>${value ?? ''}</dd></div>`).join('')}</dl>`;
+      return surveyDocument(document, dom).issues.filter((issue) => issue.code === 'empty-value').map((issue) => issue.detail);
+    };
+    expect(missing([['Price', '10 SAR'], ['Tax', '2 SAR'], ['Total', '']])).toEqual(['Total']);
+    expect(missing([['Price', '10 SAR'], ['Tax', '2 SAR'], ['Total', '12 SAR']])).toEqual([]);
+    // One number beside it is no pattern, and two empty ones are a page that has not filled them in.
+    expect(missing([['Price', '10 SAR'], ['Note', '']])).toEqual([]);
+    expect(missing([['Price', '10 SAR'], ['Tax', '2 SAR'], ['Coupon', ''], ['Total', '']])).toEqual([]);
+  });
+
   it('never carries a typed value or a long attribute', () => {
     document.body.innerHTML = `<input type="password" value="hunter2-secret" class="${'x'.repeat(300)}">`;
     const text = describeElement(document.querySelector('input') as Element);

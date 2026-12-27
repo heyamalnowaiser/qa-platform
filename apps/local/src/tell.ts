@@ -7,6 +7,9 @@ import { adviceLines, bugAnswerLabel, bugAnswerWhy, changeLines, criticCounts, c
 import { healStats, homeSummary, latestChecks, savedBugAnswer, testsAndPages, type BugAnswer, type Workspace } from '@qa/workspace';
 import type { Ran } from './desk';
 
+/** Text from a website without the marks that steer a terminal (colours, the window's title, the clipboard). Line breaks and tabs stay. */
+export const plain = (text: string): string => [...text].filter((char) => char === '\n' || char === '\t' || !/\p{Cc}/u.test(char)).join('');
+
 /** Results as plain text, for a terminal and for an AI assistant. Same words as the page and its files. */
 
 const W = {

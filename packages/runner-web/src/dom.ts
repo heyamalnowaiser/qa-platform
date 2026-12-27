@@ -475,6 +475,9 @@ export function surveyDocument(doc: Document, options: DomOptions): PageSurvey {
   const messages = unique(visible<HTMLElement>(MESSAGE).map((el) => clean(el.textContent)));
 
   const values: Array<{ label: string; value: string }> = [];
+  /** Labels that stand there with nothing behind them, by the block they are in. */
+  const bare: Array<{ label: string; block: Element | null }> = [];
+  const figures = new Map<Element | null, number>();
   const texts: string[] = [];
   const taken = new Set([...buttons, ...links, ...headings, ...messages]);
   for (const el of visible<HTMLElement>('body *')) {
@@ -482,13 +485,19 @@ export function surveyDocument(doc: Document, options: DomOptions): PageSurvey {
     const kids = [...el.children];
     if (kids.length === 2 && kids.every((kid) => kid.children.length === 0 && !kid.matches(CLICKABLE) && !kid.matches(FIELDS) && !/^h[1-6]$/i.test(kid.tagName))) {
       const [label, value] = kids.map((kid) => clean(kid.textContent));
-      if (label && value && !/\d/.test(label)) values.push({ label, value });
+      if (label && value && !/\d/.test(label)) {
+        values.push({ label, value });
+        if (/\d/.test(value)) figures.set(el.parentElement, (figures.get(el.parentElement) ?? 0) + 1);
+      } else if (label && value === '' && !/\d/.test(label) && kids[1]?.tagName !== 'IMG') bare.push({ label, block: el.parentElement });
     }
     if (kids.length === 0) {
       const text = clean(el.textContent);
       if (text.length >= 2 && text.length <= 90 && !taken.has(text)) texts.push(text);
     }
   }
+
+  // A label with nothing behind it, in a block where every other label has its number: the number is missing.
+  for (const { label, block } of bare) if ((figures.get(block) ?? 0) >= 2 && bare.filter((other) => other.block === block).length === 1) issues.push({ code: 'empty-value', detail: label });
 
   // Two buttons with the same name cannot be told apart by a screen reader, a tester or a test.
   for (const name of unique(buttons)) if (buttons.filter((other) => other === name).length > 1) issues.push({ code: 'duplicate-control', detail: name });

@@ -10,7 +10,13 @@ import { JsdomHost } from '../testing/jsdom-host';
 import { mountMasar } from './app';
 import { FAULTS, masarProfile, REFERENCE } from './cases';
 
-/** Prints how the engine does on the cases of ./cases.ts: SHOW_GAPS=1 npx vitest run apps/web/src/gap-set/show */
+/**
+ * Prints how the engine does on the cases of ./cases.ts. The parts can run side by side:
+ * SHOW_GAPS=explore-en (or explore-ar, critical, scenarios) npx vitest run apps/web/src/gap-set/show
+ */
+const PART = process.env.SHOW_GAPS ?? '';
+/** Only these faults, to share the work between processes: SHOW_FAULTS=G1,G2 */
+const ONLY = process.env.SHOW_FAULTS?.split(',');
 const LOCALES: Locale[] = ['en', 'ar'];
 
 const open = (bugs: string): { driver: DomDriver; host: JsdomHost } => {
@@ -40,36 +46,55 @@ const verdict = async (test: TestCase | null, bugs: string): Promise<string> => 
   }
 };
 
-describe.runIf(process.env.SHOW_GAPS)('the new cases', () => {
-  it('exploring, critical faults and suggestions', { timeout: 600_000 }, async () => {
-    const lines: string[] = [];
-    const healthy = Object.fromEntries(await Promise.all(LOCALES.map(async (locale) => [locale, await look('none', locale)] as const))) as Record<Locale, Awaited<ReturnType<typeof look>>>;
-    for (const locale of LOCALES) lines.push(`healthy ${locale}: ${healthy[locale].findings.length} false alarms ${JSON.stringify(healthy[locale].findings.map((f) => `${f.code}: ${f.detail}`))}`);
-    const known = new Set(LOCALES.flatMap((locale) => healthy[locale].findings.map((f) => `${f.code}|${f.detail}`)));
-    const jobs = FAULTS.flatMap((fault) => LOCALES.map((locale) => ({ fault, locale })));
-    const found = await pool(jobs, 4, async ({ fault, locale }) => (await look(fault.id, locale)).findings.filter((f) => !known.has(`${f.code}|${f.detail}`)));
-    jobs.forEach(({ fault, locale }, i) => lines.push(`explore ${fault.id}/${locale}: ${found[i]?.length ? `FOUND ${[...new Set(found[i]?.map((f) => f.code))].join(', ')}` : 'missed'} - ${fault.what}`));
-    lines.push(`explore: ${found.filter((list) => list.length > 0).length} of ${jobs.length}`);
-    for (const fault of FAULTS) {
-      if (!fault.critical) continue;
-      for (const locale of LOCALES) {
-        const test = testOf(fault.critical[locale], locale, healthy[locale].map);
-        lines.push(`critical ${fault.id}/${locale}: clean ${await verdict(test, 'none')}, with the fault ${await verdict(test, fault.id)}`);
+const say = (line: string): void => console.warn(`GAP ${line}`);
+
+describe.runIf(PART)('the new cases', () => {
+  for (const locale of LOCALES) {
+    it.runIf(PART === `explore-${locale}`)(`exploring in ${locale}`, { timeout: 2_400_000 }, async () => {
+      const healthy = await look('none', locale);
+      say(`healthy ${locale}: ${healthy.findings.length} false alarms ${JSON.stringify(healthy.findings.map((f) => `${f.code}: ${f.detail}`))}`);
+      const known = new Set(healthy.findings.map((f) => `${f.code}|${f.detail}`));
+      const chosen = FAULTS.filter((fault) => !ONLY || ONLY.includes(fault.id));
+      const found = await pool(chosen, 3, async (fault) => {
+        const fresh = (await look(fault.id, locale)).findings.filter((f) => !known.has(`${f.code}|${f.detail}`));
+        say(`explore ${fault.id}/${locale}: ${fresh.length > 0 ? `FOUND ${[...new Set(fresh.map((f) => f.code))].join(', ')}` : 'missed'} - ${fault.what}`);
+        return fresh.length > 0;
+      });
+      say(`explore ${locale}: ${found.filter(Boolean).length} of ${chosen.length}`);
+      expect(found).toHaveLength(chosen.length);
+    });
+  }
+
+  it.runIf(PART === 'critical')('critical faults', { timeout: 2_400_000 }, async () => {
+    for (const locale of LOCALES) {
+      const { map } = await look('none', locale);
+      for (const fault of FAULTS) {
+        if (!fault.critical) continue;
+        const test = testOf(fault.critical[locale], locale, map);
+        say(`critical ${fault.id}/${locale}: clean ${await verdict(test, 'none')}, with the fault ${await verdict(test, fault.id)}`);
       }
     }
-    const suggested = suggestScenarios(masarProfile, healthy.en.map, 'en').filter((s) => s.runnable).map((s) => testOf(s.sentence, 'en', healthy.en.map)).filter((test): test is TestCase => !!test);
+    expect(FAULTS.length).toBeGreaterThan(0);
+  });
+
+  it.runIf(PART === 'scenarios')('suggestions', { timeout: 2_400_000 }, async () => {
+    const { map } = await look('none', 'en');
+    const suggested = suggestScenarios(masarProfile, map, 'en').filter((s) => s.runnable).map((s) => testOf(s.sentence, 'en', map)).filter((test): test is TestCase => !!test);
     const actions = (test: TestCase): string => test.steps.filter((s) => !isCheck(s) && s.kind !== 'observe').map(stepSignature).join(' > ');
     const checks = (test: TestCase): string[] => test.steps.filter(isCheck).map(stepSignature);
     let covered = 0;
     for (const reference of REFERENCE) {
-      const test = testOf(reference.en, 'en', healthy.en.map);
+      const test = testOf(reference.en, 'en', map);
       const clean = await verdict(test, 'none');
-      const hit = test && suggested.some((s) => actions(s) === actions(test) && checks(s).some((c) => checks(test).includes(c)));
+      const hit = !!test && suggested.some((s) => actions(s) === actions(test) && checks(s).some((c) => checks(test).includes(c)));
       if (hit) covered++;
-      lines.push(`scenario ${reference.id} ${reference.kind}: ${hit ? 'covered' : 'MISSED'}, clean ${clean}`);
+      say(`scenario ${reference.id} ${reference.kind}: ${hit ? 'covered' : 'MISSED'}, clean ${clean}`);
     }
-    lines.push(`scenarios: ${covered} of ${REFERENCE.length}, ${suggested.length} suggested`);
-    console.warn(lines.join('\n'));
-    expect(lines.length).toBeGreaterThan(0);
+    for (const test of suggested) {
+      const clean = await verdict(test, 'none');
+      if (/^(failed|blocked)/.test(clean)) say(`suggested but ${clean} on the healthy app: ${test.source}`);
+    }
+    say(`scenarios: ${covered} of ${REFERENCE.length}, ${suggested.length} suggested`);
+    expect(suggested.length).toBeGreaterThan(0);
   });
 });

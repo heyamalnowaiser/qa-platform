@@ -1,7 +1,7 @@
 import { noteSeen, parseFromBug, resultOf, sawBug, type FromBug } from './bug';
 import { healInUse, HEALS_KEPT, parseHeals, type HealDecision, type HealRecord, type HealReview, type ProposedHeal } from './heals';
 import { CHECKS_KEPT, parseChecks, type CheckResult } from '@qa/checks';
-import type { Cause, Locale, Note, ReasonCode, ResolvedLocator, Result, RunResult, TestCase } from '@qa/core';
+import { isInsidePath, type Cause, type Locale, type Note, type ReasonCode, type ResolvedLocator, type Result, type RunResult, type TestCase } from '@qa/core';
 import type { GlossaryEntry } from '@qa/language';
 import { parseFailures, type FailureReport } from '@qa/failures';
 import { parseTwins, type TwinReport } from '@qa/twins';
@@ -156,9 +156,47 @@ const STEP_KINDS = new Set(['open', 'click', 'fill', 'expectVisible', 'expectHid
 function validTest(v: unknown): v is TestCase {
   if (!isObject(v) || !text(v.id, 80) || !text(v.title) || !isLocale(v.locale) || !text(v.appId, 80) || !text(v.startPath, 300) || !text(v.source, 5000) || !Array.isArray(v.steps)) return false;
   // Only relative paths inside the site are accepted, so an imported file cannot point a test at another origin.
-  if (/^[a-z][a-z0-9+.-]*:|^\/\//i.test(v.startPath)) return false;
-  return v.steps.length <= 200 && v.steps.every((s) => isObject(s) && text(s.id, 20) && typeof s.kind === 'string' && STEP_KINDS.has(s.kind) && (s.kind !== 'open' || (text(s.path, 300) && !/^[a-z][a-z0-9+.-]*:|^\/\//i.test(s.path))));
+  return isInsidePath(v.startPath) && v.steps.length <= 200 && v.steps.every(validStep);
 }
+
+/** Every field a step of its kind is read by. One that is missing would stop the page that shows it, at every visit. */
+function validStep(s: unknown): boolean {
+  if (!isObject(s) || !text(s.id, 20) || typeof s.kind !== 'string' || !STEP_KINDS.has(s.kind) || (s.source !== undefined && !text(s.source, 5000))) return false;
+  const named = isObject(s.target) && text(s.target.name);
+  switch (s.kind) {
+    case 'open':
+      return isInsidePath(s.path);
+    case 'click':
+      return named;
+    case 'fill':
+      return named && text(s.value, 5000);
+    case 'expectVisible':
+    case 'expectHidden':
+      return text(s.text);
+    case 'expectValue':
+      return text(s.label) && isObject(s.expected);
+    default:
+      return true;
+  }
+}
+
+const RESULTS: Record<Result, true> = { passed: true, failed: true, inconclusive: true, blocked: true };
+const CAUSES: Record<Cause, true> = { 'product-bug': true, 'test-problem': true, 'environment-problem': true, 'test-data-problem': true };
+const REASONS: Record<ReasonCode, true> = { 'all-checks-held': true, 'check-failed': true, 'no-checks': true, 'element-not-found': true, 'driver-error': true, 'attempts-disagree': true, 'needs-judgement': true, 'check-unconfirmed': true, 'app-not-in-front': true, 'repair-unproven': true, 'step-unsupported': true, 'needs-approval': true, 'bot-check': true, 'left-site': true };
+const oneOf = <T extends string>(known: Record<T, true>, v: unknown): v is T => typeof v === 'string' && Object.hasOwn(known, v);
+
+/** A run with a result nobody knows, or without one, is no run. */
+function parseRun(r: unknown): SavedRun | null {
+  if (!isObject(r) || typeof r.at !== 'number' || !Number.isFinite(r.at) || !oneOf(RESULTS, r.result) || !oneOf(REASONS, r.reason)) return null;
+  const run = { ...r, at: r.at, result: r.result, reason: r.reason, cause: oneOf(CAUSES, r.cause) ? r.cause : null, attempts: Math.max(1, count(r.attempts, 1)) } as SavedRun;
+  if (isObject(r.note) && typeof r.note.code === 'string') run.note = { code: r.note.code, params: isObject(r.note.params) ? Object.fromEntries(Object.entries(r.note.params).filter((pair): pair is [string, string] => typeof pair[1] === 'string')) : {} };
+  else delete run.note;
+  if (typeof r.failedStep !== 'number') delete run.failedStep;
+  if (typeof r.healed !== 'number') delete run.healed;
+  return withPages(run);
+}
+
+const parseLocators = (given: Record<string, unknown>): Record<string, ResolvedLocator> => Object.fromEntries(Object.entries(given).filter((pair): pair is [string, ResolvedLocator] => isObject(pair[1]) && typeof pair[1].strategy === 'string'));
 
 const strings = (v: unknown, max = 2000): string[] => (Array.isArray(v) ? v.filter((item): item is string => typeof item === 'string').map((item) => item.slice(0, max)) : []);
 const count = (v: unknown, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
@@ -199,9 +237,10 @@ export function parseWorkspace(raw: string): Workspace | null {
     for (const t of data.tests) {
       if (!isObject(t) || !validTest(t.test) || !text(t.id, 80) || !text(t.title)) continue;
       const type: ScenarioType = t.type === 'manual' || t.type === 'first-manual' ? t.type : 'automation';
-      const saved: SavedTest = { id: t.id, title: t.title, locale: t.test.locale, appId: t.test.appId, test: t.test, type, createdAt: typeof t.createdAt === 'number' ? t.createdAt : 0, history: Array.isArray(t.history) ? (t.history as unknown[]).filter((r): r is SavedRun => isObject(r) && typeof r.at === 'number').slice(-HISTORY).map(withPages) : [] };
-      if (isObject(t.lastRun)) saved.lastRun = withPages(t.lastRun as unknown as SavedRun);
-      if (isObject(t.locators)) saved.locators = t.locators as Record<string, ResolvedLocator>;
+      const saved: SavedTest = { id: t.id, title: t.title, locale: t.test.locale, appId: t.test.appId, test: t.test, type, createdAt: typeof t.createdAt === 'number' ? t.createdAt : 0, history: Array.isArray(t.history) ? (t.history as unknown[]).flatMap((r) => parseRun(r) ?? []).slice(-HISTORY) : [] };
+      const lastRun = parseRun(t.lastRun);
+      if (lastRun) saved.lastRun = lastRun;
+      if (isObject(t.locators)) saved.locators = parseLocators(t.locators);
       if (text(t.customCode, 100_000)) saved.customCode = t.customCode;
       if (text(t.scenarioId, 80)) saved.scenarioId = t.scenarioId;
       if (text(t.featureId, 80)) saved.featureId = t.featureId;
@@ -298,8 +337,9 @@ export class WorkspaceStore {
 
   /** Replaces everything with work that was already read and checked. */
   replace(next: Workspace): void {
+    // First the part that can fail: work that cannot be followed must not take the place of what is here.
+    follow(next, Date.now(), true);
     this.data = next;
-    follow(this.data, Date.now(), true);
     this.commit();
   }
 

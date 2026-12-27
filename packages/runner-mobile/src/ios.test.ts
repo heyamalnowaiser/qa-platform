@@ -212,6 +212,25 @@ describe('speaking to Appium on iOS', () => {
     expect(await phone.source()).toBe('the screen');
   });
 
+  it('gives a crashed app thirty seconds to make room, and then says it is an error', async () => {
+    vi.useFakeTimers();
+    try {
+      const wait = async (ms: number, screens: Answer[]): Promise<string> => {
+        const phone = await phoneWith(screens);
+        const end = Date.now() + ms;
+        // Between two apps until that moment, then the next screen.
+        vi.stubGlobal('fetch', () => Promise.resolve(new Response(JSON.stringify({ value: Date.now() < end ? between.value : 'the screen' }), { status: Date.now() < end ? between.status : 200 })));
+        const read = phone.source().catch((error: unknown) => `error: ${String(error)}`);
+        await vi.advanceTimersByTimeAsync(ms + 1000);
+        return read;
+      };
+      expect(await wait(25_000, [])).toBe('the screen');
+      expect(await wait(40_000, [])).toMatch(/^error: .*not running/s);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('says that the app left and came back, without reading the screen of an app that is leaving', async () => {
     const phone = await phoneWith([], [front('demo.app'), front('com.apple.springboard'), between, front('com.apple.springboard'), front('demo.app')]);
     expect(await phone.background(0)).toEqual({ left: true, back: true });

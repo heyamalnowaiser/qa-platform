@@ -162,6 +162,26 @@ function rawTexts(map: AppMap): Set<string> {
   return raw;
 }
 
+/** The buttons that take away exactly what these presses added ("Remove: ..." for each "Add: ..."). */
+function undoFamily(at: MapState, added: string[]): string | undefined {
+  const items = added.map((name) => familyOf(name)?.item ?? name);
+  const groups = new Map<string, string[]>();
+  for (const name of at.survey.buttons) {
+    const hit = familyOf(name);
+    if (hit && !added.includes(name)) groups.set(hit.family, [...(groups.get(hit.family) ?? []), hit.item]);
+  }
+  return [...groups].find(([, list]) => list.length === items.length && items.every((item) => list.includes(item)))?.[0];
+}
+
+function removeButton(at: MapState, added: string[]): string | undefined {
+  const family = undoFamily(at, added);
+  const last = added.at(-1);
+  return family && last ? `${family}: ${familyOf(last)?.item ?? last}` : undefined;
+}
+
+/** A value of the same kind that is certainly another one. */
+const wrongOf = (value: string): string => (/^\d+$/.test(value) ? value.replace(/\d$/, (digit) => String((Number(digit) + 1) % 10)) : `${value}x`);
+
 export function suggestScenarios(profile: AppProfile, map: AppMap, locale: Locale): Scenario[] {
   const w = WORDS[locale];
   const secrets = new Set(map.states.flatMap((s) => s.survey.fields.filter((f) => f.secret).map((f) => f.name)));
@@ -228,6 +248,22 @@ export function suggestScenarios(profile: AppProfile, map: AppMap, locale: Local
     }
   }
 
+  /* A known flow with a hitch: refused once and then done right, and left half way for another page. */
+  for (const { def, phrase } of all) {
+    const own = def.success ? acts(all.find((flow) => flow.def === def) as Flow) : [];
+    const fills = own.filter((step): step is Extract<PathStep, { kind: 'fill' }> => step.kind === 'fill');
+    const key = fills.find((step) => secrets.has(step.target.name)) ?? fills.at(-1);
+    if (!def.success || !key) continue;
+    const name = phrase(2);
+    if (def.failure) {
+      const wrong = own.map((step) => (step === key ? { ...key, value: wrongOf(key.value) } : step));
+      add({ rule: 'second-try', category: 'edge', priority: 'medium', type: 'first-manual', feature: def.id, why: { code: 'second-try', params: { flow: name } }, typeReason: byRule, sentence: join(locale, [...wrong.map(sayStep), ...own.slice(own.findIndex((step) => step.kind === 'fill')).map(sayStep), w.visible(def.success[locale])]) });
+    }
+    const firstFill = own.findIndex((step) => step.kind === 'fill');
+    const away = profile.pages.find((page) => !own.some((step) => step.kind === 'open' && step.pageId === page.id));
+    if (fills.length >= 2 && away) add({ rule: 'left-half-way', category: 'interruption', priority: 'medium', type: 'first-manual', feature: def.id, why: { code: 'left-half-way', params: { flow: name } }, typeReason: byRule, sentence: join(locale, [...own.slice(0, firstFill + 1).map(sayStep), w.open(pageName(profile, away.id, locale)), name, w.visible(def.success[locale])]) });
+  }
+
   /* A counted flow (add items, book appointments), with the sign-in first when the app asks for it. */
   const authFlow = all.find((f) => f.def.success && f.fields.some((x) => x.secret));
   interface Setup {
@@ -270,21 +306,38 @@ export function suggestScenarios(profile: AppProfile, map: AppMap, locale: Local
         }
       }
       if (!one) continue;
+      // Signing in half way: what was gathered as a guest is still there. The figures are the ones the app showed.
+      const guest = stateAt([...acts(flow, 2), open(page.id)]);
+      if (authFlow && authFlow !== flow && two && guest && valuesAt(guest).length > 0) {
+        const after = stateAt([...acts(flow, 2), ...acts(authFlow), open(page.id)]);
+        const pairs = after ? valuesAt(after) : [];
+        if (pairs.length > 0) add({ rule: 'sign-in-half-way', category: 'interruption', priority: 'high', type: 'first-manual', feature: flow.def.id, why: { code: 'state-kept', params: {} }, typeReason: { code: 'expected-from-app', params: { value: pairs.at(-1)?.value ?? '' } }, sentence: join(locale, [flow.phrase(2), authFlow.phrase(), w.open(pageName(profile, page.id, locale)), ...valueChecks(pairs)]) });
+      }
       const added = (count: number): string[] => acts(flow, count).flatMap((step) => (step.kind === 'click' ? [step.target.name] : []));
       const firstItem = added(1)[0];
 
       /* Taking the last one away again leaves exactly what one alone gives. */
       if (two) {
         const items = added(2).map((name) => familyOf(name)?.item ?? name);
-        const groups = new Map<string, string[]>();
-        for (const name of two.state.survey.buttons) {
-          const hit = familyOf(name);
-          if (hit && !added(2).includes(name)) groups.set(hit.family, [...(groups.get(hit.family) ?? []), hit.item]);
-        }
-        const undo = [...groups].find(([, list]) => list.length === items.length && items.every((item) => list.includes(item)));
+        const undo = undoFamily(two.state, added(2));
         const lastItem = items[items.length - 1];
+        // The page with nothing on it, and what it says then.
+        const none = stateAt([open(page.id)]);
+        const says = none && none.survey.values.length === 0 ? [...none.survey.messages, ...none.survey.texts].find((text) => !shown(two.state).has(text) && !controls(none).includes(text)) : undefined;
+        if (undo && says && items[0]) {
+          const button = `${undo}: ${items[0]}`;
+          add({ rule: 'remove-last', category: 'edge', priority: 'medium', type: 'first-manual', feature: flow.def.id, why: { code: 'remove-last', params: { button, message: says } }, typeReason: byRule, sentence: join(locale, [...one.said, w.click(button), w.visible(says)]) });
+        }
+        // One press that took everything away ("Empty the cart") leaves the page as if nothing had been there.
+        if (says) {
+          for (const t of map.transitions) {
+            const to = t.from === two.state.id && t.action.kind === 'click' ? state(t.to) : undefined;
+            if (!to || t.action.kind !== 'click' || to.pageId !== two.state.pageId || to.survey.values.length > 0 || !shown(to).has(says)) continue;
+            add({ rule: 'empty-all', category: 'edge', priority: 'medium', type: 'first-manual', feature: flow.def.id, why: { code: 'remove-last', params: { button: t.action.name, message: says } }, typeReason: { code: 'expected-from-app', params: { value: says } }, sentence: join(locale, [...two.said, w.click(t.action.name), w.visible(says)]) });
+          }
+        }
         if (undo && lastItem) {
-          const button = `${undo[0]}: ${lastItem}`;
+          const button = `${undo}: ${lastItem}`;
           add({ rule: 'remove-item', category: 'edge', priority: 'high', type: 'first-manual', feature: flow.def.id, why: { code: 'remove-one', params: { button } }, typeReason: { code: 'expected-from-app', params: { value: valuesAt(one.state).map((pair) => pair.value).pop() ?? '' } }, sentence: join(locale, [...two.said, w.click(button), ...valueChecks(valuesAt(one.state))]) });
         }
       }
@@ -348,6 +401,16 @@ export function suggestScenarios(profile: AppProfile, map: AppMap, locale: Local
             const why = { code: 'sums', params: { message } };
             add({ rule: 'input-sums', category: 'happy', priority: 'high', type: 'first-manual', feature, why, typeReason: byRule, sentence: join(locale, [...base.said, ...send(value), w.visible(message), ...sums]) });
             add({ rule: 'submit-twice', category: 'interruption', priority: 'high', type: 'first-manual', feature, why: { code: 'double-submit', params: { button: submit } }, typeReason: byRule, sentence: join(locale, [...base.said, ...send(value), ...send(value), ...sums]) });
+            // The code stays when the person goes away and comes back.
+            const elsewhere = profile.pages.find((other) => other.id !== page.id);
+            if (elsewhere) add({ rule: 'code-kept', category: 'interruption', priority: 'medium', type: 'first-manual', feature, why: { code: 'state-kept', params: {} }, typeReason: byRule, sentence: join(locale, [...base.said, ...send(value), w.open(pageName(profile, elsewhere.id, locale)), base.said.at(-1) ?? '', ...sums]) });
+            // A refused code first, then this one: the first must leave nothing behind.
+            const refused = input.values.find((other) => other !== value && refusalFor(field.name, other)) ?? input.values.find((other) => other !== value && !map.transitions.some((t) => t.from === base.state.id && t.action.kind === 'fill' && t.action.field === field.name && t.action.value === other && rateIn(t.newMessages[0] ?? '') !== null));
+            if (refused) add({ rule: 'second-code', category: 'edge', priority: 'medium', type: 'first-manual', feature, why: { code: 'second-code', params: { value: refused } }, typeReason: byRule, sentence: join(locale, [...base.said, ...send(refused), ...send(value), ...sums]) });
+            // Taking one away after the code: the percentage follows what is left.
+            const removal = two && base === two ? removeButton(two.state, added(2)) : undefined;
+            const [wholeOfOne] = valuesAt(one.state).filter((pair) => pair.label === before2.label).map((pair) => amountOf(pair.value));
+            if (removal && wholeOfOne) add({ rule: 'remove-after-code', category: 'edge', priority: 'medium', type: 'first-manual', feature, why: { code: 'remove-one', params: { button: removal } }, typeReason: byRule, sentence: join(locale, [...base.said, ...send(value), w.click(removal), w.value(result.label, withAmount(result.value, wholeOfOne - wholeOfOne * rate)), w.value(minus.label, withAmount(minus.value, wholeOfOne * rate))]) });
             for (const variant of typedVariants(value)) {
               add({ rule: 'typed-differently', category: 'edge', priority: 'medium', type: 'first-manual', feature, why: { code: 'typing-style', params: { field: field.name } }, typeReason: byRule, sentence: join(locale, [...base.said, ...send(variant), w.visible(message), ...sums.slice(0, 1)]) });
             }

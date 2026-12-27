@@ -2,6 +2,7 @@ import axeUrl from 'axe-core/axe.min.js?url';
 import { couldNot, judgeAccessibility, judgeArabic, judgeConsole, judgeLayout, judgeLinks, judgeSpeed, SPEED_LOADS, type CheckKind, type ConsoleFacts, type Judged, type LinkFacts, type LoadTimes, type RuleHit } from '@qa/checks';
 import { isActionAddress } from '@qa/core';
 import { leafTexts, lookAtArabic, lookAtLayout, lookAtLinks } from '@qa/runner-web';
+import { demoAddress } from './host';
 
 /**
  * The page checks inside the Lab: the demo app is opened in a frame of this very page and looked at.
@@ -31,7 +32,10 @@ interface Opened {
 }
 
 export class LabChecks {
-  constructor(private readonly frame: HTMLIFrameElement) {}
+  constructor(
+    private readonly frame: HTMLIFrameElement,
+    private readonly siteBase: string,
+  ) {}
 
   private async blank(): Promise<void> {
     const gone = new Promise((resolve) => this.frame.addEventListener('load', resolve, { once: true }));
@@ -42,7 +46,7 @@ export class LabChecks {
   /** Opens the page from nothing and listens to it before its own script runs, when the browser lets us be that early. */
   private async open(address: string): Promise<Opened> {
     await this.blank();
-    const target = new URL(address, window.location.origin).href;
+    const target = demoAddress(this.siteBase, address).href;
     const loaded = new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('The page did not finish loading in time')), 15_000);
       this.frame.addEventListener('load', () => (clearTimeout(timer), resolve()), { once: true });

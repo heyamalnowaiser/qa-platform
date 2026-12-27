@@ -29,6 +29,11 @@ export type FindingCode =
   | 'guest-allowed'
   | 'lost-on-reload'
   | 'page-unreachable'
+  | 'wrong-page'
+  | 'odd-answer'
+  | 'wrong-refusal'
+  | 'no-heading'
+  | 'empty-page'
   | 'differs-from-good';
 
 /**
@@ -401,6 +406,8 @@ export async function explore(driver: Driver, profile: AppProfile, locale: Local
       }
       if (!wanted && refusal && !shows(base, refusal)) report('ending-missing', `${macro.id}: ${refusal}`, home, path, base, 'profile');
       if (!wanted) continue;
+      /** What the flow said to a wrong value, field by field, when the profile knows the words of a refusal. */
+      const refusals: Array<{ secret: boolean; right: boolean; name: string; path: PathStep[]; survey: PageSurvey }> = [];
       const fills = path.map((step, at) => ({ step, at })).filter((x): x is { step: Extract<PathStep, { kind: 'fill' }>; at: number } => x.step.kind === 'fill');
       const withValue = (at: number, value: string): PathStep[] => path.map((step, i) => (i === at && step.kind === 'fill' ? { ...step, value } : step));
       for (const { step, at } of fills) {
@@ -409,12 +416,17 @@ export async function explore(driver: Driver, profile: AppProfile, locale: Local
         if (empty && shows(empty, wanted)) report('empty-accepted', name, home, withValue(at, ''), empty);
         const wrong = await probe(withValue(at, wrongValue(step.value)), `${seed.label}: ${name}`);
         if (wrong && shows(wrong, wanted)) report('invalid-accepted', name, home, withValue(at, wrongValue(step.value)), wrong);
+        else if (wrong && refusal) refusals.push({ secret: secret.has(name), right: shows(wrong, refusal), name, path: withValue(at, wrongValue(step.value)), survey: wrong });
         if (secret.has(name)) continue;
         for (const typed of typedVariants(step.value, { padded: true })) {
           const result = await probe(withValue(at, typed), `${seed.label}: ${name}`);
           if (result && !shows(result, wanted)) report('format-refused', `${name} = "${typed}"`, home, withValue(at, typed), result);
         }
       }
+      // A wrong password must be answered with the words of the refusal. Other fields may have words of their own, so there one of them is enough.
+      const judged = refusals.some((one) => one.secret) ? refusals.filter((one) => one.secret) : refusals;
+      const off = judged.find((one) => !one.right);
+      if (off && refusal && !judged.some((one) => one.right)) report('wrong-refusal', `${macro.id}, ${off.name}: ${refusal}`, home, off.path, off.survey, 'profile');
     }
   }
 
@@ -434,6 +446,15 @@ export async function explore(driver: Driver, profile: AppProfile, locale: Local
       if (kept(strip(after)) !== kept(strip(again))) report('lost-on-reload', seed.label, home, seed.path, after);
     }
   }
+
+  /** Where each known page really is when it is opened from a fresh start. */
+  const opens = new Map<string, string>();
+  for (const { path, survey } of visits) {
+    const [only] = path;
+    if (path.length === 1 && only?.kind === 'open') opens.set(only.pageId, pageIdOf(profile, survey.url));
+  }
+  /** What the app said to each press. */
+  const answers: Array<{ from: MapState; name: string; path: PathStep[]; survey: PageSurvey; messages: string[] }> = [];
 
   /* From every new screen: press each button and link once, and try each allowed demo value. */
   const fieldsDone = new Set<string>();
@@ -471,6 +492,12 @@ export async function explore(driver: Driver, profile: AppProfile, locale: Local
       if (!changed && action.isButton && from.messages.length === 0) report('dead-control', action.label, state, path, survey);
       if (action.transition.kind !== 'click') continue;
       const name = action.transition.name;
+
+      // A link or button that is called like a page opens that page, unless the page itself sends the visitor on.
+      const named = profile.pages.find((page) => page.names[locale].some((one) => one.toLowerCase() === counterOf(name).base.toLowerCase()));
+      const landed = pageIdOf(profile, survey.url);
+      if (named && landed !== named.id && opens.get(named.id) === named.id && named.id !== pageIdOf(profile, from.url)) report('wrong-page', `${name}: ${landed}`, state, path, survey);
+      answers.push({ from: state, name, path, survey, messages: newMessages });
 
       // The item you chose is the one that changes: "Remove: Dates box" must not take another row away.
       const hit = familyOf(name);
@@ -526,6 +553,36 @@ export async function explore(driver: Driver, profile: AppProfile, locale: Local
       const nothing = await probe([...state.path, ...send('')], `${field.name} = ""`);
       if (nothing && valuesOf(nothing) !== valuesOf(from)) report('empty-accepted', field.name, state, [...state.path, ...send('')], nothing);
     }
+  }
+
+  /* One of several buttons of a kind answers with the words of another action ("Added", "Added", "Removed"). */
+  const familyWords = new Map<string, Map<string, Set<string>>>();
+  for (const { name, messages } of answers) {
+    const hit = familyOf(name);
+    const said = messages[0];
+    if (!hit || !said) continue;
+    const words = familyWords.get(hit.family) ?? new Map<string, Set<string>>();
+    familyWords.set(hit.family, words.set(said, (words.get(said) ?? new Set()).add(hit.item)));
+  }
+  for (const { from, name, path, survey, messages } of answers) {
+    const hit = familyOf(name);
+    const said = messages[0];
+    if (!hit || !said) continue;
+    const mine = familyWords.get(hit.family) ?? new Map<string, Set<string>>();
+    const usual = [...mine].find(([words, items]) => words !== said && items.size >= 2 && !items.has(hit.item));
+    const theirs = [...familyWords].some(([family, words]) => family !== hit.family && (words.get(said)?.size ?? 0) >= 2);
+    if (usual && theirs && mine.get(said)?.size === 1) report('odd-answer', `${name}: "${said}"`, from, path, survey);
+  }
+
+  /* A page without a heading, or with nothing under it, where every other page has one. */
+  const bases = visits.filter(({ path }) => path.length === 1 && path[0]?.kind === 'open');
+  if (bases.length >= 3) {
+    const everywhere = new Set(bases.map(({ survey }) => [...survey.buttons, ...survey.links, ...survey.texts, ...survey.messages]).reduce((all, one) => all.filter((item) => one.includes(item))));
+    const bare = (survey: PageSurvey): boolean => survey.fields.length === 0 && survey.values.length === 0 && (survey.rows ?? []).length === 0 && [...survey.buttons, ...survey.links, ...survey.texts, ...survey.messages].every((item) => everywhere.has(item));
+    const headless = bases.filter(({ survey }) => survey.headings.length === 0);
+    const empty = bases.filter(({ survey }) => survey.headings.length > 0 && bare(survey));
+    if (headless.length === 1) for (const { state, path, survey } of headless) report('no-heading', state.pageId, state, path, survey);
+    if (empty.length === 1) for (const { state, path, survey } of empty) report('empty-page', state.pageId, state, path, survey);
   }
 
   /* With the whole picture: counts that stopped matching their rows, and items nobody chose. */

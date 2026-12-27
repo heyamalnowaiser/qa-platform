@@ -16,7 +16,7 @@ import { Busy, Engine } from './engine';
 import { serveMcp } from './mcp';
 import { secretsFromEnv } from './secrets';
 import { Store } from './store';
-import { advise, affectedBy, affectedLines, bugLines, checkLines, evidenceLines, readingLines, reportLines, verdictLines, word, worst } from './tell';
+import { advise, affectedBy, affectedLines, bugLines, checkLines, evidenceLines, readingLines, plain, reportLines, verdictLines, word, worst } from './tell';
 
 /** QA Platform in a terminal. Exit codes: 0 passed or done, 1 failed, 2 no verdict (inconclusive or blocked), 3 could not start. */
 
@@ -70,8 +70,8 @@ const CODE: Record<Result, number> = { passed: 0, failed: 1, inconclusive: 2, bl
 
 class Usage extends Error {}
 
-const print = (...lines: string[]): void => void process.stdout.write(`${lines.join('\n')}\n`);
-const aside = (line: string): void => void process.stderr.write(`${line}\n`);
+const print = (...lines: string[]): void => void process.stdout.write(`${plain(lines.join('\n'))}\n`);
+const aside = (line: string): void => void process.stderr.write(`${plain(line)}\n`);
 
 export const makeDesk = (): Desk => {
   const read = (name: string): string => readFileSync(join(import.meta.dirname, name), 'utf8');
@@ -87,6 +87,7 @@ const REFUSED: Record<DeskError['code'], string> = {
   'bad-test': 'This test cannot run on a website (it has no steps, or a step only a phone knows).',
   'needs-secret': 'The test asks for a value that is never saved. Put it in the environment for these steps: {x} (for example QA_SECRET_S3), or run the test in the app.',
   'bad-path': '"{x}" is not a path on this website.',
+  'action-path': 'Opening "{x}" does something on the site (it signs out, deletes or adds), and this site is for reading only.',
   stopped: 'Stopped.',
   failed: 'The browser did not finish the job.',
 };

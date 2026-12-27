@@ -72,11 +72,17 @@ export function isRiskyName(name: string): boolean {
   return words(name).some((word) => RISKY.has(word));
 }
 
+/** A link that leads nowhere ("#"): it is a button in the clothes of a link, so its name is judged like a button's. */
+function isScriptLink(href: string, here: string): boolean {
+  if (!href.includes('#') || !URL.canParse(href) || /^#[/!]/.test(new URL(href).hash)) return false;
+  return href.replace(/#.*$/, '') === here.replace(/#.*$/, '');
+}
+
 /**
  * Should this press wait for the user's approval? Null means it may go ahead, and even then
  * the network is watched: a press that turns out to send data is stopped (see `isRead`).
  */
-export function riskOfClick(info: ClickInfo, name: string): ClickRisk | null {
+export function riskOfClick(info: ClickInfo, name: string, here = ''): ClickRisk | null {
   if (info.botWidget && info.submits) return 'bot-check';
   if (info.submits && info.inForm) {
     if (info.formHasSecret) return 'sends-secret';
@@ -85,7 +91,7 @@ export function riskOfClick(info: ClickInfo, name: string): ClickRisk | null {
     return isRiskyName(name) ? 'changes-data' : null;
   }
   const plainLink = info.tag === 'a' && /^https?:/i.test(info.href);
-  if (plainLink) return isActionAddress(info.href) ? 'changes-data' : null;
+  if (plainLink && !isScriptLink(info.href, here)) return isActionAddress(info.href) ? 'changes-data' : null;
   return isRiskyName(name) ? 'changes-data' : null;
 }
 

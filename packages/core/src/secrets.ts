@@ -1,4 +1,4 @@
-import type { Evidence, Note, ResolvedLocator, Step, StepRecord } from './model';
+import type { Evidence, Note, PageSurvey, ResolvedLocator, Step, StepRecord } from './model';
 
 /**
  * One definition of "this text shows the secret". A page may print a secret back as it was typed,
@@ -140,8 +140,38 @@ export function hideAcross(pieces: readonly string[], values: Iterable<string>):
   return out;
 }
 
+/**
+ * A reading of the live page with the values taken out, before anyone else sees it. The name of a control
+ * keeps a value that is one plain word: with the password "password", a field called "Password" gives
+ * nothing away, and a control whose name is gone can no longer be pressed.
+ */
+export function hideInSurvey(survey: PageSurvey, values: Iterable<string>): PageSurvey {
+  const list = usable(values);
+  if (list.length === 0) return survey;
+  const text = (one: string): string => hideSecrets(one, list);
+  const telling = list.filter((value) => !/^\p{L}+$/u.test(value.trim()));
+  const name = (one: string): string => hideSecrets(one, telling);
+  return {
+    ...survey,
+    url: text(survey.url),
+    title: text(survey.title),
+    buttons: survey.buttons.map(name),
+    links: survey.links.map(name),
+    fields: survey.fields.map((field) => ({ ...field, name: name(field.name), ...(field.submit === undefined ? {} : { submit: name(field.submit) }) })),
+    headings: hideAcross(survey.headings, list),
+    messages: hideAcross(survey.messages, list),
+    values: survey.values.map((pair) => ({ label: text(pair.label), value: text(pair.value) })),
+    texts: hideAcross(survey.texts, list),
+    ...(survey.rows ? { rows: survey.rows.map((cells) => hideAcross(cells, list)) } : {}),
+    issues: survey.issues.map((issue) => ({ ...issue, detail: text(issue.detail) })),
+  };
+}
+
 /** Names a field that asks for a secret, for the time before a driver has seen the field itself. */
 const SECRET_NAME = /(?:^|[^\p{L}])(?:password|passcode|passphrase|pin|pwd|otp|cvv|cvc)(?:$|[^\p{L}])|كلمة (?:ال)?(?:مرور|سر)|(?:ال)?رمز (?:ال)?سري|(?:ال)?رقم (?:ال)?سري/iu;
+
+/** Does this name, or this line of code, speak of a field that asks for a secret? */
+export const isSecretName = (text: string): boolean => SECRET_NAME.test(text);
 
 /** The secrets a test is already known to type, before it runs. */
 export function secretsIn(steps: readonly Step[]): string[] {
