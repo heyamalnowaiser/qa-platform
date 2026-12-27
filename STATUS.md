@@ -2,7 +2,35 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-27 (Stage 9, part G; see "Stage 9")
+Last updated: 2026-12-27 (Stage 10, part A; see "Stage 10")
+
+## Stage 10: hardening and final proof (started 2026-12-27)
+
+No new features. Delivered in four parts, each a pull request of its own. The owner has not accepted the stage.
+
+| Part | What | State |
+|---|---|---|
+| A | Records, security review, known engine gaps | DONE: [pull request 33](https://github.com/heyamalnowaiser/qa-platform/pull/33) |
+| B | Accessibility, performance, everyday use | not started |
+| C | Final proof on frozen code | not started |
+| D | Documents and handover | not started |
+
+### Part A: what was done
+
+- **Security review of the whole product.** 14 problems found and fixed, each with a test. The list, what was checked and what was not are in [`docs/SECURITY.md`](docs/SECURITY.md). The most important: on a read-only website a link, a late message or a live connection could still send data without approval.
+- **iOS:** a crashed app gets 30 seconds instead of 10 to show its screen. No other phone change. The rounds of part C will show whether it helps.
+- **The four known gaps** were looked at with a new made-up app and new cases (`apps/web/src/gap-set/`), committed with their answers before the first run. We wrote the app, the cases and the rules: this is development evidence, not an exam. The rules are decisions 190 to 197.
+
+| Gap | Before | After | What was found |
+|---|---|---|---|
+| Exploring: seeded faults found (12 faults, 2 languages) | 8 of 24 | 20 of 24 | Six new general checks. False alarms on the clean app: 0 |
+| Suggestions: situations covered | 13 of 24 | 18 of 24 | Eight new general suggestions |
+| A critical bug wrongly passed (6 faults, 2 languages) | 0 of 12 | 0 of 12 | Not seen in the new cases, so no cause was found and nothing was changed. 6 of 12 end "blocked", because the button is gone or switched off |
+| Passwords read back live | - | - | One general cause, found and fixed: exploring read the screen without hiding typed passwords |
+
+- Still missed: a button switched off by mistake, and a payment answered with another action's words. Six of the 24 situations are not suggested, among them signing in or out half way. One of the six is suggested with another wrong password, which our count does not accept.
+- One of 40 suggested tests expects the wrong thing on the clean app: that adding the same thing twice gives two. That rule is older. The suggestion is marked for a person to check first.
+- Whether any of this changes the held-out score is not known before the one run in part C.
 
 ## Stage 9: stand-out features 7 to 10 and three chosen ideas (started 2026-12-27)
 
