@@ -7,3 +7,4 @@ export * from './pictures';
 export * from './bug';
 export * from './versions';
 export * from './visited';
+export * from './strictness';

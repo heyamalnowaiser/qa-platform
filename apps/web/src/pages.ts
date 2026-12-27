@@ -13,6 +13,7 @@ import { failureQuality } from './quality-failures';
 import { changeQuality } from './quality-changes';
 import { trialBox } from './trial';
 import { changesBox } from './changes';
+import { strictBox } from './strict';
 import { proofBox, proofRunning } from './prove';
 import { allPictures, dropPictures, pictures } from './pictures';
 import { SAMPLES, STARTER_IDS } from './samples';
@@ -352,6 +353,8 @@ export function libraryPage(locale: Locale, base: string, rerender: () => void):
 
   const repairs = healBox(locale, rerender);
   if (repairs) page.append(repairs);
+  const strict = strictBox(locale, rerender);
+  if (strict) page.append(strict);
   page.append(exportBox(locale));
 
   /* Glossary */

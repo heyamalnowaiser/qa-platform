@@ -233,6 +233,12 @@ saved tests -> testsAndPages (pages of the last passing run) -> selectTests -> {
 - **`workspace/visited.ts`** records and compares pages. **Screens and words:** `apps/web/src/changes.ts`, `reports/change-words.ts`, the `affected` command and the MCP tool `affected_tests`.
 - Measured by `npm run benchmark:changes` on `benchmark/changes/set-1.json`; an ordinary test run fails when the published numbers are not those of the rules. Rules: decisions 170 to 173.
 
+## Strictness ledger (Stage 9)
+
+- **`workspace/strictness.ts`**: `follow()` runs in `WorkspaceStore.commit()`, compares each test with `ledger.base` and writes to `ledger.log` (500 entries; an open drop is never trimmed). `acceptDrop()` is called by the page only.
+- Passwords are hidden before a text enters the ledger, because it outlives the test.
+- **Screens and words:** `apps/web/src/strict.ts` (Library and Report), `reports/strict-words.ts`, the "Strictness" sheet, `strictLines` in the short report. Rules: decisions 174 to 178.
+
 ## Test model (`packages/core/src/model.ts`)
 
 - `TestCase`: id, title, locale, app id, start path, the plain-language source, and `Step[]`.

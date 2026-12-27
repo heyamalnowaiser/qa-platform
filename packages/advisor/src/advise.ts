@@ -2,7 +2,7 @@ import type { Result } from '@qa/core';
 import { failureState } from '@qa/failures';
 import { stateOf } from '@qa/personas';
 import { isCurrent, stepsMark } from '@qa/proof';
-import { healInUse, lastSessions, latestChecks, resultOf, sessionResult, versionAt, versionNow, type SavedTest, type VersionMark, type Workspace } from '@qa/workspace';
+import { healInUse, lastSessions, latestChecks, openDrops, resultOf, sessionResult, versionAt, versionNow, type SavedTest, type VersionMark, type Workspace } from '@qa/workspace';
 
 /**
  * The release advisor: go, no-go or needs review, read from saved work only. It advises; the person
@@ -17,7 +17,7 @@ export type Answer = 'go' | 'no-go' | 'needs-review';
 export const FRESH_DAYS = 7;
 const DAY = 86_400_000;
 
-export type EvidenceKind = 'test' | 'issue' | 'case' | 'check' | 'heal' | 'requirement';
+export type EvidenceKind = 'test' | 'issue' | 'case' | 'check' | 'heal' | 'requirement' | 'drop';
 export interface EvidenceRef {
   kind: EvidenceKind;
   id: string;
@@ -36,7 +36,7 @@ export type Weight = 'no-go' | 'review' | 'note';
 /** Nothing was tested there. They come first. */
 export const UNTESTED = ['nothing-saved', 'only-by-hand', 'never-run', 'first-manual', 'case-open', 'requirement-bare', 'version-unknown', 'other-version', 'too-old', 'steps-changed', 'no-page-checks', 'no-failures', 'phones'] as const;
 /** Something was tested, and this came out. */
-export const FOUND = ['test-failed', 'issue-open', 'issue-minor', 'case-bad', 'no-verdict', 'bug-not-reproduced', 'page-check-failed', 'page-check-open', 'repair-waiting', 'repair-not-reviewed', 'repair-wrong', 'failure-bad', 'persona-bug', 'weak-test'] as const;
+export const FOUND = ['test-failed', 'issue-open', 'issue-minor', 'case-bad', 'no-verdict', 'bug-not-reproduced', 'page-check-failed', 'page-check-open', 'repair-waiting', 'repair-not-reviewed', 'repair-wrong', 'failure-bad', 'persona-bug', 'got-weaker', 'weak-test'] as const;
 export type ReasonCode = (typeof UNTESTED)[number] | (typeof FOUND)[number];
 
 const WEIGHT: Record<ReasonCode, Weight> = {
@@ -66,6 +66,7 @@ const WEIGHT: Record<ReasonCode, Weight> = {
   'repair-wrong': 'review',
   'failure-bad': 'review',
   'persona-bug': 'review',
+  'got-weaker': 'review',
   'weak-test': 'note',
 };
 
@@ -179,6 +180,8 @@ export function adviseRelease(ws: Workspace, appId: string, now: number): Releas
     if (heal.decision === 'waiting') say('repair-waiting', what);
     else if (healInUse(heal, test) && heal.review !== 'right') say(heal.review === 'wrong' ? 'repair-wrong' : 'repair-not-reviewed', what);
   }
+  // Counting fewer things makes more tests pass, so a drop that nobody accepted is no "go". It also speaks for a deleted test.
+  for (const drop of openDrops(ws, appId)) say('got-weaker', { kind: 'drop', id: drop.id, title: drop.title, at: drop.at });
   const checks = latestChecks(ws, appId);
   for (const check of checks) {
     const what: EvidenceRef = { kind: 'check', id: check.id, title: `${check.kind} /${check.address}`, at: check.at };

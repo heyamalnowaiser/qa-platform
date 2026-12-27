@@ -9,14 +9,15 @@ import { healDecisionLabel, healReviewLabel } from './heal-words';
 import type { Cell, Sheet } from './sheet';
 import { failureBrief } from './failure-words';
 import { personaBrief } from './persona-words';
+import { strictChecks, strictWhat } from './strict-words';
 import { trustOf } from './trust';
 import { trustWords } from './trust-words';
 import { noteText, pick, resultLabel, type Pair } from './words';
 
 /** The user's work as tables: the one source for the Excel file, the CSV files and the command line. */
 
-export type TableId = 'cases' | 'sessions' | 'bugs' | 'tests' | 'requirements' | 'checks' | 'heals' | 'release';
-export const TABLE_IDS: readonly TableId[] = ['cases', 'sessions', 'bugs', 'tests', 'requirements', 'checks', 'heals', 'release'];
+export type TableId = 'cases' | 'sessions' | 'bugs' | 'tests' | 'requirements' | 'checks' | 'heals' | 'release' | 'strictness';
+export const TABLE_IDS: readonly TableId[] = ['cases', 'sessions', 'bugs', 'tests', 'requirements', 'checks', 'heals', 'release', 'strictness'];
 
 const W = {
   cases: ['Manual cases', 'الحالات اليدوية'],
@@ -97,6 +98,14 @@ const W = {
   weight: ['Weight', 'الوزن'],
   reason: ['Reason', 'السبب'],
   part: ['Part', 'القسم'],
+  strictness: ['Strictness', 'الصرامة'],
+  happened: ['What happened', 'وش صار'],
+  checksWas: ['Checks before', 'التحققات قبل'],
+  checksNow: ['Checks now', 'التحققات الحين'],
+  suiteChecks: ['Checks in all tests', 'تحققات كل الاختبارات'],
+  suiteExact: ['Exact values in all tests', 'قيم بالضبط في كل الاختبارات'],
+  suiteAbsent: ['Checks for absence in all tests', 'تحققات عدم وجود في كل الاختبارات'],
+  suiteSkipped: ['Tests not run automatically', 'اختبارات ما تشتغل آلياً'],
 } as const satisfies Record<string, Pair>;
 type Word = keyof typeof W;
 
@@ -190,6 +199,7 @@ export function workTables(ws: Workspace, options: TableOptions): Record<TableId
     [answer, w('answer'), '', answerMeans(locale, advice.answer), versionLine(locale, advice), '', stamp(advice.version?.at)] satisfies Cell[],
     ...(advice.passed.length > 0 ? evidenceRows(adviceSay(locale, 'counts'), '', '', advice.passed) : []),
   ];
+  const strictRows = mine(ws.ledger.log).map((one): Cell[] => [one.title, strictWhat(locale, one), one.was ? strictChecks(locale, one.was).join('\n') : '', strictChecks(locale, one.now).join('\n'), one.suite.checks, one.suite.exact, one.suite.absent, one.suite.skipped, stamp(one.at)]);
   const cols = (...keys: Word[]): string[] => keys.map(w);
   return {
     cases: clean({ name: w('cases'), columns: cols('case', 'kind', 'feature', 'reqs', 'priority', 'before', 'stepNo', 'action', 'expected', 'lastResult', 'when'), rows: caseRows }),
@@ -200,5 +210,6 @@ export function workTables(ws: Workspace, options: TableOptions): Record<TableId
     checks: clean({ name: w('checks'), columns: cols('check', 'page', 'width', 'result', 'why', 'problems', 'when'), rows: checkRows }),
     heals: clean({ name: w('heals'), columns: cols('test', 'oldName', 'newName', 'decision', 'review', 'when'), rows: healRows }),
     release: clean({ name: w('release'), columns: cols('answer', 'part', 'weight', 'reason', 'evidence', 'id', 'when'), rows: releaseRows }),
+    strictness: clean({ name: w('strictness'), columns: cols('test', 'happened', 'checksWas', 'checksNow', 'suiteChecks', 'suiteExact', 'suiteAbsent', 'suiteSkipped', 'when'), rows: strictRows }),
   };
 }

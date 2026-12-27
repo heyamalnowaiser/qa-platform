@@ -44,6 +44,7 @@ const REASON: Record<ReasonCode, Pair> = {
   'repair-wrong': ['Repairs in use that a person called wrong: {n}', 'إصلاحات مستخدمة قال شخص إنها غلط: {n}'],
   'failure-bad': ['Tests where the app handled a failure badly: {n}', 'اختبارات تعامل فيها التطبيق غلط مع عطل: {n}'],
   'persona-bug': ['Tests that broke for another kind of user: {n}', 'اختبارات خربت مع نوع ثاني من المستخدمين: {n}'],
+  'got-weaker': ['Tests that got weaker, and nobody accepted it: {n}', 'اختبارات ضعفت وما أحد قبل هذا: {n}'],
   'weak-test': ['Tests that passed although the app was broken on purpose: {n}', 'اختبارات نجحت مع إن التطبيق كان مكسور عمداً: {n}'],
 };
 const W = {
