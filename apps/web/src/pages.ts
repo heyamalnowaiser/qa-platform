@@ -314,6 +314,8 @@ export function libraryPage(locale: Locale, base: string, rerender: () => void):
     const busy = (): boolean => isRunning() || checksRunning() || proofRunning() || personaRunning();
     const failures = trialBox(failureTrial(locale), locale, base, rerender, busy);
     page.append(h('details', { class: 'editor', 'data-testid': 'failures-about' }, h('summary', {}, tr('fsTitle')), h('p', {}, tr('fsIntro')), h('p', { class: 'muted' }, tr('fsRules'))), failures.view);
+    // One column for all of them: a column each made the table wider than the page.
+    const tries = [['psColumn', personas], ['fsColumn', failures]] as const;
     const body = h('tbody');
     for (const saved of tests) {
       const run = saved.lastRun;
@@ -341,14 +343,13 @@ export function libraryPage(locale: Locale, base: string, rerender: () => void):
           h('td', {}, h('span', { class: 'tag' }, tr(TYPE_LABEL[saved.type])), saved.fromBug ? h('span', { class: 'tag', 'data-testid': 'from-bug', title: bugTitle(locale, saved) }, tr('bgTag')) : null),
           h('td', {}, result, run ? h('div', { class: 'muted' }, dateText(locale, run.at)) : null, run?.note && run.result !== 'passed' ? h('div', { class: 'muted', dir: 'auto' }, noteText(locale, run.note)) : null),
           h('td', { 'data-label': tr('pfColumn') }, proof.cell(saved)),
-          h('td', { 'data-label': tr('psColumn') }, personas.cell(saved)),
-          h('td', { 'data-label': tr('fsColumn') }, failures.cell(saved)),
+          h('td', { 'data-label': tr('libTries') }, h('div', { class: 'tries' }, ...tries.map(([name, one]) => { const cell = one.cell(saved); return h('div', {}, cell.querySelector('.pill') ? h('span', { class: 'muted' }, tr(name)) : null, cell); }))),
           h('td', { 'data-label': tr('trTitle') }, saved.type === 'automation' && saved.test.steps.length > 0 ? trustView(locale, saved, false) : null),
           h('td', {}, actions, features.length > 0 && saved.type === 'automation' ? covers(saved) : null),
         ),
       );
     }
-    page.append(trustAbout(locale), h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': tr('libTitle') }, h('table', { class: 'stack', 'data-testid': 'library-table' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, tr('libTest')), h('th', { scope: 'col' }, tr('libType')), h('th', { scope: 'col' }, tr('libLast')), h('th', { scope: 'col' }, tr('pfColumn')), h('th', { scope: 'col' }, tr('psColumn')), h('th', { scope: 'col' }, tr('fsColumn')), h('th', { scope: 'col' }, tr('trTitle')), h('th', { scope: 'col' }, tr('libActions')))), body)));
+    page.append(trustAbout(locale), h('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': tr('libTitle') }, h('table', { class: 'stack', 'data-testid': 'library-table' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, tr('libTest')), h('th', { scope: 'col' }, tr('libType')), h('th', { scope: 'col' }, tr('libLast')), h('th', { scope: 'col' }, tr('pfColumn')), h('th', { scope: 'col' }, tr('libTries')), h('th', { scope: 'col' }, tr('trTitle')), h('th', { scope: 'col' }, tr('libActions')))), body)));
   }
 
   const repairs = healBox(locale, rerender);

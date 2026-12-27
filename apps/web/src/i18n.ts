@@ -389,6 +389,7 @@ const S = {
   fsStep: ['Now with a failure, {n} of {of}...', 'الحين مع عطل، {n} من {of}...'],
   fsStill: ['Failures are still being simulated on a test.', 'فيه اختبار للحين نجرب عليه الأعطال.'],
   fsFrame: ['The app under test, while something goes wrong', 'التطبيق تحت الاختبار وقت العطل'],
+  libTries: ['Tried in other ways', 'جربناه بطرق ثانية'],
   libExport: ['Export', 'تصدير'],
   libImport: ['Import', 'استيراد'],
   libExported: ['Exported. Passwords were left out.', 'تم التصدير. كلمات المرور ما انحطت في الملف.'],

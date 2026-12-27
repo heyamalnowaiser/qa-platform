@@ -2,7 +2,108 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-26 (Stage 8, part C; see "Stage 8")
+Last updated: 2026-12-27 (Stage 9, part D; see "Stage 9")
+
+## Stage 9: stand-out features 7 to 10 and three chosen ideas (started 2026-12-27)
+
+Delivered in seven parts, each a pull request of its own. The owner has accepted neither Stage 8 nor Stage 9 yet.
+
+| Part | What | State |
+|---|---|---|
+| A | Failure simulation (feature 7) | DONE: [pull request 26](https://github.com/heyamalnowaiser/qa-platform/pull/26) |
+| B | Release advisor (feature 9) | DONE: [pull request 27](https://github.com/heyamalnowaiser/qa-platform/pull/27) |
+| C | Coding-agent loop (feature 10) | DONE: [pull request 28](https://github.com/heyamalnowaiser/qa-platform/pull/28) |
+| D | Change-aware testing (feature 8) | DONE: this pull request |
+| E | Suite strictness ledger (idea A2) | not merged |
+| F | Must-reach situations (idea A1) | not merged |
+| G | Twin runs, Arabic and English (idea A5) | not merged |
+
+### Part A: what exists
+
+- **Library, "Simulate failures"**: a saved test is done again while one thing really goes wrong: slow network, offline, expired session, server error, double click. Each is caused at the two presses nearest to the last check.
+- Four answers: **handled well**, **handled badly** (seen in two runs), **could not decide**, **not tried**. All five failures always have a line, and "not tried" says why. The rules are decisions 150 to 157.
+- The failure exists only in the test browser. On a real site a press that sends something is not done.
+- Kept beside the test. Its last result, history, issues and Trust Score do not change.
+- Also in the Report, on the "Tests" sheet (Excel, CSV), on the command line (`break`) and in MCP (`try_failures`). On the site and in the local app.
+
+### Part A: measured (`npm run benchmark:failures`, shown on the Quality page)
+
+14 problems were put into the two demo apps, each with a test that passes in the ordinary run (28 of 28, in English and Arabic). The clean apps ran the 40 benchmark behaviours in both languages, 80 tests in each engine. We wrote the problems and the feature: development evidence, not an exam.
+
+| | Local app | Lab |
+|---|---|---|
+| Problems found and named rightly | 28 of 28 | 28 of 28 |
+| Clean apps: failures caused | 546 | 546 |
+| False alarms ("handled badly") | 0 | 0 |
+| Could not decide (all of them double clicks) | 62 | 62 |
+| Not tried (nothing to break) | 70 | 70 |
+
+**The first try was worse** and is kept in `benchmark/failures/first-try.json`: the same 28 of 28, but 44 false alarms in the local app, all "sent twice". The quick double press of our own engine, from Stage 8, was three presses. It is two now.
+
+The personalities of Stage 8 use the same press, so they were measured again: still 30 of 30 found in the local app, 20 of 20 in the Lab, no false alarm. The table in "Stage 8" shows the numbers of then; "could not decide" for the impatient user in the local app is 58 now, not 60. Both measurements ran on GitHub's machines, split over eight at a time, because the owner's computer was too busy for tests that measure time.
+
+### Part A: what it does not do
+
+- "It did not work" is recognised from known words in Arabic and English. An icon alone, a colour, or a message that is gone within a fifth of a second is not.
+- A double press that puts two in the cart is "could not decide": only a person knows whether that is wanted.
+- It breaks requests, not live connections (WebSocket), and not whole page loads.
+- How often it is right on other websites was not measured. Web tests only, not phones. A problem found here does not become an issue by itself.
+
+### Part B: what exists
+
+- **"Can we release?"** on Home and in the Report: go, no-go or needs review. It opens with what was not tested; then the answer; then every reason with a link to its evidence. The rules are decisions 158 to 164, each with a test.
+- Never "go" when evidence is missing, older than 7 days, from another version, from steps that changed since, or without a verdict; when a repair was not reviewed; when nobody said which version was tested. A failing test or an open issue of high severity (or one nobody rated) is a "no-go".
+- The platform cannot see which version is installed and says so. A person writes the version on Home or on the command line.
+- It advises only, and the page says that the person decides. It replaces the older, simpler answer on Home, so there is one answer.
+- Also on the command line (`release`, `report`) and in MCP (`release_advice`, read only).
+
+### Part B: measured
+
+Nothing is measured here: it is a fixed set of rules, and each rule has a test, including an empty workspace. Whether seven days is the right limit for a team is a judgement, not a result.
+
+### Part B: what it does not do
+
+- It reads the saved work only. It knows nothing about results in other tools, and nothing about phones.
+- It trusts the version the person wrote; it cannot check it.
+
+### Part C: what exists
+
+- Another AI agent asks through MCP with `request_check` and gets short fields: result, cause, failed step, attempts, and the id of the stored evidence. `read_evidence` gives the page's words separately, marked as untrusted data. Passwords stay hidden.
+- An agent runs and reads. It cannot delete or loosen a check, accept a repair, close an issue, mark something reviewed or name a version. A test calls each of these and holds the full list of tools. The rules are decisions 165 to 169.
+- **One gap in an older tool was found and closed:** through `check_page` an agent could send an API check with its own expectation, and the kept result would have stood in place of the person's failed one. Such results are now answered and not kept.
+
+### Part C: proven
+
+One scripted MCP client goes round the whole loop against a small web page made by the test: ask, fail with evidence, change the code, ask again, pass (`e2e/local/agent-loop.spec.ts`). **No real AI agent was used**, so how well one would use the answers is not known.
+
+### Part C: what it does not do
+
+- It is only in the local app; the public site has no MCP.
+- The limits are those of the MCP server. An agent that may write files on this computer can change anything by hand.
+
+### Part D: what exists
+
+- **Library, "Which tests does a change affect?"**: paste a code difference or choose its file. Every chosen test has its reason, and every skipped test is listed with its reason too. Nothing is skipped silently.
+- The difference is data. No folder is opened, and no code is run. A change that cannot be mapped chooses all tests and says so. The rules are decisions 170 to 173.
+- Also on the command line (`affected`) and in MCP (`affected_tests`). The choice is not kept, so it is not in the report or the files.
+
+### Part D: measured, first try (`benchmark/changes/first-try-set-1.json`)
+
+36 differences in 3 made-up projects. The rules were in git before the set was written, and another AI agent that had not seen the rules wrote the set and its answers. Nothing was tuned against it. It is still our own work and no independent exam.
+
+| | |
+|---|---|
+| **Affected tests wrongly skipped** | **0 of 125** |
+| Unaffected tests chosen all the same | 130 of 211 |
+| Differences where everything was chosen | 25 of 36 |
+
+It is careful, not sharp: in most differences it saves nothing.
+
+### Part D: what it does not do
+
+- It knows a page's file by common names (`pages/cart.tsx`, `app/cart/page.tsx`). A project laid out in its own way gets "all tests".
+- A test that has not passed since this version has no list of pages, so it is always chosen.
+- It was not measured on real projects.
 
 ## Stage 8: stand-out features 4 to 6 (2026-12-26)
 
@@ -699,7 +800,7 @@ Checked again by hand on the live link:
 | 6 | Manual testing and reports, CLI, MCP | DONE (2026-12-26), waiting for the owner to accept it; see "Stage 6: result" |
 | 7 | Stand-out features 1 to 3 | DONE (2026-12-26), waiting for the owner to accept it; see "Stage 7" |
 | 8 | Stand-out features 4 to 6 | DONE (2026-12-26), waiting for the owner to accept it; see "Stage 8" |
-| 9 | Stand-out features 7 to 10, plus chosen new ideas | not started |
+| 9 | Stand-out features 7 to 10, plus chosen new ideas | IN PROGRESS; see "Stage 9" |
 | 10 | Hardening and final proof | not started |
 
 ## Stage 1: what exists

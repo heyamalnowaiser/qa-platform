@@ -48,6 +48,8 @@ for (const locale of ['en', 'ar'] as const) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
     await page.reload();
     await expect(row.locator('[data-failures]')).toHaveAttribute('data-failures', 'bad');
+    // The table itself fits as well: a column for every new kind of try once made it wider than its box.
+    expect(await page.locator('.table-wrap', { has: page.getByTestId('library-table') }).evaluate((box) => box.scrollWidth - box.clientWidth)).toBeLessThanOrEqual(1);
     await page.goto('./#/report');
     await expect(page.getByTestId('report-failures')).toContainText(SAID[locale].bad);
     expect(errors).toEqual([]);
