@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { DomDriver } from './driver';
-import { browserAsks, linkTo, namelessOnScreen, sameAddress } from './persona';
+import { browserAsks, cameLate, linkTo, namelessOnScreen, sameAddress } from './persona';
 
 const DOM = { useLayout: false };
 const show = (html: string): void => void (document.body.innerHTML = html);
@@ -56,6 +56,20 @@ describe('presses', () => {
       const seen = await driver().press(press, 'twice');
       expect([seen.status, count, seen.late ?? false]).toEqual(['ok', presses, false]);
     }
+  });
+  it('a second press that came after the answer, because this computer was slow, is no quick double press', async () => {
+    show('<button>Buy</button><div id="out"></div>');
+    const button = document.querySelector('button') as HTMLButtonElement;
+    let count = 0;
+    button.addEventListener('click', () => {
+      count++;
+      setTimeout(() => button.remove(), 10);
+      // The computer is busy for a while: the answer is there before the second press can be.
+      for (const end = Date.now() + 150; Date.now() < end; );
+    });
+    const seen = await driver().press(press, 'twice');
+    expect([seen.status, count, seen.late]).toEqual(['ok', 1, true]);
+    expect([cameLate(100, false), cameLate(130, false), cameLate(130, true), cameLate(401, true)]).toEqual([false, true, false, true]);
   });
   it('a page that does not move at all is noticed', async () => {
     show('<button>Buy</button><div id="out"></div>');
