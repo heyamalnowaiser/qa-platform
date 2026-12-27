@@ -5,6 +5,7 @@ import type { SiteData } from '@qa/explorer';
 import { buildTestCase, detectLocale, lexiconFromMap, understand, type Understanding } from '@qa/language';
 import { cleanVersion, baselineKey, bugAnswer, knownPasswords, locatorsOf, resultOf, savedBugAnswer, summariseRun, type BugAnswer, type FromBug, type SavedRun, type Workspace, versionNow } from '@qa/workspace';
 import type { FailureReport } from '@qa/failures';
+import type { TwinReport } from '@qa/twins';
 import type { Persona, PersonaReport } from '@qa/personas';
 import { stepsMark } from '@qa/proof';
 import { isLoopback } from './address';
@@ -229,6 +230,13 @@ export class Desk {
     return true;
   }
 
+  /** A saved test done in Arabic and in English. Kept beside the test as well. */
+  async tryTwins(project: Project, wanted: string, secrets: Readonly<Record<string, string>> = {}, onStep?: (n: number, of: number) => void): Promise<{ test: TestCase; report: TwinReport; say: (step: Step) => string }> {
+    const done = await this.trial(project, wanted, secrets, (test, send, values) => this.engine.twins(project, test, send, values), onStep);
+    putAway(this.store, project.id, { kind: 'twins', testId: done.test.id, report: done.report });
+    return done;
+  }
+
   private async trial<T>(project: Project, wanted: string, secrets: Readonly<Record<string, string>>, work: (test: TestCase, send: Send, values: ReadonlyMap<string, string>) => Promise<T | null>, onStep?: (n: number, of: number) => void): Promise<{ test: TestCase; report: T; say: (step: Step) => string }> {
     const saved = this.savedTest(project, wanted);
     const { about } = this.about(project);
@@ -240,7 +248,7 @@ export class Desk {
       (send) => work(test, send, values.values),
       (event) => (event.type === 'done' ? (event.report as T) : undefined),
       (event) => {
-        if (event.type === 'moment' || event.type === 'failure') onStep?.(Number(event.n), Number(event.of));
+        if (event.type === 'moment' || event.type === 'failure' || event.type === 'twin') onStep?.(Number(event.n), Number(event.of));
       },
     );
     const hide = [...values.values.values(), ...this.hidden(project)];

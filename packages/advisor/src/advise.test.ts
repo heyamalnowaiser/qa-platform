@@ -134,3 +134,14 @@ describe('situations the tests must reach', () => {
     expect(advise(work({ situations: [{ ...one, appId: 'other' }] })).answer).toBe('go');
   });
 });
+
+it('a difference between the languages asks for a look, until the steps change; "the same" and "not compared" say nothing against a go', () => {
+  const base = saved('a');
+  const twins = (more: object): SavedTest => ({ ...base, twins: { at: 1, steps: stepsMark(base.test), engine: 'in-page', from: 'en', to: 'ar', first: { result: 'passed', reason: 'all-checks-held' }, twin: { result: 'passed', reason: 'all-checks-held' }, differences: [], unsure: 0, open: [], screens: 1, texts: 1, ...more } } as SavedTest);
+  const differs = { differences: [{ kind: 'missing', in: 'ar', text: 'Pay', url: '/' }] };
+  expect(advise(work({ tests: [twins({})] })).answer).toBe('go');
+  expect(advise(work({ tests: [twins({ why: 'no-address', twin: undefined })] })).answer).toBe('go');
+  expect(advise(work({ tests: [twins(differs)] })).answer).toBe('needs-review');
+  expect(codes(advise(work({ tests: [twins(differs)] })), 'review')).toEqual(['twin-differs']);
+  expect(advise(work({ tests: [twins({ ...differs, steps: 'other' })] })).answer).toBe('go');
+});

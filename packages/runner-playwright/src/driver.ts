@@ -1,6 +1,6 @@
-import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, hideAcross, holdsSecret, QUIET_MS, SETTLE_CAP_MS, unsupportedStep, valueMatches, type Driver, type Evidence, type PageLink, type PageSurvey, type Step, type StepObservation, type ValueSpec } from '@qa/core';
+import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, hideAcross, holdsSecret, QUIET_MS, SETTLE_CAP_MS, unsupportedStep, valueMatches, type Driver, type Evidence, type Locale, type PageLink, type PageSurvey, type Step, type StepObservation, type ValueSpec } from '@qa/core';
 import type { BrowserContext, ElementHandle, Page, Route } from '@playwright/test';
-import { demoSends, nothingAsked, cameLate, requestMark, sameAddress, type Asked, type MissingLabel, type NetFailure, type Notice } from '@qa/runner-web';
+import { demoSends, nothingAsked, cameLate, requestMark, sameAddress, type Asked, type MissingLabel, type NetFailure, type Notice, type TwinPage } from '@qa/runner-web';
 import type { ClickProbe, FieldProbe, PageAgent } from './agent';
 import { AGENT_GLOBAL } from './agent-name';
 import { KeyboardHand } from './keyboard';
@@ -180,6 +180,22 @@ export class PlaywrightDriver implements Driver {
 
   async pageFailed(): Promise<boolean> {
     return (await this.ask<boolean>('pageFailed')) === true;
+  }
+
+  /* ---------- Reading a page for a twin run (TwinSite in @qa/twins) ---------- */
+
+  async twin(): Promise<TwinPage> {
+    return this.ask<TwinPage>('twin', JSON.stringify([...this.typed]));
+  }
+
+  async twinOf(step: Step): Promise<string | null> {
+    return this.ask<string | null>('placeOfStep', JSON.stringify(step));
+  }
+
+  /** The address the page names for the other language, as a path of this site. Another site is not opened. */
+  async otherPage(locale: Locale): Promise<string | null> {
+    const href = await this.ask<string | null>('namedPage', locale);
+    return href?.startsWith(this.base.href) ? href.slice(this.base.href.length) : null;
   }
 
   /* ---------- Failures of the connection and the server (FailureSite in @qa/failures) ---------- */

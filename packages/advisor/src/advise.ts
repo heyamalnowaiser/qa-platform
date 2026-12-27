@@ -1,5 +1,6 @@
 import type { Result } from '@qa/core';
 import { failureState } from '@qa/failures';
+import { twinState } from '@qa/twins';
 import { stateOf } from '@qa/personas';
 import { isCurrent, stepsMark } from '@qa/proof';
 import { stateOfSituation } from '@qa/situations';
@@ -37,7 +38,7 @@ export type Weight = 'no-go' | 'review' | 'note';
 /** Nothing was tested there. They come first. */
 export const UNTESTED = ['nothing-saved', 'only-by-hand', 'never-run', 'first-manual', 'case-open', 'requirement-bare', 'situation-never', 'situation-open', 'version-unknown', 'other-version', 'too-old', 'steps-changed', 'no-page-checks', 'no-failures', 'phones'] as const;
 /** Something was tested, and this came out. */
-export const FOUND = ['test-failed', 'issue-open', 'issue-minor', 'case-bad', 'no-verdict', 'bug-not-reproduced', 'page-check-failed', 'page-check-open', 'repair-waiting', 'repair-not-reviewed', 'repair-wrong', 'failure-bad', 'persona-bug', 'got-weaker', 'weak-test'] as const;
+export const FOUND = ['test-failed', 'issue-open', 'issue-minor', 'case-bad', 'no-verdict', 'bug-not-reproduced', 'page-check-failed', 'page-check-open', 'repair-waiting', 'repair-not-reviewed', 'repair-wrong', 'failure-bad', 'persona-bug', 'twin-differs', 'got-weaker', 'weak-test'] as const;
 export type ReasonCode = (typeof UNTESTED)[number] | (typeof FOUND)[number];
 
 const WEIGHT: Record<ReasonCode, Weight> = {
@@ -69,6 +70,7 @@ const WEIGHT: Record<ReasonCode, Weight> = {
   'repair-wrong': 'review',
   'failure-bad': 'review',
   'persona-bug': 'review',
+  'twin-differs': 'review',
   'got-weaker': 'review',
   'weak-test': 'note',
 };
@@ -150,6 +152,7 @@ export function adviseRelease(ws: Workspace, appId: string, now: number): Releas
     if (one.proof && isCurrent(one.proof, one.test) && one.proof.outcome === 'weak') say('weak-test', what);
     if (one.failures && failureState(one.failures, one.test) === 'bad') say('failure-bad', what);
     if (one.personas?.some((each) => stateOf(each, one.test) === 'bug')) say('persona-bug', what);
+    if (one.twins && twinState(one.twins, one.test) === 'differs') say('twin-differs', what);
   }
   for (const one of tests) if (one.type !== 'automation' && !cases.some((each) => each.fromTestId === one.id)) say('first-manual', ofTest(one));
 

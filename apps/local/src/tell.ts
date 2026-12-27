@@ -3,7 +3,7 @@ import { adviseRelease } from '@qa/advisor';
 import { selectTests, type Selection } from '@qa/changes';
 import type { CheckResult } from '@qa/checks';
 import { hideSecrets, type AppProfile, type Locale, type Result, type RunResult, type StepStatus } from '@qa/core';
-import { adviceLines, bugAnswerLabel, bugAnswerWhy, changeLines, criticCounts, criticSay, critiqueOf, findingLine, causeLabel, checkName, checkNote, coverageOf, ENOUGH_RUNS, foundText, healSummary, issueTitle, noteText, failureBrief, failuresOf, personaBrief, personasOf, reasonText, resultLabel, situationLines, stamp, steadinessOf, strictLines, trendOf, trustOf, trustWords } from '@qa/reports';
+import { adviceLines, bugAnswerLabel, bugAnswerWhy, changeLines, criticCounts, criticSay, critiqueOf, findingLine, causeLabel, checkName, checkNote, coverageOf, ENOUGH_RUNS, foundText, healSummary, issueTitle, noteText, failureBrief, failuresOf, twinBrief, twinsOf, personaBrief, personasOf, reasonText, resultLabel, situationLines, stamp, steadinessOf, strictLines, trendOf, trustOf, trustWords } from '@qa/reports';
 import { healStats, homeSummary, latestChecks, savedBugAnswer, testsAndPages, type BugAnswer, type Workspace } from '@qa/workspace';
 import type { Ran } from './desk';
 
@@ -21,6 +21,7 @@ const W = {
   personaKept: ['Kept beside the test. The last result and the history of the test did not change.', 'انحفظ جنب الاختبار. آخر نتيجة للاختبار وسجله ما تغيّروا.'],
   personas: ['Tester personalities:', 'شخصيات المختبرين:'],
   failures: ['Failure simulation:', 'محاكاة الأعطال:'],
+  twins: ['Arabic beside English:', 'العربي جنب الإنجليزي:'],
   notKept: ['Not kept: this test is not saved.', 'ما انحفظ: هذا الاختبار مو محفوظ.'],
   looked: ['Looked at', 'انفحص'],
   limits: ['Limits', 'الحدود'],
@@ -136,6 +137,7 @@ export function reportLines(locale: Locale, ws: Workspace, appId: string, hide: 
   const issues = issueLines(locale, ws, appId, hide);
   const heals = healStats(ws.heals.filter((one) => one.appId === appId));
   const personas = ws.tests.filter((one) => one.appId === appId && personasOf(one).length > 0);
+  const twins = ws.tests.filter((one) => one.appId === appId && twinsOf(one));
   const broken = ws.tests.filter((one) => one.appId === appId && failuresOf(one));
   const guards = ws.tests.filter((one) => one.appId === appId && one.fromBug);
   const count = (state: string): number => steady.filter((one) => one.state === state).length;
@@ -153,6 +155,7 @@ export function reportLines(locale: Locale, ws: Workspace, appId: string, hide: 
     ...strictLines(locale, ws, appId).map((line) => hideSecrets(line, [...hide])),
     ...trustLines(locale, ws, appId, hide),
     ...(personas.length > 0 ? [word(locale, 'personas'), ...personas.map((one) => hideSecrets(`- ${one.title}: ${personaBrief(locale, one).join(' ')}`, [...hide]))] : []),
+    ...(twins.length > 0 ? [word(locale, 'twins'), ...twins.map((one) => hideSecrets(`- ${one.title}: ${twinBrief(locale, one).join('. ')}`, [...hide]))] : []),
     ...(broken.length > 0 ? [word(locale, 'failures'), ...broken.map((one) => hideSecrets(`- ${one.title}: ${failureBrief(locale, one).join('. ')}`, [...hide]))] : []),
     ...(guards.length > 0 ? [word(locale, 'bugTests'), ...guards.map((one) => { const bug = savedBugAnswer(one); return hideSecrets(`- ${one.title}: ${bug ? bugAnswerLabel(locale, bug) : word(locale, 'notRunYet')}`, [...hide]); })] : []),
     ...(cover.requirements.total > 0 ? [criticSay(locale, 'title'), criticCounts(locale, critique), ...critique.findings.map((one) => hideSecrets(`- ${findingLine(locale, one)}`, [...hide]))] : []),

@@ -1,10 +1,11 @@
 import { hideSecrets, type Locale, type Result, type Step } from '@qa/core';
-import { bugAnswerLabel, bugAnswerWhy, BUG_TONE, criticCounts, criticLimits, critiqueOf, findingLine, checkName, checkNote, coverageOf, ENOUGH_RUNS, issueTitle, failuresOf, personasOf, resultLabel, stamp as plainStamp, steadinessOf, trendOf, type CoverRow, type CoverState, type Tally } from '@qa/reports';
+import { bugAnswerLabel, bugAnswerWhy, BUG_TONE, criticCounts, criticLimits, critiqueOf, findingLine, checkName, checkNote, coverageOf, ENOUGH_RUNS, issueTitle, failuresOf, twinsOf, personasOf, resultLabel, stamp as plainStamp, steadinessOf, trendOf, type CoverRow, type CoverState, type Tally } from '@qa/reports';
 import { sayStep, secretByName } from '@qa/authoring';
 import { exportBox, hiddenValues } from './exports';
 import { healLines } from './heals';
 import { t, type StringKey } from './i18n';
 import { failurePill, failuresFound } from './failures';
+import { twinPill, twinsFound } from './twins';
 import { personaFound, personaPill } from './personas';
 import { trustAbout, trustView } from './trust';
 import { currentProfile, currentProject, lexiconFor, workspace } from './session';
@@ -63,6 +64,7 @@ export function reportPage(locale: Locale, rerender: () => void): HTMLElement {
   );
 
   const tried = ws.tests.filter((one) => one.appId === profile.id && personasOf(one).length > 0);
+  const twins = ws.tests.filter((one) => one.appId === profile.id && twinsOf(one));
   const broken = ws.tests.filter((one) => one.appId === profile.id && failuresOf(one));
   const secretName = secretByName(lexiconFor(profile, locale));
   const sayHere = (step: Step): string => safe(sayStep(profile, locale, step, step.kind === 'fill' && (step.secret !== undefined || secretName(step.target.name))));
@@ -125,6 +127,9 @@ export function reportPage(locale: Locale, rerender: () => void): HTMLElement {
     ...(tried.length === 0
       ? []
       : [section('psTitle', h('p', { class: 'muted' }, tr('psRules')), ...tried.map((one) => h('div', { class: 'trust-row', 'data-testid': 'report-persona' }, h('h3', { dir: 'auto' }, safe(one.title)), ...personasOf(one).map((report) => h('div', {}, personaPill(locale, one, report), h('span', { class: 'muted' }, ` ${stamp(report.at)}`), personaFound(locale, one, report, sayHere)))))) ]),
+    ...(twins.length === 0
+      ? []
+      : [section('twTitle', h('p', { class: 'muted' }, tr('twRules')), ...twins.flatMap((one) => { const report = twinsOf(one); return report ? [h('div', { class: 'trust-row', 'data-testid': 'report-twins' }, h('h3', { dir: 'auto' }, safe(one.title)), twinPill(locale, one, report), h('span', { class: 'muted' }, ` ${stamp(report.at)}`), twinsFound(locale, one, report, sayHere))] : []; }))]),
     ...(broken.length === 0
       ? []
       : [section('fsTitle', h('p', { class: 'muted' }, tr('fsRules')), ...broken.flatMap((one) => { const report = failuresOf(one); return report ? [h('div', { class: 'trust-row', 'data-testid': 'report-failures' }, h('h3', { dir: 'auto' }, safe(one.title)), failurePill(locale, one, report), h('span', { class: 'muted' }, ` ${stamp(report.at)}`), failuresFound(locale, one, report, sayHere))] : []; }))]),

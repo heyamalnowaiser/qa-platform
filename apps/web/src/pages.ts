@@ -8,8 +8,10 @@ import { checksRunning } from './checks';
 import { adviceView } from './advice';
 import { isRunning, labApi } from './lab';
 import { failureTrial } from './failures';
+import { twinTrial } from './twins';
 import { personaBox, personaRunning } from './personas';
 import { failureQuality } from './quality-failures';
+import { twinQuality } from './quality-twins';
 import { changeQuality } from './quality-changes';
 import { trialBox } from './trial';
 import { changesBox } from './changes';
@@ -315,8 +317,10 @@ export function libraryPage(locale: Locale, base: string, rerender: () => void):
     const busy = (): boolean => isRunning() || checksRunning() || proofRunning() || personaRunning();
     const failures = trialBox(failureTrial(locale), locale, base, rerender, busy);
     page.append(h('details', { class: 'editor', 'data-testid': 'failures-about' }, h('summary', {}, tr('fsTitle')), h('p', {}, tr('fsIntro')), h('p', { class: 'muted' }, tr('fsRules'))), failures.view);
+    const twins = trialBox(twinTrial(locale), locale, base, rerender, busy);
+    page.append(h('details', { class: 'editor', 'data-testid': 'twins-about' }, h('summary', {}, tr('twTitle')), h('p', {}, tr('twIntro')), h('p', { class: 'muted' }, tr('twRules'))), twins.view);
     // One column for all of them: a column each made the table wider than the page.
-    const tries = [['psColumn', personas], ['fsColumn', failures]] as const;
+    const tries = [['psColumn', personas], ['fsColumn', failures], ['twColumn', twins]] as const;
     const body = h('tbody');
     for (const saved of tests) {
       const run = saved.lastRun;
@@ -500,6 +504,6 @@ export function qualityPage(locale: Locale, base: string): HTMLElement {
     .catch(() => {
       slot.replaceChildren(h('p', { class: 'state error', role: 'alert' }, t(locale, 'qError')));
     });
-  page.append(healQuality(locale, base, (at) => dateText(locale, at)), proofQuality(locale, base, (at) => dateText(locale, at)), criticQuality(locale, base, (at) => dateText(locale, at)), personaQuality(locale, base, (at) => dateText(locale, at)), failureQuality(locale, base, (at) => dateText(locale, at)), changeQuality(locale, base), localQuality(locale, base, (at) => dateText(locale, at)));
+  page.append(healQuality(locale, base, (at) => dateText(locale, at)), proofQuality(locale, base, (at) => dateText(locale, at)), criticQuality(locale, base, (at) => dateText(locale, at)), personaQuality(locale, base, (at) => dateText(locale, at)), failureQuality(locale, base, (at) => dateText(locale, at)), twinQuality(locale, base, (at) => dateText(locale, at)), changeQuality(locale, base), localQuality(locale, base, (at) => dateText(locale, at)));
   return page;
 }

@@ -75,6 +75,8 @@ export function mountClinic(win: Window, options: DemoOptions = demoOptions(win.
     ...(ui('H2') ? { pay: RENAMED[lang].pay } : {}),
     ...(ui('H3') ? { signIn: RENAMED[lang].signIn } : {}),
     ...(ui('H5') ? { insurance: RENAMED[lang].insurance } : {}),
+    // SEEDED DIFFERENCE CLINIC-T1: one heading is still Arabic on the English page.
+    ...(bug('T1') ? { signInTitle: T.ar.signInTitle } : {}),
   };
 
   const state = {
@@ -178,7 +180,8 @@ export function mountClinic(win: Window, options: DemoOptions = demoOptions(win.
           else say('ok', t.booked);
         }, true);
       });
-      const row = [el('strong', {}, doctor.name[lang]), el('span', { class: 'muted' }, doctor.field[lang]), el('span', {}, money(doctor.fee)), button];
+      // SEEDED DIFFERENCE CLINIC-T7: the specialties of the doctors are in English on the Arabic page.
+      const row = [el('strong', {}, doctor.name[lang]), el('span', { class: 'muted' }, doctor.field[bug('T7') ? 'en' : lang]), el('span', {}, money(doctor.fee)), button];
       list.append(el('li', { class: 'doctor' }, ...(ui('H4') ? [el('div', { class: 'doctor', style: 'border:0;padding:0;flex:1' }, ...row)] : row)));
     }
     return el('section', {}, el('h1', {}, t.doctors), list);
@@ -231,7 +234,8 @@ export function mountClinic(win: Window, options: DemoOptions = demoOptions(win.
           say('ok', t.cancelled);
         }),
       );
-      body.append(el('tr', {}, el('td', {}, doctor.name[lang]), el('td', {}, doctor.field[lang]), el('td', {}, money(doctor.fee)), el('td', {}, cancel)));
+      // SEEDED DIFFERENCE CLINIC-T5: an appointment cannot be cancelled in English.
+      body.append(el('tr', {}, el('td', {}, doctor.name[lang]), el('td', {}, doctor.field[lang]), el('td', {}, money(doctor.fee)), bug('T5') && lang === 'en' ? el('td') : el('td', {}, cancel)));
     });
     section.append(el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, t.doctor), el('th', {}, t.specialty), el('th', {}, t.fee), el('th', {}, ''))), body));
 
@@ -239,13 +243,15 @@ export function mountClinic(win: Window, options: DemoOptions = demoOptions(win.
     const number = el('input', { type: 'text', name: 'insurance', autocomplete: 'off', ...(bug('P5') ? { 'aria-label': t.insurance } : {}) });
     // SEEDED PROBLEM CLINIC-P6: the Tab key does not leave the field.
     if (bug('P6')) number.addEventListener('keydown', (event) => event.key === 'Tab' && event.preventDefault());
-    const apply = el('button', { type: 'button' }, t.applyInsurance);
+    // SEEDED DIFFERENCE CLINIC-T2: the words on the button do not fit in Arabic.
+    const apply = el('button', { type: 'button', ...(bug('T2') && lang === 'ar' ? { style: 'width:70px;overflow:hidden;white-space:nowrap' } : {}) }, t.applyInsurance);
     apply.addEventListener('click', () => {
       // SEEDED BUG CLINIC-B18: the number is compared exactly, so small letters are refused.
       const typed = bug('B18') ? number.value.trim() : number.value.trim().toUpperCase();
       later('insurance', () => {
         // SEEDED BUG CLINIC-B13: the insurance covers 2% instead of 20%.
-        const rate = bug('B13') ? 0.02 : 0.2;
+        // SEEDED DIFFERENCE CLINIC-T6: the same, in English only.
+        const rate = bug('B13') || (bug('T6') && lang === 'en') ? 0.02 : 0.2;
         // SEEDED PROBLEM CLINIC-P3: after the button was pressed with an empty field, no number is found any more.
         if (bug('P3') && typed === '') state.refused = true;
         if (state.refused) {
@@ -326,14 +332,16 @@ export function mountClinic(win: Window, options: DemoOptions = demoOptions(win.
       nav.append(el('a', { href: '#/signin' }, t.account));
     }
     const main = el('main');
-    if (state.message) main.append(el('p', { class: `msg ${state.message.kind}`, role: 'status' }, state.message.text));
+    // SEEDED DIFFERENCE CLINIC-T4: the message stays on the left in Arabic.
+    if (state.message) main.append(el('p', { class: `msg ${state.message.kind}`, role: 'status', ...(bug('T4') ? { style: 'text-align:left' } : {}) }, state.message.text));
     main.append(route === '/signin' ? viewSignIn() : route === '/mine' ? viewMine() : viewDoctors());
     main.append(el('p', { class: 'muted' }, t.demoNote));
     root.replaceChildren(el('header', {}, el('strong', {}, t.clinic), nav), main);
   }
 
   document.documentElement.lang = lang;
-  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  // SEEDED DIFFERENCE CLINIC-T3: the English page is laid out from right to left.
+  document.documentElement.dir = lang === 'ar' || bug('T3') ? 'rtl' : 'ltr';
   document.title = lang === 'ar' ? 'موعد - عيادة تجريبية' : 'Mawid demo clinic';
   win.addEventListener('hashchange', () => {
     state.moves++;

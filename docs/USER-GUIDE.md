@@ -266,6 +266,26 @@ Good to know:
 - A press that opens a whole new page is not tried: without a connection the browser shows its own page there, not the app's.
 - Your test, its last result, history, issues and Trust Score stay as they are. What was found stands in the Library, the Report and the "Tests" sheet of Excel and CSV.
 
+## The same test in Arabic and in English
+
+In the **Library**, press **Compare languages** beside a saved test. The test is done in its own language, then the same steps are done in the other one, and only what differs is listed:
+
+| Difference | Example |
+|---|---|
+| **Another result** | The coupon takes 10% off in English and 1% in Arabic |
+| **Missing** | A button that only one language has |
+| **Not translated** | An English heading on the Arabic page |
+| **Cut off** | A word that does not fit in one language |
+| **Page direction**, **Not mirrored** | The Arabic page, or a part of it, still reads from the left |
+
+Good to know:
+
+- **Your website must show its language in its address** (like `/en/` or `?lang=en`) or name its other language in its code (`hreflang`). If it does not, the answer is "Not compared", which does not mean "the same".
+- A difference is listed only after it was seen twice, so it takes two to four runs. What could not be compared is listed as well.
+- It cannot tell whether a translation is right or sounds good.
+- Your test, its last result, history, issues and Trust Score stay as they are. A difference makes the release advice "Needs review". It is also in the Report, on the "Tests" sheet of Excel and CSV, on the command line (`twin`) and in MCP.
+- Nothing is sent to a real website: a press that would order, pay, delete or send is not done.
+
 ## After a code change: which tests to run
 
 In the **Library**, open **What does a code change touch?** and paste the output of `git diff`, or choose the file. You get two lists:
@@ -337,6 +357,7 @@ npm run qa -- say <project> "Click \"Cart\", check that \"Your cart is empty\" i
 npm run qa -- run <project> all
 npm run qa -- try <project> <test> --as impatient
 npm run qa -- break <project> <test>
+npm run qa -- twin <project> <test>
 npm run qa -- release <project> --version 2.4.1
 git diff > change.diff
 npm run qa -- affected <project> change.diff
@@ -365,6 +386,7 @@ The assistant is a program of its own with its own account and cost. QA Platform
 
 ## What it cannot do yet
 
+- Comparing languages needs pages that are built alike in both. Two pages with a different layout show many differences. Pictures, sounds and the quality of a translation are not looked at. It was measured on our own two demo apps only.
 - Situations are looked for after each step, not in between. A message that is gone before the step ends is not seen. They work for web tests, not for tests on phones.
 - The strictness ledger counts checks and compares their kind and words. It does not know whether a check looks at the right thing.
 - Choosing tests by a code change never reads your project. When one page quietly uses the file of another page and the changed lines do not show it, a test can be missed. It was measured on made-up projects only, and it often chooses more than needed (130 of 211 tests that were not affected).
