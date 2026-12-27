@@ -79,7 +79,8 @@ function matches(segments: ReadonlyArray<string>, route: string): boolean {
   const parts = plain(route).split('/').filter(Boolean);
   const fits = (wanted: readonly string[]): boolean => wanted.length === parts.length && wanted.every((one, i) => one === '*' || one === parts[i]);
   // A language in the address may or may not be part of what the platform knows the page by.
-  return fits(segments.filter((one) => one !== '?')) || fits(segments.map((one) => (one === '?' ? '*' : one)));
+  const own = segments.filter((one) => one !== '?');
+  return fits(own) || fits(segments.map((one) => (one === '?' ? '*' : one))) || (/^[a-z]{2}(-[a-z]{2})?$/.test(parts[0] ?? '') && fits(['*', ...own]));
 }
 
 /** The top-level line that the changed line stands in: from the hunk itself, or what git wrote behind the "@@". */

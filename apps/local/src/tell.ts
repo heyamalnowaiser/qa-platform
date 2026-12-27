@@ -1,9 +1,10 @@
 import { askText, missingText, noteOfLine, roleLabel, type ReportReading } from '@qa/authoring';
 import { adviseRelease } from '@qa/advisor';
+import { selectTests, type Selection } from '@qa/changes';
 import type { CheckResult } from '@qa/checks';
-import { hideSecrets, type Locale, type Result, type RunResult, type StepStatus } from '@qa/core';
-import { adviceLines, bugAnswerLabel, bugAnswerWhy, criticCounts, criticSay, critiqueOf, findingLine, causeLabel, checkName, checkNote, coverageOf, ENOUGH_RUNS, foundText, healSummary, issueTitle, noteText, failureBrief, failuresOf, personaBrief, personasOf, reasonText, resultLabel, stamp, steadinessOf, trendOf, trustOf, trustWords } from '@qa/reports';
-import { healStats, homeSummary, latestChecks, savedBugAnswer, type BugAnswer, type Workspace } from '@qa/workspace';
+import { hideSecrets, type AppProfile, type Locale, type Result, type RunResult, type StepStatus } from '@qa/core';
+import { adviceLines, bugAnswerLabel, bugAnswerWhy, changeLines, criticCounts, criticSay, critiqueOf, findingLine, causeLabel, checkName, checkNote, coverageOf, ENOUGH_RUNS, foundText, healSummary, issueTitle, noteText, failureBrief, failuresOf, personaBrief, personasOf, reasonText, resultLabel, stamp, steadinessOf, trendOf, trustOf, trustWords } from '@qa/reports';
+import { healStats, homeSummary, latestChecks, savedBugAnswer, testsAndPages, type BugAnswer, type Workspace } from '@qa/workspace';
 import type { Ran } from './desk';
 
 /** Results as plain text, for a terminal and for an AI assistant. Same words as the page and its files. */
@@ -116,6 +117,13 @@ export function trustLines(locale: Locale, ws: Workspace, appId: string, hide: r
 
 /** Whether the saved work allows a release: what was not tested first, then the answer, with the id of every piece of evidence. */
 export const advise = (locale: Locale, ws: Workspace, appId: string, hide: readonly string[]): string[] => adviceLines(locale, ws, adviseRelease(ws, appId, Date.now())).map((line) => hideSecrets(line, [...hide]));
+
+/** Which saved tests a code difference can affect. The text is data: it is read and nothing else. */
+export function affectedBy(ws: Workspace, profile: AppProfile, diff: string): Selection {
+  const { tests, routes } = testsAndPages(ws, profile.id, profile.pages.map((page) => page.route), profile.basePath);
+  return selectTests(diff, tests, routes);
+}
+export const affectedLines = (locale: Locale, selection: Selection, hide: readonly string[]): string[] => changeLines(locale, selection).map((line) => hideSecrets(line, [...hide]));
 
 /** The report in short: counted from saved work only, and "not enough" where it is. */
 export function reportLines(locale: Locale, ws: Workspace, appId: string, hide: readonly string[]): string[] {

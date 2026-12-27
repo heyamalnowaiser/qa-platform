@@ -216,6 +216,33 @@ test('command line and MCP: the release advice says what was not tested, never g
   }
 });
 
+test('command line and MCP: which saved tests a code difference can affect, and all of them when it cannot be tied to a page', async () => {
+  test.setTimeout(120_000);
+  const id = (await qa(home, ['add', SHOP])).out.split(' ')[0] ?? '';
+  await qa(home, ['say', id, 'Click "Cart", check that "Your cart is empty" is visible', '--save']);
+  const testId = (await qa(home, ['tests', id])).out.split(' ')[0] ?? '';
+  const diff = (path: string): string => `--- a/${path}\n+++ b/${path}\n@@ -1 +1 @@\n-old\n+new\n`;
+  const file = join(home, 'change.diff');
+  const affected = async (text: string, ...more: string[]): Promise<string> => {
+    writeFileSync(file, text, 'utf8');
+    const said = await qa(home, ['affected', id, file, ...more]);
+    expect(said.code, said.all).toBe(0);
+    return said.out;
+  };
+  expect(await affected(diff('README.md'))).toContain('Skipped: 1 of 1');
+  const all = await affected(diff('src/lib/price.ts'));
+  expect(all).toContain('All tests are chosen');
+  expect(all).toContain(testId);
+  expect(await affected('no difference at all', '--lang', 'ar')).toContain('ما قدرت أقرأه');
+  expect((await qa(home, ['affected', id, join(home, 'none.diff')])).code).toBe(3);
+  const { client, ask } = await assistant(home);
+  try {
+    expect((await ask('affected_tests', { project: id, diff: diff('src/lib/price.ts') })).text).toMatch(new RegExp(`^everything: true\\nrun: ${testId}\\nskipped: -\\n<website-text`));
+  } finally {
+    await client.close();
+  }
+});
+
 async function assistant(folder: string, more: Record<string, string> = {}): Promise<{ client: Client; ask: (name: string, input?: Record<string, unknown>) => Promise<{ text: string; isError: boolean }> }> {
   const client = new Client({ name: 'test-assistant', version: '1.0.0' });
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [CLI, 'mcp'], cwd: ROOT, env: env(folder, more), stderr: 'pipe' }));
@@ -233,7 +260,7 @@ test('MCP through the official client: tests only what the user added, answers w
   const { client, ask } = await assistant(home);
   try {
     const { tools } = await client.listTools();
-    expect(tools.map((tool) => tool.name).sort()).toEqual(['check_page', 'describe_site', 'explore_site', 'get_open_issues', 'get_report', 'list_projects', 'list_saved_tests', 'read_evidence', 'release_advice', 'request_check', 'review_requirements', 'run_saved_test', 'test_from_bug_report', 'test_in_words', 'try_as_user', 'try_failures']);
+    expect(tools.map((tool) => tool.name).sort()).toEqual(['affected_tests', 'check_page', 'describe_site', 'explore_site', 'get_open_issues', 'get_report', 'list_projects', 'list_saved_tests', 'read_evidence', 'release_advice', 'request_check', 'review_requirements', 'run_saved_test', 'test_from_bug_report', 'test_in_words', 'try_as_user', 'try_failures']);
     // Nothing that decides for the person is offered, and no tool takes an address of a website.
     expect(JSON.stringify(tools.map((tool) => [tool.name, Object.keys(tool.inputSchema.properties ?? {})]))).not.toMatch(/approve|accept|delete|url|address/i);
     expect((await ask('list_projects')).text).toContain(id);

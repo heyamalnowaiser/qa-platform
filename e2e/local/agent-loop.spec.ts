@@ -130,7 +130,7 @@ test('over MCP nobody deletes or loosens a check, accepts a repair, closes an is
     // Every tool is one that runs or reads. A new one has to be added here on purpose.
     const reads = tools.filter((tool) => tool.annotations?.readOnlyHint === true).map((tool) => tool.name).sort();
     const runs = tools.filter((tool) => tool.annotations?.readOnlyHint !== true).map((tool) => tool.name).sort();
-    expect(reads).toEqual(['describe_site', 'get_open_issues', 'get_report', 'list_projects', 'list_saved_tests', 'read_evidence', 'release_advice', 'review_requirements']);
+    expect(reads).toEqual(['affected_tests', 'describe_site', 'get_open_issues', 'get_report', 'list_projects', 'list_saved_tests', 'read_evidence', 'release_advice', 'review_requirements']);
     expect(runs).toEqual(['check_page', 'explore_site', 'request_check', 'run_saved_test', 'test_from_bug_report', 'test_in_words', 'try_as_user', 'try_failures']);
     for (const name of ['delete_test', 'remove_test', 'update_test', 'save_test', 'loosen_check', 'accept_repair', 'accept_heal', 'review_heal', 'close_issue', 'set_issue_status', 'mark_reviewed', 'accept_picture', 'approve_step', 'set_version', 'save_workspace']) expect(await refused(name, { project: id, test: saved, id: saved, status: 'closed' }), name).toBe(true);
 

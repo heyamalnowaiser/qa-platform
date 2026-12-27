@@ -1,6 +1,6 @@
 import { bareProfile, failureIssue, questionText, readReport, reportIssue, testFromReport, type ReportReading, sayStep, sealSecrets, secretByName, secretFieldOf, secretSteps, siteFindingIssue, tellStep, type About } from '@qa/authoring';
 import type { CheckKind, CheckResult } from '@qa/checks';
-import { hideSecrets, type Locale, type Result, type RunResult, type Step, type TestCase } from '@qa/core';
+import { type AppProfile, hideSecrets, type Locale, type Result, type RunResult, type Step, type TestCase } from '@qa/core';
 import type { SiteData } from '@qa/explorer';
 import { buildTestCase, detectLocale, lexiconFromMap, understand, type Understanding } from '@qa/language';
 import { cleanVersion, baselineKey, bugAnswer, knownPasswords, locatorsOf, resultOf, savedBugAnswer, summariseRun, type BugAnswer, type FromBug, type SavedRun, type Workspace, versionNow } from '@qa/workspace';
@@ -84,6 +84,11 @@ export class Desk {
     const site = this.store.site(project.id);
     const lexicon = site ? lexiconFromMap(site.map) : undefined;
     return { about: { profile: site?.profile ?? bareProfile(project), isSecret: secretByName(lexicon) }, site, lexicon };
+  }
+
+  /** The pages and names that exploring found, or only the first page. */
+  profileOf(project: Project): AppProfile {
+    return this.about(project).about.profile;
   }
 
   /** What exploring saw, for whoever writes a test in words. All of it is text from the website. */

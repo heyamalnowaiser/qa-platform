@@ -266,6 +266,17 @@ Good to know:
 - A press that opens a whole new page is not tried: without a connection the browser shows its own page there, not the app's.
 - Your test, its last result, history, issues and Trust Score stay as they are. What was found stands in the Library, the Report and the "Tests" sheet of Excel and CSV.
 
+## After a code change: which tests to run
+
+In the **Library**, open **What does a code change touch?** and paste the output of `git diff`, or choose the file. You get two lists:
+
+- **Run these:** each test with its reason, such as "it was on the page /cart, which src/pages/Cart.tsx changes". One button runs them.
+- **Skipped:** every other test, also with the reason.
+
+When a part of the change cannot be tied to one page (a shared component, a style sheet, a package, a file we do not know), **all** tests are chosen and it says so. The text is only read; nothing in it is run and no folder is opened. The answer is about one change, so it is not kept and does not stand in the Report or in Excel.
+
+A test must have passed once with its present steps, so that its pages are known. Until then it is always chosen. Run everything before a release.
+
 ## Can we release?
 
 **Home** and the **Report** answer with one of three words: **Go**, **No-go** or **Needs review**. It is advice. You decide; the platform releases nothing and stops nothing.
@@ -297,6 +308,8 @@ npm run qa -- run <project> all
 npm run qa -- try <project> <test> --as impatient
 npm run qa -- break <project> <test>
 npm run qa -- release <project> --version 2.4.1
+git diff > change.diff
+npm run qa -- affected <project> change.diff
 npm run qa -- bug <project> report.txt --save
 npm run qa -- critic requirements.txt
 npm run qa -- check <project> --kinds accessibility,links
@@ -313,7 +326,7 @@ npm run qa -- report <project> --out work.xlsx
 
 The assistant is a program of its own with its own account and cost. QA Platform calls no AI and needs no key. What a tool answers, including text from your website, goes to that assistant.
 
-- **An assistant can** list your websites, read one, run a saved test, run a test written in words or made from a bug report (not saved), do a saved test as another kind of user or while something goes wrong, check a page, review requirements by the rules, and read the report, the open issues and the release advice.
+- **An assistant can** list your websites, read one, run a saved test, run a test written in words or made from a bug report (not saved), do a saved test as another kind of user or while something goes wrong, check a page, review requirements by the rules, and read the report, the open issues and the release advice, and ask which saved tests a code change can affect.
 - **A coding assistant can work in a loop:** it changes the code of your website, asks for a check (`request_check`), reads the evidence of a failure (`read_evidence`), corrects the code and asks again. The answers are short fields; the text of your website comes separately and is marked as data, not as instructions.
 - **It cannot** loosen or delete a check, accept a repair, close an issue or mark something as reviewed. It also cannot add a website, approve a step that sends or changes data, accept a changed picture, say which version is installed, or save, change or delete a test. These stay with you, in the app.
 - On a real site, a step that would send or change data is always held here, also for a site where you allowed it in the app. On your own computer (`localhost`) tests may press and type.
@@ -322,6 +335,7 @@ The assistant is a program of its own with its own account and cost. QA Platform
 
 ## What it cannot do yet
 
+- Choosing tests by a code change never reads your project. When one page quietly uses the file of another page and the changed lines do not show it, a test can be missed. It was measured on made-up projects only, and it often chooses more than needed (130 of 211 tests that were not affected).
 - The loop for coding assistants was tried with a scripted program that speaks MCP. No real AI assistant was used. An assistant that may change files on your computer can also change the saved work by hand; the MCP server cannot stop that.
 - The release advice knows only what is saved here. It does not see your version, your deployment or tests that ran in another tool, and it says nothing about phones. Seven days is our choice, not a measured number.
 - The failure simulation reads "it did not work" from known words in Arabic and English. An icon alone, a colour, or a message that is gone within a fifth of a second is not recognised. It breaks requests, not live connections (WebSocket).
