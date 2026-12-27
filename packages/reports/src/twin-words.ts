@@ -89,7 +89,7 @@ export function twinWords(locale: Locale, test: TestCase, report: TwinReport, sa
   const line = (one: Difference): TwinLine => ({
     kind: one.kind,
     in: one.in,
-    name: `${differenceName(locale, one.kind)}, ${language(one.in)}`,
+    name: `${differenceName(locale, one.kind)}${locale === 'ar' ? '\u060C' : ','} ${language(one.in)}`,
     what: w(WHAT[one.kind], {
       in: language(one.in), other: language(one.in === 'ar' ? 'en' : 'ar'), text: one.text, pair: one.other ? w(W.pair, { other: one.other }) : '',
       result: one.kind === 'verdict' && report.twin ? resultLabel(locale, report.twin.result) : '', reason: one.kind === 'verdict' && report.twin ? reasonText(locale, report.twin.reason) : '',
