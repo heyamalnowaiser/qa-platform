@@ -1,0 +1,263 @@
+
+Running 16 tests using 2 workers
+
+  ok  2 [desktop] › e2e\lab\advice.spec.ts:19:3 › release advice (en): needs review until a version is named and tested, then go, and each reason leads to its evidence (3.2s)
+  ok  1 [desktop] › e2e\lab\advice.spec.ts:19:3 › release advice (ar): needs review until a version is named and tested, then go, and each reason leads to its evidence (3.4s)
+  x   3 [desktop] › e2e\lab\changes.spec.ts:13:3 › en: a change to one page chooses the test that was on it, with the reason, and lists the other as skipped (1.1m)
+  x   4 [desktop] › e2e\lab\changes.spec.ts:13:3 › ar: a change to one page chooses the test that was on it, with the reason, and lists the other as skipped (1.1m)
+  ok  5 [desktop] › e2e\lab\changes.spec.ts:55:1 › text that is no difference skips nothing, and the Quality page shows the first try (2.6s)
+  ok  6 [desktop] › e2e\lab\failures.spec.ts:16:3 › en: an order the server refused is confirmed, and only the failure simulation sees it (43.5s)
+  ok  7 [desktop] › e2e\lab\failures.spec.ts:16:3 › ar: an order the server refused is confirmed, and only the failure simulation sees it (43.3s)
+  ok  9 [phone] › e2e\lab\advice.spec.ts:19:3 › release advice (en): needs review until a version is named and tested, then go, and each reason leads to its evidence (3.3s)
+  ok 10 [phone] › e2e\lab\advice.spec.ts:19:3 › release advice (ar): needs review until a version is named and tested, then go, and each reason leads to its evidence (2.1s)
+  x   8 [desktop] › e2e\lab\failures.spec.ts:57:1 › it can be stopped at once, nothing is kept, and the Quality page shows the first try beside today (9.4s)
+  x  11 [phone] › e2e\lab\changes.spec.ts:13:3 › en: a change to one page chooses the test that was on it, with the reason, and lists the other as skipped (1.1m)
+  x  12 [phone] › e2e\lab\changes.spec.ts:13:3 › ar: a change to one page chooses the test that was on it, with the reason, and lists the other as skipped (1.1m)
+  ok 13 [phone] › e2e\lab\changes.spec.ts:55:1 › text that is no difference skips nothing, and the Quality page shows the first try (2.7s)
+  ok 15 [phone] › e2e\lab\failures.spec.ts:16:3 › ar: an order the server refused is confirmed, and only the failure simulation sees it (43.9s)
+  ok 14 [phone] › e2e\lab\failures.spec.ts:16:3 › en: an order the server refused is confirmed, and only the failure simulation sees it (43.7s)
+  x  16 [phone] › e2e\lab\failures.spec.ts:57:1 › it can be stopped at once, nothing is kept, and the Quality page shows the first try beside today (11.9s)
+
+
+  1) [desktop] › e2e\lab\changes.spec.ts:13:3 › en: a change to one page chooses the test that was on it, with the reason, and lists the other as skipped 
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  getByTestId('verdict').last()
+    Expected: "passed"
+    Received: "failed"
+    Timeout:  60000ms
+
+    Call log:
+      - Expect "toHaveAttribute" getByTestId('verdict').last() with timeout 60000ms
+      - waiting for getByTestId('verdict').last()
+        120 × locator resolved to <div data-result="failed" data-testid="verdict" class="verdict failed" data-cause="product-bug" data-reason="check-failed">…</div>
+            - unexpected value "failed"
+
+
+      18 |       await say(page, words);
+      19 |       await expect(page.getByTestId('verdict')).toHaveCount(i + 1, VERDICT_WAIT);
+    > 20 |       await expect(page.getByTestId('verdict').last()).toHaveAttribute('data-result', 'passed', VERDICT_WAIT);
+         |                                                        ^
+      21 |       await page.getByTestId('save-test').last().click();
+      22 |     }
+      23 |     await page.getByTestId('nav-library').click();
+        at C:\Users\HEAMA\OneDrive\Desktop\Heyamo\qa-platform\.claude\worktrees\stage-9-next\e2e\lab\changes.spec.ts:20:56
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    e2e\.results\lab-output\changes-en-a-change-to-one-05f84--lists-the-other-as-skipped-desktop\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: e2e\.results\lab-output\changes-en-a-change-to-one-05f84--lists-the-other-as-skipped-desktop\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    e2e\.results\lab-output\changes-en-a-change-to-one-05f84--lists-the-other-as-skipped-desktop\trace.zip
+    Usage:
+
+        npx playwright show-trace e2e\.results\lab-output\changes-en-a-change-to-one-05f84--lists-the-other-as-skipped-desktop\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [desktop] › e2e\lab\changes.spec.ts:13:3 › ar: a change to one page chooses the test that was on it, with the reason, and lists the other as skipped 
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  getByTestId('verdict').last()
+    Expected: "passed"
+    Received: "failed"
+    Timeout:  60000ms
+
+    Call log:
+      - Expect "toHaveAttribute" getByTestId('verdict').last() with timeout 60000ms
+      - waiting for getByTestId('verdict').last()
+        120 × locator resolved to <div data-result="failed" data-testid="verdict" class="verdict failed" data-cause="product-bug" data-reason="check-failed">…</div>
+            - unexpected value "failed"
+
+
+      18 |       await say(page, words);
+      19 |       await expect(page.getByTestId('verdict')).toHaveCount(i + 1, VERDICT_WAIT);
+    > 20 |       await expect(page.getByTestId('verdict').last()).toHaveAttribute('data-result', 'passed', VERDICT_WAIT);
+         |                                                        ^
+      21 |       await page.getByTestId('save-test').last().click();
+      22 |     }
+      23 |     await page.getByTestId('nav-library').click();
+        at C:\Users\HEAMA\OneDrive\Desktop\Heyamo\qa-platform\.claude\worktrees\stage-9-next\e2e\lab\changes.spec.ts:20:56
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    e2e\.results\lab-output\changes-ar-a-change-to-one-c8fbe--lists-the-other-as-skipped-desktop\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: e2e\.results\lab-output\changes-ar-a-change-to-one-c8fbe--lists-the-other-as-skipped-desktop\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    e2e\.results\lab-output\changes-ar-a-change-to-one-c8fbe--lists-the-other-as-skipped-desktop\trace.zip
+    Usage:
+
+        npx playwright show-trace e2e\.results\lab-output\changes-ar-a-change-to-one-c8fbe--lists-the-other-as-skipped-desktop\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [desktop] › e2e\lab\failures.spec.ts:57:1 › it can be stopped at once, nothing is kept, and the Quality page shows the first try beside today 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByTestId('quality-failures').locator('tr[data-clean]')
+    Expected: 10
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByTestId('quality-failures').locator('tr[data-clean]') with timeout 5000ms
+      - waiting for getByTestId('quality-failures').locator('tr[data-clean]')
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      69 |   await page.goto('./#/quality');
+      70 |   const box = page.getByTestId('quality-failures');
+    > 71 |   await expect(box.locator('tr[data-clean]')).toHaveCount(10);
+         |                                               ^
+      72 |   await expect(box.locator('table').first()).toContainText('First try');
+      73 | });
+      74 |
+        at C:\Users\HEAMA\OneDrive\Desktop\Heyamo\qa-platform\.claude\worktrees\stage-9-next\e2e\lab\failures.spec.ts:71:47
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    e2e\.results\lab-output\failures-it-can-be-stopped-af84e--the-first-try-beside-today-desktop\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: e2e\.results\lab-output\failures-it-can-be-stopped-af84e--the-first-try-beside-today-desktop\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    e2e\.results\lab-output\failures-it-can-be-stopped-af84e--the-first-try-beside-today-desktop\trace.zip
+    Usage:
+
+        npx playwright show-trace e2e\.results\lab-output\failures-it-can-be-stopped-af84e--the-first-try-beside-today-desktop\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [phone] › e2e\lab\changes.spec.ts:13:3 › en: a change to one page chooses the test that was on it, with the reason, and lists the other as skipped 
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  getByTestId('verdict').last()
+    Expected: "passed"
+    Received: "failed"
+    Timeout:  60000ms
+
+    Call log:
+      - Expect "toHaveAttribute" getByTestId('verdict').last() with timeout 60000ms
+      - waiting for getByTestId('verdict').last()
+        120 × locator resolved to <div data-result="failed" data-testid="verdict" class="verdict failed" data-cause="product-bug" data-reason="check-failed">…</div>
+            - unexpected value "failed"
+
+
+      18 |       await say(page, words);
+      19 |       await expect(page.getByTestId('verdict')).toHaveCount(i + 1, VERDICT_WAIT);
+    > 20 |       await expect(page.getByTestId('verdict').last()).toHaveAttribute('data-result', 'passed', VERDICT_WAIT);
+         |                                                        ^
+      21 |       await page.getByTestId('save-test').last().click();
+      22 |     }
+      23 |     await page.getByTestId('nav-library').click();
+        at C:\Users\HEAMA\OneDrive\Desktop\Heyamo\qa-platform\.claude\worktrees\stage-9-next\e2e\lab\changes.spec.ts:20:56
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    e2e\.results\lab-output\changes-en-a-change-to-one-05f84--lists-the-other-as-skipped-phone\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: e2e\.results\lab-output\changes-en-a-change-to-one-05f84--lists-the-other-as-skipped-phone\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    e2e\.results\lab-output\changes-en-a-change-to-one-05f84--lists-the-other-as-skipped-phone\trace.zip
+    Usage:
+
+        npx playwright show-trace e2e\.results\lab-output\changes-en-a-change-to-one-05f84--lists-the-other-as-skipped-phone\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) [phone] › e2e\lab\changes.spec.ts:13:3 › ar: a change to one page chooses the test that was on it, with the reason, and lists the other as skipped 
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  getByTestId('verdict').last()
+    Expected: "passed"
+    Received: "failed"
+    Timeout:  60000ms
+
+    Call log:
+      - Expect "toHaveAttribute" getByTestId('verdict').last() with timeout 60000ms
+      - waiting for getByTestId('verdict').last()
+        120 × locator resolved to <div data-result="failed" data-testid="verdict" class="verdict failed" data-cause="product-bug" data-reason="check-failed">…</div>
+            - unexpected value "failed"
+
+
+      18 |       await say(page, words);
+      19 |       await expect(page.getByTestId('verdict')).toHaveCount(i + 1, VERDICT_WAIT);
+    > 20 |       await expect(page.getByTestId('verdict').last()).toHaveAttribute('data-result', 'passed', VERDICT_WAIT);
+         |                                                        ^
+      21 |       await page.getByTestId('save-test').last().click();
+      22 |     }
+      23 |     await page.getByTestId('nav-library').click();
+        at C:\Users\HEAMA\OneDrive\Desktop\Heyamo\qa-platform\.claude\worktrees\stage-9-next\e2e\lab\changes.spec.ts:20:56
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    e2e\.results\lab-output\changes-ar-a-change-to-one-c8fbe--lists-the-other-as-skipped-phone\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: e2e\.results\lab-output\changes-ar-a-change-to-one-c8fbe--lists-the-other-as-skipped-phone\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    e2e\.results\lab-output\changes-ar-a-change-to-one-c8fbe--lists-the-other-as-skipped-phone\trace.zip
+    Usage:
+
+        npx playwright show-trace e2e\.results\lab-output\changes-ar-a-change-to-one-c8fbe--lists-the-other-as-skipped-phone\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6) [phone] › e2e\lab\failures.spec.ts:57:1 › it can be stopped at once, nothing is kept, and the Quality page shows the first try beside today 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  getByTestId('quality-failures').locator('tr[data-clean]')
+    Expected: 10
+    Received: 0
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" getByTestId('quality-failures').locator('tr[data-clean]') with timeout 5000ms
+      - waiting for getByTestId('quality-failures').locator('tr[data-clean]')
+        14 × locator resolved to 0 elements
+           - unexpected value "0"
+
+
+      69 |   await page.goto('./#/quality');
+      70 |   const box = page.getByTestId('quality-failures');
+    > 71 |   await expect(box.locator('tr[data-clean]')).toHaveCount(10);
+         |                                               ^
+      72 |   await expect(box.locator('table').first()).toContainText('First try');
+      73 | });
+      74 |
+        at C:\Users\HEAMA\OneDrive\Desktop\Heyamo\qa-platform\.claude\worktrees\stage-9-next\e2e\lab\failures.spec.ts:71:47
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    e2e\.results\lab-output\failures-it-can-be-stopped-af84e--the-first-try-beside-today-phone\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: e2e\.results\lab-output\failures-it-can-be-stopped-af84e--the-first-try-beside-today-phone\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    e2e\.results\lab-output\failures-it-can-be-stopped-af84e--the-first-try-beside-today-phone\trace.zip
+    Usage:
+
+        npx playwright show-trace e2e\.results\lab-output\failures-it-can-be-stopped-af84e--the-first-try-beside-today-phone\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6 failed
+    [desktop] › e2e\lab\changes.spec.ts:13:3 › en: a change to one page chooses the test that was on it, with the reason, and lists the other as skipped 
+    [desktop] › e2e\lab\changes.spec.ts:13:3 › ar: a change to one page chooses the test that was on it, with the reason, and lists the other as skipped 
+    [desktop] › e2e\lab\failures.spec.ts:57:1 › it can be stopped at once, nothing is kept, and the Quality page shows the first try beside today 
+    [phone] › e2e\lab\changes.spec.ts:13:3 › en: a change to one page chooses the test that was on it, with the reason, and lists the other as skipped 
+    [phone] › e2e\lab\changes.spec.ts:13:3 › ar: a change to one page chooses the test that was on it, with the reason, and lists the other as skipped 
+    [phone] › e2e\lab\failures.spec.ts:57:1 › it can be stopped at once, nothing is kept, and the Quality page shows the first try beside today 
+  10 passed (4.4m)

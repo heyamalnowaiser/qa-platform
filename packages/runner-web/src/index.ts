@@ -8,3 +8,4 @@ export * from './look';
 export * from './faults';
 export * from './persona';
 export * from './failures';
+export * from './twin';

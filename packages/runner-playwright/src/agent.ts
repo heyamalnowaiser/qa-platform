@@ -1,5 +1,5 @@
-import { accessibleName, browserAsks, clean, coverage, findClickable, findField, findVisibleText, isSecretField, isVisible, labelledText, leafTexts, linkTo, lookAtArabic, lookAtLayout, lookAtLinks, missingLabel, namelessOnScreen, noticeOf, PageFaults, typedState, surveyDocument, visibleText, type Coverage, type DomOptions, type MissingLabel, type Notice, type PageArabic, type PageLayout } from '@qa/runner-web';
-import type { PageLink, PageSurvey, ResolvedLocator, ValueSpec } from '@qa/core';
+import { accessibleName, browserAsks, clean, coverage, findClickable, findField, findVisibleText, isSecretField, isVisible, labelledText, leafTexts, linkTo, lookAtArabic, lookAtLayout, lookAtLinks, missingLabel, namelessOnScreen, namedPage, noticeOf, PageFaults, placeOfStep, readTwin, typedState, surveyDocument, visibleText, type Coverage, type DomOptions, type MissingLabel, type Notice, type PageArabic, type PageLayout, type TwinPage } from '@qa/runner-web';
+import type { PageLink, PageSurvey, ResolvedLocator, Step, ValueSpec } from '@qa/core';
 import { AGENT_GLOBAL } from './agent-name';
 import type { BotSample, ClickInfo } from './safety';
 
@@ -220,6 +220,16 @@ const agent = {
   },
   everyLink(): ReturnType<typeof lookAtLinks> {
     return lookAtLinks(document, DOM);
+  },
+  /** The page as a tree, for a twin run, with the secrets (a JSON list) out of it. */
+  twin(secrets?: string): TwinPage {
+    return readTwin(document, DOM, JSON.parse(secrets ?? '[]') as string[]);
+  },
+  placeOfStep(step: string): string | null {
+    return placeOfStep(document, JSON.parse(step) as Step, DOM);
+  },
+  namedPage(locale: string): string | null {
+    return namedPage(document, locale === 'ar' ? 'ar' : 'en');
   },
   /** What is written on the screen, to tell one screen from another. */
   screen(): string {

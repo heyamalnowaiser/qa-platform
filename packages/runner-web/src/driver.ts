@@ -1,4 +1,5 @@
 import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, hideAcross, hideSecrets, holdsSecret, QUIET_MS, SETTLE_CAP_MS, unsupportedStep, valueMatches, type Driver, type Evidence, type PageSurvey, type Step, type StepObservation, type ValueSpec } from '@qa/core';
+import { placeOfStep, readTwin, type TwinPage } from './twin';
 import { nothingAsked, noticeOf, PageNetwork, typedState, type Asked, type NetFailure, type Notice } from './failures';
 import { PageFaults } from './faults';
 import { missingLabel } from './missing';
@@ -280,6 +281,21 @@ export class DomDriver implements Driver {
     const survey = surveyDocument(this.host.document(), this.dom);
     for (const message of this.host.takeErrors?.() ?? []) survey.issues.push({ code: 'console-error', detail: this.hide(message) });
     return survey;
+  }
+
+  /* ---------- Reading a page for a twin run (TwinSite in @qa/twins) ---------- */
+
+  async twin(): Promise<TwinPage> {
+    return readTwin(this.host.document(), this.dom, [...this.secrets]);
+  }
+
+  async twinOf(step: Step): Promise<string | null> {
+    return placeOfStep(this.host.document(), step, this.dom);
+  }
+
+  /** The Lab opens the demo apps only, and their address says the language. */
+  async otherPage(): Promise<string | null> {
+    return null;
   }
 
   /* ---------- Presses, also the ways a tester personality does them (PersonaSite in @qa/personas) ---------- */
