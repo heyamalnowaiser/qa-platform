@@ -6,6 +6,15 @@ import { accessibleName, clean, findClickable, findField, isVisible, namedByStyl
 
 /** Two presses further apart than this are not a quick double press any more, and prove nothing about one. */
 export const QUICK_MS = 400;
+/** A hand presses twice within about this time. */
+const HAND_MS = 120;
+
+/**
+ * Was it no quick double press after all? `made`: the second press found the control. When it did not, the app took
+ * the control away, which is the app's own guard only if a hand would have met it as well. On a slow computer the
+ * answer to the first press may simply have come before our second one, and that says nothing about the app.
+ */
+export const cameLate = (gapMs: number, made: boolean): boolean => gapMs > (made ? QUICK_MS : HAND_MS);
 
 const bareHash = (hash: string): string => (hash === '#/' || hash === '#' ? '' : hash);
 
