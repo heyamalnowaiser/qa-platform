@@ -129,6 +129,8 @@ export function mountShop(win: Window, options: DemoOptions = demoOptions(win.lo
     ...(ui('H2') ? { checkout: RENAMED[lang].checkout } : {}),
     ...(ui('H3') ? { loginButton: RENAMED[lang].loginButton } : {}),
     ...(ui('H5') ? { coupon: RENAMED[lang].coupon } : {}),
+    // SEEDED DIFFERENCE SHOP-T2: one table heading was never translated into Arabic.
+    ...(bug('T2') ? { qty: T.en.qty } : {}),
   };
 
   const state = {
@@ -311,7 +313,8 @@ export function mountShop(win: Window, options: DemoOptions = demoOptions(win.lo
         // SEEDED PROBLEM SHOP-P8: the answer is thrown away when the page was left before it came.
         if (bug('P8') && state.moves !== pressedAt) return;
         // SEEDED BUG SHOP-B13: the coupon takes 1% off instead of 10%.
-        const rate = bug('B13') ? 0.01 : 0.1;
+        // SEEDED DIFFERENCE SHOP-T6: the same, in Arabic only.
+        const rate = bug('B13') || (bug('T6') && lang === 'ar') ? 0.01 : 0.1;
         if (typed === 'SAVE10') {
           // SEEDED BUG SHOP-B2: applying the same coupon again stacks the discount.
           state.discountRate = bug('B2') ? state.discountRate + rate : rate;
@@ -337,10 +340,13 @@ export function mountShop(win: Window, options: DemoOptions = demoOptions(win.lo
     section.append(
       el(
         'div',
-        { class: 'totals' },
+        // SEEDED DIFFERENCE SHOP-T4: in Arabic the amounts keep the left-to-right order.
+        { class: 'totals', ...(bug('T4') && lang === 'ar' ? { style: 'direction:ltr' } : {}) },
         // SEEDED BUG SHOP-B17: the subtotal shows the amount after the discount.
-        el('div', {}, el('span', {}, t.subtotal), el('span', {}, money(bug('B17') ? sub - discount : sub))),
-        el('div', {}, el('span', {}, t.discount), el('span', {}, money(discount))),
+        // SEEDED DIFFERENCE SHOP-T1: there is no subtotal in Arabic.
+        ...(bug('T1') && lang === 'ar' ? [] : [el('div', {}, el('span', {}, t.subtotal), el('span', {}, money(bug('B17') ? sub - discount : sub)))]),
+        // SEEDED DIFFERENCE SHOP-T3: the box is wide enough for the Arabic word only.
+        el('div', {}, el('span', bug('T3') ? { style: 'width:46px;overflow:hidden;white-space:nowrap' } : {}, t.discount), el('span', {}, money(discount))),
         el('div', { class: 'total' }, el('span', {}, t.total), el('span', {}, money(total))),
       ),
     );
@@ -389,7 +395,8 @@ export function mountShop(win: Window, options: DemoOptions = demoOptions(win.lo
         render();
       });
       nav.append(logout);
-    } else {
+    } else if (!(bug('T7') && lang === 'en')) {
+      // SEEDED DIFFERENCE SHOP-T7: no link leads to the login page in English.
       nav.append(el('a', { href: '#/login' }, t.account));
     }
     const main = el('main');
@@ -400,7 +407,8 @@ export function mountShop(win: Window, options: DemoOptions = demoOptions(win.lo
   }
 
   document.documentElement.lang = lang;
-  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  // SEEDED DIFFERENCE SHOP-T5: the Arabic page is laid out from left to right.
+  document.documentElement.dir = lang === 'ar' && !bug('T5') ? 'rtl' : 'ltr';
   document.title = lang === 'ar' ? 'دكان - متجر تجريبي' : 'Dukkan demo shop';
   win.addEventListener('hashchange', () => {
     state.moves++;

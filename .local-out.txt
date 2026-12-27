@@ -1,0 +1,6 @@
+[WebServer] QA Platform is running at http://127.0.0.1:4877/
+
+Running 22 tests using 1 worker
+
+  ok  1 [desktop] › e2e\local\agent-loop.spec.ts:63:1 › an agent asks for a check, reads why it failed, fixes the code and asks again (49.9s)
+  ok  2 [desktop] › e2e\local\agent-loop.spec.ts:117:1 › over MCP nobody deletes or loosens a check, accepts a repair, closes an issue, or marks something as reviewed (49.4s)
