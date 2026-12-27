@@ -407,7 +407,7 @@ The assistant is a program of its own with its own account and cost. QA Platform
 - The requirement rules cannot say whether a requirement is right or forgotten, and they compare two lines only when the words are nearly the same.
 - The public live site tests the two demo apps only; testing any website works from the local app above.
 - The local app explores only the first pages it reaches (8, or 25 on request) and only what a visitor sees. Page names come from titles and link texts and can be clumsy.
-- A site that sends an action with a plain link (a GET request) is not stopped by the request check, only by the check on the button's name.
+- A site that sends an action with a plain link (a GET request) is not stopped by the request check, only when its name or its address reads like an action.
 - The **Weak check** mark covers "a text is visible" checks after a press or typing only. It does not cover "not visible" checks or value checks.
 - A password is kept out of a saved test only when the field is a real password field. A secret typed into an ordinary text field is saved like any other value.
 - Android and iOS tests are recorded in the cloud with our own demo app only (see "Android" and "iOS" above).
