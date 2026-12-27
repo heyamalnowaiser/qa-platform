@@ -12,7 +12,7 @@ Delivered in three parts, each a pull request of its own. The owner has not acce
 |---|---|---|
 | A | Bug report to test | DONE: [pull request 22](https://github.com/heyamalnowaiser/qa-platform/pull/22) |
 | B | Requirement critic | DONE: [pull request 23](https://github.com/heyamalnowaiser/qa-platform/pull/23) |
-| C | Tester personalities | DONE: this pull request |
+| C | Tester personalities | DONE: [pull request 24](https://github.com/heyamalnowaiser/qa-platform/pull/24) |
 
 ### Part A: what exists
 
@@ -697,8 +697,8 @@ Checked again by hand on the live link:
 | 4 | Android | DONE (2026-12-25): recorded emulator runs published, 1100 of 1100 results as expected in 10 rounds, on our own demo app only; see "Stage 4: Android, result" |
 | 5 | iOS | DONE (2026-12-26): recorded simulator runs published, 1119 of 1120 results as expected in 10 rounds, on our own demo app only; see "Stage 5: iOS, result" |
 | 6 | Manual testing and reports, CLI, MCP | DONE (2026-12-26), waiting for the owner to accept it; see "Stage 6: result" |
-| 7 | Stand-out features 1 to 3 | IN PROGRESS: part A done (see above) |
-| 8 | Stand-out features 4 to 6 | not started |
+| 7 | Stand-out features 1 to 3 | DONE (2026-12-26), waiting for the owner to accept it; see "Stage 7" |
+| 8 | Stand-out features 4 to 6 | DONE (2026-12-26), waiting for the owner to accept it; see "Stage 8" |
 | 9 | Stand-out features 7 to 10, plus chosen new ideas | not started |
 | 10 | Hardening and final proof | not started |
 
