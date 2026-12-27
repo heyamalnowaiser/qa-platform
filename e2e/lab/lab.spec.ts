@@ -250,7 +250,7 @@ test('explore, suggested scenarios, the library, the glossary and Home work toge
   // Home is honest when nothing was run yet.
   await page.getByTestId('nav-home').click();
   await expect(page.getByTestId('home-release')).toHaveAttribute('data-release', 'needs-review');
-  await expect(page.locator('[data-reason=\"nothing-saved\"]')).toBeVisible();
+  await expect(page.locator('[data-reason="nothing-saved"]')).toBeVisible();
 
   // Scenarios: suggested with a type and a reason; accept one, reject one, run one.
   await page.getByTestId('nav-lab').click();

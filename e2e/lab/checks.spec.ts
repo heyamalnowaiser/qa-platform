@@ -64,7 +64,7 @@ test('the report: honest when empty, counted when there are runs, printable, and
   await page.goto('./#/report');
   for (const id of ['report-no-bugs', 'report-no-features', 'report-no-runs', 'report-no-checks']) await expect(page.getByTestId(id)).toBeVisible();
   await expect(page.getByTestId('report-release')).toHaveAttribute('data-release', 'needs-review');
-  await expect(page.locator('[data-reason=\"nothing-saved\"]')).toBeVisible();
+  await expect(page.locator('[data-reason="nothing-saved"]')).toBeVisible();
   // On paper the sentence keeps the name of the page it points to.
   await page.emulateMedia({ media: 'print' });
   await expect(page.getByTestId('report-no-features').locator('a')).toBeVisible();
