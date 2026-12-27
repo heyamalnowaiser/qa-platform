@@ -11,7 +11,7 @@ import { h } from './ui';
 
 const TONE: Record<Answer, string> = { go: 'passed', 'no-go': 'failed', 'needs-review': 'inconclusive' };
 const WEIGHT_TONE = { 'no-go': 'failed', review: 'inconclusive', note: '' } as const;
-const PAGE: Record<EvidenceRef['kind'], string> = { test: 'library', heal: 'library', issue: '', case: 'manual', requirement: 'manual', check: 'checks' };
+const PAGE: Record<EvidenceRef['kind'], string> = { test: 'library', heal: 'library', issue: '', case: 'manual', requirement: 'manual', check: 'checks', drop: 'library' };
 
 /** Where a piece of evidence is shown. The row there carries the same mark in `data-ref`. */
 export const evidenceHref = (ref: EvidenceRef): string => `#/${PAGE[ref.kind]}?at=${encodeURIComponent(`${ref.kind}:${ref.id}`)}`;

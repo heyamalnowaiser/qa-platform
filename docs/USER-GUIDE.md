@@ -277,6 +277,15 @@ When a part of the change cannot be tied to one page (a shared component, a styl
 
 A test must have passed once with its present steps, so that its pages are known. Until then it is always chosen. Run everything before a release.
 
+## Are the tests getting weaker?
+
+The **Library** has a section **How strict are the tests?** It writes down every change of a saved test: how many checks it has, how many compare an exact value, how many only look for what must *not* be there, and whether the test still runs by itself.
+
+- When a test gets weaker, it is listed with **before** and **now**, and the release advice is no longer "Go". Press **Accept** if that is right, or put the check back.
+- Deleting a test counts as weaker. Changing a text to other words is written down but asks for nothing.
+- Tests you saved before this version begin with "No earlier record".
+- The same list, without the button, is in the Report, on the "Strictness" sheet of Excel and CSV, and in short in `report` on the command line. Only you can accept, in the app.
+
 ## Can we release?
 
 **Home** and the **Report** answer with one of three words: **Go**, **No-go** or **Needs review**. It is advice. You decide; the platform releases nothing and stops nothing.
@@ -290,7 +299,7 @@ It reads in this order:
 **Say which version you tested.** The platform cannot see which version of your app is installed. Write its name on Home (for example `2.4.1`) when you install it, before you run the tests. Results from before that belong to the version before. Without a name the answer is never "Go", and it says why.
 
 - **No-go:** a saved test failed in its last run, an issue of high severity is open (or one nobody rated), or a case by hand failed or is blocked.
-- **Needs review:** something is missing, unclear, older than 7 days, from another version, or waits for you, such as a repair nobody looked at.
+- **Needs review:** something is missing, unclear, older than 7 days, from another version, or waits for you, such as a repair nobody looked at or a test that got weaker.
 - **Go:** none of these, and at least one automated test passed on this version. It means "nothing recorded speaks against it", not "there are no bugs".
 
 ## Command line and AI assistants
@@ -335,6 +344,7 @@ The assistant is a program of its own with its own account and cost. QA Platform
 
 ## What it cannot do yet
 
+- The strictness ledger counts checks and compares their kind and words. It does not know whether a check looks at the right thing.
 - Choosing tests by a code change never reads your project. When one page quietly uses the file of another page and the changed lines do not show it, a test can be missed. It was measured on made-up projects only, and it often chooses more than needed (130 of 211 tests that were not affected).
 - The loop for coding assistants was tried with a scripted program that speaks MCP. No real AI assistant was used. An assistant that may change files on your computer can also change the saved work by hand; the MCP server cannot stop that.
 - The release advice knows only what is saved here. It does not see your version, your deployment or tests that ran in another tool, and it says nothing about phones. Seven days is our choice, not a measured number.

@@ -15,3 +15,4 @@ export * from './failure-words';
 export * from './persona-words';
 export * from './advice-words';
 export * from './change-words';
+export * from './strict-words';

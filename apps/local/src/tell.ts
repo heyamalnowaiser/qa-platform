@@ -3,7 +3,7 @@ import { adviseRelease } from '@qa/advisor';
 import { selectTests, type Selection } from '@qa/changes';
 import type { CheckResult } from '@qa/checks';
 import { hideSecrets, type AppProfile, type Locale, type Result, type RunResult, type StepStatus } from '@qa/core';
-import { adviceLines, bugAnswerLabel, bugAnswerWhy, changeLines, criticCounts, criticSay, critiqueOf, findingLine, causeLabel, checkName, checkNote, coverageOf, ENOUGH_RUNS, foundText, healSummary, issueTitle, noteText, failureBrief, failuresOf, personaBrief, personasOf, reasonText, resultLabel, stamp, steadinessOf, trendOf, trustOf, trustWords } from '@qa/reports';
+import { adviceLines, bugAnswerLabel, bugAnswerWhy, changeLines, criticCounts, criticSay, critiqueOf, findingLine, causeLabel, checkName, checkNote, coverageOf, ENOUGH_RUNS, foundText, healSummary, issueTitle, noteText, failureBrief, failuresOf, personaBrief, personasOf, reasonText, resultLabel, stamp, steadinessOf, strictLines, trendOf, trustOf, trustWords } from '@qa/reports';
 import { healStats, homeSummary, latestChecks, savedBugAnswer, testsAndPages, type BugAnswer, type Workspace } from '@qa/workspace';
 import type { Ran } from './desk';
 
@@ -149,6 +149,7 @@ export function reportLines(locale: Locale, ws: Workspace, appId: string, hide: 
     ...(trend.enough ? [] : [word(locale, 'few', { least: ENOUGH_RUNS })]),
     ...(steady.length > 0 ? [word(locale, 'steady', { steady: count('steady'), changes: count('changes'), few: count('not-enough') })] : []),
     ...(heals.proposed > 0 ? healSummary(locale, heals) : []),
+    ...strictLines(locale, ws, appId).map((line) => hideSecrets(line, [...hide])),
     ...trustLines(locale, ws, appId, hide),
     ...(personas.length > 0 ? [word(locale, 'personas'), ...personas.map((one) => hideSecrets(`- ${one.title}: ${personaBrief(locale, one).join(' ')}`, [...hide]))] : []),
     ...(broken.length > 0 ? [word(locale, 'failures'), ...broken.map((one) => hideSecrets(`- ${one.title}: ${failureBrief(locale, one).join('. ')}`, [...hide]))] : []),

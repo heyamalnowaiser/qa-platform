@@ -10,6 +10,7 @@ import { trustAbout, trustView } from './trust';
 import { currentProfile, currentProject, lexiconFor, workspace } from './session';
 import { h } from './ui';
 import { adviceView } from './advice';
+import { strictBox } from './strict';
 import { homeSummary, latestChecks, savedBugAnswer } from './workspace';
 
 /** One report to read or print: only what is stored, and "not enough" where there is too little. */
@@ -124,6 +125,7 @@ export function reportPage(locale: Locale, rerender: () => void): HTMLElement {
     ...(broken.length === 0
       ? []
       : [section('fsTitle', h('p', { class: 'muted' }, tr('fsRules')), ...broken.flatMap((one) => { const report = failuresOf(one); return report ? [h('div', { class: 'trust-row', 'data-testid': 'report-failures' }, h('h3', { dir: 'auto' }, safe(one.title)), failurePill(locale, one, report), h('span', { class: 'muted' }, ` ${stamp(report.at)}`), failuresFound(locale, one, report, sayHere))] : []; }))]),
+    strictBox(locale, null),
     section('hlTitle', healLines(locale)),
     section(
       'ckTitle',

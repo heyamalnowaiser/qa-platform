@@ -1,4 +1,3 @@
-import { cleanPages, visitedPages } from './visited';
 import { noteSeen, parseFromBug, resultOf, sawBug, type FromBug } from './bug';
 import { healInUse, HEALS_KEPT, parseHeals, type HealDecision, type HealRecord, type HealReview, type ProposedHeal } from './heals';
 import { CHECKS_KEPT, parseChecks, type CheckResult } from '@qa/checks';
@@ -10,6 +9,8 @@ import { isCurrent, parseProof, stepsMark, type Proof } from '@qa/proof';
 import type { ScenarioType } from '@qa/scenarios';
 import { caseFrom, newId, parseCases, parseFeatures, parseSessions, sessionFrom, lastSessions, sessionResult, type CaseDraft, type Feature, type ManualCase, type ManualSession, type SessionStep } from './manual';
 import type { KeyValueStore } from './storage';
+import { acceptDrop, emptyLedger, follow, parseLedger, type Ledger } from './strictness';
+import { cleanPages, visitedPages } from './visited';
 import { cleanVersion, parseVersions, versionNow, VERSIONS_KEPT, type Versions } from './versions';
 
 /**
@@ -122,6 +123,8 @@ export interface Workspace {
   heals: HealRecord[];
   /** Added in Stage 9: which version a person said is installed, by app, oldest first. */
   versions: Versions;
+  /** Added in Stage 9: how strict the tests are, and every change of it (see ./strictness). */
+  ledger: Ledger;
 }
 
 export interface Baseline {
@@ -134,7 +137,7 @@ const KEY = 'workspace';
 /** Runs kept per test: enough to see a trend, small enough for a browser's storage. */
 export const HISTORY = 50;
 
-export const emptyWorkspace = (): Workspace => ({ version: 2, glossary: [], tests: [], issues: [], scenarios: {}, features: [], cases: [], sessions: [], checks: [], baselines: {}, heals: [], versions: {} });
+export const emptyWorkspace = (): Workspace => ({ version: 2, glossary: [], tests: [], issues: [], scenarios: {}, features: [], cases: [], sessions: [], checks: [], baselines: {}, heals: [], versions: {}, ledger: emptyLedger() });
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isLocale = (v: unknown): v is Locale => v === 'en' || v === 'ar';
@@ -218,6 +221,7 @@ export function parseWorkspace(raw: string): Workspace | null {
   ws.checks = parseChecks(data.checks);
   ws.heals = parseHeals(data.heals);
   ws.versions = parseVersions(data.versions);
+  ws.ledger = parseLedger(data.ledger);
   if (isObject(data.baselines)) for (const [key, b] of Object.entries(data.baselines)) if (key.length < 2100 && isObject(b) && typeof b.pictureId === 'string' && /^[a-z0-9][a-z0-9-]{0,59}$/.test(b.pictureId)) ws.baselines[key] = { pictureId: b.pictureId, at: count(b.at, 0) };
   if (isObject(data.scenarios)) {
     for (const [id, decision] of Object.entries(data.scenarios)) if (decision === 'accepted' || decision === 'rejected') ws.scenarios[id] = decision;
@@ -236,6 +240,8 @@ export class WorkspaceStore {
   constructor(private readonly store: KeyValueStore) {
     const raw = store.get(KEY);
     this.data = (raw ? parseWorkspace(raw) : null) ?? emptyWorkspace();
+    // Tests from before the ledger start here, with no earlier record.
+    follow(this.data, Date.now(), true);
   }
 
   /**
@@ -246,6 +252,8 @@ export class WorkspaceStore {
     this.key = projectId ? `${KEY}:${projectId}` : KEY;
     const raw = this.store.get(this.key);
     this.data = (raw ? parseWorkspace(raw) : null) ?? emptyWorkspace();
+    // Tests from before the ledger start here, with no earlier record.
+    follow(this.data, Date.now(), true);
     for (const listener of [...this.listeners]) listener();
   }
 
@@ -259,6 +267,7 @@ export class WorkspaceStore {
   }
 
   private commit(): void {
+    follow(this.data, Date.now());
     this.store.set(this.key, JSON.stringify(this.data));
     for (const listener of [...this.listeners]) listener();
   }
@@ -279,6 +288,7 @@ export class WorkspaceStore {
   /** Replaces everything with work that was already read and checked. */
   replace(next: Workspace): void {
     this.data = next;
+    follow(this.data, Date.now(), true);
     this.commit();
   }
 
@@ -393,6 +403,15 @@ export class WorkspaceStore {
     if (locators && last === summary) saved.locators = locators;
     if (saved.fromBug) noteSeen(saved.fromBug, summary, saved.test);
     this.commit();
+  }
+
+  /* ---------- Strictness ---------- */
+
+  /** Only a person does this, in the app. Nothing on the command line or over MCP leads here. */
+  acceptDrop(id: string, now = Date.now()): boolean {
+    if (!acceptDrop(this.data.ledger, id, now)) return false;
+    this.commit();
+    return true;
   }
 
   /* ---------- Repairs ---------- */

@@ -42,6 +42,16 @@ describe('go', () => {
   });
 });
 
+describe('a test that got weaker', () => {
+  const drop = { id: 'd1', at: 1, appId: APP, testId: 'a', title: 'Test a', kind: 'drop' as const, was: { skipped: false, checks: [] }, now: null, drops: ['removed' as const], suite: { tests: 0, skipped: 0, checks: 0, exact: 0, absent: 0, onlyAbsent: 0 } };
+  it('is no go until a person accepts it', () => {
+    const advice = advise(work({ ledger: { base: {}, log: [drop] } }));
+    expect(advice).toMatchObject({ answer: 'needs-review', found: [{ code: 'got-weaker', evidence: [{ kind: 'drop', id: 'd1' }] }] });
+    expect(advise(work({ ledger: { base: {}, log: [{ ...drop, acceptedAt: 2 }] } })).answer).toBe('go');
+    expect(advise(work({ ledger: { base: {}, log: [{ ...drop, appId: 'other' }] } })).answer).toBe('go');
+  });
+});
+
 describe('an empty workspace', () => {
   it('is never a go, and says that there is nothing', () => {
     expect(advise(emptyWorkspace())).toEqual({ answer: 'needs-review', untested: [{ code: 'nothing-saved', weight: 'review', evidence: [] }], found: [], passed: [], version: null, oldest: null });
