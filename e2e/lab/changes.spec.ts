@@ -5,8 +5,8 @@ import { noSideScroll, openLab, say, VERDICT_WAIT, watchErrors } from './helpers
 
 const one = (path: string, before: string, after: string): string => `diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}\n@@ -1,3 +1,3 @@ \n export default function Page() {\n-  return <p>${before}</p>;\n+  return <p>${after}</p>;\n }\n`;
 const SAY = {
-  en: { cart: 'Open the cart page, check that "Your cart is empty" is visible', login: 'Open the login page, check that "Username" is visible' },
-  ar: { cart: 'افتح صفحة السلة وتحقق أن "سلتك فارغة" ظاهر', login: 'افتح صفحة تسجيل الدخول وتحقق أن "اسم المستخدم" ظاهر' },
+  en: { cart: 'Open the cart page, check that "Your cart is empty" is visible', login: 'Open the login page, check that "Email" is visible' },
+  ar: { cart: 'افتح صفحة السلة وتحقق أن "سلتك فارغة" ظاهر', login: 'افتح صفحة تسجيل الدخول وتحقق أن "البريد الإلكتروني" ظاهر' },
 } as const;
 
 for (const locale of ['en', 'ar'] as const) {
