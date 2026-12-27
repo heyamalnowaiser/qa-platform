@@ -2,7 +2,7 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-27 (Stage 9, part C; see "Stage 9")
+Last updated: 2026-12-27 (Stage 9, part D; see "Stage 9")
 
 ## Stage 9: stand-out features 7 to 10 and three chosen ideas (started 2026-12-27)
 
@@ -12,8 +12,8 @@ Delivered in seven parts, each a pull request of its own. The owner has accepted
 |---|---|---|
 | A | Failure simulation (feature 7) | DONE: [pull request 26](https://github.com/heyamalnowaiser/qa-platform/pull/26) |
 | B | Release advisor (feature 9) | DONE: [pull request 27](https://github.com/heyamalnowaiser/qa-platform/pull/27) |
-| C | Coding-agent loop (feature 10) | DONE: this pull request |
-| D | Change-aware testing (feature 8) | not merged |
+| C | Coding-agent loop (feature 10) | DONE: [pull request 28](https://github.com/heyamalnowaiser/qa-platform/pull/28) |
+| D | Change-aware testing (feature 8) | DONE: this pull request |
 | E | Suite strictness ledger (idea A2) | not merged |
 | F | Must-reach situations (idea A1) | not merged |
 | G | Twin runs, Arabic and English (idea A5) | not merged |
@@ -80,6 +80,30 @@ One scripted MCP client goes round the whole loop against a small web page made 
 
 - It is only in the local app; the public site has no MCP.
 - The limits are those of the MCP server. An agent that may write files on this computer can change anything by hand.
+
+### Part D: what exists
+
+- **Library, "Which tests does a change affect?"**: paste a code difference or choose its file. Every chosen test has its reason, and every skipped test is listed with its reason too. Nothing is skipped silently.
+- The difference is data. No folder is opened, and no code is run. A change that cannot be mapped chooses all tests and says so. The rules are decisions 170 to 173.
+- Also on the command line (`affected`) and in MCP (`affected_tests`). The choice is not kept, so it is not in the report or the files.
+
+### Part D: measured, first try (`benchmark/changes/first-try-set-1.json`)
+
+36 differences in 3 made-up projects. The rules were in git before the set was written, and another AI agent that had not seen the rules wrote the set and its answers. Nothing was tuned against it. It is still our own work and no independent exam.
+
+| | |
+|---|---|
+| **Affected tests wrongly skipped** | **0 of 125** |
+| Unaffected tests chosen all the same | 130 of 211 |
+| Differences where everything was chosen | 25 of 36 |
+
+It is careful, not sharp: in most differences it saves nothing.
+
+### Part D: what it does not do
+
+- It knows a page's file by common names (`pages/cart.tsx`, `app/cart/page.tsx`). A project laid out in its own way gets "all tests".
+- A test that has not passed since this version has no list of pages, so it is always chosen.
+- It was not measured on real projects.
 
 ## Stage 8: stand-out features 4 to 6 (2026-12-26)
 
