@@ -81,7 +81,9 @@ test('an agent asks for a check, reads why it failed, fixes the code and asks ag
     const first = await call('request_check', { project: id });
     expect(first.fields).toMatchObject({ answer: 'failed', tests: [{ test: cart, result: 'failed', reason: 'check-failed', failed_step: 2 }], skipped: [{ test: card, reason: 'needs-secret' }] });
     expect(JSON.parse(first.text)).toEqual(first.fields);
-    expect(first.text).not.toContain('tea');
+    // Ids are made from the clock and from chance: one of them once read "ev-my6ertea-…". They are taken out before looking for words.
+    const words = [id, cart, card, ...first.fields.tests.map((one) => one.evidence)].reduce((text, own) => text.replaceAll(own, ''), first.text);
+    for (const word of ['tea', 'Cart', 'Total', 'SAR', 'Ignore']) expect(words).not.toContain(word);
     expect(first.text.length).toBeLessThan(700);
 
     // 2. Read the evidence, one part at a time. What the page wrote stands between marks.
