@@ -4,7 +4,7 @@ import { parseFailures, type FailureReport } from '@qa/failures';
 import { parseTwins, type TwinReport } from '@qa/twins';
 import { parsePersona, type PersonaReport } from '@qa/personas';
 import type { NewIssue } from '@qa/authoring';
-import { parseIssue, parseWorkspace, picturesOf, WorkspaceStore, type Issue, type KeyValueStore, type SavedRun } from '@qa/workspace';
+import { parseIssue, parseWorkspace, picturesOf, readWorkspace, WorkspaceStore, type Issue, type KeyValueStore, type SavedRun } from '@qa/workspace';
 import { scrubStored } from './secrets';
 import type { Store } from './store';
 
@@ -134,8 +134,9 @@ export function takeIn(store: Store, projectId: string): void {
   const lines = store.claimWaiting(projectId);
   if (lines.length === 0) return;
   const text = store.workspace(projectId);
-  // Saved work that cannot be read is not replaced by a new, nearly empty one: the lines keep waiting.
-  if (text !== null && !parseWorkspace(text)) return;
+  // Saved work that cannot be read, whole or in part, is not replaced before the person was told: the lines keep waiting.
+  const read = text === null ? { lost: 0 } : readWorkspace(text);
+  if (!read || read.lost > 0) return;
   const memory = new Memory(text);
   const work = new WorkspaceStore(memory);
   const before = picturesOf(work.value);

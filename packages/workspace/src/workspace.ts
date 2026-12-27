@@ -218,6 +218,8 @@ export function parseIssue(i: unknown): Issue | null {
   return issue;
 }
 
+const CODE_MAX = 1_000_000;
+
 /** Reads untrusted JSON (an import file or old storage) into a workspace, dropping anything malformed. */
 export const parseWorkspace = (raw: string): Workspace | null => readWorkspace(raw)?.work ?? null;
 
@@ -231,6 +233,8 @@ export function readWorkspace(raw: string): { work: Workspace; lost: number } | 
   }
   if (!isObject(data) || data.version !== 2) return null;
   const ws = emptyWorkspace();
+  /** Parts of a test that was itself read. */
+  let dropped = 0;
   if (Array.isArray(data.glossary)) {
     for (const g of data.glossary) {
       if (isObject(g) && text(g.term, 200) && isLocale(g.locale) && text(g.value, 300) && typeof g.kind === 'string' && ['button', 'field', 'text', 'label', 'page', 'ignore'].includes(g.kind)) ws.glossary.push({ term: g.term, locale: g.locale, kind: g.kind as GlossaryEntry['kind'], value: g.value });
@@ -244,7 +248,8 @@ export function readWorkspace(raw: string): { work: Workspace; lost: number } | 
       const lastRun = parseRun(t.lastRun);
       if (lastRun) saved.lastRun = lastRun;
       if (isObject(t.locators)) saved.locators = parseLocators(t.locators);
-      if (text(t.customCode, 100_000)) saved.customCode = t.customCode;
+      if (text(t.customCode, CODE_MAX)) saved.customCode = t.customCode;
+      else if (typeof t.customCode === 'string' && t.customCode !== '') dropped++;
       if (text(t.scenarioId, 80)) saved.scenarioId = t.scenarioId;
       if (text(t.featureId, 80)) saved.featureId = t.featureId;
       if (Array.isArray(t.requirementIds)) saved.requirementIds = t.requirementIds.filter((r): r is string => text(r, 80));
@@ -279,7 +284,7 @@ export function readWorkspace(raw: string): { work: Workspace; lost: number } | 
   if (isObject(data.scenarios)) {
     for (const [id, decision] of Object.entries(data.scenarios)) if (decision === 'accepted' || decision === 'rejected') ws.scenarios[id] = decision;
   }
-  const lost = (['tests', 'issues', 'features', 'cases', 'sessions', 'situations', 'glossary'] as const).reduce((sum, name) => sum + (Array.isArray(data[name]) ? Math.max(0, data[name].length - ws[name].length) : 0), 0);
+  const lost = (['tests', 'issues', 'features', 'cases', 'sessions', 'situations', 'glossary'] as const).reduce((sum, name) => sum + (Array.isArray(data[name]) ? Math.max(0, data[name].length - ws[name].length) : 0), dropped);
   return { work: ws, lost };
 }
 
@@ -314,10 +319,12 @@ export class WorkspaceStore {
     // Tests from before the ledger start here, with no earlier record.
     follow(this.data, Date.now(), true);
     if (raw && (!read || read.lost > 0)) this.problem = { raw, lost: read ? read.lost : null, kept: this.putAside(raw) };
-    else {
-      const earlier = COPIES.map((n) => this.store.get(this.copyKey(n))).find((copy) => copy !== null) ?? null;
-      this.problem = earlier === null ? null : { raw: earlier, lost: readWorkspace(earlier)?.lost ?? null, kept: true };
-    }
+    else this.problem = this.earlier();
+  }
+
+  private earlier(): Unread | null {
+    const raw = COPIES.map((n) => this.store.get(this.copyKey(n))).find((copy) => copy !== null) ?? null;
+    return raw === null ? null : { raw, lost: readWorkspace(raw)?.lost ?? null, kept: true };
   }
 
   private copyKey(n: number): string {
@@ -340,11 +347,17 @@ export class WorkspaceStore {
     return this.problem;
   }
 
-  /** The person has the unreadable work, or does not need it: the copies go, and saving goes on. */
+  /** The person has the unreadable work, or does not need it: the copy they were shown goes, and saving goes on. An older copy is shown next. */
   letUnreadGo(): void {
-    for (const n of COPIES) this.store.remove(this.copyKey(n));
+    for (const n of COPIES) if (this.store.get(this.copyKey(n)) === this.problem?.raw) this.store.remove(this.copyKey(n));
     this.problem = null;
     this.commit();
+    this.problem = this.earlier();
+  }
+
+  /** What is here is also what is saved. */
+  get stored(): boolean {
+    return this.store.get(this.key) === JSON.stringify(this.data);
   }
 
   /** The same work was changed in another window: what is saved now counts, so neither window writes over the other. */

@@ -89,7 +89,8 @@ export interface ManualSession {
   pauses: number;
 }
 
-export const LIMITS = { features: 300, requirements: 500, cases: 3000, sessions: 500, steps: 200, title: 300, text: 4000, name: 200, ref: 60 } as const;
+/** For a file from elsewhere. The numbers of features, cases and sessions are far above what fits in the storage: work that was saved is never cut off here. */
+export const LIMITS = { features: 100_000, requirements: 500, cases: 100_000, sessions: 100_000, steps: 200, title: 300, text: 4000, name: 200, ref: 60 } as const;
 
 let counter = 0;
 /** An id that is unique in one person's saved work, also when two are made in the same millisecond. */

@@ -107,11 +107,12 @@ function projectOf(id: string | undefined): Project {
 }
 
 function state(): Record<string, unknown> {
+  const demo = store.work('demo');
   return {
     projects: store.projects(),
     busy: engine.busy,
-    demoWorkspace: store.workspace('demo'),
-    demoRevision: store.revision('demo'),
+    demoWorkspace: demo.text,
+    demoRevision: demo.revision,
     dataDir: dataDir(),
     // AI is prepared and switched off. Nothing here can turn it on.
     ai: { enabled: false, provider: 'OpenRouter', models: MODELS },
@@ -177,7 +178,8 @@ async function api(req: IncomingMessage, res: ServerResponse, path: string): Pro
     if (method === 'GET') {
       // What the command line or an AI assistant did since the last visit joins the saved work here, before the page reads it.
       takeIn(store, project.id);
-      return json(res, 200, { project: store.info(project.id), site: store.site(project.id), workspace: store.workspace(project.id), revision: store.revision(project.id) });
+      const { text, revision } = store.work(project.id);
+      return json(res, 200, { project: store.info(project.id), site: store.site(project.id), workspace: text, revision });
     }
     if (method === 'PATCH') {
       const change = await body(req);

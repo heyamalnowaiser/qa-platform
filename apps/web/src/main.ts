@@ -4,7 +4,7 @@ import { applyTheme, brand, type Theme } from './brand';
 import { t } from './i18n';
 import { showEvidence } from './advice';
 import { createLab, isRunning, labApi } from './lab';
-import { isLocal } from './local';
+import { isLocal, LocalError, type Unsaved } from './local';
 import { saveFile } from './exports';
 import { checksPage, checksRunning } from './checks';
 import { personaRunning } from './personas';
@@ -40,6 +40,8 @@ function routeFromHash(): Route {
 const busy = (): boolean => isRunning() || checksRunning() || proofRunning() || personaRunning() || trialRunning();
 // Closing the page stops a run, and its result is not kept; a change may still be on its way to the disk. The browser asks first.
 window.addEventListener('beforeunload', (event) => {
+  // When the page is only loaded again, the change is taken up by the next one.
+  if (localStore?.saving) localStore.keep();
   if (busy() || localStore?.saving) event.preventDefault();
 });
 
@@ -107,13 +109,25 @@ function mount(): void {
       langButton.disabled = busy;
     },
   });
-  const saveProblem = h('p', { class: 'honest', role: 'alert', 'data-testid': 'save-problem', hidden: true }, t(locale, isLocal ? 'localSaveFailed' : 'browserSaveFailed'));
-  const notSaved = (code?: string): void => {
-    saveProblem.textContent = t(locale, code === 'changed-elsewhere' ? 'savedElsewhere' : isLocal ? 'localSaveFailed' : 'browserSaveFailed');
-    saveProblem.hidden = false;
+  const saveProblem = h('div', { class: 'honest', role: 'alert', 'data-testid': 'save-problem', hidden: true });
+  const notSaved = (problem: Unsaved | null): void => {
+    saveProblem.hidden = problem === null;
+    if (!problem) return saveProblem.replaceChildren();
+    const between = problem.code === 'came-between';
+    saveProblem.replaceChildren(h('p', {}, t(locale, between ? 'savedMeanwhile' : problem.code === 'changed-elsewhere' ? 'savedElsewhere' : problem.code === 'cannot-open' ? 'openFailed' : 'localSaveFailed')));
+    if (!between && problem.code !== 'changed-elsewhere') return;
+    const get = h('button', { type: 'button', class: 'secondary', 'data-testid': 'unsaved-get' }, t(locale, 'unsavedGet'));
+    get.addEventListener('click', () => saveFile('qa-platform-not-saved.json', problem.value, 'application/json'));
+    const go = h('button', { type: 'button', class: 'ghost', 'data-testid': 'unsaved-done' }, t(locale, 'unsavedDone'));
+    go.addEventListener('click', () => localStore?.letGo());
+    saveProblem.append(h('div', { class: 'chips' }, get, go));
   };
   if (localStore) localStore.onError = notSaved;
-  else store.onError = notSaved;
+  else
+    store.onError = () => {
+      saveProblem.replaceChildren(h('p', {}, t(locale, 'browserSaveFailed')));
+      saveProblem.hidden = false;
+    };
   const unread = h('div', { class: 'honest', role: 'alert', 'data-testid': 'unread-work', hidden: true });
   const showUnread = (): void => {
     const problem = workspace.unread;
@@ -208,5 +222,10 @@ function mount(): void {
 // The Lab asks for a fresh page when the app under test changes or a website's map was redrawn.
 window.addEventListener('qa:remount', () => mount());
 // The local app first reads what it keeps on this computer; the public site has nothing to wait for.
-if (isLocal) void bootLocal().then(mount, mount);
+if (isLocal)
+  void bootLocal().then(mount, (error: unknown) => {
+    // A project that was deleted meanwhile is no loss, and an old pass loads the page again.
+    if (!(error instanceof LocalError && (error.code === 'no-project' || error.code === 'no-token'))) localStore?.cannotOpen();
+    mount();
+  });
 else mount();
