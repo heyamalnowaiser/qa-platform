@@ -266,6 +266,22 @@ Good to know:
 - A press that opens a whole new page is not tried: without a connection the browser shows its own page there, not the app's.
 - Your test, its last result, history, issues and Trust Score stay as they are. What was found stands in the Library, the Report and the "Tests" sheet of Excel and CSV.
 
+## Can we release?
+
+**Home** and the **Report** answer with one of three words: **Go**, **No-go** or **Needs review**. It is advice. You decide; the platform releases nothing and stops nothing.
+
+It reads in this order:
+
+1. **What was not tested.** Tests that never ran, cases nobody finished, requirements nothing covers, results that are too old or belong to another version.
+2. **The answer.**
+3. **Why.** Every reason lists its evidence, and each piece is a link to the test, issue, case, check or repair it speaks of.
+
+**Say which version you tested.** The platform cannot see which version of your app is installed. Write its name on Home (for example `2.4.1`) when you install it, before you run the tests. Results from before that belong to the version before. Without a name the answer is never "Go", and it says why.
+
+- **No-go:** a saved test failed in its last run, an issue of high severity is open (or one nobody rated), or a case by hand failed or is blocked.
+- **Needs review:** something is missing, unclear, older than 7 days, from another version, or waits for you, such as a repair nobody looked at.
+- **Go:** none of these, and at least one automated test passed on this version. It means "nothing recorded speaks against it", not "there are no bugs".
+
 ## Command line and AI assistants
 
 Both use the engine of the local app, the same rules and the same saved work. They need the project folder and `npm install` once, like the app.
@@ -280,13 +296,14 @@ npm run qa -- say <project> "Click \"Cart\", check that \"Your cart is empty\" i
 npm run qa -- run <project> all
 npm run qa -- try <project> <test> --as impatient
 npm run qa -- break <project> <test>
+npm run qa -- release <project> --version 2.4.1
 npm run qa -- bug <project> report.txt --save
 npm run qa -- critic requirements.txt
 npm run qa -- check <project> --kinds accessibility,links
 npm run qa -- report <project> --out work.xlsx
 ```
 
-`npm run qa -- --help` lists everything. `--lang ar` answers in Arabic. The exit code is 0 for passed, 1 for failed, 2 for no verdict (inconclusive or blocked) or something to look at in the requirements and 3 when nothing could start, so a script can use it.
+`npm run qa -- --help` lists everything. `--lang ar` answers in Arabic. The exit code is 0 for passed, 1 for failed, 2 for no verdict (inconclusive or blocked) or something to look at in the requirements and 3 when nothing could start, so a script can use it. For `release`, 0 is go, 1 is no-go and 2 is needs review.
 
 **AI assistants (MCP).** Any assistant that can start an MCP server can use QA Platform. In its settings:
 
@@ -296,14 +313,15 @@ npm run qa -- report <project> --out work.xlsx
 
 The assistant is a program of its own with its own account and cost. QA Platform calls no AI and needs no key. What a tool answers, including text from your website, goes to that assistant.
 
-- **An assistant can** list your websites, read one, run a saved test, run a test written in words or made from a bug report (not saved), do a saved test as another kind of user or while something goes wrong, check a page, review requirements by the rules, and read the report and the open issues.
-- **It cannot** add a website, approve a step that sends or changes data, accept a changed picture, or save, change or delete a test. These stay with you, in the app.
+- **An assistant can** list your websites, read one, run a saved test, run a test written in words or made from a bug report (not saved), do a saved test as another kind of user or while something goes wrong, check a page, review requirements by the rules, and read the report, the open issues and the release advice.
+- **It cannot** add a website, approve a step that sends or changes data, accept a changed picture, say which version is installed, or save, change or delete a test. These stay with you, in the app.
 - On a real site, a step that would send or change data is always held here, also for a site where you allowed it in the app. On your own computer (`localhost`) tests may press and type.
 - **Results** of saved tests and page checks appear in the app when you open or reload the project.
 - **Passwords:** never write one in a command or a chat. A test that asks for one reads it from the environment, for example `QA_SECRET_S3` for step 3, and it is not printed or saved. A value typed into a field that was not found is hidden too, because the name may be a misspelled password field.
 
 ## What it cannot do yet
 
+- The release advice knows only what is saved here. It does not see your version, your deployment or tests that ran in another tool, and it says nothing about phones. Seven days is our choice, not a measured number.
 - The failure simulation reads "it did not work" from known words in Arabic and English. An icon alone, a colour, or a message that is gone within a fifth of a second is not recognised. It breaks requests, not live connections (WebSocket).
 - The tester personalities do not judge looks or how easy something is, and they know three ways of being different, not every kind of person. A screen reader, a slow phone and a small screen are not among them.
 - A bug report about looks, speed, or something that happens only sometimes cannot become a test: there is no exact text or number to check. The line is shown as not understood.

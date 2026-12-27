@@ -21,10 +21,12 @@ packages/personas    tester personalities: what each does differently and where,
                      advice or undecided, the record that is kept (pure)   (imports core, proof)
 packages/failures    failure simulation: what was seen while something went wrong, and
                      what that counts as (pure)                    (imports core, proof, personas)
+packages/advisor     the release advice: what was not tested, the answer, the reasons with
+                     their evidence (pure)    (imports core, workspace, checks, proof, personas, failures)
 packages/critic      the requirement critic: rules, findings, known-answer score
                      (pure)                                      (imports core, language)
 packages/reports     result words, tables, Excel, CSV, bug reports, words of the
-                     checks, coverage, trend, steadiness, proof in words (imports core, workspace, checks, proof, critic, personas, failures)
+                     checks, coverage, trend, steadiness, proof in words (imports core, workspace, checks, proof, critic, personas, failures, advisor)
 packages/authoring   a test in words and as code, secrets sealed out of it, and the
                      issue a run leaves behind      (imports core, codegen, explorer, language, workspace)
 packages/runner-playwright  the local engine: the Lab's page code inside a real browser,
@@ -140,7 +142,7 @@ saved test -> planFaults -> run as it is (must pass)
 
 - **One function:** `trustOf(saved, heals)` in `packages/reports/src/trust.ts` turns recorded facts into parts, score, ceiling and the next step; `trust-words.ts` says it in both languages. The Library and the Report (`apps/web/src/trust.ts`), the tables for Excel and CSV (`tables.ts`), the command line and MCP (`apps/local/src/tell.ts`) call these two and count nothing themselves.
 - **Recorded facts:** `SavedRun` keeps `steps` (the mark of `stepsMark`, without any typed value) and `weakChecks`; the proof and the list of repairs come from the two parts above. Runs without a mark, or with another one, are not counted.
-- Nothing reads the score: not the verdict, not Home, not the release answer. Rules and weights: decisions 120 to 125.
+- Nothing reads the score: not the verdict, not Home, not the release answer (a weak test is mentioned there and changes nothing). Rules and weights: decisions 120 to 125.
 
 ## Bug report to test (Stage 8)
 
@@ -177,7 +179,7 @@ saved test + personality -> ordinary run (must pass) -> planMoments (one differe
 - **`packages/personas`** is pure. `plan.ts` finds the places, `driver.ts` wraps any `Driver` that is also a `PersonaSite`, `try.ts` runs it all with the ordinary `runTest` and decides. The verdict rules are not touched.
 - **The engines do the acting.** `press(step, 'once' | 'twice' | 'no-wait' | 'keys')`, `reload`, `follow` (a visible link), `look` are in both drivers. `backAndForth` and `type` exist only in `runner-playwright`; what an engine lacks is listed in the report as `cannot` and said on the page. `runner-playwright/src/keyboard.ts` presses the real Tab key until the control has the focus; no script ever sets it.
 - **Nothing is sent.** The local engine opens its driver with `sendNothing`: the network gate is closed from the first press on, WebSocket messages included, whatever the project allows. On other sites (`'hold'`) a press that reads like an action is not even made. Our two demo apps, known by their address (`onlyDemo`), use `'try'`: the press is made, sending is still stopped. `e2e/local/personas.spec.ts` counts what reaches a real server.
-- **Kept apart:** `SavedTest.personas`, one report for each personality, dropped when the steps change. History, last result, issues, Trust Score and the release answer never read it. Work saved earlier has no such field and opens as before.
+- **Kept apart:** `SavedTest.personas`, one report for each personality, dropped when the steps change. History, last result, issues and Trust Score never read it; the release advice does (decision 164). Work saved earlier has no such field and opens as before.
 - **Screens and words:** `apps/web/src/personas.ts` (Library and Report), `reports/persona-words.ts`; the `try` command and the MCP tool `try_as_user` call the same functions.
 - **Measured** by `npm run benchmark:personas` (`apps/web/src/persona-set/cases.ts`), written to `quality/personas.json` and shown by `quality-personas.ts`. The very first try is kept in `benchmark/personas/first-try.json`. Rules: decisions 142 to 149.
 
@@ -195,8 +197,18 @@ saved test -> ordinary run (must pass; WatchingDriver writes down what every pre
 - **`packages/failures`** is pure. `model.ts` has the outcomes and every reason, `driver.ts` judges one press, `try.ts` runs it all. The verdict rules are not touched.
 - **The engines cause it** (`FailureSite`: `listen`, `asked`, `cause`, `mend`, `notice`, `typedIn`). In `runner-playwright` the network gate answers the page's own `fetch` and XHR requests itself (500, 401 or no connection), so a broken request never leaves the computer; a slow one is held up and then passes the same rules as ever. In the Lab, `runner-web/src/failures.ts` does it at the `fetch` of the frame, which is enough for our two demo apps.
 - **What was sent** is compared by a short mark of method, address and body, never kept as text.
-- **Kept apart** like the personalities: `SavedTest.failures`, dropped when the steps change, read by no verdict, history, issue or score.
+- **Kept apart** like the personalities: `SavedTest.failures`, dropped when the steps change, read by no verdict, history, issue or score; the release advice does (decision 164).
 - **Screens and words:** `apps/web/src/failures.ts` on the shared Library box `trial.ts`, `reports/failure-words.ts`; the `break` command and the MCP tool `try_failures`. Measured by `npm run benchmark:failures` (`apps/web/src/failure-set/cases.ts`). Rules: decisions 150 to 156.
+
+## Release advisor (Stage 9)
+
+```
+saved work + the version a person named + now -> adviseRelease() -> { untested, answer, found, passed }
+```
+
+- **`packages/advisor`** is one pure function over the workspace. Every reason has a code, a weight (`no-go`, `review`, `note`) and its evidence; one reason is enough and there is no score. Rules: decisions 158 to 164.
+- **The version** is `Workspace.versions`, a short list of names with times, written by a person (`setVersion`). A result belongs to the version named last before it.
+- **Screens and words:** `reports/advice-words.ts`, `apps/web/src/advice.ts` (Home and Report). A piece of evidence is a link (`?at=kind:id`) to the row with that `data-ref`. The same function feeds the "Release" sheet, the `release` command and the MCP tool `release_advice`, which reads only.
 
 ## Test model (`packages/core/src/model.ts`)
 
