@@ -12,7 +12,11 @@ export type Place =
   /** Everything has to be tested. */
   | { kind: 'unknown'; why: 'shared' | 'no-page' | 'exports' | 'binary' };
 
-const ABOUT = /^(readme|changelog|contributing|license|licence|code_of_conduct|security|authors)(\.[\w-]+)*$/i;
+/**
+ * Documentation by its name: without an ending, with the name of a licence, or with the ending of a written text.
+ * Any other ending is code or data that may run ("security.ts", "license.php"), whatever the name says.
+ */
+const ABOUT = /^(readme|changelog|contributing|license|licence|code_of_conduct|security|authors)(([-_.][\w-]+)*\.(md|markdown|txt|text|rst|adoc|asciidoc|org|textile|rdoc)|[-.](mit|apache|bsd|gpl|lgpl|agpl|mpl|isc|cc0|unlicense|zlib)([-.]?\d+)*)?$/i;
 const ABOUT_FILE = new Set(['.gitignore', '.gitattributes', '.editorconfig', '.prettierignore', '.eslintignore', '.gitlab-ci.yml', 'codeowners']);
 const CODE = /\.(m|c)?[jt]sx?$/i;
 const PAGE_FILE = /\.((m|c)?[jt]sx?|vue|svelte|astro|html?|php|ejs|hbs|pug|twig|erb|njk|jinja2?|cshtml|jsp)$/i;
@@ -41,7 +45,8 @@ function outside(path: string): 'about-the-code' | 'tests-only' | null {
   if (['.github', '.gitlab', '.circleci', '.vscode', '.idea', '.husky'].includes(parts[0] ?? '')) return 'about-the-code';
   // A readme inside a folder of pages may itself be a page.
   if (parts.slice(0, -1).every((one) => !ROOTS.has(one) && one !== 'content' && one !== 'posts') && (ABOUT.test(name) || ABOUT_FILE.has(name.toLowerCase()))) return 'about-the-code';
-  if (parts[0] === 'docs' && /\.mdx?$/i.test(name)) return 'about-the-code';
+  // An .mdx file holds code.
+  if (parts[0] === 'docs' && /\.md$/i.test(name)) return 'about-the-code';
   if (/\.(test|spec|cy|stories)\.[\w.]+$/i.test(name) || parts.some((one) => one === '__tests__' || one === '__mocks__' || one === '__snapshots__') || ['test', 'tests', 'e2e', 'cypress'].includes(parts[0] ?? '')) return 'tests-only';
   return null;
 }
@@ -83,10 +88,10 @@ function matches(segments: ReadonlyArray<string>, route: string): boolean {
   return fits(own) || fits(segments.map((one) => (one === '?' ? '*' : one))) || (/^[a-z]{2}(-[a-z]{2})?$/.test(parts[0] ?? '') && fits(['*', ...own]));
 }
 
-/** The top-level line that the changed line stands in: from the hunk itself, or what git wrote behind the "@@". */
-function scopes(hunk: Hunk): string[] {
-  const out: string[] = [];
-  let scope = hunk.section;
+/** The top-level line that the changed line stands in: from the hunk itself, or what git wrote behind the "@@". Null when neither says it. */
+function scopes(hunk: Hunk): Array<string | null> {
+  const out: Array<string | null> = [];
+  let scope = hunk.section.trim() === '' && hunk.start > 1 ? null : hunk.section;
   for (const line of hunk.lines) {
     if (/^[^\s})\]/*]/.test(line.text)) scope = line.text;
     if (line.op !== ' ') out.push(scope);
@@ -94,17 +99,61 @@ function scopes(hunk: Hunk): string[] {
   return out;
 }
 
+const BLOCK = /^(?:\s*<(?:script|style)|<template)\b/i;
+const BLOCK_END = /^(?:\s*<\/(?:script|style)|<\/template)>/i;
+
+/**
+ * May a change in a file made of blocks (Vue, Svelte, Astro) reach other pages: through a style that is not kept to the
+ * file, or through the module script of a Svelte file? The block is read from the hunk. When its tag is out of sight,
+ * the lines have to show that they are neither; otherwise nobody knows, and that is a yes.
+ */
+function blockReachesOut(path: string, hunk: Hunk): boolean {
+  const svelte = /\.svelte$/i.test(path);
+  const vue = /\.vue$/i.test(path);
+  const part: { open: string | null; close: string | null; lines: Hunk['lines'] } = { open: null, close: null, lines: [] };
+  const reaches = (): boolean => {
+    const { open, close, lines } = part;
+    if (!lines.some((line) => line.op !== ' ' && line.text.trim() !== '')) return false;
+    if (lines.some((line) => /:global\b/.test(line.text))) return true;
+    if (open !== null) {
+      // A tag that goes on in the next line does not show all it says.
+      if (/^\s*<style/i.test(open)) return !open.includes('>') || (vue ? !/\bscoped\b/.test(open) : /\bglobal\b/.test(open));
+      return svelte && /^\s*<script/i.test(open) && (!open.includes('>') || /\bmodule\b/.test(open));
+    }
+    if (close !== null) return /style/i.test(close) || (svelte && /script/i.test(close));
+    // A tag at the start of a line is markup. A line of a program is no style, and in a Svelte file it may be the module's.
+    if (lines.some((line) => /^\s*<\/?[A-Za-z]/.test(line.text))) return false;
+    return svelte || !lines.some((line) => /^\s*(?:import|export|const|let|var|function|async|await|return|if)\b/.test(line.text));
+  };
+  for (const line of hunk.lines) {
+    if (BLOCK.test(line.text)) {
+      if (reaches()) return true;
+      Object.assign(part, { open: line.text, close: null, lines: [line] });
+      if (/<\/(script|style|template)>\s*$/i.test(line.text)) {
+        if (reaches()) return true;
+        Object.assign(part, { open: '', close: null, lines: [] });
+      }
+    } else if (BLOCK_END.test(line.text)) {
+      part.close = line.text;
+      if (reaches()) return true;
+      // Between the blocks: the markup of a Svelte or Astro file, and nothing in a Vue file.
+      Object.assign(part, { open: '', close: null, lines: [] });
+    } else part.lines.push(line);
+  }
+  return reaches();
+}
+
 /** Could another file use what was changed here? */
 function mayBeUsedElsewhere(file: ChangedFile, segments: readonly string[]): boolean {
   const changed = file.hunks.flatMap((hunk) => hunk.lines.filter((line) => line.op !== ' ').map((line) => line.text));
   // A style sheet that a page loads is in force on every page visited after it.
   if (changed.some((text) => /import\s+['"][^'"]+['"]/.test(text))) return true;
-  if (/\.vue$/i.test(file.path)) return file.hunks.some((hunk) => scopes(hunk).some((scope) => /^<style(?![^>]*\bscoped\b)/i.test(scope)));
-  if (/\.svelte$/i.test(file.path)) return file.hunks.some((hunk) => scopes(hunk).some((scope) => /^<script[^>]*\bmodule\b/i.test(scope))) || changed.some((text) => text.includes(':global'));
+  if (/\.(vue|svelte|astro)$/i.test(file.path)) return file.hunks.some((hunk) => blockReachesOut(file.path, hunk));
   if (!CODE.test(file.path)) return false;
   const own = segments.at(-1) ?? 'home';
   return file.hunks.some((hunk) =>
     scopes(hunk).some((scope) => {
+      if (scope === null) return true;
       const line = scope.trim();
       if (line === '' || /^import\b/.test(line) || /^['"]use (client|server)['"]/.test(line) || CONVENTION.test(line)) return false;
       // `function Cart() {` with "export default Cart" further down is the page as well.
