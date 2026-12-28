@@ -6,7 +6,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, openSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { answers, HOME, ROOT, running, SERVER, stale } from './built.mjs';
+import { alone, answers, HOME, ROOT, running, SERVER, stale } from './built.mjs';
 
 const LOG = join(HOME, 'server.log');
 const PROBLEM = join(HOME, 'start-problem.txt');
@@ -35,6 +35,8 @@ function fail(message) {
 }
 
 mkdirSync(HOME, { recursive: true });
+// A second press on the icon waits here, and then finds the app running.
+const release = await alone().catch((error) => fail(`Another start of QA Platform did not finish: ${error.message}`));
 let state = running();
 let alive = await answers(state);
 const rebuild = stale();
@@ -71,6 +73,7 @@ if (!alive) {
   if (!alive) fail('The local app did not answer within 30 seconds.');
 }
 
+release();
 const url = `http://127.0.0.1:${state.port}/`;
 console.warn(`QA Platform is open at ${url}`);
 open(url);

@@ -1,6 +1,6 @@
 // What the starter of the app and the command line both need to know: where things are, whether the
 // built copy is older than the code, and whether the app is running.
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -27,6 +27,56 @@ export async function answers(state) {
     return reply.ok && (await reply.json()).app === 'qa-platform-local';
   } catch {
     return false;
+  }
+}
+
+const LOCK = join(HOME, 'starting.lock');
+const LONGEST = 5 * 60_000;
+
+/** The one who holds the lock is gone, or has held it longer than any build takes. */
+function abandoned(text) {
+  const age = Date.now() - statSync(LOCK).mtimeMs;
+  if (age > LONGEST) return true;
+  const pid = Number(text);
+  // Just made and not written yet.
+  if (!Number.isInteger(pid) || pid <= 0) return age > 10_000;
+  try {
+    process.kill(pid, 0);
+    return false;
+  } catch (error) {
+    return error.code === 'ESRCH';
+  }
+}
+
+/**
+ * Waits until nobody else is building or starting the app, and keeps the others waiting until the returned
+ * function is called or this program ends. Two quick presses on the icon must not build over each other or start two copies.
+ */
+export async function alone() {
+  mkdirSync(HOME, { recursive: true });
+  const mine = String(process.pid);
+  const release = () => {
+    try {
+      if (readFileSync(LOCK, 'utf8') === mine) rmSync(LOCK, { force: true });
+    } catch {
+      // Already gone.
+    }
+  };
+  for (const end = Date.now() + LONGEST; ; ) {
+    try {
+      writeFileSync(LOCK, mine, { flag: 'wx' });
+      process.once('exit', release);
+      return release;
+    } catch (error) {
+      // Windows answers "not permitted" while the file is being removed by the other one.
+      if (!['EEXIST', 'EPERM', 'EACCES', 'EBUSY'].includes(error.code) || Date.now() > end) throw error;
+    }
+    try {
+      if (abandoned(readFileSync(LOCK, 'utf8'))) rmSync(LOCK, { force: true });
+    } catch {
+      // Released in this moment.
+    }
+    await new Promise((done) => setTimeout(done, 150));
   }
 }
 
