@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { runTest, type Step, type TestCase } from '@qa/core';
-import { accessibleName, describeElement, findClickable, findField, findVisibleText, namedByStyle, snapshotHtml, surveyDocument } from './dom';
+import { accessibleName, describeElement, findClickable, findField, findVisibleText, labelledText, namedByStyle, snapshotHtml, surveyDocument } from './dom';
 import { DomDriver, type PageHost } from './driver';
 
 const PAGE = `
@@ -360,5 +360,66 @@ describe('what is on the screen right now', () => {
     expect(await driver.seesNow('Welcome back')).toBe(false);
     expect(await driver.seesNow('Ghost text')).toBe(false);
     expect(Date.now() - started).toBeLessThan(500);
+  });
+});
+
+describe('names and values as a person reads them', () => {
+  const perform = async (html: string, step: Record<string, unknown>) => {
+    document.body.innerHTML = html;
+    return new DomDriver({ ...host(), hardLoad: async () => undefined }, { useLayout: false, timeoutMs: 100, confirmMs: 100, quietMs: 20 }).perform({ id: 'a', source: '', ...step } as Step);
+  };
+
+  it('hidden words and pictures are not in the way of a name', () => {
+    document.body.innerHTML = '<button>Log in<span hidden>Please wait</span></button><button><img alt="cart" src="x">Buy</button><button><div>Add</div><div>to cart</div></button>';
+    expect(findClickable(document, 'Log in', dom)?.element.textContent).toContain('Log in');
+    // The replay script looks it up by the whole spoken name.
+    expect(findClickable(document, 'Buy', dom)?.locator).toMatchObject({ strategy: 'role', name: 'cartBuy' });
+    expect(findClickable(document, 'Add to cart', dom)?.locator).toMatchObject({ name: 'Add to cart' });
+  });
+
+  it('a list inside its label is named by the label, not by its choices', () => {
+    document.body.innerHTML = '<label>City <select><option>Riyadh</option><option>Jeddah</option></select></label><span id="n">Phone</span><input aria-labelledby="n">';
+    expect(findField(document, 'City', dom)?.locator).toEqual({ strategy: 'role', role: 'combobox', name: 'City', exact: true });
+    expect(findField(document, 'Phone', dom)?.locator).toEqual({ strategy: 'label', label: 'Phone', exact: true });
+    expect(surveyDocument(document, dom).fields.map((field) => field.name)).toEqual(['City', 'Phone']);
+  });
+
+  it('chooses by what the list says, and never empties a list it cannot fill', async () => {
+    const list = '<label for="c">City</label><select id="c"><option value="r">Riyadh</option><option value="j">Jeddah</option></select>';
+    expect((await perform(list, { kind: 'fill', target: { name: 'City' }, value: 'Jeddah' })).status).toBe('ok');
+    expect(document.querySelector('select')?.value).toBe('j');
+    const none = await perform(list, { kind: 'fill', target: { name: 'City' }, value: 'Paris' });
+    expect(none).toMatchObject({ status: 'not-found', note: { code: 'choice-not-found', params: { name: 'City', value: 'Paris' } } });
+    expect(document.querySelector('select')?.value).toBe('r');
+    const secret = await perform(list, { kind: 'fill', target: { name: 'City' }, value: 'Paris', secret: 'ask' });
+    expect(JSON.stringify(secret)).not.toContain('Paris');
+  });
+
+  it('presses the drawn box of a checkbox that is not shown, and a tick is an answer', async () => {
+    const box = '<input id="b" type="checkbox" style="display:none"><label for="b">I agree</label>';
+    expect(await perform(box, { kind: 'click', target: { name: 'I agree' } })).toMatchObject({ status: 'ok', locator: { strategy: 'label', label: 'I agree' } });
+    expect(document.querySelector('input')?.checked).toBe(true);
+    const off = await perform(box.replace('type=', 'disabled type='), { kind: 'click', target: { name: 'I agree' } });
+    expect(off.note.code).toBe('clickable-disabled');
+  });
+
+  it('takes the value from the row, the column or the list of its label', () => {
+    const value = (html: string): string | null => {
+      document.body.innerHTML = html;
+      return labelledText(document, 'Total', dom);
+    };
+    expect(value('<table><tbody><tr><td>Total</td><td>2</td><td>105 SAR</td></tr></tbody></table>')).toBe('Total 105 SAR');
+    expect(value('<table><thead><tr><th>Item</th><th>Total</th></tr></thead><tbody><tr><td>Tea</td><td>105</td></tr></tbody></table>')).toBe('Total 105');
+    // Two rows under one heading: nobody can say which is meant.
+    expect(value('<table><thead><tr><th>Item</th><th>Total</th></tr></thead><tbody><tr><td>Tea</td><td>105</td></tr><tr><td>Milk</td><td>90</td></tr></tbody></table>')).toBeNull();
+    expect(value('<dl><dt>Total</dt><dd>90</dd><dt>Tax</dt><dd>15</dd></dl>')).toBe('Total 90');
+    // A value that is there and hidden belongs to the label: what stands further away is not taken for it.
+    expect(value('<section><p><span>Total</span><span hidden>105</span></p><p>Tax 90</p></section>')).toBe('Total');
+  });
+
+  it('reads what stands apart as apart', () => {
+    document.body.innerHTML = '<h2>Welcome<br>Sara</h2><table><tr><td>3</td><td>0</td></tr></table>';
+    expect(findVisibleText(document, 'Welcome Sara', dom)?.tagName).toBe('H2');
+    expect(findVisibleText(document, '30', dom)).toBeNull();
   });
 });

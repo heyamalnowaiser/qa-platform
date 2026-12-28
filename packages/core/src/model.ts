@@ -188,9 +188,10 @@ export interface TestCase {
 /** How a driver actually found an element. Used for evidence and for code generation. */
 export type ResolvedLocator =
   | { strategy: 'role'; role: string; name: string; exact: boolean; nth?: number }
-  | { strategy: 'label'; label: string; exact: boolean }
-  | { strategy: 'placeholder'; text: string; exact: boolean }
-  | { strategy: 'text'; text: string }
+  /** A click found by a label presses the box that the label names, also when the page draws its own box over it. */
+  | { strategy: 'label'; label: string; exact: boolean; nth?: number }
+  | { strategy: 'placeholder'; text: string; exact: boolean; nth?: number }
+  | { strategy: 'text'; text: string; exact?: boolean; nth?: number }
   | { strategy: 'labelled-value'; label: string }
   /** How a phone's own tools find it. "using" is a W3C WebDriver location strategy that Appium knows. */
   | { strategy: 'native'; using: '-android uiautomator' | '-ios class chain' | 'xpath'; value: string };

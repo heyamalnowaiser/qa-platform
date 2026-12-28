@@ -1,6 +1,6 @@
 import { CONFIRM_MS, describeValue, HIDDEN_LATE_MS, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, hideAcross, hideInSurvey, holdsSecret, isActionAddress, QUIET_MS, SETTLE_CAP_MS, unsupportedStep, valueMatches, type Driver, type Evidence, type Locale, type PageLink, type PageSurvey, type Step, type StepObservation, type ValueSpec } from '@qa/core';
-import type { BrowserContext, ElementHandle, Page, Request, Route } from '@playwright/test';
-import { demoSends, nothingAsked, cameLate, requestMark, sameAddress, type Asked, type MissingLabel, type NetFailure, type Notice, type TwinPage } from '@qa/runner-web';
+import type { BrowserContext, ElementHandle, Frame, Page, Request, Route } from '@playwright/test';
+import { demoSends, nothingAsked, cameLate, noChoice, requestMark, sameAddress, type Asked, type MissingLabel, type NetFailure, type Notice, type TwinPage } from '@qa/runner-web';
 import type { ClickProbe, FieldProbe, PageAgent } from './agent';
 import { AGENT_GLOBAL } from './agent-name';
 import { KeyboardHand } from './keyboard';
@@ -809,6 +809,11 @@ export class PlaywrightDriver implements Driver {
           return this.byKeysOnly(step.target.name, probe.locator, typed);
         }
       } else if (probe.tag === 'select') {
+        // The choices may still be on their way.
+        if (!(await this.waitFor(async () => ((await this.ask<boolean>('hasChoice', step.value)) ? true : null)))) {
+          this.finish();
+          return { status: 'not-found', locator: probe.locator, note: noChoice(step, probe.secret || step.secret !== undefined) };
+        }
         const chosen = await handle.selectOption({ value: step.value }, { timeout: this.timeoutMs }).catch(() => [] as string[]);
         if (chosen.length === 0) await handle.selectOption({ label: step.value }, { timeout: this.timeoutMs });
       } else await handle.fill(step.value, { timeout: this.timeoutMs });
@@ -858,7 +863,7 @@ export class PlaywrightDriver implements Driver {
       case 'fill':
         return this.fill(step);
       case 'expectVisible': {
-        const seen = await this.waitFor<true>(async () => ((await this.ask<boolean>('seesText', step.text)) ? true : null));
+        const seen = await this.waitFor<true>(async () => ((await this.seesNow(step.text)) ? true : null));
         if (!seen) return { status: 'check-failed', note: { code: 'text-not-seen', params: { text: step.text } } };
         this.vouched = this.page.url();
         return this.held({ status: 'ok', locator: { strategy: 'text', text: step.text }, note: { code: 'text-seen', params: { text: step.text } } });
@@ -868,7 +873,7 @@ export class PlaywrightDriver implements Driver {
         const deadline = Date.now() + (this.early ? this.lateMs : this.settleMs);
         this.early = false;
         for (;;) {
-          if (await this.ask<boolean>('seesText', step.text)) return { status: 'check-failed', note: { code: 'text-seen-unexpectedly', params: { text: step.text } } };
+          if (await this.seesNow(step.text)) return { status: 'check-failed', note: { code: 'text-seen-unexpectedly', params: { text: step.text } } };
           if (Date.now() >= deadline) break;
           await sleep(Math.min(HIDDEN_POLL_MS, this.pollMs));
         }
@@ -891,6 +896,8 @@ export class PlaywrightDriver implements Driver {
           if (missing) return { status: 'check-failed', note: { code: 'value-missing', params: { label: step.label, expected } } };
           return { status: 'not-found', note: others.length > 0 ? { code: 'label-unclear', params: { label: step.label, seen: maskSecrets(others.join(', '), this.typed) } } : { code: 'label-not-found', params: { label: step.label } } };
         }
+        const beside = await this.ask<string[]>('beside', step.label);
+        if (beside.some((value) => valueMatches(`${step.label} ${value}`, step.label, step.expected))) return { status: 'not-found', note: { code: 'value-in-other-column', params: { label: step.label, expected } } };
         const tidy = (text: string): string => text.replace(/\s+/g, ' ').trim();
         const actual = tidy(seen as string).replace(tidy(step.label), '').replace(/^[\s:\uFF1A]+/, '').trim();
         return { status: 'check-failed', locator: { strategy: 'labelled-value', label: step.label }, note: { code: 'value-mismatch', params: { label: step.label, expected, actual: maskSecrets(actual, this.typed) } } };
@@ -924,7 +931,25 @@ export class PlaywrightDriver implements Driver {
   }
 
   async seesNow(text: string): Promise<boolean> {
-    return (await this.ask<boolean>('seesText', text)) === true;
+    return (await this.ask<boolean>('seesText', text)) === true || this.framesSee(this.page.mainFrame(), text);
+  }
+
+  /** A page inside the page is on the screen as well, also when it comes from another website. Only its text is read. */
+  private async framesSee(outer: Frame, text: string): Promise<boolean> {
+    const inner = outer.childFrames();
+    if (inner.length === 0) return false;
+    try {
+      const shown = (await outer.evaluate((name) => (window as unknown as Record<string, Agent>)[name]?.frames(), AGENT_GLOBAL)) ?? [];
+      for (const frame of inner) {
+        const at = await (await frame.frameElement()).evaluate((el) => [...document.querySelectorAll('iframe, frame')].indexOf(el as HTMLIFrameElement));
+        if (!shown.includes(at)) continue;
+        const sees = await frame.evaluate(([name, wanted]) => (window as unknown as Record<string, Agent>)[name as string]?.seesText(wanted as string), [AGENT_GLOBAL, text]);
+        if (sees || (await this.framesSee(frame, text))) return true;
+      }
+    } catch {
+      // A frame that is going away or loading: the next look asks again.
+    }
+    return false;
   }
 
   async valueNow(label: string, expected: ValueSpec): Promise<boolean> {

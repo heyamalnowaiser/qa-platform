@@ -39,9 +39,11 @@ function unquote(single: string | undefined, double: string | undefined): string
 const OPTIONS = String.raw`(?:\s*,\s*\{[^}]*\})?`;
 const PATTERNS: Array<{ re: RegExp; make: (m: RegExpMatchArray) => CodeStep }> = [
   { re: new RegExp(String.raw`^await page\.goto\(${STR}\);?$`), make: (m) => ({ kind: 'open', path: unquote(m[1], m[2]) }) },
-  { re: new RegExp(String.raw`^await page\.getByRole\((?:'button'|'link'|"button"|"link")\s*,\s*\{\s*name:\s*${STR}[^}]*\}\)(?:\.nth\(\d+\)|\.first\(\))?\.click\(\);?$`), make: (m) => ({ kind: 'click', name: unquote(m[1], m[2]) }) },
+  { re: new RegExp(String.raw`^await page\.getByRole\(['"](?:button|link|tab|menuitem|checkbox|radio|switch)['"]\s*,\s*\{\s*name:\s*${STR}[^}]*\}\)(?:\.nth\(\d+\)|\.first\(\))?\.click\(\);?$`), make: (m) => ({ kind: 'click', name: unquote(m[1], m[2]) }) },
   { re: new RegExp(String.raw`^await page\.getByRole\('button'\s*,\s*\{\s*name:\s*${STR}\s*\}\)\.or\(page\.getByRole\('link'\s*,\s*\{[^}]*\}\)\)\.first\(\)\.click\(\);?$`), make: (m) => ({ kind: 'click', name: unquote(m[1], m[2]) }) },
-  { re: new RegExp(String.raw`^await page\.getBy(?:Label|Placeholder)\(${STR}${OPTIONS}\)\.fill\(${STR}\);?$`), make: (m) => ({ kind: 'fill', name: unquote(m[1], m[2]), value: unquote(m[3], m[4]) }) },
+  { re: new RegExp(String.raw`^await page\.getBy(?:Label|Placeholder)\(${STR}${OPTIONS}\)(?:\.nth\(\d+\)|\.first\(\))?\.(?:fill|selectOption)\(${STR}\);?$`), make: (m) => ({ kind: 'fill', name: unquote(m[1], m[2]), value: unquote(m[3], m[4]) }) },
+  { re: new RegExp(String.raw`^await page\.getByRole\(['"](?:combobox|listbox)['"]\s*,\s*\{\s*name:\s*${STR}[^}]*\}\)(?:\.nth\(\d+\)|\.first\(\))?\.selectOption\(${STR}\);?$`), make: (m) => ({ kind: 'fill', name: unquote(m[1], m[2]), value: unquote(m[3], m[4]) }) },
+  { re: new RegExp(String.raw`^await page\.getBy(?:Label|Text)\(${STR}${OPTIONS}\)(?:\.nth\(\d+\)|\.first\(\))?\.(?:click\(\)|dispatchEvent\('click'\));?$`), make: (m) => ({ kind: 'click', name: unquote(m[1], m[2]) }) },
   { re: new RegExp(String.raw`^await expect\(page\.getByText\(${STR}${OPTIONS}\)(?:\.filter\(\{\s*visible:\s*true\s*\}\))?(?:\.first\(\))?\)\.toBeVisible\(\);?$`), make: (m) => ({ kind: 'expectVisible', text: unquote(m[1], m[2]) }) },
   { re: new RegExp(String.raw`^await ${HIDDEN_HELPER_NAME}\(page\s*,\s*${STR}(?:\s*,\s*\{.*\})?\);?$`), make: (m) => ({ kind: 'expectHidden', text: unquote(m[1], m[2]) }) },
   { re: new RegExp(String.raw`^await ${SEEN_HELPER_NAME}\(page\s*,\s*${STR}\);?$`), make: (m) => ({ kind: 'expectVisible', text: unquote(m[1], m[2]) }) },

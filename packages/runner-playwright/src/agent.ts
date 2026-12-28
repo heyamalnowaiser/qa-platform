@@ -1,4 +1,4 @@
-import { accessibleName, asksToSignIn, browserAsks, clean, coverage, findClickable, findField, findVisibleText, isSecretField, isVisible, labelledText, leafTexts, linkTo, lookAtArabic, lookAtLayout, lookAtLinks, missingLabel, namelessOnScreen, namedPage, noticeOf, PageFaults, pageTrouble, placeOfStep, Reactions, readTwin, typedState, surveyDocument, visibleText, type Coverage, type DomOptions, type MissingLabel, type Notice, type PageArabic, type PageLayout, type TwinPage } from '@qa/runner-web';
+import { Screen, accessibleName, asksToSignIn, besideLabel, browserAsks, choiceOf, clean, coverage, findClickable, findField, findVisibleText, isSecretField, isVisible, labelledText, leafTexts, linkTo, lookAtArabic, lookAtLayout, lookAtLinks, missingLabel, namelessOnScreen, namedPage, noticeOf, PageFaults, pageTrouble, placeOfStep, Reactions, readTwin, typedState, surveyDocument, visibleText, type Coverage, type DomOptions, type MissingLabel, type Notice, type PageArabic, type PageLayout, type TwinPage } from '@qa/runner-web';
 import type { PageLink, PageSurvey, ResolvedLocator, Step, ValueSpec } from '@qa/core';
 import { AGENT_GLOBAL } from './agent-name';
 import type { BotSample, ClickInfo } from './safety';
@@ -147,7 +147,7 @@ const agent = {
     const found = findClickable(document, name, DOM);
     target = found?.element ?? null;
     if (!found) return null;
-    return { locator: found.locator, disabled: (found.element as HTMLButtonElement).disabled === true, info: clickInfo(found.element) };
+    return { locator: found.locator, disabled: ((found.control ?? found.element) as HTMLButtonElement).disabled === true, info: clickInfo(found.control ?? found.element) };
   },
 
   field(name: string): FieldProbe | null {
@@ -167,6 +167,21 @@ const agent = {
 
   labelled(label: string): string | null {
     return labelledText(document, label, DOM);
+  },
+
+  /** Which of the frames in this page can be seen, by their place. */
+  frames(): number[] {
+    return new Screen(document, DOM).frames();
+  },
+
+  /** The other values in the row of a label. */
+  beside(label: string): string[] {
+    return besideLabel(document, label, DOM);
+  },
+
+  /** Has the list that was found this choice? */
+  hasChoice(value: string): boolean {
+    return target instanceof HTMLSelectElement && choiceOf(target, value) !== null;
   },
 
   /** Is the value next to this label really not on the page? Takes [label, expected value] as JSON. */

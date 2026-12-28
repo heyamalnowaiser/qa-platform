@@ -176,5 +176,5 @@ export class HealingDriver implements Driver {
 /** The label a field was found by: the name the survey of the screen gives it. */
 function labelOf(observation: StepObservation): string | null {
   const { locator } = observation;
-  return locator?.strategy === 'label' ? locator.label : locator?.strategy === 'placeholder' ? locator.text : null;
+  return locator?.strategy === 'role' ? locator.name : locator?.strategy === 'label' ? locator.label : locator?.strategy === 'placeholder' ? locator.text : null;
 }
