@@ -1,7 +1,7 @@
 {
- "recordedAt": "2026-12-25T19:43:28.289Z",
- "commit": "622b1744a587bd4b27b9b3e5b327a877ff46602d",
- "runUrl": "https://github.com/heyamalnowaiser/qa-platform/actions/runs/51809582537",
+ "recordedAt": "2026-12-28T03:05:12.923Z",
+ "commit": "29b71321aa1d76587b86e7d4b15a1cfb389e9787",
+ "runUrl": "https://github.com/heyamalnowaiser/qa-platform/actions/runs/52193799906",
  "device": {
   "ios": "26.5",
   "model": "iPhone 17",
@@ -20,7 +20,7 @@
    "kinds": 22
   },
   "rules": {
-   "met": 119,
+   "met": 120,
    "of": 120,
    "kinds": 12
   },
@@ -41,7 +41,7 @@
    "jobs": 2,
    "met": 112,
    "of": 112,
-   "minutes": 26.8,
+   "minutes": 30.5,
    "restarts": [
     "rule-broken-tool-ar",
     "rule-broken-tool-en"
@@ -50,12 +50,11 @@
   {
    "round": 2,
    "jobs": 2,
-   "met": 111,
+   "met": 112,
    "of": 112,
-   "minutes": 30.1,
+   "minutes": 29.2,
    "restarts": [
     "rule-broken-tool-ar",
-    "rule-app-crashes-ar",
     "rule-broken-tool-en"
    ]
   },
@@ -64,7 +63,7 @@
    "jobs": 2,
    "met": 112,
    "of": 112,
-   "minutes": 30.1,
+   "minutes": 28.8,
    "restarts": [
     "rule-broken-tool-ar",
     "rule-broken-tool-en"
@@ -75,7 +74,7 @@
    "jobs": 2,
    "met": 112,
    "of": 112,
-   "minutes": 28.5,
+   "minutes": 27.9,
    "restarts": [
     "rule-broken-tool-ar",
     "rule-broken-tool-en"
@@ -86,7 +85,7 @@
    "jobs": 2,
    "met": 112,
    "of": 112,
-   "minutes": 29.9,
+   "minutes": 30.4,
    "restarts": [
     "rule-broken-tool-ar",
     "rule-broken-tool-en"
@@ -97,7 +96,7 @@
    "jobs": 2,
    "met": 112,
    "of": 112,
-   "minutes": 35,
+   "minutes": 29.9,
    "restarts": [
     "rule-broken-tool-ar",
     "rule-broken-tool-en"
@@ -108,7 +107,7 @@
    "jobs": 2,
    "met": 112,
    "of": 112,
-   "minutes": 31.3,
+   "minutes": 28.6,
    "restarts": [
     "rule-broken-tool-ar",
     "rule-broken-tool-en"
@@ -119,7 +118,7 @@
    "jobs": 2,
    "met": 112,
    "of": 112,
-   "minutes": 32,
+   "minutes": 27.3,
    "restarts": [
     "rule-broken-tool-ar",
     "rule-broken-tool-en"
@@ -130,7 +129,7 @@
    "jobs": 2,
    "met": 112,
    "of": 112,
-   "minutes": 31.1,
+   "minutes": 25.6,
    "restarts": [
     "rule-broken-tool-ar",
     "rule-broken-tool-en"
@@ -141,26 +140,14 @@
    "jobs": 2,
    "met": 112,
    "of": 112,
-   "minutes": 30.5,
+   "minutes": 28.2,
    "restarts": [
     "rule-broken-tool-ar",
     "rule-broken-tool-en"
    ]
   }
  ],
- "unexpected": [
-  {
-   "round": 2,
-   "kind": "test",
-   "key": "rule-app-crashes-ar",
-   "title": "إذا انهار التطبيق، \"غير ظاهر\" ما ينحسب نجاح",
-   "expected": "inconclusive",
-   "result": "blocked",
-   "reason": "driver-error",
-   "failedStep": "اضغط \"احجز\"",
-   "detail": "r2/runs/rule-app-crashes-ar.json"
-  }
- ],
+ "unexpected": [],
  "tests": [
   {
    "key": "seats-total-ar",
@@ -182,7 +169,7 @@
     "passed"
    ],
    "met": 10,
-   "longestMs": 26930,
+   "longestMs": 23125,
    "detail": "r1/runs/seats-total-ar.json"
   },
   {
@@ -206,7 +193,7 @@
     "failed"
    ],
    "met": 10,
-   "longestMs": 63708,
+   "longestMs": 58346,
    "detail": "r1/runs/seats-total-ar+total-ignores-seats.json"
   },
   {
@@ -229,7 +216,7 @@
     "passed"
    ],
    "met": 10,
-   "longestMs": 12062,
+   "longestMs": 12311,
    "detail": "r1/runs/book-online-ar.json"
   },
   {
@@ -253,7 +240,7 @@
     "failed"
    ],
    "met": 10,
-   "longestMs": 43280,
+   "longestMs": 42583,
    "detail": "r1/runs/book-online-ar+arabic-shows-english.json"
   },
   {
@@ -276,7 +263,7 @@
     "passed"
    ],
    "met": 10,
-   "longestMs": 15079,
+   "longestMs": 15848,
    "detail": "r1/runs/reading-order-ar.json"
   },
   {
@@ -300,7 +287,7 @@
     "failed"
    ],
    "met": 10,
-   "longestMs": 20292,
+   "longestMs": 18633,
    "detail": "r1/runs/reading-order-ar+arabic-not-mirrored.json"
   },
   {
@@ -323,7 +310,7 @@
     "passed"
    ],
    "met": 10,
-   "longestMs": 37748,
+   "longestMs": 35104,
    "detail": "r1/runs/keyboard-search-ar.json"
   },
   {
@@ -347,7 +334,7 @@
     "failed"
    ],
    "met": 10,
-   "longestMs": 76091,
+   "longestMs": 68027,
    "detail": "r1/runs/keyboard-search-ar+search-key-ignored.json"
   },
   {
@@ -370,7 +357,7 @@
     "passed"
    ],
    "met": 10,
-   "longestMs": 17105,
+   "longestMs": 30072,
    "detail": "r1/runs/long-press-favourite-ar.json"
   },
   {
@@ -394,7 +381,7 @@
     "failed"
    ],
    "met": 10,
-   "longestMs": 84799,
+   "longestMs": 84647,
    "detail": "r1/runs/long-press-favourite-ar+long-press-silent.json"
   },
   {
@@ -417,7 +404,7 @@
     "passed"
    ],
    "met": 10,
-   "longestMs": 31657,
+   "longestMs": 27472,
    "detail": "r1/runs/swipe-cancel-ar.json"
   },
   {
@@ -441,7 +428,7 @@
     "failed"
    ],
    "met": 10,
-   "longestMs": 44461,
+   "longestMs": 36657,
    "detail": "r1/runs/swipe-cancel-ar+swipe-cancels-other.json"
   },
   {
@@ -464,7 +451,7 @@
     "passed"
    ],
    "met": 10,
-   "longestMs": 22475,
+   "longestMs": 26298,
    "detail": "r1/runs/scroll-to-last-ar.json"
   },
   {
@@ -488,7 +475,7 @@
     "failed"
    ],
    "met": 10,
-   "longestMs": 47808,
+   "longestMs": 44774,
    "detail": "r1/runs/scroll-to-last-ar+list-cut-short.json"
   },
   {
@@ -511,7 +498,7 @@
     "passed"
    ],
    "met": 10,
-   "longestMs": 27790,
+   "longestMs": 20193,
    "detail": "r1/runs/rotate-keeps-name-ar.json"
   },
   {
@@ -535,7 +522,7 @@
     "failed"
    ],
    "met": 10,
-   "longestMs": 75025,
+   "longestMs": 85593,
    "detail": "r1/runs/rotate-keeps-name-ar+rotate-loses-name.json"
   },
   {
@@ -558,7 +545,7 @@
     "passed"
    ],
    "met": 10,
-   "longestMs": 24722,
+   "longestMs": 22009,
    "detail": "r1/runs/resume-keeps-seats-ar.json"
   },
   {
@@ -582,7 +569,7 @@
     "failed"
    ],
    "met": 10,
-   "longestMs": 61002,
+   "longestMs": 58402,
    "detail": "r1/runs/resume-keeps-seats-ar+resume-resets-seats.json"
   },
   {
@@ -605,7 +592,7 @@
     "passed"
    ],
    "met": 10,
-   "longestMs": 14194,
+   "longestMs": 10582,
    "detail": "r1/runs/link-opens-trip-ar.json"
   },
   {
@@ -629,7 +616,7 @@
     "failed"
    ],
    "met": 10,
-   "longestMs": 66752,
+   "longestMs": 54961,
    "detail": "r1/runs/link-opens-trip-ar+link-opens-list.json"
   },
   {
@@ -652,7 +639,7 @@
     "passed"
    ],
    "met": 10,
-   "longestMs": 18292,
+   "longestMs": 20588,
    "detail": "r1/runs/book-offline-ar.json"
   },
   {
@@ -676,7 +663,7 @@
     "failed"
    ],
    "met": 10,
-   "longestMs": 22907,
+   "longestMs": 23838,
    "detail": "r1/runs/book-offline-ar+offline-says-confirmed.json"
   },
   {
@@ -699,7 +686,7 @@
     "passed"
    ],
    "met": 10,
-   "longestMs": 21349,
+   "longestMs": 36761,
    "detail": "r1/runs/offline-then-online-ar.json"
   },
   {
@@ -723,7 +710,7 @@
     "passed"
    ],
    "met": 10,
-   "longestMs": 25757,
+   "longestMs": 24092,
    "detail": "r1/runs/wrong-password-ar.json"
   },
   {
@@ -748,7 +735,7 @@
     "failed"
    ],
    "met": 10,
-   "longestMs": 92081,
+   "longestMs": 90247,
    "detail": "r1/runs/wrong-password-ar+wrong-password-accepted.json"
   },
   {
@@ -772,7 +759,7 @@
     "passed"
    ],
    "met": 10,
-   "longestMs": 25772,
+   "longestMs": 29691,
    "detail": "r1/runs/shown-password-ar.json"
   },
   {
@@ -795,7 +782,7 @@
     "blocked"
    ],
    "met": 10,
-   "longestMs": 34259,
+   "longestMs": 35022,
    "detail": "r1/runs/rule-missing-control-ar.json"
   },
   {
@@ -818,7 +805,7 @@
     "inconclusive"
    ],
    "met": 10,
-   "longestMs": 9335,
+   "longestMs": 7739,
    "detail": "r1/runs/rule-no-checks-ar.json"
   },
   {
@@ -841,7 +828,7 @@
     "blocked"
    ],
    "met": 10,
-   "longestMs": 8430,
+   "longestMs": 5732,
    "detail": "r1/runs/rule-broken-tool-ar.json"
   },
   {
@@ -853,7 +840,7 @@
    "expected": "inconclusive",
    "results": [
     "inconclusive",
-    "blocked",
+    "inconclusive",
     "inconclusive",
     "inconclusive",
     "inconclusive",
@@ -863,8 +850,8 @@
     "inconclusive",
     "inconclusive"
    ],
-   "met": 9,
-   "longestMs": 76312,
+   "met": 10,
+   "longestMs": 75412,
    "detail": "r1/runs/rule-app-crashes-ar.json"
   },
   {
@@ -887,7 +874,7 @@
     "blocked"
    ],
    "met": 10,
-   "longestMs": 9717,
+   "longestMs": 6366,
    "detail": "r1/runs/rule-web-test-ar.json"
   },
   {
@@ -910,7 +897,7 @@
     "blocked"
    ],
    "met": 10,
-   "longestMs": 20347,
+   "longestMs": 7212,
    "detail": "r1/runs/rule-no-back-ar.json"
   },
   {
@@ -933,7 +920,7 @@
     "passed"
    ],
    "met": 10,
-   "longestMs": 25345,
+   "longestMs": 26904,
    "detail": "r1/runs/seats-total-en.json"
   },
   {
@@ -957,7 +944,7 @@
     "failed"
    ],
    "met": 10,
-   "longestMs": 74708,
+   "longestMs": 59822,
    "detail": "r1/runs/seats-total-en+total-ignores-seats.json"
   },
   {
@@ -980,7 +967,7 @@
     "passed"
    ],
    "met": 10,
-   "longestMs": 11644,
+   "longestMs": 13131,
    "detail": "r1/runs/book-online-en.json"
   },
   {
@@ -1003,7 +990,7 @@
     "passed"
    ],
    "met": 10,
-   "longestMs": 10945,
+   "longestMs": 10062,
    "detail": "r1/runs/reading-order-en.json"
   },
   {
@@ -1026,7 +1013,7 @@
     "passed"
    ],
    "met": 10,
-   "longestMs": 45748,
+   "longestMs": 35402,
    "detail": "r1/runs/keyboard-search-en.json"
   },
   {
@@ -1050,7 +1037,7 @@
     "failed"
    ],
    "met": 10,
-   "longestMs": 66637,
+   "longestMs": 60277,
    "detail": "r1/runs/keyboard-search-en+search-key-ignored.json"
   },
   {
@@ -1073,7 +1060,7 @@
     "passed"
    ],
    "met": 10,
-   "longestMs": 17581,
+   "longestMs": 22140,
    "detail": "r1/runs/long-press-favourite-en.json"
   },
   {
@@ -1097,7 +1084,7 @@
     "failed"
    ],
    "met": 10,
-   "longestMs": 79537,
+   "longestMs": 82341,
    "detail": "r1/runs/long-press-favourite-en+long-press-silent.json"
   },
   {
@@ -1120,7 +1107,7 @@
     "passed"
    ],
    "met": 10,
-   "longestMs": 30249,
+   "longestMs": 28537,
    "detail": "r1/runs/swipe-cancel-en.json"
   },
   {
@@ -1144,7 +1131,7 @@
     "failed"
    ],
    "met": 10,
-   "longestMs": 35230,
+   "longestMs": 39241,
    "detail": "r1/runs/swipe-cancel-en+swipe-cancels-other.json"
   },
   {
@@ -1167,7 +1154,7 @@
     "passed"
    ],
    "met": 10,
-   "longestMs": 22332,
+   "longestMs": 20965,
    "detail": "r1/runs/scroll-to-last-en.json"
   },
   {
@@ -1191,7 +1178,7 @@
     "failed"
    ],
    "met": 10,
-   "longestMs": 52233,
+   "longestMs": 41312,
    "detail": "r1/runs/scroll-to-last-en+list-cut-short.json"
   },
   {
@@ -1214,7 +1201,7 @@
     "passed"
    ],
    "met": 10,
-   "longestMs": 21598,
+   "longestMs": 20091,
    "detail": "r1/runs/rotate-keeps-name-en.json"
   },
   {
@@ -1238,7 +1225,7 @@
     "failed"
    ],
    "met": 10,
-   "longestMs": 74203,
+   "longestMs": 65024,
    "detail": "r1/runs/rotate-keeps-name-en+rotate-loses-name.json"
   },
   {
@@ -1261,7 +1248,7 @@
     "passed"
    ],
    "met": 10,
-   "longestMs": 25997,
+   "longestMs": 23252,
    "detail": "r1/runs/resume-keeps-seats-en.json"
   },
   {
@@ -1285,7 +1272,7 @@
     "failed"
    ],
    "met": 10,
-   "longestMs": 60277,
+   "longestMs": 57945,
    "detail": "r1/runs/resume-keeps-seats-en+resume-resets-seats.json"
   },
   {
@@ -1308,7 +1295,7 @@
     "passed"
    ],
    "met": 10,
-   "longestMs": 11924,
+   "longestMs": 12034,
    "detail": "r1/runs/link-opens-trip-en.json"
   },
   {
@@ -1332,7 +1319,7 @@
     "failed"
    ],
    "met": 10,
-   "longestMs": 61103,
+   "longestMs": 64130,
    "detail": "r1/runs/link-opens-trip-en+link-opens-list.json"
   },
   {
@@ -1355,7 +1342,7 @@
     "passed"
    ],
    "met": 10,
-   "longestMs": 17845,
+   "longestMs": 26733,
    "detail": "r1/runs/book-offline-en.json"
   },
   {
@@ -1379,7 +1366,7 @@
     "failed"
    ],
    "met": 10,
-   "longestMs": 29892,
+   "longestMs": 28663,
    "detail": "r1/runs/book-offline-en+offline-says-confirmed.json"
   },
   {
@@ -1402,7 +1389,7 @@
     "passed"
    ],
    "met": 10,
-   "longestMs": 23292,
+   "longestMs": 21801,
    "detail": "r1/runs/offline-then-online-en.json"
   },
   {
@@ -1426,7 +1413,7 @@
     "passed"
    ],
    "met": 10,
-   "longestMs": 28383,
+   "longestMs": 22591,
    "detail": "r1/runs/wrong-password-en.json"
   },
   {
@@ -1451,7 +1438,7 @@
     "failed"
    ],
    "met": 10,
-   "longestMs": 92148,
+   "longestMs": 89776,
    "detail": "r1/runs/wrong-password-en+wrong-password-accepted.json"
   },
   {
@@ -1475,7 +1462,7 @@
     "passed"
    ],
    "met": 10,
-   "longestMs": 30532,
+   "longestMs": 30165,
    "detail": "r1/runs/shown-password-en.json"
   },
   {
@@ -1498,7 +1485,7 @@
     "blocked"
    ],
    "met": 10,
-   "longestMs": 36007,
+   "longestMs": 35220,
    "detail": "r1/runs/rule-missing-control-en.json"
   },
   {
@@ -1521,7 +1508,7 @@
     "inconclusive"
    ],
    "met": 10,
-   "longestMs": 15270,
+   "longestMs": 8503,
    "detail": "r1/runs/rule-no-checks-en.json"
   },
   {
@@ -1544,7 +1531,7 @@
     "blocked"
    ],
    "met": 10,
-   "longestMs": 7598,
+   "longestMs": 7135,
    "detail": "r1/runs/rule-broken-tool-en.json"
   },
   {
@@ -1567,7 +1554,7 @@
     "inconclusive"
    ],
    "met": 10,
-   "longestMs": 89514,
+   "longestMs": 71758,
    "detail": "r1/runs/rule-app-crashes-en.json"
   },
   {
@@ -1590,7 +1577,7 @@
     "blocked"
    ],
    "met": 10,
-   "longestMs": 12782,
+   "longestMs": 5910,
    "detail": "r1/runs/rule-web-test-en.json"
   },
   {
@@ -1613,7 +1600,7 @@
     "blocked"
    ],
    "met": 10,
-   "longestMs": 7312,
+   "longestMs": 8535,
    "detail": "r1/runs/rule-no-back-en.json"
   }
  ],

@@ -12,13 +12,13 @@ No new features. Delivered in four parts, each a pull request of its own. The ow
 |---|---|---|
 | A | Records, security review, known engine gaps | DONE: [pull request 33](https://github.com/heyamalnowaiser/qa-platform/pull/33) |
 | B | Accessibility, performance, everyday use | DONE: [pull request 34](https://github.com/heyamalnowaiser/qa-platform/pull/34), and [36](https://github.com/heyamalnowaiser/qa-platform/pull/36) after its live check |
-| C | Final proof on frozen code | DONE except the 10 iPhone rounds, which are running: [pull request 37](https://github.com/heyamalnowaiser/qa-platform/pull/37) |
-| D | Documents and handover | DONE with the pull request that carries this line |
+| C | Final proof on frozen code | DONE: [pull request 37](https://github.com/heyamalnowaiser/qa-platform/pull/37); the iPhone rounds followed in [39](https://github.com/heyamalnowaiser/qa-platform/pull/39) |
+| D | Documents and handover | DONE: [pull request 38](https://github.com/heyamalnowaiser/qa-platform/pull/38) |
 
 ### Part A: what was done
 
 - **Security review of the whole product.** 14 problems found and fixed, each with a test. The list, what was checked and what was not are in [`docs/SECURITY.md`](docs/SECURITY.md). The most important: on a read-only website a link, a late message or a live connection could still send data without approval.
-- **iOS:** a crashed app gets 30 seconds instead of 10 to show its screen. No other phone change. The rounds of part C will show whether it helps.
+- **iOS:** a crashed app gets 30 seconds instead of 10 to show its screen. No other phone change. The one miss of the older rounds did not come back in the ten rounds of part C. It was 1 in 10 before, so that is a good sign and no proof.
 - **The four known gaps** were looked at with a new made-up app and new cases (`apps/web/src/gap-set/`), committed with their answers before the first run. We wrote the app, the cases and the rules: this is development evidence, not an exam. The rules are decisions 190 to 197.
 
 | Gap | Before | After | What was found |
@@ -128,9 +128,9 @@ Except for exploring and the suggestions, every number is the one published befo
 | Phone | Results as expected | Run |
 |---|---|---|
 | Android 14, emulator | **1100 of 1100** in 10 rounds, 110 different results | [52190561389](https://github.com/heyamalnowaiser/qa-platform/actions/runs/52190561389), 2026-12-27 |
-| iPhone 17, simulator | **NOT COMPLETE YET** (2026-12-28, 02:45 UTC). Of the four jobs, English rounds 6 to 10 are running. The other three were dropped twice before their first step, because GitHub had no free Mac. The site still shows the rounds of 2026-12-25 on older code (1119 of 1120) | [52193799906](https://github.com/heyamalnowaiser/qa-platform/actions/runs/52193799906) |
+| iPhone 17, simulator, iOS 26.5 | **1120 of 1120** in 10 rounds, 112 different results (1119 on the older code) | [52193799906](https://github.com/heyamalnowaiser/qa-platform/actions/runs/52193799906), 2026-12-28 |
 
-**To finish the iPhone set:** when that run has ended, `gh run rerun 52193799906 --failed` asks again for the dropped jobs only (never start a second set; a job that ran and failed is recorded, not repeated). When all four have run: download with `gh run download 52193799906 --pattern 'ios-*' --dir <folder>`, then `node scripts/publish-phone.mjs ios <folder>`, and correct this table.
+GitHub had no free Mac at first: three of the four iPhone jobs were dropped twice, and one once, before their first step. They were asked for again in the same run. No round was repeated: every round that began is in these numbers.
 
 Our own demo app only, on no real phone. Ten rounds show that the results are steady; they are not 1100 separate proofs.
 
@@ -149,7 +149,7 @@ README, architecture, user guide, later list and this file were rewritten or cor
 | 2X | The local app: QA Platform on the owner's computer, testing any website (added by the owner, before Stage 3) | CLOSED (2026-12-24): built and published, with the follow-up; see `docs/HISTORY.md` |
 | 3 | Held-out benchmark only | DONE (2026-12-24): scored and published, 9 of 16 targets met; scored again after the Stage 3X fixes, 9 of 16; see `docs/HISTORY.md` |
 | 4 | Android | DONE (2026-12-25): recorded emulator runs published, 1100 of 1100 results as expected in 10 rounds, on our own demo app only; run again in Stage 10, 1100 of 1100; see `docs/HISTORY.md` |
-| 5 | iOS | DONE (2026-12-26): recorded simulator runs published, 1119 of 1120 results as expected in 10 rounds, on our own demo app only; see `docs/HISTORY.md` |
+| 5 | iOS | DONE (2026-12-26): recorded simulator runs published, on our own demo app only; run again in Stage 10, 1120 of 1120 results as expected; see `docs/HISTORY.md` |
 | 6 | Manual testing and reports, CLI, MCP | DONE (2026-12-26); no acceptance by the owner is on record; see `docs/HISTORY.md` |
 | 7 | Stand-out features 1 to 3 | DONE (2026-12-26); no acceptance by the owner is on record; see `docs/HISTORY.md` |
 | 8 | Stand-out features 4 to 6 | DONE (2026-12-26) and ACCEPTED by the owner (2026-12-27); see `docs/HISTORY.md` |
@@ -210,7 +210,7 @@ Nothing here is needed today, and nothing here is started. Where each would plug
 
 Nothing was deleted; that is the owner's choice. State of 2026-12-28, on GitHub unless it says otherwise.
 
-- **Fully in `main`, nothing is lost by removing them:** every `stage-2…` and `stage-3-…` branch, every `claude/stage-3x…` to `claude/stage-9-part-…` and `claude/stage-9-release-…` branch, `claude/held-out-third-run-9e3151`, `claude/stage-10-final-8a3182`, `claude/stage-10-live-fix`, `claude/stage-10-part-b`, and later `-part-c` and `-part-d`; the phone rounds `android-runs/` `final`, `proof`, `stage-10`, `try`, `try2` to `try4`, `try-shared`, `try-shared2`, `try-stage-10` and `ios-runs/` `final`, `final10`, `rounds10`, `rounds10b`, `stage-10`, `try2`, `try4`, `try5`, `try-stage-10`. On this computer only: `claude/stage-8-critic-8cc577`.
+- **Fully in `main`, nothing is lost by removing them:** every `stage-2…` and `stage-3-…` branch, every `claude/stage-3x…` to `claude/stage-9-part-…` and `claude/stage-9-release-…` branch, `claude/held-out-third-run-9e3151`, `claude/stage-10-final-8a3182`, `claude/stage-10-live-fix`, `claude/stage-10-part-b`, `-part-c`, `-part-d`, and `claude/stage-10-iphone-rounds` once merged; the phone rounds `android-runs/` `final`, `proof`, `stage-10`, `try`, `try2` to `try4`, `try-shared`, `try-shared2`, `try-stage-10` and `ios-runs/` `final`, `final10`, `rounds10`, `rounds10b`, `stage-10`, `try2`, `try4`, `try5`, `try-stage-10`. On this computer only: `claude/stage-8-critic-8cc577`.
 - **Trials that were never merged; removing them loses only the trial:** `android-runs/try-soak` to `try-soak5`; `ios-runs/` `probe`, `probe2`, `probe3`, `try-intel`, `try1`, `try3`; `claude/stage-9-measure`, `claude/stage-10-measure`, `claude/stage-10-speed`, `claude/stage-10-final-measure`.
 - **Worktrees:** `.claude/worktrees/held-out-third-run-9e3151` (another session's) and `.claude/worktrees/stage-10-final-8a3182` (this stage's), once their sessions are closed.
 
