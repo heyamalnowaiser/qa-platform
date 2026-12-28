@@ -3,8 +3,8 @@ import { adviseRelease } from '@qa/advisor';
 import { selectTests, type Selection } from '@qa/changes';
 import type { CheckResult } from '@qa/checks';
 import { hideSecrets, type AppProfile, type Locale, type Result, type RunResult, type StepStatus } from '@qa/core';
-import { adviceLines, bugAnswerLabel, bugAnswerWhy, changeLines, criticCounts, criticSay, critiqueOf, findingLine, causeLabel, checkName, checkNote, coverageOf, ENOUGH_RUNS, foundText, healSummary, issueTitle, noteText, failureBrief, failuresOf, twinBrief, twinsOf, personaBrief, personasOf, reasonText, resultLabel, situationLines, stamp, steadinessOf, strictLines, trendOf, trustOf, trustWords } from '@qa/reports';
-import { healStats, homeSummary, latestChecks, savedBugAnswer, testsAndPages, type BugAnswer, type Workspace } from '@qa/workspace';
+import { adviceLines, standingLabel, bugAnswerLabel, bugAnswerWhy, changeLines, criticCounts, criticSay, critiqueOf, findingLine, causeLabel, checkName, checkNote, coverageOf, ENOUGH_RUNS, foundText, healSummary, issueTitle, noteText, failureBrief, failuresOf, twinBrief, twinsOf, personaBrief, personasOf, reasonText, resultLabel, situationLines, stamp, steadinessOf, strictLines, trendOf, trustOf, trustWords } from '@qa/reports';
+import { healStats, homeSummary, latestChecks, testsAndPages, type BugAnswer, type Workspace } from '@qa/workspace';
 import type { Ran } from './desk';
 
 /** Text from a website without the marks that steer a terminal (colours, the window's title, the clipboard). Line breaks and tabs stay. */
@@ -26,11 +26,14 @@ const W = {
   failures: ['Failure simulation:', 'محاكاة الأعطال:'],
   twins: ['Arabic beside English:', 'العربي جنب الإنجليزي:'],
   notKept: ['Not kept: this test is not saved.', 'ما انحفظ: هذا الاختبار مو محفوظ.'],
+  otherSteps: ['Not kept: a saved test made from the same words has other steps now. It was left as it is.', 'ما انحفظ: فيه اختبار محفوظ من نفس الكلام بس خطواته الحين غير. تركناه مثل ما هو.'],
+  notForPage: ['{check}: does not apply, the page is not in Arabic. It counts neither for nor against. Ask for it by name with --kinds {kind}.', '{check}: ما ينطبق، الصفحة مو عربية. ما ينحسب لها ولا عليها. إذا تبينه اطلبيه بالاسم: --kinds {kind}.'],
+  changed: ['Of these, not run since their steps changed: {n}.', 'منها ما اشتغل من بعد ما تغيّرت خطواته: {n}.'],
   looked: ['Looked at', 'انفحص'],
   limits: ['Limits', 'الحدود'],
   wrong: ['wrong', 'غلط'],
   look: ['for a person to decide', 'يحتاج نظرة شخص'],
-  counts: ['Automated tests: {tests}. Passed {passed}, failed {failed}, no verdict {other}, never run {notRun}.', 'الاختبارات الآلية: {tests}. ناجح {passed}، فاشل {failed}، بدون حكم {other}، ما اشتغل {notRun}.'],
+  counts: ['Automated tests: {tests}. Passed {passed}, failed {failed}, no verdict {other}, not run {notRun}.', 'الاختبارات الآلية: {tests}. ناجح {passed}، فاشل {failed}، بدون حكم {other}، ما اشتغل {notRun}.'],
   byHand: ['By hand, judged by a person: {n} cases, {open} not finished, {bad} failed or blocked.', 'يدوي، بحكم شخص: {n} حالة، {open} ما اكتملت، {bad} فاشلة أو متعطلة.'],
   bugs: ['Open issues: {n}', 'المشاكل المفتوحة: {n}'],
   coverage: ['Requirements with a test or a manual case: {covered} of {total}. Passed in all of theirs: {passed} of {total}.', 'متطلبات عليها اختبار أو حالة يدوية: {covered} من {total}. نجحت في كل اللي عليها: {passed} من {total}.'],
@@ -148,6 +151,7 @@ export function reportLines(locale: Locale, ws: Workspace, appId: string, hide: 
     ...advise(locale, ws, appId, hide),
     '',
     word(locale, 'counts', summary.counts),
+    ...(summary.needsYou.changed.length > 0 ? [word(locale, 'changed', { n: summary.needsYou.changed.length })] : []),
     word(locale, 'byHand', { n: ws.cases.filter((one) => one.appId === appId).length, open: summary.needsYou.byHandOpen.length, bad: summary.needsYou.byHandBad.length }),
     cover.requirements.total > 0 ? word(locale, 'coverage', cover.requirements) : word(locale, 'noCoverage'),
     word(locale, 'runs', { n: trend.runs, days: trend.days.length }),
@@ -160,7 +164,7 @@ export function reportLines(locale: Locale, ws: Workspace, appId: string, hide: 
     ...(personas.length > 0 ? [word(locale, 'personas'), ...personas.map((one) => hideSecrets(`- ${one.title}: ${personaBrief(locale, one).join(' ')}`, [...hide]))] : []),
     ...(twins.length > 0 ? [word(locale, 'twins'), ...twins.map((one) => hideSecrets(`- ${one.title}: ${twinBrief(locale, one).join('. ')}`, [...hide]))] : []),
     ...(broken.length > 0 ? [word(locale, 'failures'), ...broken.map((one) => hideSecrets(`- ${one.title}: ${failureBrief(locale, one).join('. ')}`, [...hide]))] : []),
-    ...(guards.length > 0 ? [word(locale, 'bugTests'), ...guards.map((one) => { const bug = savedBugAnswer(one); return hideSecrets(`- ${one.title}: ${bug ? bugAnswerLabel(locale, bug) : word(locale, 'notRunYet')}`, [...hide]); })] : []),
+    ...(guards.length > 0 ? [word(locale, 'bugTests'), ...guards.map((one) => hideSecrets(`- ${one.title}: ${one.lastRun ? standingLabel(locale, one) : word(locale, 'notRunYet')}`, [...hide]))] : []),
     ...(cover.requirements.total > 0 ? [criticSay(locale, 'title'), criticCounts(locale, critique), ...critique.findings.map((one) => hideSecrets(`- ${findingLine(locale, one)}`, [...hide]))] : []),
     word(locale, 'checks', { n: checks.length }),
     ...checks.map((check) => `- ${resultLabel(locale, check.result)}: ${checkName(locale, check.kind)} (/${check.address})`),

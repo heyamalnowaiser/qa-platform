@@ -2,8 +2,8 @@ import { adviseRelease, type EvidenceRef } from '@qa/advisor';
 import { adviceReason, adviceSay, answerLabel, answerMeans, evidenceTitle, versionLine, weightLabel } from './advice-words';
 import { critiqueOf, findingLine } from './critic-words';
 import { hideSecrets, type Locale } from '@qa/core';
-import { lastSessions, sessionResult, type Issue, type IssueKind, type ManualResult, savedBugAnswer, type SavedTest, type Workspace } from '@qa/workspace';
-import { bugAnswerLabel } from './bug-words';
+import { lastSessions, sessionResult, type Issue, type IssueKind, type ManualResult, type SavedTest, type Workspace } from '@qa/workspace';
+import { standingLabel } from './bug-words';
 import { checkName, checkNote } from './check-words';
 import { healDecisionLabel, healReviewLabel } from './heal-words';
 import type { Cell, Sheet } from './sheet';
@@ -163,11 +163,7 @@ export function workTables(ws: Workspace, options: TableOptions): Record<TableId
   const cases = mine(ws.cases);
   const clean = (sheet: Sheet): Sheet => ({ ...sheet, rows: sheet.rows.map((row) => row.map((cell): Cell => (typeof cell === 'string' ? hideSecrets(cell, hide) : cell))) });
   /** A test made from a bug report says what became of the bug: a pass that never showed it is not written as "Passed". */
-  const runText = (test: SavedTest): string => {
-    const answer = savedBugAnswer(test);
-    if (answer) return bugAnswerLabel(locale, answer);
-    return test.lastRun ? resultLabel(locale, test.lastRun.result) : w('neverRun');
-  };
+  const runText = (test: SavedTest): string => standingLabel(locale, test);
   const bugOf = (test: SavedTest): string => {
     if (!test.fromBug) return '';
     const issue = ws.issues.find((one) => one.id === test.fromBug?.issueId);

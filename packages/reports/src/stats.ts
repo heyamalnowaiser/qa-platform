@@ -1,5 +1,5 @@
 import type { Result } from '@qa/core';
-import { resultOf, runCounts, lastSessions, sessionResult, type Feature, type ManualCase, type Requirement, type SavedRun, type SavedTest, type Workspace } from '@qa/workspace';
+import { runCounts, lastSessions, sessionResult, speaksFor, standingOf, type Feature, type ManualCase, type Requirement, type SavedRun, type SavedTest, type Workspace } from '@qa/workspace';
 
 /**
  * Coverage, trends and flakiness, counted from runs that are really stored. Where there is too little
@@ -55,7 +55,10 @@ export function coverageOf(ws: Workspace, appId: string): Coverage {
   const row = (mine: SavedTest[], byHand: ManualCase[]): CoverRow => {
     const machine = noTally();
     const person = noTally();
-    for (const test of mine) machine[resultOf(test) ?? 'none']++;
+    for (const test of mine) {
+      const is = standingOf(test);
+      machine[is === null || is === 'changed' ? 'none' : is]++;
+    }
     for (const one of byHand) {
       const session = last.get(one.id);
       person[session ? sessionResult(session) : 'none']++;
@@ -127,12 +130,12 @@ export interface Steadiness {
   state: 'not-enough' | 'steady' | 'changes';
 }
 
-/** Per saved test. A changed answer is a fact; whether the test or the app is to blame is not known from here. */
+/** Per saved test, from the runs of the test as it is now. A changed answer is a fact; whether the test or the app is to blame is not known from here. */
 export function steadinessOf(ws: Workspace, appId: string): Steadiness[] {
   return ws.tests
     .filter((test) => test.appId === appId && test.type === 'automation')
     .map((test) => {
-      const runs = sound(test.history);
+      const runs = sound(test.history).filter((run) => speaksFor(test, run) !== 'no');
       const changes = runs.filter((run, index) => index > 0 && run.result !== runs[index - 1]?.result).length;
       const disagreed = runs.filter((run) => run.reason === 'attempts-disagree').length;
       return { test, runs: runs.length, changes, disagreed, state: runs.length < ENOUGH_RUNS ? ('not-enough' as const) : changes + disagreed > 0 ? ('changes' as const) : ('steady' as const) };

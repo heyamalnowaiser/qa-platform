@@ -14,7 +14,7 @@ import { adviceView } from './advice';
 import { situationSay } from '@qa/reports';
 import { situationList } from './situations';
 import { strictBox } from './strict';
-import { homeSummary, latestChecks, savedBugAnswer } from './workspace';
+import { homeSummary, latestChecks, savedBugAnswer, standingOf } from './workspace';
 
 /** One report to read or print: only what is stored, and "not enough" where there is too little. */
 
@@ -96,9 +96,10 @@ export function reportPage(locale: Locale, rerender: () => void): HTMLElement {
           section(
             'bgReportTitle',
             table(tr('bgReportTitle'), [tr('runsTest'), tr('rpWhat'), tr('rpAnswer')], fromBugs.map((one) => {
-              const bug = savedBugAnswer(one);
+              const changed = standingOf(one) === 'changed';
+              const bug = changed ? null : savedBugAnswer(one);
               const issue = ws.issues.find((each) => each.id === one.fromBug?.issueId);
-              return h('tr', { 'data-bug': bug ?? '' }, h('th', { scope: 'row', dir: 'auto' }, safe(one.title)), h('td', { dir: 'auto' }, issue ? safe(issueTitle(locale, issue)) : tr('bgNoIssue')), h('td', {}, h('span', { class: `pill ${bug ? BUG_TONE[bug] : ''}` }, bug ? bugAnswerLabel(locale, bug) : tr('libNever')), bug ? h('div', { class: 'muted' }, bugAnswerWhy(locale, bug)) : null));
+              return h('tr', { 'data-bug': bug ?? '' }, h('th', { scope: 'row', dir: 'auto' }, safe(one.title)), h('td', { dir: 'auto' }, issue ? safe(issueTitle(locale, issue)) : tr('bgNoIssue')), h('td', {}, h('span', { class: `pill ${bug ? BUG_TONE[bug] : ''}` }, bug ? bugAnswerLabel(locale, bug) : tr(changed ? 'libChanged' : 'libNever')), bug ? h('div', { class: 'muted' }, bugAnswerWhy(locale, bug)) : null));
             }), 'report-from-bugs'),
           ),
         ]),

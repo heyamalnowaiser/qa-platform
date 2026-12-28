@@ -1,6 +1,6 @@
 import { isCheck } from '@qa/core';
-import { isCurrent, stepsMark, type Proof } from '@qa/proof';
-import { healInUse, type HealRecord, type SavedRun, type SavedTest } from '@qa/workspace';
+import { isCurrent, type Proof } from '@qa/proof';
+import { healInUse, speaksFor, type HealRecord, type SavedRun, type SavedTest } from '@qa/workspace';
 import { ENOUGH_RUNS } from './stats';
 
 /**
@@ -76,9 +76,8 @@ function repairFact(saved: SavedTest, heals: readonly HealRecord[]): RepairFact 
 }
 
 function factsOf(saved: SavedTest, heals: readonly HealRecord[]): TrustFacts {
-  const mark = stepsMark(saved.test);
   const sound = saved.history.filter((run) => Number.isFinite(run?.at) && run.at > 0);
-  const mine = sound.filter((run) => run.steps === mark);
+  const mine = sound.filter((run) => speaksFor(saved, run) === 'yes');
   const runs = mine.slice(-TRUST_RUNS);
   const verdict = (run: SavedRun): boolean => run.result === 'passed' || run.result === 'failed';
   const disagreed = runs.filter((run) => run.reason === 'attempts-disagree').length;

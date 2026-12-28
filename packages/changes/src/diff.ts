@@ -1,6 +1,8 @@
 /** Reads a unified diff. It is data: nothing in it is run, opened or followed, and no file is looked up. */
 
 export interface Hunk {
+  /** Line of the new file the hunk begins at. */
+  start: number;
   /** The line git puts behind the second "@@": the last top-level line before the hunk. */
   section: string;
   lines: Array<{ op: '+' | '-' | ' '; text: string }>;
@@ -95,10 +97,10 @@ export function parseDiff(text: string): ChangedFile[] | null {
       file.state = 'renamed';
     } else if (line.startsWith('Binary files ') || line.startsWith('GIT binary patch')) file.binary = true;
     else {
-      const head = /^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@ ?(.*)$/.exec(line);
+      const head = /^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@ ?(.*)$/.exec(line);
       if (head) {
-        left = { old: Number(head[1] ?? 1), now: Number(head[2] ?? 1) };
-        hunk = { section: head[3] ?? '', lines: [] };
+        left = { old: Number(head[1] ?? 1), now: Number(head[3] ?? 1) };
+        hunk = { start: Number(head[2]), section: head[4] ?? '', lines: [] };
         file.hunks.push(hunk);
       } else if (line.startsWith('@@')) return null;
     }

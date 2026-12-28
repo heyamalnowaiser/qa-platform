@@ -1,5 +1,5 @@
 import type { BrowserContext, Page, Request } from '@playwright/test';
-import { CHECK_KINDS, couldNot, judgeAccessibility, judgeApi, judgeArabic, judgeConsole, judgeLayout, judgeLinks, judgeSpeed, judgeVisual, SPEED_LOADS, type ApiExpectation, type CheckKind, type CheckResult, type Judged, type LoadTimes } from '@qa/checks';
+import { CHECK_KINDS, couldNot, expectedNote, judgeAccessibility, judgeApi, judgeArabic, judgeConsole, judgeLayout, judgeLinks, judgeSpeed, judgeVisual, SPEED_LOADS, type ApiExpectation, type CheckKind, type CheckResult, type Judged, type LoadTimes } from '@qa/checks';
 import type { Locale } from '@qa/core';
 import { accessibilityOf, AGENT_GLOBAL, arabicOf, botCheckIn, calm, ConsoleWatch, isAllowedHost, layoutOf, linksOf, maskSecrets, maskUrl, picturesOfPage, PlaywrightDriver, SPEED_PROBE, speedOf, type BotSample } from '@qa/runner-playwright';
 import { isRelativePath } from './guard';
@@ -20,9 +20,11 @@ export interface CheckOrder {
   /** The accepted picture to compare with, when there is one. */
   before?: string;
   api?: ApiExpectation;
+  /** Nobody named these kinds, they are the usual ones. Then a check that is not meant for this page is left out. */
+  unasked?: boolean;
 }
 
-export type CheckEvent = { type: 'checking'; kind: CheckKind } | { type: 'checked'; check: CheckResult };
+export type CheckEvent = { type: 'checking'; kind: CheckKind } | { type: 'not-for-page'; kind: CheckKind } | { type: 'checked'; check: CheckResult };
 
 export interface CheckTools {
   store: Store;
@@ -50,11 +52,14 @@ export function checkOrder(value: Record<string, unknown>): CheckOrder | null {
     if (!Number.isInteger(status) || status < 100 || status > 599) return null;
     const contains = text(api.contains, 500);
     const field = text(api.field, 200);
-    const equals = typeof api.equals === 'string' && api.equals.length <= 500 && api.equals !== '' ? api.equals : undefined;
+    const equals = typeof api.equals === 'string' && api.equals.length <= 500 ? api.equals : undefined;
     order.api = { status, ...(contains ? { contains } : {}), ...(field ? { field } : {}), ...(field && equals !== undefined ? { equals } : {}) };
   }
   return order;
 }
+
+/** The Arabic check of a page that is not Arabic says nothing about the page. It is an answer only for someone who asked for it. */
+export const doesNotApply = (order: CheckOrder, judged: Judged): boolean => order.unasked === true && judged.why.code === 'why-not-arabic';
 
 let made = 0;
 const newCheckId = (now: number): string => `ck-${now.toString(36)}-${(made++ % 1296).toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
@@ -79,9 +84,11 @@ export async function runChecks(tools: CheckTools, project: Project, order: Chec
   const size = WIDTHS[order.size];
   const host = new URL(project.origin).host;
   const results: CheckResult[] = [];
-  const finish = (kind: CheckKind, judged: Judged, from: number, pictureIds?: CheckResult['pictureIds']): void => {
+  const finish = (kind: CheckKind, said: Judged, from: number, pictureIds?: CheckResult['pictureIds']): void => {
     const at = Date.now();
-    const check: CheckResult = { id: newCheckId(at), kind, appId: project.id, locale: order.locale, address: maskUrl(order.path).replace(/^\//, ''), at, tookMs: at - from, where: 'local', width: size.width, ...judged, ...(pictureIds ? { pictureIds } : {}) };
+    const expected = kind === 'api' ? openly(order.api ?? { status: 200 }) : null;
+    const judged = expected ? { ...said, looked: [...said.looked, expectedNote(expected)] } : said;
+    const check: CheckResult = { id: newCheckId(at), kind, appId: project.id, locale: order.locale, address: maskUrl(order.path).replace(/^\//, ''), at, tookMs: at - from, where: 'local', width: size.width, ...judged, ...(expected ? { expected } : {}), ...(pictureIds ? { pictureIds } : {}) };
     results.push(check);
     send({ type: 'checked', check });
   };
@@ -128,7 +135,9 @@ export async function runChecks(tools: CheckTools, project: Project, order: Chec
     if (tools.stopped()) return;
     send({ type: 'checking', kind });
     const from = Date.now();
-    finish(kind, await visit(work), from);
+    const judged = await visit(work);
+    if (doesNotApply(order, judged)) send({ type: 'not-for-page', kind });
+    else finish(kind, judged, from);
   };
 
   for (const kind of order.kinds) {
@@ -241,8 +250,12 @@ async function askApi(tools: CheckTools, project: Project, order: CheckOrder, si
   }
 }
 
+const SECRET_FIELD = /pass|secret|token|key|pin|otp/i;
+/** What was expected, as it may be kept and shown. */
+const openly = (expected: ApiExpectation): ApiExpectation => ({ ...expected, ...(expected.contains ? { contains: maskSecrets(expected.contains) } : {}), ...(expected.equals === undefined ? {} : { equals: SECRET_FIELD.test(expected.field ?? '') ? '[hidden]' : maskSecrets(expected.equals) }) });
+
 /** A field that was read may hold a token: it is masked before it is shown or kept. */
 function hideInAnswer(judged: Judged): Judged {
-  const mask = <T extends { params: Record<string, string> }>(note: T): T => ({ ...note, params: Object.fromEntries(Object.entries(note.params).map(([key, value]) => [key, key === 'actual' && /pass|secret|token|key|pin|otp/i.test(note.params.field ?? '') ? '[hidden]' : maskSecrets(value)])) });
+  const mask = <T extends { params: Record<string, string> }>(note: T): T => ({ ...note, params: Object.fromEntries(Object.entries(note.params).map(([key, value]) => [key, key === 'actual' && SECRET_FIELD.test(note.params.field ?? '') ? '[hidden]' : maskSecrets(value)])) });
   return { ...judged, problems: judged.problems.map(mask) };
 }

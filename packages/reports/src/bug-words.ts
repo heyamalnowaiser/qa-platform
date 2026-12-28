@@ -1,6 +1,6 @@
 import type { Locale, Result } from '@qa/core';
-import type { BugAnswer } from '@qa/workspace';
-import { pick, type Pair } from './words';
+import { savedBugAnswer, standingOf, type BugAnswer, type SavedTest } from '@qa/workspace';
+import { pick, resultLabel, type Pair } from './words';
 
 /** What a run says about the bug report a test was made from: one wording for the page, the files, the command line and MCP. */
 const LABEL: Record<BugAnswer, Pair> = {
@@ -19,5 +19,14 @@ const WHY: Record<BugAnswer, Pair> = {
 };
 /** The colour of the stamp follows the result it counts with. */
 export const BUG_TONE: Record<BugAnswer, Result> = { reproduced: 'failed', 'other-failure': 'failed', 'not-reproduced': 'inconclusive', fixed: 'passed', undecided: 'inconclusive' };
+const NEVER: Pair = ['Never run', 'ما اشتغل'];
+const CHANGED: Pair = ['Not run since its steps changed', 'ما اشتغل من بعد ما تغيّرت خطواته'];
+/** Where a saved test stands, in words: what became of the bug it was made from, its last result, or that it has not run as it is now. */
+export function standingLabel(locale: Locale, saved: Pick<SavedTest, 'fromBug' | 'lastRun' | 'test' | 'typed'>): string {
+  const is = standingOf(saved);
+  if (is === null || is === 'changed') return pick(is ? CHANGED : NEVER, locale);
+  const bug = savedBugAnswer(saved);
+  return bug ? bugAnswerLabel(locale, bug) : resultLabel(locale, is);
+}
 export const bugAnswerLabel = (locale: Locale, answer: BugAnswer): string => pick(LABEL[answer], locale);
 export const bugAnswerWhy = (locale: Locale, answer: BugAnswer): string => pick(WHY[answer], locale);

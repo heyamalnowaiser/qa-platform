@@ -1,5 +1,5 @@
 import type { Note } from '@qa/core';
-import type { CheckProblem, Judged } from './model';
+import type { ApiExpectation, CheckProblem, Judged } from './model';
 
 /** The rules. Facts in, an answer out: no page and no network, so each rule is tested on its own. */
 
@@ -275,14 +275,6 @@ const share = (part: number, whole: number): string => (whole > 0 ? ((part / who
 
 /* ---------- API ---------- */
 
-export interface ApiExpectation {
-  status: number;
-  /** Words the answer must hold. */
-  contains?: string;
-  /** A place inside a JSON answer, such as "items.0.name", and what it must be. */
-  field?: string;
-  equals?: string;
-}
 export interface ApiFacts {
   status: number;
   type: string;
@@ -301,6 +293,10 @@ export function valueAt(value: unknown, path: string): { found: boolean; value?:
   }
   return { found: true, value: at };
 }
+
+/** What was expected, so that two checks of one address can be told apart. */
+export const expectedNote = (expected: ApiExpectation): Note =>
+  note('looked-expected', { what: [String(expected.status), ...(expected.contains ? [`"${expected.contains}"`] : []), ...(expected.field ? [`${expected.field}${expected.equals === undefined ? '' : ` = "${expected.equals}"`}`] : [])].join(', ') });
 
 export function judgeApi(facts: ApiFacts, expected: ApiExpectation): Judged {
   const problems: CheckProblem[] = [];

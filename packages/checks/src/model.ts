@@ -32,6 +32,15 @@ export interface CheckProblem extends Note {
   element?: string;
 }
 
+export interface ApiExpectation {
+  status: number;
+  /** Words the answer must hold. */
+  contains?: string;
+  /** A place inside a JSON answer, such as "items.0.name", and what it must be. */
+  field?: string;
+  equals?: string;
+}
+
 export interface CheckResult {
   id: string;
   kind: CheckKind;
@@ -52,6 +61,8 @@ export interface CheckResult {
   problems: CheckProblem[];
   /** What this check did not or could not look at. */
   limits: Note[];
+  /** What an API check expected, without secrets. Checks saved by earlier versions do not have it. */
+  expected?: ApiExpectation;
   /** Pictures kept beside the work (visual change): before, now, difference. */
   pictureIds?: { before?: string; now?: string; diff?: string };
 }

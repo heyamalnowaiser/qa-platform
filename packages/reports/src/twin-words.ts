@@ -1,5 +1,5 @@
 import type { Locale, Step, TestCase } from '@qa/core';
-import { twinState, type Difference, type DifferenceKind, type NotCompared, type NoTwin, type TwinReport, type TwinState } from '@qa/twins';
+import { differencesIn, twinState, type Difference, type DifferenceKind, type NotCompared, type NoTwin, type TwinReport, type TwinState } from '@qa/twins';
 import type { SavedTest } from '@qa/workspace';
 import { fill, pick, reasonText, resultLabel, type Pair } from './words';
 
@@ -45,6 +45,7 @@ const OPEN: Record<NotCompared, Pair> = {
 const W = {
   looked: ['Compared: {screens} screens and {texts} texts, {from} beside {to}.', 'قارنّا: {screens} شاشة و{texts} نص، {from} جنب {to}.'],
   unsure: ['Seen once and not again, so not counted as a difference: {n}.', 'انشاف مرة وما تكرر، فما حسبناه فرق: {n}.'],
+  more: ['{n} more differences were found and are not listed here.', 'وفيه {n} فرق زيادة ما انكتبت هنا.'],
   open: ['Not compared: {step}: {why}', 'ما انقارن: {step}: {why}'],
   pair: [' In the other language: "{other}".', ' وباللغة الثانية: "{other}".'],
   at: ['After: {step}', 'بعد: {step}'],
@@ -85,6 +86,7 @@ export function twinWords(locale: Locale, test: TestCase, report: TwinReport, sa
   } else {
     summary.push(w(W.looked, { screens: report.screens, texts: report.texts, from: language(report.from), to: language(report.to) }));
     if (report.unsure > 0) summary.push(w(W.unsure, { n: report.unsure }));
+    if (report.more) summary.push(w(W.more, { n: report.more }));
   }
   const line = (one: Difference): TwinLine => ({
     kind: one.kind,
@@ -108,7 +110,7 @@ export function twinBrief(locale: Locale, saved: SavedTest): string[] {
   if (!report) return [];
   const words = twinWords(locale, saved.test, report, () => '');
   if (report.why) return [words.label, ...words.summary.slice(0, 1)];
-  return [report.differences.length > 0 ? fill(pick(W.brief, locale), { label: words.label, n: report.differences.length }) : words.label, ...words.lines.map((one) => `${one.name}: ${one.what}`)];
+  return [differencesIn(report) > 0 ? fill(pick(W.brief, locale), { label: words.label, n: differencesIn(report) }) : words.label, ...words.lines.map((one) => `${one.name}: ${one.what}`)];
 }
 
 /** The report as lines of text, for the command line and MCP. */

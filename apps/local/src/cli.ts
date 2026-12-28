@@ -6,12 +6,12 @@ import { adviseRelease } from '@qa/advisor';
 import { CHECK_KINDS, RUNS_IN, type CheckKind } from '@qa/checks';
 import { hideSecrets, type Locale, type Result } from '@qa/core';
 import type { CriticLine, Critique } from '@qa/critic';
-import { bugAnswerLabel, checkName, critiqueLines, critiqueOf, critiqueText, failureLines, twinLines, personaLines, personaName, requirementLines, resultLabel, toCsv, toXlsx, workTables, TABLE_IDS, type TableId } from '@qa/reports';
+import { standingLabel, checkName, critiqueLines, critiqueOf, critiqueText, failureLines, twinLines, personaLines, personaName, requirementLines, toCsv, toXlsx, workTables, TABLE_IDS, type TableId } from '@qa/reports';
 import { failureState } from '@qa/failures';
 import { twinState } from '@qa/twins';
 import { PERSONAS, stateOf } from '@qa/personas';
 import { projectFrom } from './address';
-import { Desk, DeskError } from './desk';
+import { Desk, DeskError, type Ran } from './desk';
 import { Busy, Engine } from './engine';
 import { serveMcp } from './mcp';
 import { secretsFromEnv } from './secrets';
@@ -50,6 +50,7 @@ const HELP = `QA Platform, command line
                                  Nothing is changed. Exit code 2 when there is something to look at.
   check <project> [path]         check a page: ${CHECK_KINDS.join(', ')}
                                  --kinds a,b   --phone (375 wide)
+                                 Without --kinds: all but visual and api, and arabic only on an Arabic page.
                                  --status 200 --contains text --field a.b --equals value   (for api)
   report <project>               what the saved work says
                                  --out file.xlsx | file.csv (--table ${TABLE_IDS.join('|')})
@@ -88,9 +89,12 @@ const REFUSED: Record<DeskError['code'], string> = {
   'needs-secret': 'The test asks for a value that is never saved. Put it in the environment for these steps: {x} (for example QA_SECRET_S3), or run the test in the app.',
   'bad-path': '"{x}" is not a path on this website.',
   'action-path': 'Opening "{x}" does something on the site (it signs out, deletes or adds), and this site is for reading only.',
+  unreadable: 'The saved work of "{x}" is there but cannot be read, whole or in part, so nothing is answered from it. The file was not changed. Open the project in the app: it says what is missing and what can be done.',
   stopped: 'Stopped.',
   failed: 'The browser did not finish the job.',
 };
+
+const keptWord = (ran: Ran): 'kept' | 'otherSteps' | 'notKept' => (ran.kept ? 'kept' : ran.otherSteps ? 'otherSteps' : 'notKept');
 
 function kindsOf(text: string | undefined): CheckKind[] {
   if (!text) return CHECK_KINDS.filter((kind) => RUNS_IN[kind].local && kind !== 'api' && kind !== 'visual');
@@ -167,7 +171,7 @@ async function main(): Promise<number> {
     }
     if (command === 'tests') {
       const tests = desk.savedTests(project);
-      print(...(tests.length === 0 ? ['No test is saved in this project.'] : tests.map((one) => `${one.id}  ${one.title}  ${one.bug ? bugAnswerLabel(locale, one.bug) : one.last ? resultLabel(locale, one.last) : '-'}`)));
+      print(...(tests.length === 0 ? ['No test is saved in this project.'] : tests.map((one) => `${one.id}  ${one.title}  ${one.saved.lastRun ? standingLabel(locale, one.saved) : '-'}`)));
       return 0;
     }
     if (command === 'run') {
@@ -230,7 +234,7 @@ async function main(): Promise<number> {
         print('Not run. A word was matched by a close guess. If these steps are right, add --yes:', ...said.lines.map((line, index) => `  ${index + 1}. ${line}`));
         return 3;
       }
-      print(...verdictLines(locale, said.ran.run), ...evidenceLines(locale, said.ran), ...(said.assumption.length > 0 ? ['Not checked, because you did not say it:', ...said.assumption.map((line) => `  ${line}`)] : []), word(locale, said.ran.kept ? 'kept' : 'notKept'));
+      print(...verdictLines(locale, said.ran.run), ...evidenceLines(locale, said.ran), ...(said.assumption.length > 0 ? ['Not checked, because you did not say it:', ...said.assumption.map((line) => `  ${line}`)] : []), word(locale, keptWord(said.ran)));
       return CODE[said.ran.run.verdict.result];
     }
     if (command === 'bug') {
@@ -245,16 +249,18 @@ async function main(): Promise<number> {
         print(done.kind === 'confirm' ? 'Not run. Some lines were matched by a close guess. If the steps under them are right, add --yes.' : 'Not run. Write the lines marked with "?" more exactly ("should ..." for what must happen, "Actual: ..." for the bug), or take them out, and try again.');
         return 3;
       }
-      print(...bugLines(locale, done.ran.bug), ...verdictLines(locale, done.ran.run), ...evidenceLines(locale, done.ran), word(locale, done.ran.kept ? 'kept' : 'notKept'));
+      print(...bugLines(locale, done.ran.bug), ...verdictLines(locale, done.ran.run), ...evidenceLines(locale, done.ran), word(locale, keptWord(done.ran)));
       return done.ran.bug === 'not-reproduced' ? 2 : CODE[done.ran.run.verdict.result];
     }
     if (command === 'check') {
       const kinds = kindsOf(flags.kinds);
       const status = Number(flags.status ?? 200);
       if (!Number.isInteger(status) || status < 100 || status > 599) throw new Usage('--status is a number from 100 to 599.');
-      const results = await desk.check(project, { ...(rest === undefined ? {} : { path: rest }), kinds, size: flags.phone ? 'phone' : 'desktop', locale, ...(kinds.includes('api') ? { api: { status, ...(flags.contains ? { contains: flags.contains } : {}), ...(flags.field ? { field: flags.field, ...(flags.equals ? { equals: flags.equals } : {}) } : {}) } } : {}) }, (check) => aside(`  ${checkName(locale, check.kind)}: ${check.result}`));
-      print(...results.flatMap((check) => [...checkLines(locale, check), '']), word(locale, 'kept'));
-      return results.length < kinds.length ? 2 : CODE[worst(results.map((check) => check.result))];
+      if (flags.equals !== undefined && !flags.field) throw new Usage('--equals needs --field: which field should hold that value?');
+      const left: CheckKind[] = [];
+      const results = await desk.check(project, { ...(flags.kinds ? {} : { unasked: true }), ...(rest === undefined ? {} : { path: rest }), kinds, size: flags.phone ? 'phone' : 'desktop', locale, ...(kinds.includes('api') ? { api: { status, ...(flags.contains ? { contains: flags.contains } : {}), ...(flags.field ? { field: flags.field, ...(flags.equals !== undefined ? { equals: flags.equals } : {}) } : {}) } } : {}) }, (check) => aside(`  ${checkName(locale, check.kind)}: ${check.result}`), (kind) => left.push(kind));
+      print(...results.flatMap((check) => [...checkLines(locale, check), '']), ...left.flatMap((kind) => [word(locale, 'notForPage', { check: checkName(locale, kind), kind }), '']), word(locale, 'kept'));
+      return results.length + left.length < kinds.length ? 2 : CODE[worst(results.map((check) => check.result))];
     }
     if (command === 'affected') {
       if (!rest) throw new Usage('Which code difference? affected <project> <file|->   for example: git diff | npm run qa -- affected <project> -');

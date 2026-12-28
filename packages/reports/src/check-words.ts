@@ -52,6 +52,7 @@ const NOTES: Record<string, Pair> = {
   'looked-loads': ['{n} loads, one after the other', '{n} مرات تحميل ورا بعض'],
   'looked-pixels': ['{n} pixels compared', '{n} نقطة مقارَنة'],
   'looked-answer': ['Status {status} in {ms} ms, type {type}', 'الحالة {status} خلال {ms} مللي ثانية، النوع {type}'],
+  'looked-expected': ['Expected: {what}', 'المتوقع: {what}'],
   'looked-compared': ['{n} things compared', '{n} أشياء انقارنت'],
   'speed-first': ['First thing on the screen: {median} ms (from {min} to {max}, {n} loads)', 'أول شيء يظهر: {median} مللي ثانية (من {min} إلى {max}، {n} مرات)'],
   'speed-biggest': ['Biggest part on the screen: {median} ms (from {min} to {max}, {n} loads)', 'أكبر جزء في الشاشة: {median} مللي ثانية (من {min} إلى {max}، {n} مرات)'],
