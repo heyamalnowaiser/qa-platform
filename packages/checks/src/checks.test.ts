@@ -80,6 +80,10 @@ describe('each check', () => {
     expect(judgeVisual(facts).result).toBe('passed');
     expect(judgeVisual({ ...facts, changed: 200 }).result).toBe('passed');
     expect(judgeVisual({ ...facts, changed: 2000 })).toMatchObject({ result: 'failed', why: { code: 'why-visual' } });
+    // A price that changed is a handful of pixels, all in one place.
+    expect(judgeVisual({ ...facts, changed: 60, together: 60 }).result).toBe('failed');
+    expect(judgeVisual({ ...facts, changed: 60, together: 4 }).result).toBe('passed');
+    expect(judgeVisual({ ...facts, cutFrom: 9000 }).limits).toContainEqual({ code: 'limit-visual-cut', params: { height: '9000' } });
     expect(judgeVisual({ ...facts, sameSize: false, before: '1x1', now: '1x2' }).result).toBe('failed');
     expect(judgeVisual({ ...facts, moving: 400_000, changed: 9000 })).toMatchObject({ result: 'inconclusive', why: { code: 'why-moving' } });
   });

@@ -170,7 +170,7 @@ export async function runChecks(tools: CheckTools, project: Project, order: Chec
         const now = newCheckId(Date.now()).replace('ck-', 'vc-');
         tools.store.savePicture(project.id, now, png(shots.first));
         if (compared.diff) tools.store.savePicture(project.id, `${now}-d`, png(compared.diff));
-        finish(kind, judgeVisual(compared.facts), from, { now, ...(old && order.before ? { before: order.before } : {}), ...(compared.diff ? { diff: `${now}-d` } : {}) });
+        finish(kind, judgeVisual({ ...compared.facts, ...(shots.cutFrom ? { cutFrom: shots.cutFrom } : {}) }), from, { now, ...(old && order.before ? { before: order.before } : {}), ...(compared.diff ? { diff: `${now}-d` } : {}) });
         break;
       }
       case 'api':

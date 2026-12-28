@@ -246,21 +246,27 @@ export interface VisualFacts {
   /** Pixels compared, and how many are different. */
   pixels: number;
   changed: number;
+  /** The most changed pixels that stand together in one small square: a changed digit is few pixels, but all in one place. */
+  together?: number;
+  /** The whole height of a page that was too long for the picture. */
+  cutFrom?: number;
   /** Pixels that differ between two pictures taken one after the other: the page moves by itself there. */
   moving: number;
 }
 
 /** Below this share a difference is drawing noise (a hair of anti-aliasing), not a change. */
 export const VISUAL_NOISE = 0.0005;
+/** This many changed pixels in one small square are a change, however long the page is. */
+export const VISUAL_SPOT = 20;
 
 export function judgeVisual(facts: VisualFacts): Judged {
   const looked = [note('looked-pixels', { n: facts.pixels })];
-  const limits = [note('limit-visual-meaning'), ...(facts.moving > 0 ? [note('limit-visual-moving', { percent: share(facts.moving, facts.pixels) })] : [])];
+  const limits = [note('limit-visual-meaning'), ...(facts.cutFrom ? [note('limit-visual-cut', { height: facts.cutFrom })] : []), ...(facts.moving > 0 ? [note('limit-visual-moving', { percent: share(facts.moving, facts.pixels) })] : [])];
   if (!facts.hasBefore) return { result: 'inconclusive', why: note('why-no-picture'), looked, problems: [], limits };
   if (facts.pixels > 0 && facts.moving / facts.pixels > 0.2) return { result: 'inconclusive', why: note('why-moving', { percent: share(facts.moving, facts.pixels) }), looked, problems: [], limits };
   const problems: CheckProblem[] = [];
   if (facts.sameSize === false) problems.push(wrong('visual-size', { before: facts.before ?? '', now: facts.now ?? '' }));
-  if (facts.pixels > 0 && facts.changed / facts.pixels > VISUAL_NOISE) problems.push(wrong('visual-changed', { percent: share(facts.changed, facts.pixels), n: facts.changed }));
+  if (facts.pixels > 0 && (facts.changed / facts.pixels > VISUAL_NOISE || (facts.together ?? 0) >= VISUAL_SPOT)) problems.push(wrong('visual-changed', { percent: share(facts.changed, facts.pixels), n: facts.changed }));
   const result = judged(problems, looked, limits, facts.pixels);
   return result.result === 'failed' ? { ...result, why: note('why-visual') } : result;
 }
