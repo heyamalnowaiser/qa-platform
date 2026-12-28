@@ -145,6 +145,30 @@ function shortTitle(title: string, siteName: string): string {
   return (own[0] ?? parts[0] ?? title).trim();
 }
 
+/** What people call the first page of any website, whatever its own title says. */
+const HOME_NAMES: Record<Locale, readonly string[]> = { en: ['home', 'home page', 'homepage', 'main page'], ar: ['\u0627\u0644\u0631\u0626\u064A\u0633\u064A\u0629', '\u0627\u0644\u0635\u0641\u062D\u0629 \u0627\u0644\u0631\u0626\u064A\u0633\u064A\u0629'] };
+const sameName = (name: string): string => name.replace(/[\s,\u060C;\u061B]+/g, ' ').trim().toLowerCase();
+
+/**
+ * The page names of a website the way people write them in a sentence. A comma ends a part of a sentence, so a name
+ * that has one is also there without it, and that one goes first: it is what the platform itself writes. The first page of
+ * the site also answers to "home page", unless another page has that name. Doing it twice changes nothing.
+ */
+export function withSpokenNames(profile: AppProfile): AppProfile {
+  const home = profile.pages.find((page) => page.route === '') ?? profile.pages.find((page) => page.id === profile.startPageId);
+  const taken = (locale: Locale, name: string, page: PageDef): boolean => profile.pages.some((other) => other !== page && other.names[locale].some((one) => sameName(one) === sameName(name)));
+  const names = (page: PageDef, locale: Locale): string[] => {
+    const own = page.names[locale];
+    const [first = ''] = own;
+    const spoken = first.replace(/\s*[,\u060C;\u061B]+\s*/g, ' ').trim();
+    // The other pages keep the same name with a comma in mind, so this asks only about the name without one.
+    const plain = spoken !== '' && spoken !== first && !profile.pages.some((other) => other !== page && other.names[locale].includes(spoken));
+    const extra = page === home && !HOME_NAMES[locale].some((name) => taken(locale, name, page)) ? HOME_NAMES[locale] : [];
+    return [...new Set([...(plain ? [spoken] : []), ...own, ...extra])];
+  };
+  return { ...profile, pages: profile.pages.map((page) => ({ ...page, names: { en: names(page, 'en'), ar: names(page, 'ar') } })) };
+}
+
 interface Visit {
   address: string;
   route: string;
@@ -179,6 +203,8 @@ export async function exploreSite(driver: Driver, site: SiteTarget, options: Sit
   const looks = new Map<string, Visit>();
   let stop: SiteStop = 'done';
   let opened = 0;
+  /** Pages in a row that the site never answered for. Each one takes its full waiting time. */
+  let silent = 0;
 
   const idOf = (address: string): string => (sameKey(address) === sameKey(start) ? 'home' : `p-${hash(sameKey(address))}`);
   /** One finding per cause: the first place it was seen, how often, on which pages, and what was seen as evidence. */
@@ -213,7 +239,7 @@ export async function exploreSite(driver: Driver, site: SiteTarget, options: Sit
       stop = 'stopped';
       break;
     }
-    if (visits.length >= maxPages) {
+    if (visits.length >= maxPages || silent >= 3) {
       stop = 'limit';
       break;
     }
@@ -251,6 +277,7 @@ export async function exploreSite(driver: Driver, site: SiteTarget, options: Sit
       const links = await driver.links();
       const visit: Visit = { address: next.address, route, pageId, stateId, survey, links, calledBy: names.get(sameKey(next.address)) ?? [] };
       visits.push(visit);
+      silent = 0;
       looks.set(lookOf(survey), visit);
       await options.onProgress?.({ pages: visits.length, queued: queue.length, last: survey.title || route || '/' });
 
@@ -292,8 +319,14 @@ export async function exploreSite(driver: Driver, site: SiteTarget, options: Sit
         queue.push({ address, name: link.name });
       }
     } catch (error) {
+      // The person stopped it, and that closed the page in the middle of a step: no fault of the site.
+      if (options.shouldStop?.()) {
+        stop = 'stopped';
+        break;
+      }
       if (visits.length === 0) throw error;
       skipped.failed++;
+      silent = /did not answer within/.test(String(error)) ? silent + 1 : 0;
       report({ code: 'page-unreachable', detail: `${route || '/'}: ${String(error instanceof Error ? error.message : error).split('\n')[0] ?? ''}`.slice(0, 200) }, { stateId: visits[0]?.stateId ?? 's1', pageId: visits[0]?.pageId ?? 'home', route: visits[0]?.route ?? '' });
     }
   }
@@ -318,7 +351,7 @@ export async function exploreSite(driver: Driver, site: SiteTarget, options: Sit
     taken.add(list[0] ?? '');
     return { id: visit.pageId, route: visit.route, names: { en: list, ar: list } };
   });
-  const profile: AppProfile = { id: site.id, names: { en: site.name, ar: site.name }, basePath: '', startPageId: visits[0]?.pageId ?? 'home', pages: pages.length > 0 ? pages : [{ id: 'home', route: routeOf(start), names: { en: [site.name], ar: [site.name] } }], macros: [] };
+  const profile = withSpokenNames({ id: site.id, names: { en: site.name, ar: site.name }, basePath: '', startPageId: visits[0]?.pageId ?? 'home', pages: pages.length > 0 ? pages : [{ id: 'home', route: routeOf(start), names: { en: [site.name], ar: [site.name] } }], macros: [] });
 
   const states: MapState[] = visits.map((visit) => ({ id: visit.stateId, pageId: visit.pageId, path: [{ kind: 'open', source: '', pageId: visit.pageId, path: visit.route }], survey: visit.survey }));
   const byAddress = new Map(visits.map((visit) => [sameKey(visit.address), visit]));

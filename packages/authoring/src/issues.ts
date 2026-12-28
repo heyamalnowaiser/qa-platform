@@ -1,5 +1,5 @@
 import { hideSecrets, type AppProfile, type Locale, type RunResult, type Step, type TestCase } from '@qa/core';
-import type { Finding } from '@qa/explorer';
+import { withSpokenNames, type Finding } from '@qa/explorer';
 import { stepSignature, type Lexicon } from '@qa/language';
 import type { Issue, SavedTest } from '@qa/workspace';
 import { sayStep } from './say';
@@ -86,4 +86,4 @@ export function siteFindingIssue(about: About, locale: Locale, finding: Finding)
 }
 
 /** A project that was never explored still has one page: the address the user gave. */
-export const bareProfile = (info: { id: string; name: string; startPath: string }): AppProfile => ({ id: info.id, names: { en: info.name, ar: info.name }, basePath: '', startPageId: 'home', pages: [{ id: 'home', route: info.startPath, names: { en: [info.name], ar: [info.name] } }], macros: [] });
+export const bareProfile = (info: { id: string; name: string; startPath: string }): AppProfile => withSpokenNames({ id: info.id, names: { en: info.name, ar: info.name }, basePath: '', startPageId: 'home', pages: [{ id: 'home', route: info.startPath, names: { en: [info.name], ar: [info.name] } }], macros: [] });
