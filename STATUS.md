@@ -12,7 +12,7 @@ No new features. Delivered in four parts, each a pull request of its own. The ow
 |---|---|---|
 | A | Records, security review, known engine gaps | DONE: [pull request 33](https://github.com/heyamalnowaiser/qa-platform/pull/33) |
 | B | Accessibility, performance, everyday use | DONE: [pull request 34](https://github.com/heyamalnowaiser/qa-platform/pull/34), and [36](https://github.com/heyamalnowaiser/qa-platform/pull/36) after its live check |
-| C | Final proof on frozen code | DONE except the 10 iPhone rounds, which are running |
+| C | Final proof on frozen code | DONE except the 10 iPhone rounds, which are running: [pull request 37](https://github.com/heyamalnowaiser/qa-platform/pull/37) |
 | D | Documents and handover | DONE with the pull request that carries this line |
 
 ### Part A: what was done
