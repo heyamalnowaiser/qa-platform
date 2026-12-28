@@ -50,6 +50,8 @@ function readOnce(words: string, context: UnderstandContext): Read | null {
   // Steps put in front only to bring a test to the right page are not part of the situation.
   const steps = u.parts.flatMap((part) => (part.status === 'ok' ? part.steps.slice(part.reachSteps ?? 0) : []));
   if (steps.some((step) => step.kind === 'click' || step.kind === 'fill')) return u.needsConfirm ? null : { why: 'action' };
+  // A text that is only close to the words is a guess: a test asks for a yes first, and here nobody is asked.
+  if (u.needsConfirm) return null;
   const checks = steps.filter(isCheck);
   if (checks.length > 1) return { why: 'several' };
   const [check] = checks;
