@@ -2,7 +2,7 @@ import { diffLines, DUMMY_SECRET, exportable, failureIssue, issueOf, keptValues,
 import { generatePlaywright, parsePlaywright } from '@qa/codegen';
 import { pagePath, runTest, type AppProfile, type Locale, type RunResult, type Step, type StepRecord, type StepStatus, type TestCase } from '@qa/core';
 import { DEFAULT_LIMITS, explore, type ExploreOptions } from '@qa/explorer';
-import { buildTestCase, closestChoices, stepSignature, testFromSteps, understand, type Choice, type ChoiceKind, type DraftStep, type Part, type QuestionOption, type Understanding } from '@qa/language';
+import { buildTestCase, closestChoices, saysNot, stepSignature, testFromSteps, understand, type Choice, type ChoiceKind, type DraftStep, type Part, type QuestionOption, type Understanding } from '@qa/language';
 import { lookFor } from '@qa/situations';
 import { DomDriver, HealingDriver, type Heal, type HealStop } from '@qa/runner-web';
 import { scenariosFor as scenariosForTopic, type Scenario, type ScenarioCategory } from '@qa/scenarios';
@@ -313,14 +313,17 @@ export function createLab(options: LabOptions): HTMLElement {
     const written = card.u.locale;
     const lexicon = lexiconFor(profile, written);
     if (!lexicon) return null;
-    const kinds = CHOICE_KINDS[asked.question.code];
+    // "The cart is not empty": only a text can be said to be absent, and picking one must not turn the sentence round.
+    const absent = saysNot(asked.source);
+    const kinds = absent ? (['text'] as ChoiceKind[]) : CHOICE_KINDS[asked.question.code];
+    if (absent && !(CHOICE_KINDS[asked.question.code] ?? ['text']).includes('text')) return null;
     const found = closestChoices(asked.question.term || asked.source, { profile, lexicon, locale: written, ...(kinds ? { kinds } : {}) }).filter((choice) => written === locale || choice.kind !== 'field');
     if (found.length === 0) return null;
     const chips = h('div', { class: 'chips', 'data-testid': 'closest' });
     const pick = (choice: Choice) => (): void => {
       // The lists of the builder are in the language of the interface. A sentence in the other one is completed in its own words.
       if (written !== locale) {
-        const step: DraftStep = choice.kind === 'button' ? { kind: 'click', source: '', target: { name: choice.name } } : choice.kind === 'page' ? { kind: 'open', source: '', pageId: choice.pageId ?? '', path: '' } : { kind: 'expectVisible', source: '', text: choice.name };
+        const step: DraftStep = choice.kind === 'button' ? { kind: 'click', source: '', target: { name: choice.name } } : choice.kind === 'page' ? { kind: 'open', source: '', pageId: choice.pageId ?? '', path: '' } : { kind: absent ? 'expectHidden' : 'expectVisible', source: '', text: choice.name };
         return answer(card, asked, { label: choice.name, rewritePart: say(step, written) });
       }
       card.done = true;
@@ -328,7 +331,7 @@ export function createLab(options: LabOptions): HTMLElement {
       const kept = card.u.parts.flatMap((part) => (part.status === 'ok' ? part.steps : []));
       state.mode = 'pick';
       renderComposer();
-      builder.load(kept, { kind: CHOICE_STEP[choice.kind], name: choice.pageId ?? choice.name });
+      builder.load(kept, { kind: absent ? 'nosee' : CHOICE_STEP[choice.kind], name: choice.pageId ?? choice.name });
       renderChat();
       builder.element.scrollIntoView({ block: 'nearest' });
     };

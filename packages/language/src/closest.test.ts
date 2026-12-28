@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AppProfile } from '@qa/core';
 import { closestChoices } from './closest';
+import { saysNot } from './understand';
 import type { Lexicon } from './lexicon';
 import { testFromSteps } from './direct';
 
@@ -55,6 +56,18 @@ describe('closestChoices', () => {
     expect(got.every((choice) => choice.kind === 'button')).toBe(true);
     expect(got[0]?.name).toBe('Travel books');
   });
+});
+
+describe('saysNot', () => {
+  it.each([
+    ['check the cart is not empty', true],
+    ['تأكد إن السلة مو فاضية', true],
+    ['check that the banner is gone', true],
+    ['check that the banner is not hidden', false],
+    ['check the cart is empty', false],
+    ['تأكد إن السلة فاضية', false],
+    ['check that "not empty" is visible', false],
+  ] as const)('%s', (text, not) => expect(saysNot(text)).toBe(not));
 });
 
 describe('testFromSteps', () => {

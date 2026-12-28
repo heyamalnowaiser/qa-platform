@@ -902,6 +902,12 @@ function splitFieldLast(ctx: Ctx, words: Token[], names: readonly string[] | und
 
 /* ---------- Checks ---------- */
 
+/** Is something said to be absent here ("the cart is not empty", but not "is not hidden")? What is picked for such words must not turn them round. */
+export function saysNot(text: string): boolean {
+  const words = tokenize(text);
+  return (words.filter(isNot).length % 2 === 1) !== words.some((t) => inSet(WORDS.gone, t));
+}
+
 interface Said {
   tokens: Token[];
   /** It came after "but". */

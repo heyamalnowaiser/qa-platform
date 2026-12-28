@@ -40,3 +40,20 @@ for (const [ui, written] of [['en', 'ar'], ['ar', 'en']] as const) {
     await expect(page.frameLocator('[data-testid="app-frame"]').locator('html')).toHaveAttribute('lang', written);
   });
 }
+
+/** What is picked for "the cart is not empty" is a text that must NOT be there. */
+const NOT_EMPTY = { en: ['Add one item, open the cart and check the cart is not empty', 'Your cart is empty'], ar: ['ضيف منتج وافتح السلة وتأكد إن السلة مو فاضية', 'سلتك فارغة'] } as const;
+for (const [ui, written] of [['en', 'en'], ['ar', 'ar'], ['en', 'ar'], ['ar', 'en']] as const) {
+  test(`${ui}: a text picked for a sentence with "not" in ${written} is looked for as absent`, async ({ page }) => {
+    const [sentence, text] = NOT_EMPTY[written];
+    await openLab(page, ui);
+    await say(page, sentence);
+    await page.getByTestId('closest').getByRole('button').filter({ hasText: `"${text}"` }).click();
+    if (ui === written) {
+      await expect(page.locator('#builder-kind')).toHaveValue('nosee');
+      await page.getByTestId('builder-add').click();
+      await page.getByTestId('builder-run').click();
+    }
+    await expect(page.getByTestId('verdict')).toHaveAttribute('data-result', 'passed', VERDICT_WAIT);
+  });
+}

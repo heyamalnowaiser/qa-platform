@@ -19,7 +19,7 @@ The owner asked for a review of the whole platform. It listed 93 problems. They 
 | Release advice | Old results, changed steps, changed typed values and unreadable work could still give "go" | A result counts only for the test as it is now |
 | Exported code | It read the page by looser rules than the Lab | The same rule in both, held together by tests |
 
-**Round 2: a false "failed" on a healthy site, and things that did not work or hung** (decisions 226 to 242):
+**Round 2: a false "failed" on a healthy site, and things that did not work or hung** (decisions 226 to 243):
 
 | Part | What went wrong before | Now |
 |---|---|---|
