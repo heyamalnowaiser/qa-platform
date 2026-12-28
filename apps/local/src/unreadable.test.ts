@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { TestCase } from '@qa/core';
-import { judgeArabic, judgeLayout } from '@qa/checks';
+import { judgeArabic, judgeLayout, judgeLinks } from '@qa/checks';
 import { stepsMark } from '@qa/proof';
 import { emptyWorkspace, parseWorkspace, type SavedRun, type SavedTest } from '@qa/workspace';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -103,4 +103,15 @@ describe('the Arabic check nobody asked for by name', () => {
 
 it('an API field that must be empty is a real expectation', () => {
   expect(checkOrder({ kinds: ['api'], path: '', api: { status: 200, field: 'error', equals: '' } })?.api).toEqual({ status: 200, field: 'error', equals: '' });
+});
+
+describe('the links check of a page without links', () => {
+  const order = checkOrder({ kinds: ['links'], path: '' });
+  if (!order) throw new Error('no order');
+  const none = { checked: [], foreign: 0, skipped: 0, overLimit: 0 };
+  it('is left out when nobody asked for it by name, and answers when somebody did', () => {
+    expect(doesNotApply({ ...order, unasked: true }, judgeLinks(none), 'links')).toBe(true);
+    expect(doesNotApply(order, judgeLinks(none), 'links')).toBe(false);
+    expect(doesNotApply({ ...order, unasked: true }, judgeLinks({ ...none, skipped: 2 }), 'links')).toBe(false);
+  });
 });
