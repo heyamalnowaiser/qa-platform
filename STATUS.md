@@ -2,11 +2,11 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-28 (Stage 10, part D; see "Stage 10")
+Last updated: 2026-12-28 (Stage 10 accepted by the owner; see "Stage 10")
 
-## Stage 10: hardening and final proof (started 2026-12-27)
+## Stage 10: hardening and final proof (2026-12-27 to 2026-12-28)
 
-No new features. Delivered in four parts, each a pull request of its own. The owner has not accepted the stage.
+No new features. Delivered in four parts, each a pull request of its own. ACCEPTED by the owner on 2026-12-28.
 
 | Part | What | State |
 |---|---|---|
@@ -154,7 +154,7 @@ README, architecture, user guide, later list and this file were rewritten or cor
 | 7 | Stand-out features 1 to 3 | DONE (2026-12-26); no acceptance by the owner is on record; see `docs/HISTORY.md` |
 | 8 | Stand-out features 4 to 6 | DONE (2026-12-26) and ACCEPTED by the owner (2026-12-27); see `docs/HISTORY.md` |
 | 9 | Stand-out features 7 to 10, plus chosen new ideas | DONE and ACCEPTED by the owner (2026-12-27); see `docs/HISTORY.md` |
-| 10 | Hardening and final proof | IN PROGRESS; see "Stage 10" |
+| 10 | Hardening and final proof | DONE and ACCEPTED by the owner (2026-12-28); 10 of 16 targets met on the held-out exam; see "Stage 10" |
 
 ## The owner's choices
 
@@ -186,7 +186,7 @@ On our own cases one is missed: new everyday sentences, 35% of 60, target 95%.
 
 ## Known problems
 
-- **Everyday sentences are often not understood.** The engine asks instead of guessing. Picking steps from the page's own buttons and fields always works.
+- **Everyday sentences are often not understood.** The engine nearly always asks instead of guessing, but not always: on the held-out exam 1 of 120 supported sentences was misread and ran without asking, in all three runs. Picking steps from the page's own buttons and fields always works.
 - **An app slower than 5 seconds** gets "inconclusive" from a check after a click (decision 28). Exploring in the Lab waits 0.8 seconds.
 - **A critical bug that removes or switches off a button ends "blocked"**, not "failed" (decision 195).
 - **Phones: only our own demo app, on an emulator and a simulator.** No real phone was used.
