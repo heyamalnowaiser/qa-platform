@@ -1,3 +1,5 @@
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -22,6 +24,17 @@ describe('the file with the saved work', () => {
     expect(() => store.work('demo')).toThrow();
     expect(() => store.saveWorkspace('demo', '{}')).toThrow();
     expect(readdirSync(home)).toContain('demo-workspace.json');
+  });
+
+  it('a file that another program has open for a moment is waited for, and the save arrives', async () => {
+    const store = new Store(home);
+    const next = JSON.stringify({ ...emptyWorkspace(), glossary: { later: 'kept' } });
+    store.saveWorkspace('demo', JSON.stringify(emptyWorkspace()));
+    const reader = spawn(process.execPath, ['-e', "require('node:fs').openSync(process.argv[1], 'r'); console.log('open'); setTimeout(() => process.exit(), 600)", join(home, 'demo-workspace.json')]);
+    await once(reader.stdout, 'data');
+    store.saveWorkspace('demo', next);
+    expect(store.workspace('demo')).toBe(next);
+    if (reader.exitCode === null) await once(reader, 'exit');
   });
 
   it('gives the text and its mark from one reading', () => {

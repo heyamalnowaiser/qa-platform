@@ -49,11 +49,29 @@ function isSite(value: unknown): value is SiteData {
     && Array.isArray(states) && states.every((state) => isObject(state) && isObject(state.survey) && lists.every((list) => Array.isArray((state.survey as Record<string, unknown>)[list]))) && Array.isArray(transitions);
 }
 
+/** How long a file that is open elsewhere is waited for. */
+const HELD_MS = 3000;
+
+/**
+ * Windows does not let a file be replaced while another program has it open, if only to read it for a moment (a virus
+ * scanner, a folder that is synchronised, a backup). That moment is waited for; it must not cost a save.
+ */
+function replaceFile(temp: string, file: string): void {
+  for (const end = Date.now() + HELD_MS; ; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20)) {
+    try {
+      renameSync(temp, file);
+      return;
+    } catch (error) {
+      if (!['EPERM', 'EACCES', 'EBUSY'].includes((error as NodeJS.ErrnoException).code ?? '') || Date.now() > end) throw error;
+    }
+  }
+}
+
 /** Writes the whole file or nothing: a crash never leaves half a file behind. */
 function writeJson(file: string, value: unknown): void {
   const temp = `${file}.${process.pid}.tmp`;
   writeFileSync(temp, JSON.stringify(value), { encoding: 'utf8', mode: 0o600 });
-  renameSync(temp, file);
+  replaceFile(temp, file);
 }
 
 export class Store {
@@ -155,7 +173,7 @@ export class Store {
     const file = this.workFile(name);
     const temp = `${file}.${process.pid}.tmp`;
     writeFileSync(temp, text, { encoding: 'utf8', mode: 0o600 });
-    renameSync(temp, file);
+    replaceFile(temp, file);
   }
 
   /* ---------- Work done outside the page, waiting to be taken in (see ./inbox) ---------- */

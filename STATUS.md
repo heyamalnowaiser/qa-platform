@@ -19,7 +19,7 @@ The owner asked for a review of the whole platform. It listed 93 problems. They 
 | Release advice | Old results, changed steps, changed typed values and unreadable work could still give "go" | A result counts only for the test as it is now |
 | Exported code | It read the page by looser rules than the Lab | The same rule in both, held together by tests |
 
-**Round 2: a false "failed" on a healthy site, and things that did not work or hung** (decisions 226 to 243):
+**Round 2: a false "failed" on a healthy site, and things that did not work or hung** (decisions 226 to 244):
 
 | Part | What went wrong before | Now |
 |---|---|---|
@@ -29,7 +29,7 @@ The owner asked for a review of the whole platform. It listed 93 problems. They 
 | Our own doing | A dismissed browser question or a stopped request was blamed on the site | Said with the step, and held |
 | Work in the app | Checks were lost on leaving the page, a second start did nothing without a word, some work had no Stop | Work goes on, a refused start is said, everything can be stopped |
 | Language | A sentence in the other language was not understood | It is read in its own language |
-| Local app | Two quick starts, nearby addresses, a damaged file, a sign-in kept for one tab, one password for all tests | Each fixed (decisions 236 to 240) |
+| Local app | Two quick starts, nearby addresses, a damaged file, a sign-in kept for one tab, one password for all tests, a save refused because another program was reading the file | Each fixed (decisions 236 to 240 and 244) |
 
 Round 3 (lost work and the rest) is not opened yet.
 
