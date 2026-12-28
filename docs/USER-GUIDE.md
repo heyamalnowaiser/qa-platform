@@ -200,7 +200,7 @@ Its results are apart from the web and Android results. Most tests are the same 
 
 The live site is the demo. To test a real website, use the local app. It has the same design and runs on your computer only.
 
-**Open it.** Double-click the **QA Platform** icon on the desktop. It opens in your browser at an address that starts with `http://127.0.0.1`. The first opening after an update takes a few seconds longer. (No icon yet? In the project folder run `npm install` once, then `npm run desktop-icon`. `npm run local` opens it without the icon.)
+**Open it.** Double-click the **QA Platform** icon on the desktop. It opens in your browser at an address that starts with `http://127.0.0.1`. The first opening after an update takes a few seconds longer. (No icon yet? In the project folder run `npm install` and `npx playwright install chromium` once, then `npm run desktop-icon`. `npm run local` opens it without the icon.)
 
 **Test a website.**
 
@@ -247,7 +247,7 @@ Good to know:
 
 - **Keyboard only** and going back mid-way work in the **local app** only, on a website you added there. They need a real browser. The page says so.
 - **Nothing is ever sent to a real website this way,** also where you allowed changes. A press that would order, pay, delete or send is not done, so such a test ends in "could not decide".
-- Your test, its last result, its history and its Trust Score stay as they are. What was found stands in the Library, the Report, and the "Tests" sheet of Excel and CSV.
+- Your test, its last result, its history and its Trust Score stay as they are. What was found stands in the Library, the Report, and the "Automated tests" sheet of Excel and CSV.
 - Only the places your test goes through are tried. "Nothing went wrong" does not mean that there is nothing.
 - When you change the steps of the test, the old answers go away. Not for the Android and iOS runs.
 
@@ -274,7 +274,7 @@ Good to know:
 
 - The failure happens **only in the test browser**. Nothing is sent to a real website: a press that would order, pay, delete or send is not done.
 - A press that opens a whole new page is not tried: without a connection the browser shows its own page there, not the app's.
-- Your test, its last result, history, issues and Trust Score stay as they are. What was found stands in the Library, the Report and the "Tests" sheet of Excel and CSV.
+- Your test, its last result, history, issues and Trust Score stay as they are. What was found stands in the Library, the Report and the "Automated tests" sheet of Excel and CSV.
 
 ## The same test in Arabic and in English
 
@@ -293,7 +293,7 @@ Good to know:
 - **Your website must show its language in its address** (like `/en/` or `?lang=en`) or name its other language in its code (`hreflang`). If it does not, the answer is "Not compared", which does not mean "the same".
 - A difference is listed only after it was seen twice, so it takes two to four runs. What could not be compared is listed as well.
 - It cannot tell whether a translation is right or sounds good.
-- Your test, its last result, history, issues and Trust Score stay as they are. A difference makes the release advice "Needs review". It is also in the Report, on the "Tests" sheet of Excel and CSV, on the command line (`twin`) and in MCP.
+- Your test, its last result, history, issues and Trust Score stay as they are. A difference makes the release advice "Needs review". It is also in the Report, on the "Automated tests" sheet of Excel and CSV, on the command line (`twin`) and in MCP.
 - Nothing is sent to a real website: a press that would order, pay, delete or send is not done.
 
 ## After a code change: which tests to run
@@ -355,7 +355,7 @@ It reads in this order:
 
 ## Command line and AI assistants
 
-Both use the engine of the local app, the same rules and the same saved work. They need the project folder and `npm install` once, like the app.
+Both use the engine of the local app, the same rules and the same saved work. They need the project folder, and `npm install` and `npx playwright install chromium` once, like the app.
 
 **Command line.** In the project folder:
 
@@ -408,9 +408,9 @@ The assistant is a program of its own with its own account and cost. QA Platform
 - The requirement rules cannot say whether a requirement is right or forgotten, and they compare two lines only when the words are nearly the same.
 - The public live site tests the two demo apps only; testing any website works from the local app above.
 - The local app explores only the first pages it reaches (8, or 25 on request) and only what a visitor sees. Page names come from titles and link texts and can be clumsy.
-- A site that sends an action with a plain link (a GET request) is not stopped by the request check, only by the check on the button's name.
+- A site that sends an action with a plain link (a GET request) is not stopped by the request check, only when its name or its address reads like an action.
 - The **Weak check** mark covers "a text is visible" checks after a press or typing only. It does not cover "not visible" checks or value checks.
 - A password is kept out of a saved test only when the field is a real password field. A secret typed into an ordinary text field is saved like any other value.
 - Android and iOS tests are recorded in the cloud with our own demo app only (see "Android" and "iOS" above).
 - The command line and the MCP server work on websites only, from this computer: not on the demo apps inside the public page, and not on phones.
-- No real AI (switched off). See the **Coming later** page for the full list.
+- No real AI (switched off). The **Coming later** page lists what is not connected.

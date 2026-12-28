@@ -13,7 +13,9 @@ packages/codegen     Playwright TypeScript generator and reader; Android and iOS
 packages/explorer    walks an app through a Driver and draws its map       (imports core, language)
 packages/scenarios   scenario suggestions from a profile and a map         (imports core, language)
 packages/workspace   the user's saved work: tests, runs, issues, features, manual
-                     cases and sessions; export and import   (imports core, language, scenarios, proof, personas, failures)
+                     cases and sessions; export and import
+                     (imports checks, core, failures, language, personas, proof, scenarios,
+                     situations, twins)
 packages/checks      page checks: what was seen in, verdict out (pure)      (imports core)
 packages/proof       "prove it can fail": which breaks fit a test, what counts as
                      proof, the record that is kept (pure)                 (imports core)
@@ -24,15 +26,24 @@ packages/failures    failure simulation: what was seen while something went wron
 packages/changes     change-aware testing: reads a diff, ties files to pages, chooses tests
                      (pure)                                                (imports nothing)
 packages/advisor     the release advice: what was not tested, the answer, the reasons with
-                     their evidence (pure)    (imports core, workspace, checks, proof, personas, failures)
+                     their evidence (pure)
+                     (imports checks, core, failures, personas, proof, situations, twins,
+                     workspace)
 packages/critic      the requirement critic: rules, findings, known-answer score
                      (pure)                                      (imports core, language)
+packages/situations  must-reach situations: one condition from a sentence, looked for during a
+                     run (pure)                                  (imports core, language)
+packages/twins       twin runs: pairs two pages by structure, compares two languages (pure)
+                     (imports core, proof)
 packages/reports     result words, tables, Excel, CSV, bug reports, words of the
-                     checks, coverage, trend, steadiness, proof in words (imports core, workspace, checks, proof, critic, personas, failures, advisor, changes)
+                     checks, coverage, trend, steadiness, proof in words
+                     (imports advisor, changes, checks, core, critic, failures, personas, proof,
+                     situations, twins, workspace)
 packages/authoring   a test in words and as code, secrets sealed out of it, and the
                      issue a run leaves behind      (imports core, codegen, explorer, language, workspace)
 packages/runner-playwright  the local engine: the Lab's page code inside a real browser,
-                     a Node Driver around it, and the safety rules         (imports core, runner-web)
+                     a Node Driver around it, and the safety rules
+                     (imports checks, core, runner-web)
 packages/runner-mobile  the Android and iOS Drivers: read a screen, find by exact name,
                      speak to a phone through Appium                      (imports core)
 packages/provider-openrouter  AI adapter, switched off, fake-server tests  (imports core)
@@ -279,7 +290,7 @@ test -> FirstRun (remembers the page around each step and where its element stoo
 
 ## Flow of one Lab run
 
-text -> `language.parse` (per clause: understood, or not understood with closest wordings) -> `buildTestCase` (only if every clause was understood) -> `core.runTest` with the in-page `DomDriver` on the demo app iframe (live events drive the Steps tab) -> `Verdict` with evidence -> `codegen.generatePlaywright` (only for a passing run, using the locators the run recorded).
+text -> `language.understand` (per clause: understood, or a question with closest wordings) -> `buildTestCase` (only if every clause was understood) -> `core.runTest` with the in-page `DomDriver` on the demo app iframe (live events drive the Steps tab) -> `Verdict` with evidence -> `codegen.generatePlaywright` (only for a passing run, using the locators the run recorded).
 
 In CI the Lab suite does exactly this through the real UI, saves the generated files, and a second suite runs them unchanged. Results and screenshots from that run are written to `cloud/results.json` and published with the site.
 
@@ -297,9 +308,9 @@ The same engine reads the macro sentences in an app profile, the scenario senten
 - **Explore** (`packages/explorer`): breadth-first over pages, buttons, profile flows and sample inputs through the `Driver` interface. States are merged by their shape with numbers masked. It records transitions, labelled values, messages and findings (a broken flow, a raw error code, a console error). The same code runs in the Lab's frame and in jsdom.
 - **Findings while exploring** come from general checks only (sums, percentages, counts, the chosen item, empty or made-up values, a repeated send, a press that tells nothing, state after a reload), from what the profile says about a flow, or from a comparison with a known-good map when the caller passes one. Each finding has a basis (`general`, `profile`, `known-good`), the steps to see it again and what the screen showed. The shared reading of figures lives in `packages/core/src/figures.ts`.
 - **Scenarios** (`packages/scenarios`): rules over the profile and the map. Every scenario carries a sentence the engine understands, so it runs with one click.
-- **Sync** (`apps/web/src/sync.ts`, `packages/codegen/src/parse.ts`): steps to sentences, steps to code lines, and both back. Differences are computed with a longest-common-subsequence diff.
+- **Sync** (`packages/authoring/src/say.ts`, `packages/codegen/src/parse.ts`): steps to sentences, steps to code lines, and both back. Differences are computed with a longest-common-subsequence diff.
 - **Healing** (`packages/runner-web/src/heal.ts`): a `Driver` wrapper that, when a click or field target is missing, looks at the real screen for the same control by meaning (`meaning.ts`), with the form just filled as evidence of place. When none is clearly the same it presses nothing and lists the candidates.
-- **Workspace** (`apps/web/src/workspace.ts`): glossary, saved tests with their last run, issues and scenario decisions behind `KeyValueStore`.
+- **Workspace** (`packages/workspace/src/workspace.ts`): glossary, saved tests with their last run, issues and scenario decisions behind `KeyValueStore`.
 
 ## Benchmark (`apps/web/src/benchmark`)
 
@@ -320,21 +331,21 @@ Understanding, exploring, scenario suggestions and healing are all rules over th
 - **Bot checks.** A captcha or human check stops the run (`bot-check`). Nothing tries to pass it; the browser does not hide what it is.
 - **The local server** listens on 127.0.0.1 only, checks Host, Origin and Sec-Fetch-Site, requires a per-launch token on every API call, accepts JSON only and sends no CORS headers (`apps/local/src/guard.ts`, unit-tested).
 - **Sign-in on a real site** happens in a visible window where the user types. The session is stored for that site only, on this computer, outside git, with a delete button.
-- **Secrets.** Only demo accounts made for the demo apps are accepted. What is typed into a password field is hidden in every text and picture of the evidence (`core/secrets.ts`, `runner-web/cover.ts`, `runner-playwright/picture.ts`; decisions 59 to 61). A secret scan runs in `npm run check`; GitHub secret scanning and push protection are enabled.
+- **Secrets.** In the Lab only the demo accounts are meant to be used. On a real site the user may type a value of their own; it is used for that run and never saved. What is typed into a password field is hidden in every text and picture of the evidence (`core/secrets.ts`, `runner-web/cover.ts`, `runner-playwright/picture.ts`; decisions 59 to 61). A secret scan runs in `npm run check`; GitHub secret scanning and push protection are enabled.
 - **Page content is data.** Text read from a page is only ever compared, displayed as text, or quoted through an escaping function in generated code. It is never executed or interpreted as an instruction. Evidence snapshots have scripts and event handlers removed and are shown in an iframe with `sandbox=""`.
 - **Generated code.** Every user or page string passes through `quoteJs`; a test proves a hostile title cannot break out of the string.
 - **Site.** A Content-Security-Policy allows only same-origin scripts, frames and requests. There are no third-party requests.
-- **No CAPTCHA bypass**, no credential entry on real sites, no destructive actions.
+- **No CAPTCHA bypass.** On a real site nothing is signed in, sent, bought or deleted unless the user approves that step.
 - **CI.** Minimal permissions (read by default; Pages permissions only on the deploy job), timeouts, actions pinned to commit SHAs, built-in token only, dependency audit.
-- **User control.** Nothing is activated, deleted or released by the product on its own; an activity log is planned with the test library in Stage 2.
+- **User control.** Nothing is activated, deleted or released by the product on its own; there is no activity log; runs, repairs, versions and the strictness ledger are recorded with the saved work.
 
 ## Adding a server later (not in this release)
 
-- **Storage.** The site reads and writes through `KeyValueStore` (`apps/web/src/storage.ts`). A server adapter with the same interface replaces `BrowserStore`; export and import give a migration path.
+- **Storage.** The site reads and writes through `KeyValueStore` (`packages/workspace/src/storage.ts`). A server adapter with the same interface replaces `BrowserStore`; export and import give a migration path.
 - **Sign-in and teams.** Add an auth adapter in front of the storage adapter; project data already carries ids that can be scoped per workspace.
 - **Remote browsers.** A server-side `Driver` (Playwright) implements the same interface the in-page driver does; the UI consumes the same run events.
 - **Billing.** Outside the engine entirely; it would wrap the server API.
 
 ## Roadmap
 
-The ten stages in `docs/SPEC.md` section 11; current state in `STATUS.md`.
+The ten stages are in `docs/SPEC.md` section 11, the current state in `STATUS.md`, the record of each stage in `docs/HISTORY.md`.

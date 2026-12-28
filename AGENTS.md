@@ -33,7 +33,7 @@ Do not open, copy or reuse code, prompts, data or branding from any other projec
 
 ## Held-out benchmark rule (SPEC section 10)
 
-The held-out part of the benchmark is written only in Stage 3, in its own folder (`benchmark/held-out/`), based on the spec and the demo apps' intended behaviour, not on how the engine detects bugs. The Stage 3 session must not change or tune the engine. All other sessions may run it and record the totals, but must never read it, edit it or tune against it.
+The held-out part of the benchmark is written only in Stage 3, in its own folder (`benchmark/held-out/`), based on the spec and the demo apps' intended behaviour, not on how the engine detects bugs. The Stage 3 session must not change or tune the engine. All other sessions may run it and record the totals, but must never read it, edit it or tune against it. Every scored run needs a name the owner allowed, and each name is scored once (decisions 66 and 206). **All allowed runs are used.** Another score needs the owner's yes, and to be fresh evidence it needs new cases.
 
 ## Honesty rules
 

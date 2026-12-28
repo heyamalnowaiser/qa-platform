@@ -141,7 +141,6 @@ th { font-size: 0.78rem; color: var(--muted); }
 .tag { display: inline-block; font-size: 0.72rem; font-weight: 700; background: var(--sunken); color: var(--saffron); border-radius: 6px; padding: 1px 8px; margin-inline: 6px; white-space: nowrap; }
 .later { list-style: none; padding: 0; display: grid; gap: 8px; }
 .later li { padding: 10px 12px; border: 1px dashed var(--line); border-radius: 10px; }
-.later .tag { margin-inline-start: 0; }
 
 .foot { padding: 18px clamp(14px, 3vw, 32px) 28px; color: var(--muted); font-size: 0.85rem; text-align: center; }
 

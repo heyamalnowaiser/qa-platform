@@ -26,14 +26,14 @@ Today: no AI is used anywhere, nothing asks for a key, and Settings shows one "c
 
 The model names and prices in `src/models.ts` were recorded by the adapter's author on 2026-12-24 from OpenRouter's public model list. They have not been checked since and no real request has ever been made, so treat them as unverified until step 1.
 
-When the owner decides she wants it, and only then, these are the steps, in order:
+If the owner decides to switch it on, and only then, these are the steps, in order:
 
 1. **Check the facts again.** Open `https://openrouter.ai/api/v1/models` and confirm the two names in `packages/provider-openrouter/src/models.ts` still exist, still support structured answers, and what they cost. Correct that one file if not. No other file names a model.
-2. **The owner creates her own OpenRouter account and adds credit herself.** Nobody else does this for her and no key is ever pasted into a chat, a file or the repository.
+2. **The owner creates the account and adds credit in person.** Nobody else does this, and no key is ever pasted into a chat, a file or the repository.
 3. **Add the sign-in to the local server** (`apps/local/src/server.ts`): a route that makes a verifier and a state (`createVerifier`, `createState`), opens `authorizeUrl({ callbackUrl: 'http://127.0.0.1:<port>/api/ai/callback', challenge: await challengeFor(verifier), state, limitUsd, expiration })` in the user's browser, and a callback route that checks the state, calls `exchangeCode({ code, verifier })` and puts the answer straight into `new WindowsVault().set(key)`. The key goes nowhere else: not to the page, not to a log, not to disk.
 4. **Build the provider per run**: `new OpenRouterProvider({ vault: new WindowsVault(), budget: new RunBudget(capUsd), secrets })` and hand it to `selectProvider` in `packages/core/src/provider.ts`. `capUsd` is the spending limit for one run; choose a small default (for example 0.25 USD) and show it. A run that reaches the cap continues with rules only.
 5. **Replace the "coming later" card in Settings** (`apps/web/src/settings.ts`) with: a "Sign in to OpenRouter" button, the cap, the model in use, how much the last run spent, and a "Delete the key from this computer" button (`WindowsVault.delete()`).
 6. **Label it.** Anything a model produced is marked "AI" in the interface; anything from rules keeps saying "rule-based". The engine still decides every verdict from evidence; a model's steps pass `validateModelSteps` first, and page text stays data.
-7. **One real smoke test with the owner's own account**, started by her, with the smallest cap. Record the result in `STATUS.md`. Until that test has run, nothing may say that AI works.
+7. **One real smoke test with the owner's own account**, started by the owner, with the smallest cap. Record the result in `STATUS.md`. Until that test has run, nothing may say that AI works.
 8. Update the "Coming later" page (`LATER` in `apps/web/src/i18n.ts`), `STATUS.md` and this file.
 
