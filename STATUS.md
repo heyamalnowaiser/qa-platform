@@ -2,7 +2,7 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-28 (Stage 10, part C; see "Stage 10")
+Last updated: 2026-12-28 (Stage 10, part D; see "Stage 10")
 
 ## Stage 10: hardening and final proof (started 2026-12-27)
 
@@ -13,7 +13,7 @@ No new features. Delivered in four parts, each a pull request of its own. The ow
 | A | Records, security review, known engine gaps | DONE: [pull request 33](https://github.com/heyamalnowaiser/qa-platform/pull/33) |
 | B | Accessibility, performance, everyday use | DONE: [pull request 34](https://github.com/heyamalnowaiser/qa-platform/pull/34), and [36](https://github.com/heyamalnowaiser/qa-platform/pull/36) after its live check |
 | C | Final proof on frozen code | DONE except the 10 iPhone rounds, which are running |
-| D | Documents and handover | not started |
+| D | Documents and handover | DONE with the pull request that carries this line |
 
 ### Part A: what was done
 
@@ -134,6 +134,10 @@ Our own demo app only, on no real phone. Ten rounds show that the results are st
 
 **What part C found in our own checks.** The first publish run after part B failed on the live site: a page that is only filled there had two parts with one name for a screen reader. One test failed by chance, because an id made from the clock held the word it was looking for. Both are fixed, in [pull request 36](https://github.com/heyamalnowaiser/qa-platform/pull/36).
 
+### Part D: documents and handover
+
+README, architecture, user guide, later list and this file were rewritten or corrected, and the record of stages 1 to 9 moved unchanged to [`docs/HISTORY.md`](docs/HISTORY.md). Then an AI agent that had not seen the work read them as a newcomer and compared them with the code. It found seven faults, all corrected. One was on the site: "Coming later" still listed the finished features of Stage 9 as not working.
+
 ## Stages
 
 | # | Stage | State |
@@ -199,6 +203,16 @@ Nothing here is needed today, and nothing here is started. Where each would plug
 - Real AI, for sentences the rules do not understand.
 - The user's own Android or iOS app, and real phones.
 - A server with sign-in, so that several people share the work.
+
+## Branches and worktrees that could be removed
+
+Nothing was deleted; that is the owner's choice. State of 2026-12-28, on GitHub unless it says otherwise.
+
+- **Fully in `main`, nothing is lost by removing them:** every `stage-2…` and `stage-3-…` branch, every `claude/stage-3x…` to `claude/stage-9-part-…` and `claude/stage-9-release-…` branch, `claude/held-out-third-run-9e3151`, `claude/stage-10-final-8a3182`, `claude/stage-10-live-fix`, `claude/stage-10-part-b`, and later `-part-c` and `-part-d`; the phone rounds `android-runs/` `final`, `proof`, `stage-10`, `try`, `try2` to `try4`, `try-shared`, `try-shared2`, `try-stage-10` and `ios-runs/` `final`, `final10`, `rounds10`, `rounds10b`, `stage-10`, `try2`, `try4`, `try5`, `try-stage-10`. On this computer only: `claude/stage-8-critic-8cc577`.
+- **Trials that were never merged; removing them loses only the trial:** `android-runs/try-soak` to `try-soak5`; `ios-runs/` `probe`, `probe2`, `probe3`, `try-intel`, `try1`, `try3`; `claude/stage-9-measure`, `claude/stage-10-measure`, `claude/stage-10-speed`, `claude/stage-10-final-measure`.
+- **Worktrees:** `.claude/worktrees/held-out-third-run-9e3151` (another session's) and `.claude/worktrees/stage-10-final-8a3182` (this stage's), once their sessions are closed.
+
+To see it again: `git branch -r --merged origin/main` and `--no-merged`.
 
 ## Where things are
 
