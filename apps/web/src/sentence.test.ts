@@ -10,6 +10,8 @@ describe('the language a sentence is written in', () => {
     ['تأكد أن "Welcome, Demo" ظاهر', 'en', 'ar'],
     ['اكتب demo@shop.test في Email address', 'ar', 'ar'],
     ['Type سلام in the search box', 'ar', 'en'],
+    ['Login وتأكد إن المجموع 105 ريال', 'ar', 'ar'],
+    ['Login وتأكد إن المجموع 105 ريال', 'en', 'ar'],
     // Nothing but a quoted text, and nothing at all to go by.
     ['"السلة"', 'en', 'ar'],
     ['105', 'ar', 'ar'],
