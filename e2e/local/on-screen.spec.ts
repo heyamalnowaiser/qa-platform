@@ -175,9 +175,12 @@ const all = async <T>(names: string[], work: (name: string) => Promise<T>): Prom
   return out;
 };
 
-test('the engine and the exported code read a page as a person does, and give the same answer', async ({ browser }, info) => {
+// Each case is a run of its own, twice, so they are asked in parts.
+const PARTS = 4;
+for (let part = 0; part < PARTS; part++) test(`the engine and the exported code read a page as a person does, and give the same answer (part ${part + 1} of ${PARTS})`, async ({ browser }, info) => {
+  const cases = Object.entries(CASES).filter((_, at) => at % PARTS === part);
   test.skip(info.project.name !== 'desktop', 'the engine has one browser size of its own');
-  const engine = await all(Object.keys(CASES), async (name): Promise<RunResult> => {
+  const engine = await all(cases.map(([name]) => name), async (name): Promise<RunResult> => {
     const driver = new PlaywrightDriver({ baseUrl: origin, agentSource: AGENT, newContext: () => browser.newContext(), writes: 'allow', timeoutMs: 1500, screenshots: false });
     try {
       return await runTest(testOf(name, CASES[name]!.steps), driver);
@@ -186,7 +189,7 @@ test('the engine and the exported code read a page as a person does, and give th
     }
   });
 
-  const dir = resolve(ROOT, 'e2e/.results/on-screen');
+  const dir = resolve(ROOT, `e2e/.results/on-screen-${part + 1}`);
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   for (const [name, run] of engine) writeFileSync(resolve(dir, `${name}.spec.ts`), generatePlaywright(testOf(name, CASES[name]!.steps), run).code);
@@ -196,9 +199,9 @@ test('the engine and the exported code read a page as a person does, and give th
   const report = JSON.parse(readFileSync(resolve(dir, 'report.json'), 'utf8')) as { suites: Array<{ file: string; specs: Array<{ tests: Array<{ status: string }> }> }> };
   const code = new Map(report.suites.map((suite) => [suite.file.replace(/\.spec\.ts$/, ''), { expected: 'passed', unexpected: 'failed', skipped: 'inconclusive' }[suite.specs[0]?.tests[0]?.status ?? '']]));
 
-  const told = Object.keys(CASES).map((name) => `${name}: engine ${engine.get(name)?.verdict.result}, code ${code.get(name)}`);
-  expect(told).toEqual(Object.entries(CASES).map(([name, one]) => `${name}: engine ${one.want}, code ${one.code ?? one.want}`));
-  expect(engine.get('error-page')?.verdict).toMatchObject({ reason: 'page-in-doubt', cause: null });
+  const told = cases.map(([name]) => `${name}: engine ${engine.get(name)?.verdict.result}, code ${code.get(name)}`);
+  expect(told).toEqual(cases.map(([name, one]) => `${name}: engine ${one.want}, code ${one.code ?? one.want}`));
+  if (engine.has('error-page')) expect(engine.get('error-page')?.verdict).toMatchObject({ reason: 'page-in-doubt', cause: null });
 });
 
 test('an order is never sent a second time to look at a failure again', async ({ browser }, info) => {
