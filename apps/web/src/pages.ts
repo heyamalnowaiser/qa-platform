@@ -32,7 +32,7 @@ import { healBox } from './heals';
 import { trustAbout, trustView } from './trust';
 import { currentProfile, currentProject, lexiconFor, workspace } from './session';
 import { h } from './ui';
-import { exportWorkspace, homeSummary, importWorkspace, picturesOf, savedBugAnswer, type ImportFile, type SavedTest } from './workspace';
+import { exportWorkspace, homeSummary, importWorkspace, picturesOf, savedBugAnswer, speaksFor, standingOf, type ImportFile, type SavedTest } from './workspace';
 
 interface CloudTest {
   title: string;
@@ -163,16 +163,17 @@ export function homePage(locale: Locale, rerender: () => void): HTMLElement {
   const brokenEmpty = summary.broken.tests.length + summary.broken.issues.length === 0;
 
   const needs = h('ul', { class: 'answers' });
-  const { neverRun, unclear, firstManual, manual, byHandOpen, byHandBad, pageChecks } = summary.needsYou;
+  const { neverRun, changed, unclear, firstManual, manual, byHandOpen, byHandBad, pageChecks } = summary.needsYou;
   if (byHandBad.length > 0) needs.append(line(tr('homeByHandBad', { n: byHandBad.length }), byHandBad.map((c) => c.title)));
   if (pageChecks.length > 0) needs.append(h('li', {}, h('strong', {}, h('a', { href: '#/checks', 'data-testid': 'home-page-checks' }, tr('homePageChecks', { n: pageChecks.length })))));
   if (neverRun.length > 0) needs.append(line(tr('homeNeverRun', { n: neverRun.length }), neverRun.map((s) => s.title)));
+  if (changed.length > 0) needs.append(line(tr('homeChanged', { n: changed.length }), changed.map((s) => s.title)));
   if (unclear.length > 0) needs.append(line(tr('homeUnclear', { n: unclear.length }), unclear.map((s) => { const bug = savedBugAnswer(s); return bug ? `${s.title}: ${bugAnswerLabel(locale, bug)}` : s.title; })));
   if (firstManual.length > 0) needs.append(line(tr('homeFirstManual', { n: firstManual.length }), firstManual.map((s) => s.title)));
   if (manual.length > 0) needs.append(line(tr('homeManual', { n: manual.length }), manual.map((s) => s.title)));
   if (byHandOpen.length > 0) needs.append(line(tr('homeByHandOpen', { n: byHandOpen.length }), byHandOpen.map((c) => c.title)));
   if (manual.length + byHandOpen.length + byHandBad.length > 0) needs.append(h('li', {}, h('a', { href: '#/manual' }, tr('mTitle'))));
-  const needsEmpty = pageChecks.length + byHandOpen.length + byHandBad.length + neverRun.length + unclear.length + firstManual.length + manual.length === 0;
+  const needsEmpty = pageChecks.length + byHandOpen.length + byHandBad.length + neverRun.length + changed.length + unclear.length + firstManual.length + manual.length === 0;
 
   const release = h('section', { class: 'answer-card', 'aria-labelledby': 'home-release-title' }, h('h2', { id: 'home-release-title' }, tr('homeRelease')), adviceView(locale, 'home-release', rerender), h('p', { class: 'muted' }, tr('homeCounts', summary.counts)));
 
@@ -358,7 +359,9 @@ export function libraryPage(locale: Locale, base: string, rerender: () => void):
     for (const saved of tests) {
       const run = saved.lastRun;
       const bug = savedBugAnswer(saved);
-      const result = run ? h('span', { class: `pill ${bug ? BUG_TONE[bug] : run.result}`, 'data-result': run.result, ...(bug ? { 'data-bug': bug } : {}) }, bug ? bugAnswerLabel(locale, bug) : resultLabel(locale, run.result)) : h('span', { class: 'pill' }, tr('libNever'));
+      const standing = standingOf(saved);
+      const stale = run && speaksFor(saved, run) === 'no';
+      const result = run && standing === 'changed' ? h('span', { class: 'pill', 'data-result': 'changed' }, tr('libChanged')) : run ? h('span', { class: `pill ${bug ? BUG_TONE[bug] : run.result}`, 'data-result': run.result, ...(bug ? { 'data-bug': bug } : {}) }, bug ? bugAnswerLabel(locale, bug) : resultLabel(locale, run.result)) : h('span', { class: 'pill' }, tr('libNever'));
       const runOne = saved.test.steps.length > 0 ? h('button', { type: 'button', class: 'secondary', 'data-testid': 'library-run' }, tr('libRun')) : null;
       runOne?.addEventListener('click', () => go([saved.test]));
       const actions = h('div', { class: 'chips' });
@@ -376,7 +379,7 @@ export function libraryPage(locale: Locale, base: string, rerender: () => void):
           { 'data-test': saved.id, 'data-ref': `test:${saved.id}` },
           h('td', { dir: 'auto' }, saved.title, h('br'), h('span', { class: 'muted' }, saved.locale === 'ar' ? 'العربية' : 'English')),
           h('td', {}, h('span', { class: 'tag' }, tr(TYPE_LABEL[saved.type])), saved.fromBug ? h('span', { class: 'tag', 'data-testid': 'from-bug', title: bugTitle(locale, saved) }, tr('bgTag')) : null),
-          h('td', {}, result, run ? h('div', { class: 'muted' }, dateText(locale, run.at)) : null, run?.note && run.result !== 'passed' ? h('div', { class: 'muted', dir: 'auto' }, noteText(locale, run.note)) : null, runOne ? h('div', { class: 'chips' }, runOne) : null),
+          h('td', {}, result, run ? h('div', { class: 'muted' }, dateText(locale, run.at)) : null, stale ? h('div', { class: 'muted' }, standing === 'changed' ? tr('libBefore', { result: bug ? bugAnswerLabel(locale, bug) : resultLabel(locale, run.result) }) : tr('libChanged')) : null, run?.note && run.result !== 'passed' ? h('div', { class: 'muted', dir: 'auto' }, noteText(locale, run.note)) : null, runOne ? h('div', { class: 'chips' }, runOne) : null),
           h('td', { 'data-label': tr('pfColumn') }, proof.cell(saved)),
           h('td', { 'data-label': tr('libTries') }, h('div', { class: 'tries' }, ...tries.map(([name, one]) => { const cell = one.cell(saved); return h('div', {}, cell.querySelector('.pill') ? h('span', { class: 'muted' }, tr(name)) : null, cell); }))),
           h('td', { 'data-label': tr('trTitle') }, saved.type === 'automation' && saved.test.steps.length > 0 ? trustView(locale, saved, false) : null),
