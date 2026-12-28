@@ -190,8 +190,8 @@ Its results are apart from the web and Android results. Most tests are the same 
 ## Reading a verdict
 
 - **Passed**: every check held and cites recorded steps.
-- **Failed**: a check did not hold in two attempts. Likely cause: product bug. A value the app does not show at all (no such label, and the value nowhere on the screen) is a failure too.
-- **Inconclusive**: there was nothing to judge, the attempts disagreed, a repair was not accepted yet, or the check needs your judgement.
+- **Failed**: a check did not hold, both times it was looked at. When the test had already sent something (an order, a form), its steps are not done again: the check is looked at twice on the same screen, so nothing is ordered twice. Likely cause: product bug. A value the app does not show at all (no such label, and the value nowhere on the screen) is a failure too.
+- **Inconclusive**: there was nothing to judge, the attempts disagreed, a text was "not visible" only because the page was empty, an error page or a sign-in page, a repair was not accepted yet, or the check needs your judgement.
 - **Blocked**: the test could not continue (a button or field was not found or is switched off, the page did not load, or this platform cannot do the step at all), or the value may be there under another name. The verdict then says which name it saw.
 
 **Passwords in the evidence.** A value typed into a password field is hidden in the evidence, the pictures, the issue reports and the exported code, even when the page prints it back. If the app cannot be sure a picture hides it, there is no picture for that step and the evidence says so. Limits: a value the page changes (reversed, scrambled, only a part of it) or that the site draws inside its own image is not recognised. In the Lab on the public site, the test itself and your own sentence keep what you typed, so use made-up passwords there.
@@ -410,6 +410,9 @@ The assistant is a program of its own with its own account and cost. QA Platform
 - The local app explores only the first pages it reaches (8, or 25 on request) and only what a visitor sees. Page names come from titles and link texts and can be clumsy.
 - A site that sends an action with a plain link (a GET request) is not stopped by the request check, only when its name or its address reads like an action.
 - The **Weak check** mark covers "a text is visible" checks after a press or typing only. It does not cover "not visible" checks or value checks.
+- What a person can see is read from the page's own rules. Text that another layer covers, or that has the same colour as what is behind it, still counts as visible.
+- A clock that did not move before a press, or that moves less than about once a second, can be taken for an answer to that press.
+- "Not visible" right after a page opens watches for two seconds. A message that comes later than that is missed.
 - A password is kept out of a saved test only when the field is a real password field. A secret typed into an ordinary text field is saved like any other value.
 - Android and iOS tests are recorded in the cloud with our own demo app only (see "Android" and "iOS" above).
 - The command line and the MCP server work on websites only, from this computer: not on the demo apps inside the public page, and not on phones.
