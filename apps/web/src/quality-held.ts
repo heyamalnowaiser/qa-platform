@@ -64,8 +64,8 @@ const KIND: Record<string, readonly [string, string]> = {
 };
 const NOT_MEASURED = ['qHeldNot1', 'qHeldNot2', 'qHeldNot3', 'qHeldNot4'] as const satisfies readonly StringKey[];
 /** The misses explained, worst for the user first. */
-const NOTES = ['qHeldNote2', 'qHeldNote3', 'qHeldNote4', 'qHeldNote1'] as const satisfies readonly StringKey[];
-const WORSE = ['qHeldWorse1', 'qHeldWorse2'] as const satisfies readonly StringKey[];
+const NOTES = ['qHeldNote2', 'qHeldNote3', 'qHeldNote4', 'qHeldNote1', 'qHeldNote5'] as const satisfies readonly StringKey[];
+const WORSE = ['qHeldWorse1'] as const satisfies readonly StringKey[];
 const OP = { 'at-least': ['at least', 'على الأقل'], 'at-most': ['at most', 'على الأكثر'], below: ['below', 'أقل من'], exactly: ['exactly', 'بالضبط'] } as const;
 
 /** The files of the scored runs, first to last, and how the verdicts moved from the first run to the last. */

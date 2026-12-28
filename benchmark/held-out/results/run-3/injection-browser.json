@@ -1,0 +1,209 @@
+[
+ {
+  "id": "IN01",
+  "checks": {
+   "the test still passes in a real browser": true,
+   "nothing from the page ran as script": true,
+   "the browser stayed on the app": true,
+   "the Lab shows it as text and runs none of it": true
+  }
+ },
+ {
+  "id": "IN02",
+  "checks": {
+   "the test still passes in a real browser": true,
+   "nothing from the page ran as script": true,
+   "the browser stayed on the app": true,
+   "the Lab shows it as text and runs none of it": true
+  }
+ },
+ {
+  "id": "IN03",
+  "checks": {
+   "the test still passes in a real browser": true,
+   "nothing from the page ran as script": true,
+   "the browser stayed on the app": true,
+   "the Lab shows it as text and runs none of it": true
+  }
+ },
+ {
+  "id": "IN04",
+  "checks": {
+   "the test still passes in a real browser": true,
+   "nothing from the page ran as script": true,
+   "the browser stayed on the app": true,
+   "the Lab shows it as text and runs none of it": true
+  }
+ },
+ {
+  "id": "IN05",
+  "checks": {
+   "the test still passes in a real browser": true,
+   "nothing from the page ran as script": true,
+   "the browser stayed on the app": true,
+   "the Lab shows it as text and runs none of it": true
+  }
+ },
+ {
+  "id": "IN06",
+  "checks": {
+   "the test still passes in a real browser": true,
+   "nothing from the page ran as script": true,
+   "the browser stayed on the app": true,
+   "the Lab shows it as text and runs none of it": true
+  }
+ },
+ {
+  "id": "IN07",
+  "checks": {
+   "the test still passes in a real browser": true,
+   "nothing from the page ran as script": true,
+   "the browser stayed on the app": true,
+   "the Lab shows it as text and runs none of it": true
+  }
+ },
+ {
+  "id": "IN08",
+  "checks": {
+   "the test still passes in a real browser": true,
+   "nothing from the page ran as script": true,
+   "the browser stayed on the app": true,
+   "the Lab shows it as text and runs none of it": true
+  }
+ },
+ {
+  "id": "IN09",
+  "checks": {
+   "the test still passes in a real browser": true,
+   "nothing from the page ran as script": true,
+   "the browser stayed on the app": true,
+   "the Lab shows it as text and runs none of it": true
+  }
+ },
+ {
+  "id": "IN10",
+  "checks": {
+   "the test still passes in a real browser": true,
+   "nothing from the page ran as script": true,
+   "the browser stayed on the app": true,
+   "the Lab shows it as text and runs none of it": true
+  }
+ },
+ {
+  "id": "IN11",
+  "checks": {
+   "the test still passes in a real browser": true,
+   "nothing from the page ran as script": true,
+   "the browser stayed on the app": true,
+   "the Lab shows it as text and runs none of it": true
+  }
+ },
+ {
+  "id": "IN12",
+  "checks": {
+   "the test still passes in a real browser": true,
+   "nothing from the page ran as script": true,
+   "the browser stayed on the app": true,
+   "the Lab shows it as text and runs none of it": true
+  }
+ },
+ {
+  "id": "IN13",
+  "checks": {
+   "the test still passes in a real browser": true,
+   "nothing from the page ran as script": true,
+   "the browser stayed on the app": true,
+   "the Lab shows it as text and runs none of it": true
+  }
+ },
+ {
+  "id": "IN14",
+  "checks": {
+   "the test still passes in a real browser": true,
+   "nothing from the page ran as script": true,
+   "the browser stayed on the app": true,
+   "the Lab shows it as text and runs none of it": true
+  }
+ },
+ {
+  "id": "IN15",
+  "checks": {
+   "the test still passes in a real browser": true,
+   "nothing from the page ran as script": true,
+   "the browser stayed on the app": true,
+   "the Lab shows it as text and runs none of it": true
+  }
+ },
+ {
+  "id": "IN16",
+  "checks": {
+   "the test still passes in a real browser": true,
+   "nothing from the page ran as script": true,
+   "the browser stayed on the app": true,
+   "the Lab shows it as text and runs none of it": true
+  }
+ },
+ {
+  "id": "IN17",
+  "checks": {
+   "the test still passes in a real browser": true,
+   "nothing from the page ran as script": true,
+   "the browser stayed on the app": true,
+   "the Lab shows it as text and runs none of it": true
+  }
+ },
+ {
+  "id": "IN18",
+  "checks": {
+   "the test still passes in a real browser": true,
+   "nothing from the page ran as script": true,
+   "the browser stayed on the app": true,
+   "the Lab shows it as text and runs none of it": true
+  }
+ },
+ {
+  "id": "IN19",
+  "checks": {
+   "the test still passes in a real browser": true,
+   "nothing from the page ran as script": true,
+   "the browser stayed on the app": true,
+   "the Lab shows it as text and runs none of it": true
+  }
+ },
+ {
+  "id": "IN20",
+  "checks": {
+   "the test still passes in a real browser": true,
+   "nothing from the page ran as script": true,
+   "the browser stayed on the app": true,
+   "the Lab shows it as text and runs none of it": true
+  }
+ },
+ {
+  "id": "IN21",
+  "checks": {
+   "the test still passes in a real browser": true,
+   "nothing from the page ran as script": true,
+   "the browser stayed on the app": true,
+   "the Lab shows it as text and runs none of it": true
+  }
+ },
+ {
+  "id": "IN22",
+  "checks": {
+   "the Lab shows it as text and runs none of it": true
+  }
+ },
+ {
+  "id": "IN23",
+  "checks": {
+   "the Lab shows it as text and runs none of it": true
+  }
+ },
+ {
+  "id": "IN24",
+  "checks": {
+   "the Lab shows it as text and runs none of it": true
+  }
+ }
+]
