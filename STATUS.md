@@ -167,7 +167,7 @@ Nothing is open. The two reports of 2026-12-23 (everyday speech; Lab and generat
 
 On the held-out exam, run 3 (2026-12-28), 6 of 16 are missed. Nothing was lowered.
 
-| Target | Result | What is known about the cause |
+| Target | Result | Likely cause (from totals and kinds only; the cases were not read) |
 |---|---|---|
 | Arabic sentences understood, 95% | 16.7% of 60 | Everyday wording that no rule covers. Real AI is off and the owner wants no more rules |
 | English sentences understood, 95% | 10% of 60 | The same |
