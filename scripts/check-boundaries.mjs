@@ -66,7 +66,7 @@ for (const [pkg, allowed] of Object.entries(ALLOWED)) {
     }
     // Text inside quotes is not code that runs here: the code generator writes Playwright
     // scripts that mention `document`, but it never touches a browser itself.
-    const code = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g, "''");
+    const code = text.replace(/String\.raw`[^`]*`/g, "''").replace(/\/\*[\s\S]*?\*\//g, '').replace(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g, "''");
     if (NO_PLATFORM.includes(pkg) && !file.endsWith('.test.ts') && /\b(?:document|window|localStorage)\./.test(code)) {
       problems.push(`${where}: engine package touches browser globals`);
     }

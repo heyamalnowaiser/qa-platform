@@ -190,6 +190,48 @@ describe('a check is never passed on the screen from before the click', () => {
     expect(await d.perform({ id: 'c2', kind: 'expectVisible', source: '', text: 'Total' })).toMatchObject({ status: 'unconfirmed' });
   });
 
+  it('what the page does by itself, like a clock, is no answer to a click', async () => {
+    const d = new DomDriver(host(), { useLayout: false, timeoutMs: 60, pollMs: 10, settleMs: 10, confirmMs: 700 });
+    await d.reset('start');
+    document.body.insertAdjacentHTML('beforeend', '<p id="clock">0</p>');
+    const clock = document.querySelector('#clock')!;
+    const ticking = setInterval(() => (clock.textContent = String(Number(clock.textContent) + 1)), 100);
+    try {
+      await new Promise((done) => setTimeout(done, 250));
+      await d.perform(click('Remove'));
+      expect(await d.perform({ id: 'a', kind: 'expectVisible', source: '', text: 'Total' })).toMatchObject({ status: 'unconfirmed' });
+      // The same page with a button that does answer.
+      [...document.querySelectorAll('button')].find((b) => b.textContent === 'Remove')?.addEventListener('click', () => setTimeout(() => document.body.insertAdjacentHTML('beforeend', '<p>Removed</p>'), 150));
+      await d.perform(click('Remove'));
+      expect(await d.perform({ id: 'b', kind: 'expectVisible', source: '', text: 'Total' })).toMatchObject({ status: 'ok' });
+    } finally {
+      clearInterval(ticking);
+    }
+  });
+
+  it('time in which the whole computer was held up does not make a click silent', async () => {
+    const d = new DomDriver(host(), { useLayout: false, timeoutMs: 60, pollMs: 10, settleMs: 10, confirmMs: 300 });
+    await d.reset('start');
+    [...document.querySelectorAll('button')].find((b) => b.textContent === 'Remove')?.addEventListener('click', () => {
+      setTimeout(() => {
+        const free = Date.now() + 600;
+        while (Date.now() < free);
+      }, 30);
+      setTimeout(() => document.body.insertAdjacentHTML('beforeend', '<p>Removed</p>'), 200);
+    });
+    await d.perform(click('Remove'));
+    expect(await d.perform({ id: 'a', kind: 'expectVisible', source: '', text: 'Total' })).toMatchObject({ status: 'ok' });
+  });
+
+  it('a missing text proves nothing on an empty page', async () => {
+    const d = new DomDriver(host(), { useLayout: false, timeoutMs: 60, pollMs: 10, settleMs: 10 });
+    await d.reset('start');
+    const hidden: Step = { id: 'h', kind: 'expectHidden', source: '', text: 'Payment failed' };
+    expect(await d.perform(hidden)).toMatchObject({ status: 'ok' });
+    document.body.innerHTML = '<div id="root"></div>';
+    expect(await d.perform(hidden)).toMatchObject({ status: 'unconfirmed', note: { code: 'page-blank' } });
+  });
+
   it('a reaction, even a synchronous one, confirms the checks after it; a new start clears a silent click', async () => {
     const h = host();
     const d = new DomDriver(h, { useLayout: false, timeoutMs: 60, pollMs: 10, settleMs: 10, confirmMs: 200 });

@@ -8,7 +8,7 @@ import { DIFF_MAX } from '@qa/changes';
 import { CHECK_KINDS, RUNS_IN, type CheckKind } from '@qa/checks';
 import { hideSecrets, type Locale, type Result } from '@qa/core';
 import { PERSONAS } from '@qa/personas';
-import { bugAnswerLabel, critiqueLines, critiqueOf, critiqueText, failureLines, twinLines, personaLines, requirementLines, resultLabel } from '@qa/reports';
+import { standingLabel, critiqueLines, critiqueOf, critiqueText, failureLines, twinLines, personaLines, requirementLines } from '@qa/reports';
 import { DeskError, type Desk } from './desk';
 import { Busy } from './engine';
 import { EVIDENCE_KEPT } from './evidence';
@@ -37,6 +37,7 @@ const WHY: Record<DeskError['code'], string> = {
   'needs-secret': 'This test types a value that is never saved. The user runs it in the app, or puts the value in the environment of this server (QA_SECRET_<STEP>). Do not ask the user to write it in the chat. Steps:',
   'bad-path': 'That is not a path on this website. Other websites cannot be opened.',
   'action-path': 'Opening that address does something on the site (it signs out, deletes or adds), and this site is for reading only.',
+  unreadable: 'The saved work of this project is there but cannot be read, whole or in part, so nothing can be answered from it: no result, no report and no release advice. This is not "no work" and not a go. Tell the user to open the project in the QA Platform app, which says what is missing. The file was not changed.',
   stopped: 'Stopped before it finished.',
   failed: 'The browser did not finish the job.',
 };
@@ -108,7 +109,7 @@ export function buildMcp(desk: Desk): McpServer {
     guarded(undefined, () => {
       const target = desk.project(input.project);
       const tests = desk.savedTests(target);
-      return answer(...(tests.length === 0 ? ['No test is saved in this project.'] : [fromWebsite(tests.map((one) => `${one.id}: ${one.title} (${one.bug ? bugAnswerLabel(input.language, one.bug) : one.last ? resultLabel(input.language, one.last) : 'never run'})`))]));
+      return answer(...(tests.length === 0 ? ['No test is saved in this project.'] : [fromWebsite(tests.map((one) => `${one.id}: ${one.title} (${one.saved.lastRun ? standingLabel(input.language, one.saved) : 'never run'})`))]));
     }),
   );
 
@@ -232,7 +233,7 @@ export function buildMcp(desk: Desk): McpServer {
     (input, extra) =>
       guarded(extra.signal, async () => {
         const api = input.api;
-        const results = await desk.check(desk.project(input.project), { keepApi: false, ...(input.path === undefined ? {} : { path: input.path }), kinds: input.kinds, size: input.narrow ? 'phone' : 'desktop', locale: input.language, ...(input.kinds.includes('api') ? { api: { status: api?.status ?? 200, ...(api?.contains ? { contains: api.contains } : {}), ...(api?.field ? { field: api.field, ...(api.equals ? { equals: api.equals } : {}) } : {}) } } : {}) });
+        const results = await desk.check(desk.project(input.project), { keepApi: false, ...(input.path === undefined ? {} : { path: input.path }), kinds: input.kinds, size: input.narrow ? 'phone' : 'desktop', locale: input.language, ...(input.kinds.includes('api') ? { api: { status: api?.status ?? 200, ...(api?.contains ? { contains: api.contains } : {}), ...(api?.field ? { field: api.field, ...(api.equals !== undefined ? { equals: api.equals } : {}) } : {}) } } : {}) });
         return answer(...results.map((check) => `${check.kind}: ${check.result}`), ...(results.length < new Set(input.kinds).size ? ['Stopped before every check was done.'] : []), fromWebsite(results.flatMap((check) => checkLines(input.language, check))), ...(results.some((check) => check.kind !== 'api') ? [word(input.language, 'kept')] : []), ...(results.some((check) => check.kind === 'api') ? ['The api check was not kept: it was judged by what you expected, not by what the user expects.'] : []));
       }),
   );

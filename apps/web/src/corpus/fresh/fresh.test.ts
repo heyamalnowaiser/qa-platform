@@ -44,7 +44,9 @@ describe('fresh sentence sets (run once; the first result is the published score
       });
 
       it('never runs a wrong reading by itself', () => {
-        const ran = runSet(set.sentences).filter((o) => o.verdict === 'misread-ran').map((o) => `${o.id} ${o.text}\n      got: ${o.got}\n      why: ${o.why ?? ''}`);
+        // A set that is not scored yet is not shown to anybody, not even by a failing test.
+        const scored = existsSync(firstRunFile(set.name));
+        const ran = runSet(set.sentences).filter((o) => o.verdict === 'misread-ran').map((o) => (scored ? `${o.id} ${o.text}\n      got: ${o.got}\n      why: ${o.why ?? ''}` : 'a sentence of a set that is not scored yet'));
         expect(ran.join('\n')).toBe('');
       });
     });

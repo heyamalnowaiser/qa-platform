@@ -238,9 +238,62 @@ function wantedInstead(shown: string, wanted: string, locale: Locale): string | 
   return null;
 }
 
+/** The end of a sentence. "Dr. Huda" is not one. */
+const SENTENCE_END = /(?<!(?:^|\s)(?:dr|mr|mrs|ms|st|vs|no|e\.g|i\.e|د|أ|م))[.!?؟…]+\s+(?=\S)/giu;
+/** A comma may part a statement of what is there from what should be there. */
+const COMMA = /\s*[,;،؛–—]\s+/gu;
+/** A text or a number that is said to be on the screen. */
+const STATES = /\b(?:shows?|showed|says?|said|displays?|displayed|appears?|appeared|is|are|was|were|gives?|gave|sees?|saw|gets?|got)\b|(?:^|\s)و?(?:[يت]ظهر|[يت]طلع|[يت]كتب|[يت]قول|ظهرت?|طلعت?|مكتوبه?|مكتوبة|ظاهره?|ظاهرة|اشوف|أشوف|يعطيني)(?=\s|$)/iu;
+const statesResult = (words: string): boolean => (QUOTED.test(words) || /[\d\u0660-\u0669]/.test(words)) && STATES.test(words.replace(new RegExp(QUOTED.source, 'g'), ' ')) && !ORDERS_CHECK.test(words.trim());
+
+/** "The cart shows "A" and should show "B"": "should" comes after another stated result, so it does not speak for the whole line. */
+const mixesResults = (words: string): boolean => {
+  const should = EXPECTS.exec(words);
+  return !!should && !/^(?:when|if|after|once|while|لما|لمن|اذا|إذا|لو|بعد)\s/iu.test(words.trim()) && statesResult(words.slice(0, should.index));
+};
+
+/**
+ * "The cart shows "Error 17". It should show "Expired".": "should" speaks for its own sentence only.
+ * Sentences that say it and sentences that do not are parted; so is a stated result before a comma.
+ */
+function sentences(text: string): string[] {
+  const parts: string[] = [];
+  let rest = text;
+  for (let end = outsideQuotes(rest, SENTENCE_END); end; end = outsideQuotes(rest, SENTENCE_END)) {
+    parts.push(rest.slice(0, end.index + end.length));
+    rest = rest.slice(end.index + end.length);
+  }
+  parts.push(rest);
+  const out: string[] = [];
+  for (const part of parts) {
+    const last = out[out.length - 1];
+    if (last !== undefined && EXPECTS.test(last) === EXPECTS.test(part)) out[out.length - 1] = last + part;
+    else out.push(part);
+  }
+  return out.flatMap((part) => {
+    const should = EXPECTS.exec(part);
+    if (!should) return [part];
+    // The last comma before "should" that has a stated result in front of it.
+    let cut = 0;
+    for (let from = 0; ; ) {
+      const comma = outsideQuotes(' '.repeat(from) + part.slice(from), COMMA);
+      if (!comma || comma.index >= should.index) break;
+      from = comma.index + comma.length;
+      const before = part.slice(0, comma.index);
+      if (statesResult(before) && !EXPECTS.test(before)) cut = from;
+    }
+    return cut > 0 ? [part.slice(0, cut).replace(/\s*[,;،؛–—]\s+$/u, ''), part.slice(cut)] : [part];
+  });
+}
+
 /** One line can say two things: "It should say A but it says B". Each half gets its own role. */
 function halves(raw: Raw, locale: Locale): Raw[] {
   if (raw.role === 'title' || raw.role === 'info' || raw.bare) return [raw];
+  if (raw.role === null || raw.role === 'step' || raw.role === 'before') {
+    const parts = sentences(raw.text);
+    // A letter of its own for each part, away from the "b" and "c" of the halves below.
+    if (parts.length > 1) return parts.flatMap((text, i) => halves({ ...raw, id: i === 0 ? raw.id : `${raw.id}${String.fromCharCode(99 + i)}`, text: text.trim() }, locale));
+  }
   const half = (suffix: string, text: string, role: LineRole | null, dropResult = false): Raw => ({ ...raw, id: `${raw.id}${suffix}`, text: text.trim(), role, ...(dropResult ? { dropResult } : {}) });
   const does = raw.role === null || raw.role === 'step' || raw.role === 'before' ? outsideQuotes(raw.text, AND_IT) : null;
   if (does) return [half('', raw.text.slice(0, does.index), raw.role), ...halves({ ...half('c', raw.text.slice(does.index + does.length), null), outcome: true }, locale)];
@@ -514,7 +567,7 @@ export function readReport(given: string, context: ReportContext, answers: Repor
     const results = said.steps.some(checks) || said.stated;
     if (results && !acts) {
       // Only a result. The words say which one it is, or the person does.
-      const which = answer.result ?? (raw.dropResult || HAPPENS.test(raw.text) ? 'actual' : EXPECTS.test(raw.text) || (ORDERS_CHECK.test(raw.text) && !said.stated) ? 'expected' : null);
+      const which = answer.result ?? (raw.dropResult || HAPPENS.test(raw.text) ? 'actual' : mixesResults(raw.text) ? null : EXPECTS.test(raw.text) || (ORDERS_CHECK.test(raw.text) && !said.stated) ? 'expected' : null);
       if (which === null) return asks(line, 'which-result');
       line.role = which;
       if (which === 'actual') {
@@ -525,7 +578,7 @@ export function readReport(given: string, context: ReportContext, answers: Repor
     }
     let steps = said.steps;
     if (results) {
-      const which = answer.result ?? (raw.dropResult || HAPPENS.test(raw.text) ? 'actual' : EXPECTS.test(raw.text) && !said.stated ? 'expected' : null);
+      const which = answer.result ?? (raw.dropResult || HAPPENS.test(raw.text) ? 'actual' : EXPECTS.test(raw.text) && !mixesResults(raw.text) && !said.stated ? 'expected' : null);
       if (which === null) return asks(line, 'which-result');
       if (which === 'actual') {
         collectSaw(raw.text);

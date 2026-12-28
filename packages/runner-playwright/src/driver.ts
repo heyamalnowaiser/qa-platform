@@ -1,11 +1,11 @@
-import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, hideAcross, hideInSurvey, holdsSecret, isActionAddress, QUIET_MS, SETTLE_CAP_MS, unsupportedStep, valueMatches, type Driver, type Evidence, type Locale, type PageLink, type PageSurvey, type Step, type StepObservation, type ValueSpec } from '@qa/core';
+import { CONFIRM_MS, describeValue, HIDDEN_LATE_MS, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, hideAcross, hideInSurvey, holdsSecret, isActionAddress, QUIET_MS, SETTLE_CAP_MS, unsupportedStep, valueMatches, type Driver, type Evidence, type Locale, type PageLink, type PageSurvey, type Step, type StepObservation, type ValueSpec } from '@qa/core';
 import type { BrowserContext, ElementHandle, Page, Request, Route } from '@playwright/test';
 import { demoSends, nothingAsked, cameLate, requestMark, sameAddress, type Asked, type MissingLabel, type NetFailure, type Notice, type TwinPage } from '@qa/runner-web';
 import type { ClickProbe, FieldProbe, PageAgent } from './agent';
 import { AGENT_GLOBAL } from './agent-name';
 import { KeyboardHand } from './keyboard';
 import { PictureTaker } from './picture';
-import { botCheckIn, isAllowedHost, isRead, maskSecrets, maskUrl, riskOfClick, sameSite, type BotSample, type ClickRisk } from './safety';
+import { botCheckIn, isAllowedHost, isRead, isSignInOrOut, maskSecrets, maskUrl, riskOfClick, sameSite, type BotSample, type ClickRisk } from './safety';
 
 /**
  * Runs the shared test model in a real browser, on any address the user names.
@@ -69,6 +69,7 @@ export class PlaywrightDriver implements Driver {
   private readonly timeoutMs: number;
   private readonly pollMs: number;
   private readonly settleMs: number;
+  private readonly lateMs: number;
   private readonly confirmMs: number;
   private readonly quietMs: number;
   private readonly loadMs: number;
@@ -77,6 +78,15 @@ export class PlaywrightDriver implements Driver {
   /** The last press showed no reaction at all: a check that holds now only describes the screen from before it. */
   private silent = false;
   private before = new Set<string>();
+  /** The address that was opened, until something is pressed. */
+  private opened: string | null = null;
+  /** The address on which a check has seen what it looked for. */
+  private vouched: string | null = null;
+  /** Nothing told yet that the page is done: see HIDDEN_LATE_MS. */
+  private early = true;
+  /** The press in hand, or the last one, is one whose data would be there twice if it were made again. */
+  private lasting = false;
+  private sent = false;
   /** Values typed into secret fields, or named as secrets beforehand; they never reach evidence. */
   private readonly typed = new Set<string>();
   private pictures: PictureTaker | null = null;
@@ -120,6 +130,7 @@ export class PlaywrightDriver implements Driver {
     this.timeoutMs = options.timeoutMs ?? 5000;
     this.pollMs = options.pollMs ?? 50;
     this.settleMs = options.settleMs ?? HIDDEN_SETTLE_MS;
+    this.lateMs = options.settleMs ?? HIDDEN_LATE_MS;
     this.confirmMs = options.confirmMs ?? CONFIRM_MS;
     this.quietMs = options.quietMs ?? QUIET_MS;
     this.loadMs = options.loadMs ?? 30_000;
@@ -283,6 +294,11 @@ export class PlaywrightDriver implements Driver {
     }
   }
 
+  /** Signing in and out leaves nothing behind that a second time would double. Every other press that sends data may. */
+  sentData(): boolean {
+    return this.sent;
+  }
+
   /** Every request passes here. Two rules: the address bar stays on the named site, and an unapproved step sends nothing. */
   private async guard(route: Route): Promise<void> {
     const request = route.request();
@@ -308,6 +324,8 @@ export class PlaywrightDriver implements Driver {
           else this.dropped++;
           return await route.abort('blockedbyclient');
         }
+        // A beacon only counts visits. What a page asks for by itself, before any press, is no doing of the test.
+        if (this.lasting && !isRead(request.method()) && request.resourceType() !== 'ping' && (sameSite(url.hostname, this.base.hostname) || ['document', 'fetch', 'xhr'].includes(request.resourceType()))) this.sent = true;
       }
       await route.continue();
     } catch {
@@ -318,6 +336,9 @@ export class PlaywrightDriver implements Driver {
   async reset(startPath: string): Promise<void> {
     await this.close();
     this.silent = false;
+    this.vouched = null;
+    this.lasting = false;
+    this.sent = false;
     this.touched = false;
     this.stops = 0;
     this.gate = 'open';
@@ -371,6 +392,24 @@ export class PlaywrightDriver implements Driver {
     const address = this.url(startPath);
     await this.goto(address);
     this.fresh = address;
+    this.arrived(address);
+  }
+
+  private arrived(address: string): void {
+    this.opened = address;
+    this.early = true;
+    this.lasting = false;
+  }
+
+  /**
+   * A missing text says something only about the page that was asked for. On an empty page, an error page or a
+   * sign-in page that came instead, nothing is there. A check that saw something on this address vouches for it.
+   */
+  private async doubt(text: string): Promise<StepObservation | null> {
+    const here = this.page.url();
+    const trouble = await this.ask<'blank' | 'error-page' | 'sign-in' | null>('doubt', this.opened !== null && !sameAddress(here, this.opened) ? 'yes' : '');
+    if (trouble === null || (trouble !== 'blank' && this.vouched === here)) return null;
+    return { status: 'unconfirmed', note: { code: trouble === 'blank' ? 'page-blank' : trouble === 'sign-in' ? 'page-sign-in' : 'page-error', params: { text } } };
   }
 
   /**
@@ -611,6 +650,9 @@ export class PlaywrightDriver implements Driver {
     this.touch();
     this.left = null;
     this.popups = [];
+    this.opened = null;
+    this.early = false;
+    this.lasting = !isSignInOrOut(name);
     const extra: Pick<Pressed, 'tabs' | 'fact'> = {};
     let reacted: boolean | null = null;
     let late = false;
@@ -774,6 +816,7 @@ export class PlaywrightDriver implements Driver {
       this.finish();
       return { status: 'not-found', locator: probe.locator, note: { code: 'field-not-editable', params: { name: step.target.name, message: maskSecrets(String(error instanceof Error ? error.message : error).split('\n')[0] ?? '', this.typed) } } };
     }
+    this.early = true;
     await sleep(this.quietMs);
     this.finish();
     if (this.blocked.length > 0) return { ...this.writeNote(step.target.name), locator: probe.locator };
@@ -804,6 +847,7 @@ export class PlaywrightDriver implements Driver {
         const address = this.url(step.path);
         if (address !== fresh) await this.goto(address);
         if (this.left) return this.leftNote(maskUrl(step.path));
+        this.arrived(address);
         if ((await this.botCheck()) === 'page') return { status: 'held', note: { code: 'bot-check', params: { where: maskUrl(step.path) } } };
         return { status: 'ok', note: { code: 'opened', params: { path: maskUrl(step.path) } } };
       }
@@ -816,16 +860,20 @@ export class PlaywrightDriver implements Driver {
       case 'expectVisible': {
         const seen = await this.waitFor<true>(async () => ((await this.ask<boolean>('seesText', step.text)) ? true : null));
         if (!seen) return { status: 'check-failed', note: { code: 'text-not-seen', params: { text: step.text } } };
+        this.vouched = this.page.url();
         return this.held({ status: 'ok', locator: { strategy: 'text', text: step.text }, note: { code: 'text-seen', params: { text: step.text } } });
       }
       case 'expectHidden': {
         // The text must stay absent for the whole settle time, so a late message is caught: the Lab's own loop.
-        const deadline = Date.now() + this.settleMs;
+        const deadline = Date.now() + (this.early ? this.lateMs : this.settleMs);
+        this.early = false;
         for (;;) {
           if (await this.ask<boolean>('seesText', step.text)) return { status: 'check-failed', note: { code: 'text-seen-unexpectedly', params: { text: step.text } } };
           if (Date.now() >= deadline) break;
           await sleep(Math.min(HIDDEN_POLL_MS, this.pollMs));
         }
+        const doubt = await this.doubt(step.text);
+        if (doubt) return doubt;
         return this.held({ status: 'ok', locator: { strategy: 'text', text: step.text }, note: { code: 'text-absent', params: { text: step.text } } });
       }
       case 'expectValue': {
@@ -835,6 +883,7 @@ export class PlaywrightDriver implements Driver {
           seen = await this.ask<string | null>('labelled', step.label);
           return seen !== null && valueMatches(seen, step.label, step.expected) ? true : null;
         });
+        if (ok) this.vouched = this.page.url();
         if (ok) return this.held({ status: 'ok', locator: { strategy: 'labelled-value', label: step.label }, note: { code: 'value-matched', params: { label: step.label, expected } } });
         if (seen === null) {
           const { missing, seen: others } = await this.ask<MissingLabel>('missing', JSON.stringify([step.label, step.expected]));

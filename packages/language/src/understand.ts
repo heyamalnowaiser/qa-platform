@@ -187,6 +187,18 @@ function rawOf(tokens: Token[]): string {
 
 const k = (t: Token): string => key(t.norm);
 const inSet = (set: ReadonlySet<string>, t: Token | undefined): boolean => !!t && !t.quote && (set.has(t.norm) || set.has(k(t)));
+/** Any way of saying "not": "isn't", "shouldn't", "neither", "ولا". */
+const isNot = (t: Token | undefined): boolean => inSet(WORDS.not, t) || inSet(WORDS.cant, t) || inSet(WORDS.nor, t) || (!!t && !t.quote && (/^[a-z]+n't$/.test(t.norm) || (/^[\u0648\u0641]/.test(t.norm) && WORDS.negate.has(t.norm.slice(1)))));
+/** A word that says what is seen of a thing, rather than naming it. */
+const saysSeen = (t: Token | undefined): boolean => isNot(t) || inSet(WORDS.gone, t) || inSet(WORDS.shown, t);
+/** Digits, in either script, or an address: a value typed as it is. */
+const valueLike = (t: Token): boolean => /[\d@]/.test(t.norm);
+/** "ويظهر", "وان", "ومو": the attached letter off, when what is left is a word of a check. */
+function offAnd(t: Token): Token {
+  if (t.quote || !/^[\u0648\u0641]/.test(t.norm)) return t;
+  const rest: Token = { ...t, raw: t.raw.slice(1), norm: t.norm.slice(1) };
+  return saysSeen(rest) || inSet(WORDS.that, rest) || inSet(WORDS.modal, rest) || inSet(WORDS.textNoun, rest) ? rest : t;
+}
 const fillerTok = (ctx: Ctx, t: Token | undefined): boolean => !!t && !t.quote && (isFillerWord(t.norm) || ctx.ignore.has(t.norm));
 
 function question(tokens: Token[], code: QuestionCode, term: string, options: QuestionOption[] = [], detail?: string): Part {
@@ -301,6 +313,8 @@ interface Clause {
   fresh: boolean;
   /** This clause was moved in front of that one ("X after Y" does Y first). */
   anchor?: Clause;
+  /** The words that say it comes before what was said earlier. */
+  turned?: Token[];
   /** The order of this clause is a reading, not a certainty: it is confirmed before it runs. */
   unsure?: boolean;
 }
@@ -454,7 +468,14 @@ function segment(input: Token[], ctx: Ctx): Clause[] {
       else if ((t.conj || t.sepBefore) && current.length > 0 && (startsAction(tokens, i, ctx) || (t.conj && namesFlow(ctx, tokens.slice(i, spanEnd(tokens, i)))))) cut(t.conj ? 'and' : 'sep');
       // "log in add two items": a flow name is complete, so the next action word starts a new action.
       // But "after logging in the welcome message should show" is not cut at "should": its subject comes before it.
-      else if (flowEnd >= 0 && i >= flowEnd && current.length > 0 && !fillerTok(ctx, t) && !WORDS.modal.has(t.norm) && !stating && startsAction(tokens, i, ctx)) cut('and');
+      else if (flowEnd >= 0 && i >= flowEnd && current.length > 0 && !fillerTok(ctx, t) && !WORDS.modal.has(t.norm) && !stating && startsAction(tokens, i, ctx)) {
+        // "log in, don't click X": the "don't" goes with what follows it.
+        const own = current.findLastIndex((x) => x.quote || !(fillerTok(ctx, x) || isNot(x) || WORDS.and.has(x.norm))) + 1;
+        const carried = current.slice(own).some(isNot) ? current.slice(own) : [];
+        if (carried.length > 0) current = current.slice(0, own);
+        cut('and');
+        current = carried;
+      }
       if (flowEnd >= 0 && i >= flowEnd && current.length > 0 && WORDS.modal.has(t.norm)) stating = true;
       if (current.every((x) => fillerTok(ctx, x))) {
         const ahead = tokens.slice(i, i + 4).filter((x) => !x.quote);
@@ -516,6 +537,23 @@ function arrange(ctx: Ctx, clauses: Clause[]): Clause[] {
     out.push(clause);
   }
   return out;
+}
+
+const BEFORE_WORD: Record<Locale, string> = { en: 'before', ar: 'قبل' };
+
+/** "add two items, but first log in", "but before that log in": what is said last happens first, and nobody said where exactly. */
+function turnsOrder(ctx: Ctx, clauses: Clause[], at: number): Token[] | null {
+  const clause = clauses[at];
+  const before = clauses[at - 1];
+  if (!clause || !before || !startsAction(clause.tokens, 0, ctx) || !clauses.slice(0, at).some((one) => !isAsking(ctx, one))) return null;
+  const first = clause.tokens[0];
+  if (clause.link === 'before') return first && !first.quote && ['that', 'this', 'ذلك', 'كذا', 'هذا'].includes(first.norm) ? [{ ...first, raw: BEFORE_WORD[ctx.locale], norm: BEFORE_WORD[ctx.locale] }, ...clause.tokens] : null;
+  const lead = clause.tokens.slice(0, clause.tokens.findIndex((t) => !fillerTok(ctx, t)));
+  const tail = first?.sepBefore ? [] : before.tokens.slice(before.tokens.findLastIndex((t) => !fillerTok(ctx, t)) + 1);
+  const run = [...tail, ...lead];
+  const but = run.findIndex((t) => WORDS.but.has(t.norm));
+  if (but >= 0 && run.slice(but + 1).some((t) => WORDS.first.has(t.norm))) return [...tail.slice(but), ...clause.tokens];
+  return at === clauses.length - 1 && lead.some((t) => WORDS.first.has(t.norm)) ? clause.tokens : null;
 }
 
 /** The word before this one names a page. */
@@ -682,11 +720,31 @@ function readyOne(ctx: Ctx, words: Token[], options: string[]): Named | undefine
   return options.length > 1 && ready.length === 1 ? lookup(ctx, words, ready, 'button', 'button').named : undefined;
 }
 
+/** Cut at the joining words, and at every comma or attached "و". */
+function piecesOf(tokens: Token[], joins: (t: Token) => boolean): Token[][] {
+  const out: Token[][] = [[]];
+  for (const t of tokens) {
+    const last = out[out.length - 1] ?? [];
+    if (!t.quote && joins(t)) out.push([]);
+    else if ((t.sepBefore || t.conj) && last.length > 0) out.push([t]);
+    else last.push(t);
+  }
+  return out.filter((piece) => piece.length > 0);
+}
+
 function parseClick(ctx: Ctx, clause: Token[], rest: Token[]): Part {
   const words = strip(ctx, rest, WORDS.towards);
   const quoted = words.find((t) => t.quote);
   const names = ctx.lexicon?.buttons;
   let named: Named | undefined;
+  if (words.filter((t) => t.quote).length > 1) {
+    // "click "A" and "B"": each one is pressed, in that order. Anything less plain is left for the last look at the clause.
+    const pieces = piecesOf(words, (t) => WORDS.and.has(t.norm) || WORDS.then.has(t.norm));
+    if (pieces.every((piece) => piece.length === 1 && piece[0]?.quote)) {
+      const all = pieces.map((piece) => literal(piece[0] as Token, names, 'button'));
+      return { status: 'ok', source: sourceOf(clause), matches: all.map((one) => one.match), steps: all.map((one) => ({ kind: 'click', source: sourceOf(clause), target: { name: one.name } })) };
+    }
+  }
   if (quoted) named = literal(quoted, names, 'button');
   else if (words.length === 0) return question(clause, 'which-button', '', glossaryless(names));
   else if (!names) named = { name: rawOf(words), soft: false, match: { said: rawOf(words), matched: rawOf(words), how: 'as-written', kind: 'button' } };
@@ -755,7 +813,10 @@ function pageOptions(ctx: Ctx, term: string, preferred: string[] = []): Question
 function parseFill(ctx: Ctx, clause: Token[], rest: Token[]): Part {
   const pieces: Token[][] = [[]];
   for (const t of rest) {
-    if (!t.quote && WORDS.and.has(t.norm) && (pieces[pieces.length - 1]?.length ?? 0) > 0) pieces.push([]);
+    const last = pieces[pieces.length - 1] ?? [];
+    if (!t.quote && WORDS.and.has(t.norm) && last.length > 0) pieces.push([]);
+    // "type "a" in "Email", "b" in "Password"": the first pair is complete.
+    else if (t.sepBefore && last.filter((x) => x.quote).length >= 2) pieces.push([t]);
     else pieces[pieces.length - 1]?.push(t);
   }
   if (pieces.length >= 2 && pieces.every((piece) => piece.length > 0)) {
@@ -841,29 +902,173 @@ function splitFieldLast(ctx: Ctx, words: Token[], names: readonly string[] | und
 
 /* ---------- Checks ---------- */
 
-function parseCheck(ctx: Ctx, clause: Token[], rest: Token[]): Part {
-  // "X is visible and Y is hidden": try each half as its own check.
-  const cuts: number[] = [];
+interface Said {
+  tokens: Token[];
+  /** It came after "but". */
+  but: boolean;
+}
+
+/** What is said in front of the thing, and what is said after it. `null`: nothing is said there. */
+function polarity(ctx: Ctx, tokens: Token[]): { front: boolean | null; back: boolean | null } {
+  const light = (t: Token): boolean => !t.quote && (saysSeen(t) || fillerTok(ctx, t) || inSet(WORDS.equals, t) || inSet(WORDS.that, t) || inSet(WORDS.modal, t) || inSet(WORDS.aux, t));
+  const from = tokens.findIndex((t) => !light(t));
+  const to = tokens.findLastIndex((t) => !light(t));
+  const negative = (words: Token[]): boolean => (words.filter(isNot).length % 2 === 1) !== words.some((t) => inSet(WORDS.gone, t));
+  const front = tokens.slice(0, Math.max(0, from));
+  const back = tokens.slice(to + 1);
+  return { front: front.some(saysSeen) ? negative(front) : null, back: back.some((t) => saysSeen(t) || inSet(WORDS.equals, t)) ? negative(back) : null };
+}
+
+/** "A is visible and B is hidden": where one check ends and the next begins. */
+function checkPieces(ctx: Ctx, rest: Token[]): Said[] {
+  const quoted = rest.some((t) => t.quote);
+  const out: Said[] = [{ tokens: [], but: false }];
   rest.forEach((t, i) => {
-    if (i > 0 && i < rest.length - 1 && !t.quote && (WORDS.and.has(t.norm) || (hasArabic(t.norm) && t.norm.startsWith('و') && t.norm.length > 3 && /^(?:ال|لل)/.test(t.norm.slice(1))))) cuts.push(i);
+    const last = out[out.length - 1] as Said;
+    const inside = i > 0 && i < rest.length - 1 && !t.quote;
+    if (inside && WORDS.and.has(t.norm)) out.push({ tokens: [], but: false });
+    else if (inside && hasArabic(t.norm) && t.norm.startsWith('و') && t.norm.length > 3 && /^(?:ال|لل)/.test(t.norm.slice(1))) out.push({ tokens: [{ ...t, raw: t.raw.slice(1), norm: t.norm.slice(1) }], but: false });
+    else if (!quoted) last.tokens.push(t);
+    // Around quoted texts a comma, "but", "nor" and an attached "و" part them as well.
+    else if (inside && WORDS.but.has(t.norm)) out.push({ tokens: [], but: true });
+    else if (i > 0 && (t.sepBefore || t.conj || inSet(WORDS.nor, t) || offAnd(t) !== t)) out.push({ tokens: [offAnd(t)], but: false });
+    else last.tokens.push(t);
   });
-  if (cuts.length > 0) {
-    const pieces: Token[][] = [];
-    let from = 0;
-    for (const at of cuts) {
-      pieces.push(rest.slice(from, at));
-      const t = rest[at];
-      from = t && WORDS.and.has(t.norm) ? at + 1 : at;
-      if (t && !WORDS.and.has(t.norm)) rest = rest.map((x, i) => (i === at ? { ...x, raw: x.raw.slice(1), norm: x.norm.slice(1) } : x));
+  // A stretch that names nothing (", is visible") belongs to what stands before it.
+  const pieces: Said[] = [];
+  for (const piece of out) {
+    if (piece.tokens.length === 0) {
+      const before = pieces[pieces.length - 1];
+      if (piece.but && before) before.but ||= false;
+      continue;
     }
-    pieces.push(rest.slice(from));
-    const parts = pieces.map((piece) => checkOne(ctx, clause, piece));
+    // "In the cart, "X" is visible": a place, not one more thing to look for.
+    const names = (words: Token[]): boolean => !(!words.some((t) => t.quote) && (inSet(WORDS.into, words[0]) || inSet(WORDS.towards, words[0]))) && words.some((t) => t.quote || !(saysSeen(t) || fillerTok(ctx, t) || inSet(WORDS.equals, t) || inSet(WORDS.that, t) || inSet(WORDS.modal, t) || inSet(WORDS.aux, t) || inSet(WORDS.then, t) || inSet(WORDS.after, t)));
+    const before = pieces[pieces.length - 1];
+    if (quoted && before && (!names(piece.tokens) || !names(before.tokens))) before.tokens.push(...piece.tokens);
+    else pieces.push(piece);
+  }
+  return pieces;
+}
+
+/** Whether a piece that says nothing about itself is meant as "not there". Null when nobody can tell. */
+function borrowed(ctx: Ctx, pieces: Said[], at: number): boolean | null {
+  // ""A", "B" and "C" are not visible": what follows the last one is about all of them.
+  for (const next of pieces.slice(at + 1)) {
+    // ""Total" and "Subtotal" are 150": a value is not something to borrow in silence.
+    if (next.tokens.some((t) => !t.quote && numberOf(t.norm) !== null)) return null;
+    const said = polarity(ctx, next.tokens).back;
+    if (said !== null) return said;
+  }
+  // "I should not see "A" and "B"": what stands in front of the first one is about all of them.
+  for (let i = at - 1; i >= 0; i--) {
+    const { front, back } = polarity(ctx, pieces[i]?.tokens ?? []);
+    if (front !== null) return front && pieces.slice(i + 1, at + 1).some((one) => one.but) ? null : front;
+    if (back !== null) return back ? null : false;
+  }
+  return false;
+}
+
+function parseCheck(ctx: Ctx, clause: Token[], given: Token[]): Part {
+  let rest = given;
+  // "both "A" and "B"": the number is how many are named. "Not both" is something no check can say.
+  const quotes = rest.filter((t) => t.quote).length;
+  const both = quotes > 1 ? rest.filter((t) => !t.quote && numberWord(t.norm) === quotes) : [];
+  if (both.length > 0) {
+    if (rest.some(isNot)) return question(clause, 'no-action', sourceOf(clause));
+    rest = rest.filter((t) => !both.includes(t));
+  }
+  // "X is visible and Y is hidden": try each half as its own check.
+  const pieces = checkPieces(ctx, rest);
+  // "log in, "Welcome" should be visible": something to do stands in front, so this is no list of checks.
+  const opens = clause.find((t) => !fillerTok(ctx, t));
+  const ordered = !!opens && !opens.quote && ['CHECK', 'SEE'].includes(verbAt([opens.norm, ...clause.slice(clause.indexOf(opens) + 1).map((t) => (t.quote ? '\u0000' : t.norm))], 0)?.cls ?? '');
+  if (quotes > 0 && !ordered && pieces.some(({ tokens }) => !tokens.some((t) => t.quote) && startsAction(tokens, 0, ctx) && polarity(ctx, tokens).back === null)) return question(clause, 'no-action', sourceOf(clause));
+  if (pieces.length > 1) {
+    const parts = pieces.map(({ tokens }, i): Part => {
+      const part = checkOne(ctx, clause, tokens);
+      const { front, back } = polarity(ctx, tokens);
+      if (part.status !== 'ok' || front !== null || back !== null || part.steps.some((step) => step.kind === 'expectValue')) return part;
+      const negative = borrowed(ctx, pieces, i);
+      // Words nobody quoted, with nothing said about them, are a guess at best: next to quoted texts that asks.
+      if (negative === null || (quotes > 0 && softMatch(part))) return question(clause, 'no-action', sourceOf(clause));
+      return negative ? { ...part, steps: part.steps.map((step) => (step.kind === 'expectVisible' ? { ...step, kind: 'expectHidden' as const } : step)) } : part;
+    });
     if (parts.every((p) => p.status === 'ok' && !p.observe)) {
       const ok = parts as Array<Extract<Part, { status: 'ok' }>>;
-      return { status: 'ok', source: sourceOf(clause), steps: ok.flatMap((p) => p.steps), matches: ok.flatMap((p) => p.matches) };
+      return { status: 'ok', source: sourceOf(clause), steps: ok.flatMap((p) => p.steps), matches: ok.flatMap((p) => p.matches), ...(ok.some((p) => p.guess) ? { guess: true } : {}) };
     }
   }
   return checkOne(ctx, clause, rest);
+}
+
+/** What a value should be: a number with its unit when it is one, else the text as written. */
+function specOf(value: Token, unit: Token | undefined): ValueSpec {
+  if (!value.quote) return valueSpec(value, unit);
+  const spoken = tokenize(value.raw);
+  const [first, second] = spoken;
+  return first && numberOf(first.norm) !== null && spoken.length <= 2 ? valueSpec(first, second && isKnownUnit(second.raw) ? second : undefined) : { text: value.raw };
+}
+
+/** ""Total" is 150", ""Total" shows "150 SAR"": a quoted label and its value, with nothing else said. */
+function quotedValue(ctx: Ctx, clause: Token[], tokens: Token[]): Part {
+  const ask = (): Part => question(clause, 'no-action', sourceOf(clause));
+  const at = tokens.findIndex((t) => t.quote);
+  const valueAt = tokens.findIndex((t, i) => i > at && (t.quote || numberOf(t.norm) !== null));
+  const [label, value] = [tokens[at], tokens[valueAt]];
+  if (!label || !value) return ask();
+  const next = tokens[valueAt + 1];
+  const unit = !value.quote && next && !next.quote && isKnownUnit(next.raw) ? next : undefined;
+  const ties = (t: Token): boolean => !t.quote && (inSet(WORDS.equals, t) || inSet(WORDS.shown, t));
+  const around = tokens.filter((t) => t !== label && t !== value && t !== unit);
+  const negative = around.filter((t) => isNot(t) || inSet(WORDS.gone, t));
+  const more = around.filter((t) => !(negative.includes(t) || ties(t) || (!t.quote && numberOf(t.norm) === null && (fillerTok(ctx, t) || inSet(WORDS.that, t) || inSet(WORDS.modal, t) || inSet(WORDS.aux, t) || inSet(WORDS.textNoun, t) || inSet(WORDS.into, t)))));
+  if (more.length > 0) {
+    // "in the cart "Total" is 150": where it is, and nothing else.
+    const place = more.some((t) => t.quote || numberOf(t.norm) !== null) ? undefined : findPage(ctx, more);
+    if (!place?.pageId || place.match?.how === 'partial' || startsAction(more, 0, ctx)) return ask();
+  }
+  if (value.quote && !tokens.slice(at + 1, valueAt).some(ties)) return ask();
+  if (negative.length > 0) return question(clause, 'unsupported-check', sourceOf(clause));
+  const labels = ctx.lexicon?.valueLabels;
+  const found = labels ? lookup(ctx, [label], labels, 'label', 'label') : undefined;
+  const sure = found?.named && (found.named.match.how === 'exact' || found.named.match.how === 'glossary') ? found.named : undefined;
+  if (labels && !sure) return question(clause, 'which-label', label.raw, glossaryOptions(ctx, label.raw, 'label', [...new Set([...(found?.named ? [found.named.name] : []), ...(found?.options ?? []), ...labels])]));
+  const named = sure ?? literal(label, undefined, 'label');
+  const source = sourceOf(clause);
+  return { status: 'ok', source, matches: [named.match], steps: [{ kind: 'expectValue', source, label: named.name, expected: specOf(value, unit) }] };
+}
+
+/** "للمستخدم" is "ل" + "المستخدم". */
+const SUBJECTS = new Set([...WORDS.subject].map(key));
+/** "no longer", "not anymore": still only "not". */
+const LONGER = new Set(['longer', 'anymore', 'عاد']);
+
+/**
+ * The words around one quoted text that a look for this text does not cover: "disabled", "twice", "above".
+ * What only describes it ("the welcome message") or says where it is ("the cart should say") is covered.
+ */
+function beyondText(ctx: Ctx, tokens: Token[]): 'none' | 'maybe' | 'more' {
+  const at = tokens.findIndex((t) => t.quote);
+  const known = (t: Token): boolean =>
+    t.quote || saysSeen(t) || inSet(WORDS.that, t) || inSet(WORDS.equals, t) || inSet(WORDS.textNoun, t) || inSet(WORDS.subject, t) || inSet(WORDS.system, t) || inSet(WORDS.aux, t) || inSet(WORDS.modal, t) || inSet(WORDS.into, t) || inSet(WORDS.towards, t) || inSet(WORDS.and, t) || inSet(WORDS.receive, t) || inSet(WORDS.again, t) || inSet(WORDS.then, t) || (inSet(WORDS.after, t) && t.norm !== 'once') || alternatives(t.norm).some((form) => SUBJECTS.has(form)) || LONGER.has(t.norm) || ['CHECK', 'SEE'].includes(verbAt([t.norm], 0)?.cls ?? '') || fillerTok(ctx, t);
+  const names = (t: Token): boolean => inSet(WORDS.textNoun, t) || inSet(WORDS.fails, t);
+  // "the welcome message "X"", "رسالة الترحيب "X"": the words next to the noun, up to a comma or a word of the check.
+  let from = at;
+  while (from > 0 && !tokens[from]?.sepBefore && !saysSeen(tokens[from - 1]) && !inSet(WORDS.equals, tokens[from - 1])) from--;
+  const run = tokens.slice(from, at);
+  const describes = run.some(names);
+  const orders = run.some((t) => ['CLICK', 'FILL', 'NAV', 'ENTER'].includes(verbAt([t.norm], 0)?.cls ?? ''));
+  const extra = tokens.filter((t, i) => (!known(t) || (i > at && t.norm === 'once')) && !(describes && !orders && i >= from && i < at));
+  if (extra.length > 0) {
+    const place = findPage(ctx, extra);
+    const start = tokens.indexOf(extra[0] as Token);
+    const near = tokens.slice(0, start).findLast((t) => !fillerTok(ctx, t) || inSet(WORDS.towards, t));
+    const located = !startsAction(extra, 0, ctx) || inSet(WORDS.into, near) || inSet(WORDS.towards, near) || inSet(WORDS.withValue, near);
+    return place.pageId && place.match?.how !== 'partial' && located ? 'none' : 'more';
+  }
+  // "the login error message": a flow is named inside the description. It is shown and confirmed.
+  return run.some((t, i) => !fillerTok(ctx, t) && startsAction(run, i, ctx)) ? 'maybe' : 'none';
 }
 
 function checkOne(ctx: Ctx, clause: Token[], tokens: Token[]): Part {
@@ -881,12 +1086,12 @@ function checkOne(ctx: Ctx, clause: Token[], tokens: Token[]): Part {
   for (; a < b; a++) {
     const t = tokens[a];
     if (!t || t.quote) break;
-    if (!(inSet(WORDS.not, t) || inSet(WORDS.gone, t) || inSet(WORDS.shown, t) || inSet(WORDS.that, t) || fillerTok(ctx, t) || inSet(WORDS.textNoun, t) || inSet(WORDS.equals, t))) break;
+    if (!(isNot(t) || inSet(WORDS.gone, t) || inSet(WORDS.shown, t) || inSet(WORDS.that, t) || fillerTok(ctx, t) || inSet(WORDS.textNoun, t) || inSet(WORDS.equals, t))) break;
   }
   for (; b > a; b--) {
     const t = tokens[b - 1];
     if (!t || t.quote) break;
-    if (!(inSet(WORDS.not, t) || inSet(WORDS.gone, t) || inSet(WORDS.shown, t) || fillerTok(ctx, t) || inSet(WORDS.equals, t))) break;
+    if (!(isNot(t) || inSet(WORDS.gone, t) || inSet(WORDS.shown, t) || fillerTok(ctx, t) || inSet(WORDS.equals, t))) break;
   }
   // Words like "not", "please" or "found" may belong to the app's own text ("Coupon not found").
   // So before trusting the peel, look for the longest stretch that is exactly a text the app shows.
@@ -906,13 +1111,16 @@ function checkOne(ctx: Ctx, clause: Token[], tokens: Token[]): Part {
       }
     }
   }
-  let negative = false;
-  let sawShown = false;
-  for (const t of [...tokens.slice(0, a), ...tokens.slice(b)]) {
-    if (inSet(WORDS.not, t)) negative = true;
-    else if (inSet(WORDS.gone, t)) negative = sawShown = true;
-    else if (inSet(WORDS.shown, t)) sawShown = true;
-  }
+  const quotes = tokens.filter((t) => t.quote).length;
+  // Next to a quoted text every other word is about it, so none of them is a part of its name.
+  const around = quotes > 0 ? plain : [...tokens.slice(0, a), ...tokens.slice(b)];
+  const nots = around.filter(isNot).length;
+  const gone = around.some((t) => inSet(WORDS.gone, t));
+  if (nots > 1) return question(clause, 'no-action', sourceOf(clause));
+  // "is not hidden" is "is visible".
+  const negative = (nots === 1) !== gone;
+  const sawShown = gone || around.some((t) => inSet(WORDS.shown, t));
+  if (ctx.depth === 0 && (quotes > 1 || (quotes === 1 && plain.some((t) => numberOf(t.norm) !== null)))) return quotedValue(ctx, clause, tokens);
   // If peeling ate everything, the "filler" words were the subject ("check that Account is visible").
   let middle = tokens.slice(a, b);
   if (middle.length === 0) middle = tokens.filter((t) => t.quote || !(inSet(WORDS.that, t) || inSet(WORDS.not, t) || inSet(WORDS.gone, t) || inSet(WORDS.shown, t) || inSet(WORDS.equals, t)));
@@ -935,7 +1143,7 @@ function checkOne(ctx: Ctx, clause: Token[], tokens: Token[]): Part {
     const at = valueToken ? middle.indexOf(valueToken) : -1;
     const next = middle[at + 1];
     const unit = numberAt >= 0 && next && !next.quote && isKnownUnit(next.raw) ? next : undefined;
-    const isLabelWord = (t: Token): boolean => t !== valueToken && t !== unit && !t.quote && !fillerTok(ctx, t) && !inSet(WORDS.equals, t) && !inSet(WORDS.that, t) && !inSet(WORDS.textNoun, t);
+    const isLabelWord = (t: Token): boolean => t !== valueToken && t !== unit && !t.quote && !fillerTok(ctx, t) && !inSet(WORDS.equals, t) && !inSet(WORDS.that, t) && !inSet(WORDS.textNoun, t) && !(quoted && (inSet(WORDS.modal, t) || inSet(WORDS.after, t) || inSet(WORDS.then, t)));
     let labelWords = middle.slice(0, at).filter(isLabelWord);
     if (labelWords.length === 0) labelWords = middle.slice(at + (unit ? 2 : 1)).filter(isLabelWord);
     if (labelWords.length > 0 && valueToken) {
@@ -949,13 +1157,7 @@ function checkOne(ctx: Ctx, clause: Token[], tokens: Token[]): Part {
       } else named = { name: rawOf(labelWords), soft: false, match: { said: rawOf(labelWords), matched: rawOf(labelWords), how: 'as-written', kind: 'label' } };
       if (named) {
         if (negative) return question(clause, 'unsupported-check', rawOf(middle));
-        const spoken = valueToken.quote ? tokenize(valueToken.raw) : [];
-        const quotedNumber = spoken[0] ? numberOf(spoken[0].norm) : null;
-        let expected: ValueSpec;
-        if (numberAt >= 0) expected = valueSpec(valueToken, unit);
-        else if (quotedNumber !== null && spoken.length <= 2) expected = valueSpec(spoken[0] as Token, spoken[1] && isKnownUnit(spoken[1].raw) ? spoken[1] : undefined);
-        else expected = { text: valueToken.raw };
-        const first: OkPart = { status: 'ok', source, matches: [named.match], steps: [{ kind: 'expectValue', source, label: named.name, expected }] };
+        const first: OkPart = { status: 'ok', source, matches: [named.match], steps: [{ kind: 'expectValue', source, label: named.name, expected: specOf(valueToken, unit) }] };
         // "the count must be 1 and the fees 150 SAR": what follows the value is a second check, never words to drop.
         const labelFirst = middle.slice(0, at).some(isLabelWord);
         let tail = labelFirst ? middle.slice(at + (unit ? 2 : 1)) : [];
@@ -984,7 +1186,13 @@ function checkOne(ctx: Ctx, clause: Token[], tokens: Token[]): Part {
     }
   }
   /* A text that is (or is not) on the screen. */
-  if (quoted) return visibility(source, literal(quoted, texts, 'text'), negative);
+  if (quoted) {
+    const beyond = ctx.depth === 0 ? beyondText(ctx, tokens) : 'none';
+    if (beyond === 'more') return question(clause, 'no-action', sourceOf(clause));
+    const part = visibility(source, literal(quoted, texts, 'text'), negative);
+    if (beyond === 'maybe' && part.status === 'ok') part.guess = true;
+    return part;
+  }
   const words = middle.filter((t) => !fillerTok(ctx, t) || middle.length <= 2);
   if (words.length === 0) return judged ? vague() : question(clause, 'which-text', '');
   if (!texts) {
@@ -1084,7 +1292,7 @@ const RIGHT = new Set(['صحيح', 'صحيحه', 'صح', 'الصح', 'الصحي
 function modifiers(tokens: Token[]): Modifier[] {
   const out: Modifier[] = [];
   // "the coupon save10 in lowercase": the value is already written the way it is meant.
-  const written = tokens.some((t) => t.quote || /[\d@]/.test(t.raw));
+  const written = tokens.some((t) => t.quote || valueLike(t));
   tokens.forEach((t, i) => {
     if (t.quote) return;
     const next = tokens[i + 1];
@@ -1120,7 +1328,7 @@ function fieldMentions(macro: Prepared, tokens: Token[]): Array<{ field: string;
       span.forEach((t) => used.add(t));
       const mention: { field: string; tokens: Token[]; given?: Token } = { field: res.best.name, tokens: span };
       const after = tokens[end];
-      if (after && (after.quote || /[\d@]/.test(after.raw))) mention.given = after;
+      if (after && (after.quote || valueLike(after))) mention.given = after;
       out.push(mention);
     }
   }
@@ -1243,8 +1451,8 @@ function runMacro(ctx: Ctx, clause: Token[], tokens: Token[], macro: Prepared, p
   if (mods.length === 0) {
     const shape = (value: string): string => (value.includes('@') ? 'mail' : /^\d+$/.test(value) ? `digits${value.length}` : /^\d/.test(value) ? 'number' : 'text');
     for (const t of tokens) {
-      if (consumed.has(t) || !(t.quote || /[\d@]/.test(t.raw))) continue;
-      const fits = [...new Set(macro.fills.filter((f) => shape(f.value) === shape(t.raw) && !overrides.has(f.field)).map((f) => f.field))];
+      if (consumed.has(t) || !(t.quote || valueLike(t))) continue;
+      const fits = [...new Set(macro.fills.filter((f) => shape(f.value) === shape(t.quote ? t.raw : t.norm) && !overrides.has(f.field)).map((f) => f.field))];
       const field = fits.length === 1 ? fits[0] : undefined;
       if (!field || phrase?.hasCount) continue;
       overrides.set(field, t.raw);
@@ -1257,7 +1465,8 @@ function runMacro(ctx: Ctx, clause: Token[], tokens: Token[], macro: Prepared, p
   const quotedExtra = tokens.filter((t) => t.quote && !consumed.has(t));
   if (unknown.length > 0 || quotedExtra.length > 0) {
     const term = rawOf([...unknown, ...quotedExtra]);
-    const options: QuestionOption[] = unknown.length > 0 && quotedExtra.length === 0 ? [{ label: term, glossary: { term: unknown.map((t) => t.raw).join(' '), locale: ctx.locale, kind: 'ignore', value: '' } }] : [];
+    // "Not" is never a word to ignore.
+    const options: QuestionOption[] = unknown.length > 0 && quotedExtra.length === 0 && !unknown.some(isNot) ? [{ label: term, glossary: { term: unknown.map((t) => t.raw).join(' '), locale: ctx.locale, kind: 'ignore', value: '' } }] : [];
     return question(clause, 'unknown-words', term, options);
   }
   const steps = expandMacro(ctx, macro, count ?? 1, source, overrides);
@@ -1438,7 +1647,7 @@ function saysMore(ctx: Ctx, tokens: Token[]): boolean {
 function codeLike(ctx: Ctx, t: Token): boolean {
   if (t.quote) return true;
   if (/@/.test(t.raw)) return true;
-  if (/\d/.test(t.raw) && /[A-Za-z]/.test(t.raw)) return true;
+  if (/\d/.test(t.norm) && /[A-Za-z]/.test(t.raw)) return true;
   return /^[A-Z]{3,}$/.test(t.raw) && !isKnownUnit(t.raw) && !ctx.known.has(key(t.norm)) && !KNOWN_WORDS.has(key(t.norm));
 }
 
@@ -1767,7 +1976,7 @@ function interpretAny(clause: Token[], ctx: Ctx, reading: Reading = {}): Interpr
     }
     case 'ENTER': {
       // "ادخل" can mean go into a page, type a value, or log in.
-      const hasValue = rest.some((t) => t.quote || /[\d@]/.test(t.raw));
+      const hasValue = rest.some((t) => t.quote || valueLike(t));
       const words = strip(ctx, rest, WORDS.towards);
       const login = ctx.macros.find((m) => m.allIds.has('LOGIN'));
       // "ادخل بحسابي" (with my account) logs in; "ادخل على حسابي" (onto my account) opens a page.
@@ -1815,13 +2024,147 @@ function interpret(clause: Token[], ctx: Ctx): Part {
   return 'goal' in result ? question(clause, 'no-action', result.source) : result;
 }
 
+/* ---------- The last look at a clause: nothing in it may be lost ---------- */
+
+/** One place in a step that holds words: a name, a value, a text. `left` are the words no quoted text has claimed yet. */
+interface Slot {
+  norm: string;
+  left: Set<string>;
+}
+
+function slotsOf(ctx: Ctx, steps: readonly DraftStep[]): Slot[] {
+  const slot = (text: string): Slot => ({ norm: normalize(text), left: new Set(candidate(text).ids) });
+  return steps.flatMap((step): Slot[] => {
+    switch (step.kind) {
+      case 'click':
+        return [slot(step.target.name)];
+      case 'fill':
+        return [slot(step.target.name), slot(step.value)];
+      case 'expectVisible':
+      case 'expectHidden':
+        return [slot(step.text)];
+      case 'expectValue':
+        return [slot(step.label), slot(describeValue(step.expected))];
+      case 'open': {
+        const names = ctx.profile.pages.find((page) => page.id === step.pageId)?.names[ctx.locale] ?? [];
+        return names.length > 0 ? [{ norm: '\u0000', left: new Set(names.flatMap((name) => [...candidate(name).ids])) }] : [];
+      }
+      default:
+        return [];
+    }
+  });
+}
+
+/**
+ * Every quoted text, every number and every "not" of a clause has to be found in what was made of it.
+ * It does not matter which rule read the clause: what is not found was dropped or turned around, and
+ * the clause asks instead of running.
+ */
+function losesWords(ctx: Ctx, clause: Token[], part: OkPart): boolean {
+  const { steps } = part;
+  const plain = clause.filter((t) => !t.quote);
+  const slots = slotsOf(ctx, steps);
+  const learned = new Set(part.matches.filter((m) => m.how === 'glossary').map((m) => normalize(m.said)));
+
+  /* Quoted texts. Each needs a place of its own; the exact ones choose first. */
+  const waiting = clause.filter((t) => {
+    if (!t.quote || learned.has(t.norm)) return false;
+    const same = slots.findIndex((slot) => slot.norm === t.norm);
+    if (same < 0) return true;
+    slots.splice(same, 1);
+    return false;
+  });
+  for (const t of waiting) {
+    const spec = numberOf(tokenize(t.raw)[0]?.norm ?? '');
+    const value = spec === null ? undefined : steps.find((step) => step.kind === 'expectValue' && 'number' in step.expected && step.expected.number === spec);
+    if (value) continue;
+    const ids = [...candidate(t.raw).ids];
+    const holder = ids.length > 0 ? slots.find((slot) => ids.every((id) => slot.left.has(id))) : undefined;
+    if (!holder) return true;
+    for (const id of ids) holder.left.delete(id);
+  }
+
+  // "the expired coupon shows "Error 17"": what is shown is looked at, never typed.
+  const small = (t: Token): boolean => fillerTok(ctx, t) || inSet(WORDS.textNoun, t) || inSet(WORDS.fails, t);
+  const shown = clause.filter((t, i) => t.quote && inSet(WORDS.shown, clause.slice(0, i).findLast((x) => x.quote || inSet(WORDS.shown, x) || !small(x))));
+  if (steps.some((step) => step.kind === 'fill' && shown.some((t) => t.norm === normalize(step.value)))) return true;
+
+  // What the person judges is shown to them as it is, so nothing passes by itself.
+  const judged = steps.some((step) => step.kind === 'observe') && !steps.some((step) => isCheck(step as Step));
+  if (judged) return false;
+  const written = new Set(slotsOf(ctx, steps).flatMap((slot) => slot.norm.split(/[\s:,]+/)));
+  /** Words the person taught the project ("the page 2 thing" is the cart). */
+  const taught = new Set([...learned].flatMap((term) => term.split(' ')));
+
+  /* Numbers, in digits or words: a count, a repeat, a value, or a part of a name. */
+  const changed = new Set(modifiers(clause).flatMap((m) => m.tokens));
+  const sizes = [part.count, part.times, ...(steps.some((step) => step.viaMacro) ? [] : [steps.filter((step) => step.kind !== 'open').length])];
+  for (const [i, t] of plain.entries()) {
+    if (written.has(t.norm) || taught.has(t.norm)) continue;
+    const digits = numberOf(t.norm);
+    const twice = t.norm === 'twice' || t.norm === 'مرتين' ? 2 : t.norm === 'thrice' ? 3 : null;
+    const word = twice ?? numberWord(t.norm);
+    const n = digits ?? (word !== null && word >= 2 ? word : null);
+    if (n === null) {
+      // "SAVE10", "a1@b.test"
+      if (/\d/.test(t.norm)) return true;
+      continue;
+    }
+    if (steps.some((step) => step.kind === 'expectValue' && 'number' in step.expected && step.expected.number === n)) continue;
+    const times = twice !== null || inSet(WORDS.times, plain[i + 1]);
+    if (times ? part.times !== n : !sizes.includes(n)) return true;
+  }
+
+  /* "Not". A flow that should be refused, a field left empty and a text that is not there have used theirs. */
+  if (part.expects || part.intent === 'works' || part.intent === 'refused') return false;
+  const loose = plain.filter((t) => !written.has(t.norm) && !(part.overrides && changed.has(t)));
+  const nots = loose.filter(isNot).length;
+  const checking = steps.length > 0 && !hasAction(steps.filter((step) => step.kind !== 'open'));
+  const gones = checking ? loose.filter((t) => inSet(WORDS.gone, t)).length : 0;
+  if (nots + gones > 0 && !steps.some((step) => step.kind === 'expectHidden') && !(checking && nots === 1 && gones === 1)) return true;
+
+  /* "click "Log in", the menu should open": words of their own next to a quoted order. */
+  if (!checking && !part.macroId && waiting.length < clause.length && clause.some((t) => t.quote)) {
+    if (loose.some((t) => (inSet(WORDS.modal, t) || inSet(WORDS.shown, t)) && !fillerTok(ctx, t))) return true;
+    const known = new Set(slotsOf(ctx, steps).flatMap((slot) => [...slot.left]));
+    const small = (t: Token): boolean => fillerTok(ctx, t) || [WORDS.into, WORDS.towards, WORDS.from, WORDS.withValue, WORDS.equals, WORDS.then, WORDS.but, WORDS.times].some((set) => inSet(set, t));
+    const verb = clause.findIndex((t) => !fillerTok(ctx, t));
+    for (const piece of piecesOf(clause.slice(verb), (t) => WORDS.and.has(t.norm))) {
+      if (piece.some((t) => t.quote)) continue;
+      const lead = verbAt(piece.map((t) => t.norm), 0)?.length ?? 0;
+      if (piece.slice(lead).some((t) => !small(t) && numberOf(t.norm) === null && numberWord(t.norm) === null && !clauseIds(ctx, [t]).every((one) => known.has(one.id)))) return true;
+    }
+  }
+  return false;
+}
+
+/** "never click X", "ولا تكتب X": something the test must not do. No step says that, so the whole clause is asked about. */
+function forbids(ctx: Ctx, clause: Token[]): boolean {
+  return clause.some((t, i) => isNot(t) && !inSet(WORDS.cant, t) && startsAction(clause, i + 1, ctx) && !['CHECK', 'SEE', 'TEST'].includes(verbAt(clause.slice(i + 1).filter((x) => !fillerTok(ctx, x)).map((x) => (x.quote ? '\u0000' : x.norm)), 0)?.cls ?? ''));
+}
+
+/** One clause, read and then looked over once more. */
+function interpretWhole(clause: Token[], ctx: Ctx, reading: Reading = {}): Interpreted {
+  const result = interpretAny(clause, ctx, reading);
+  if ('goal' in result) return result;
+  if (result.status === 'question') return forbids(ctx, clause) ? question(clause, 'no-action', sourceOf(clause)) : result;
+  if (!losesWords(ctx, clause, result)) return result;
+  return question(clause, 'no-action', sourceOf(clause));
+}
+
 /** "log in with a wrong password an error should appear": an action and a statement with nothing between them. */
 function repair(tokens: Token[], ctx: Ctx, sureOnly = false): Part[] | null {
   let fallback: Part[] | null = null;
   for (let at = 1; at < tokens.length; at++) {
-    const head = interpretAny(tokens.slice(0, at), ctx);
+    // "the expired coupon shows "Error 17"" states a result: its quoted text is nothing to type or press.
+    const start = tokens.slice(0, at);
+    if (start.some((t) => t.quote) && start.some((t) => inSet(WORDS.shown, t) && !fillerTok(ctx, t))) continue;
+    const head = interpretWhole(start, ctx);
     if ('goal' in head || head.status !== 'ok' || !hasAction(head.steps) || head.steps.some((s) => isCheck(s as Step) || s.kind === 'observe')) continue;
-    const tail = interpretAny(tokens.slice(at), ctx);
+    const after = tokens.slice(at).map((t, i) => (i === 0 ? offAnd(t) : t));
+    // "click "A" and "B"": a second quoted text is something to look for only when the words say so.
+    if (after.some((t) => t.quote) && !after.some((t) => inSet(WORDS.shown, t) || inSet(WORDS.gone, t) || inSet(WORDS.modal, t) || inSet(WORDS.equals, t) || inSet(WORDS.receive, t) || ['CHECK', 'SEE'].includes(t.quote ? '' : (verbAt([t.norm], 0)?.cls ?? '')))) continue;
+    const tail = interpretWhole(after, ctx);
     if ('goal' in tail || tail.status !== 'ok' || hasAction(tail.steps)) continue;
     if (tail.steps.length === 0 && !tail.expects) continue;
     // The first split whose statement is sure wins; a guessed one is kept only if nothing better exists.
@@ -1863,8 +2206,11 @@ function broadGoal(ctx: Ctx, clause: Token[]): Interpreted | null {
   return whole ? { goal: { topic: rawOf(clause) }, source: sourceOf(clause) } : null;
 }
 
+/** The rules made steps of the clause, but the last look at it found words missing in them. */
+const lost = (result: Interpreted): boolean => 'goal' in result || result.status === 'ok';
+
 function interpretClause(clause: Clause, ctx: Ctx, solo: boolean): Interpreted[] {
-  const first = interpretAny(clause.tokens, ctx, { solo });
+  const first = interpretWhole(clause.tokens, ctx, { solo });
   let result: Interpreted[] = [first];
   if (solo && !('goal' in first) && first.status === 'question') {
     const goal = broadGoal(ctx, clause.tokens);
@@ -1875,6 +2221,8 @@ function interpretClause(clause: Clause, ctx: Ctx, solo: boolean): Interpreted[]
   if (!('goal' in first) && (first.status === 'question' || tied)) {
     const split = repair(clause.tokens, ctx);
     if (split) result = split;
+    // The first reading lost a word, so this is a second one. Without quoted texts to hold on to it is confirmed.
+    if (split && first.status === 'question' && !clause.tokens.some((t) => t.quote) && lost(interpretAny(clause.tokens, ctx, { solo }))) for (const part of split) if (part.status === 'ok') part.guess = true;
   } else if (!('goal' in first) && first.status === 'ok' && softMatch(first) && !hasAction(first.steps)) {
     // A statement that left words unexplained: they may be the action it is about.
     const split = repair(clause.tokens, ctx, true);
@@ -2000,7 +2348,12 @@ export function understand(text: string, context: UnderstandContext): Understand
   ctx.known = knownWords(names);
   for (const macro of ctx.macros) for (const id of macro.allIds) ctx.known.add(id);
   const base = { locale, source, needsConfirm: false, needsJudgement: false };
-  const clauses = arrange(ctx, segment(skipPass(ctx, tokenize(source)), ctx));
+  const said = segment(skipPass(ctx, tokenize(source)), ctx);
+  said.forEach((clause, i) => {
+    const turned = turnsOrder(ctx, said, i);
+    if (turned) clause.turned = turned;
+  });
+  const clauses = arrange(ctx, said);
   if (clauses.length === 0) return { ...base, kind: 'empty', parts: [], ready: false };
   const solo = clauses.length === 1 && ctx.skipped.size === 0;
   const interpreted: Interpreted[] = [];
@@ -2008,7 +2361,7 @@ export function understand(text: string, context: UnderstandContext): Understand
   /** What a moved clause said should be TRUE, kept until the clause it was moved in front of has been done. */
   const held = new Map<Clause, Interpreted[]>();
   for (const clause of clauses) {
-    let items = interpretClause(clause, ctx, solo);
+    let items: Interpreted[] = clause.turned ? [question(clause.turned, 'no-action', sourceOf(clause.turned))] : interpretClause(clause, ctx, solo);
     if (clause.anchor) {
       // "if I book twice after signing in it should say X": only the doing moves forward; the expectation stays last.
       let last = -1;

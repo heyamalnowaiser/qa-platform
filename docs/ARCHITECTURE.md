@@ -283,10 +283,14 @@ test -> FirstRun (remembers the page around each step and where its element stoo
 1. Every check held and each cites recorded steps -> **passed**. A pass without cited evidence is impossible; the code downgrades it to inconclusive.
 2. A test with no checks -> **inconclusive** (cause: test problem).
 3. A check does not hold -> the attempt is re-run once from a clean state. Same outcome twice -> **failed** (cause: product bug). Different outcomes -> **inconclusive**, unless one attempt shows a driver error, which makes it **blocked** (cause: environment problem).
+   When the first attempt sent data (an order, a new record), its steps are not done again. The failed check is looked at a second time on the same screen instead: not there twice -> **failed**, there the second time -> **inconclusive** (decision 213).
 4. A step the platform cannot do -> **blocked** (`step-unsupported`), not tried again, never skipped.
    An element needed for an action is not found -> **blocked** (cause: test problem; the note says the element may truly be missing).
 5. A checked label that is nowhere, with its value nowhere either -> a check that does not hold (rule 3). If the value could be there under another name -> **blocked** (`missing.ts`; the whole table is decision 65).
 6. A check that does not hold after a control was replaced -> **inconclusive** until the user accepts the repair.
+7. "Not visible" that holds on an empty page, an error page, or a sign-in page that came instead of the one that was opened -> **inconclusive** (`page-in-doubt`, decision 211).
+
+What counts as visible is one rule (`packages/runner-web/src/seen.ts`, decision 210), and so is what counts as an answer to a press (`reaction.ts`, decision 212). Exported code carries both, and `e2e/local/on-screen.spec.ts` runs the same pages through the engine and through the exported code.
 
 ## Flow of one Lab run
 

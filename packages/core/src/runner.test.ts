@@ -200,3 +200,33 @@ describe('a check that already held before the action', () => {
     expect(run.verdict.expectations[0]).not.toHaveProperty('weak');
   });
 });
+
+describe('a test that sent data', () => {
+  const failing = (step: Step): StepObservation => (step.id === 's3' ? { status: 'check-failed', note: { code: 'text-not-seen', params: {} } } : ok());
+
+  it('is not run a second time: the check is looked at twice instead, and the verdict says so', async () => {
+    const driver = Object.assign(fakeDriver([failing]), { sentData: () => true });
+    const looked: string[] = [];
+    const perform = driver.perform.bind(driver);
+    driver.perform = (step) => (looked.push(step.id), perform(step));
+    const { verdict } = await runTest(test, driver, noSleep);
+    expect(verdict).toMatchObject({ result: 'failed', cause: 'product-bug', attempts: 1, notRepeated: true });
+    expect(looked).toEqual(['s1', 's2', 's3', 's3']);
+    expect(driver.resets).toBe(1);
+  });
+
+  it('is inconclusive when the check held only the second time', async () => {
+    let looks = 0;
+    const driver = Object.assign(fakeDriver([(step) => (step.id === 's3' && looks++ > 0 ? ok() : failing(step))]), { sentData: () => true });
+    expect((await runTest(test, driver, noSleep)).verdict).toMatchObject({ result: 'inconclusive', reason: 'attempts-disagree', attempts: 1 });
+  });
+
+  it('does nothing more once it is stopped', async () => {
+    let stopped = false;
+    const pressed: string[] = [];
+    const driver = fakeDriver([(step) => (pressed.push(step.id), (stopped = step.id === 's2'), step.id === 's2' ? { status: 'not-found', note: { code: 'x', params: {} } } : ok())]);
+    await runTest(test, driver, { ...noSleep, stopped: () => stopped });
+    expect(pressed).toEqual(['s1', 's2']);
+    expect(driver.resets).toBe(1);
+  });
+});

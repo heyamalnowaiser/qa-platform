@@ -198,6 +198,7 @@ export class Engine {
     job.cancel = () => inner.close();
     try {
       const result: RunResult = await runTest(withSecrets(test, secrets), driver, {
+        stopped: () => job.stopped,
         onEvent: (event: RunEvent) => {
           // The whole attempt is sent again at the end inside the run; the step events are enough to follow along.
           if (event.type === 'attempt-end') return;

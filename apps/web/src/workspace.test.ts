@@ -164,6 +164,14 @@ describe('home summary and the release advice from it', () => {
     expect(parseWorkspace(JSON.stringify({ version: 2, versions: { dukkan: [{ name: 5 }, { name: ' ', at: 1 }], x: 'no' } }))?.versions).toEqual({});
   });
 
+  it('a pass dated by a wrong clock does not stay in front of a later failure', () => {
+    const ws = new WorkspaceStore(new MemoryStore());
+    ws.saveTest(test('a'));
+    ws.recordRun(test('a'), { ...run('passed'), finishedAt: Date.now() + 5 * 3600_000 });
+    ws.recordRun(test('a'), { ...run('failed'), finishedAt: Date.now() });
+    expect(ws.test('a')?.lastRun?.result).toBe('failed');
+  });
+
   it('remembers how elements were found only from a passing run', () => {
     const ws = new WorkspaceStore(new MemoryStore());
     ws.saveTest(test('a'));

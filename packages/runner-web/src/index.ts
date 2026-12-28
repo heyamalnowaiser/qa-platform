@@ -1,4 +1,6 @@
 export * from './dom';
+export * from './seen';
+export * from './reaction';
 export * from './driver';
 export * from './heal';
 export * from './meaning';

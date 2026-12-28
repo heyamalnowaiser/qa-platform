@@ -127,6 +127,10 @@ export class HealingDriver implements Driver {
     await this.inner.reset(startPath);
   }
 
+  sentData(): boolean {
+    return this.inner.sentData?.() ?? false;
+  }
+
   protect(values: readonly string[]): void {
     this.inner.protect?.(values);
   }

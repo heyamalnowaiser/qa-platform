@@ -19,7 +19,7 @@ import { createBugReader, resetBugReader } from './from-bug';
 import { healReview } from './heals';
 import { h } from './ui';
 import { bugAnswerLabel, bugAnswerWhy, BUG_TONE } from '@qa/reports';
-import { codeWithoutSecrets, savedBugAnswer, type BugAnswer, type Issue, type Severity } from './workspace';
+import { codeWithoutSecrets, savedBugAnswer, standingOf, type BugAnswer, type Issue, type Severity } from './workspace';
 
 type Tab = 'scenarios' | 'steps' | 'code' | 'evidence' | 'issues';
 type Params = Record<string, string | number>;
@@ -434,12 +434,14 @@ export function createLab(options: LabOptions): HTMLElement {
       );
       card.append(h('div', { class: 'approve', 'data-testid': 'approval' }, h('p', {}, h('strong', {}, tr('approveTitle')), ' ', h('span', { dir: 'auto' }, held ? tell(test, held, run) : '')), h('p', { class: 'muted' }, tr('approveHint')), h('div', { class: 'chips' }, allow)));
     }
-    card.append(h('p', { class: 'muted' }, verdict.attempts > 1 ? tr('attemptsTwo') : tr('attemptsOne')));
+    card.append(h('p', { class: 'muted' }, verdict.attempts > 1 ? tr('attemptsTwo') : verdict.notRepeated ? tr('attemptsNotRepeated') : tr('attemptsOne')));
     if (message.issue) card.append(h('p', { class: 'muted', 'data-testid': 'issue-recorded' }, tr('issueRecorded', { n: message.issue.count })));
     const actions = h('div', { class: 'chips' });
     const latest = state.current?.run === run;
     if (verdict.result === 'passed' && latest) actions.append(button(tr('seeCode'), 'secondary', () => setTab('code', true), { 'data-testid': 'see-code' }));
-    if (workspace.test(test.id)) actions.append(h('span', { class: 'pill passed', 'data-testid': 'saved' }, tr('saved')));
+    if (workspace.keeps(test)) actions.append(h('span', { class: 'pill passed', 'data-testid': 'saved' }, tr('saved')));
+    // Saving here would put these steps in place of the ones the person edited.
+    else if (workspace.test(test.id)) card.append(h('p', { class: 'muted', 'data-testid': 'other-steps' }, tr('labOtherSteps')));
     else if (test.steps.length > 0 && verdict.reason !== 'needs-judgement') {
       actions.append(
         button(
@@ -765,7 +767,7 @@ export function createLab(options: LabOptions): HTMLElement {
           'secondary',
           () => {
             const next = proposal.next;
-            if (workspace.test(next.id)) workspace.saveTest(next);
+            if (workspace.keeps(current.test)) workspace.saveTest(next);
             void runTestCase(next, false);
           },
           { 'data-testid': 'proposal-apply' },
@@ -839,7 +841,7 @@ export function createLab(options: LabOptions): HTMLElement {
       const note = h('p', { class: 'state', 'data-testid': 'code-unavailable' }, tr('codeNotPassed'));
       // A failed check is still worth keeping as code: it fails the same way until the bug is fixed.
       // So is a check that could not be confirmed: the code stops the same way, as inconclusive.
-      if (current.run.verdict.result !== 'failed' && current.run.verdict.reason !== 'check-unconfirmed') return note;
+      if (current.run.verdict.result !== 'failed' && !['check-unconfirmed', 'page-in-doubt'].includes(current.run.verdict.reason)) return note;
       const failing = codeOf(current.test, current.run);
       const area = h('textarea', { class: 'code-edit', readonly: '', rows: '14', dir: 'ltr', spellcheck: 'false', 'aria-label': tr('codeFailingShow'), 'data-testid': 'failing-code', 'data-file': failing.fileName });
       area.value = failing.code;
@@ -1125,8 +1127,9 @@ export function createLab(options: LabOptions): HTMLElement {
           h('p', { class: 'scenario-text', dir: 'auto' }, noteText(locale, issue.what)),
           ...(issue.kind === 'manual' ? [h('p', { class: 'muted', 'data-testid': 'issue-by-hand' }, tr('mByPerson'))] : []),
           ...guards.map((guard) => {
-            const answer = savedBugAnswer(guard);
-            return h('p', { 'data-testid': 'issue-guard', 'data-bug': answer ?? '' }, h('span', { class: 'tag' }, tr('bgGuard')), ' ', h('span', { dir: 'auto' }, guard.title), ' ', h('span', { class: `pill ${answer ? BUG_TONE[answer] : ''}` }, answer ? bugAnswerLabel(locale, answer) : tr('libNever')));
+            const changed = standingOf(guard) === 'changed';
+            const answer = changed ? null : savedBugAnswer(guard);
+            return h('p', { 'data-testid': 'issue-guard', 'data-bug': answer ?? '' }, h('span', { class: 'tag' }, tr('bgGuard')), ' ', h('span', { dir: 'auto' }, guard.title), ' ', h('span', { class: `pill ${answer ? BUG_TONE[answer] : ''}` }, answer ? bugAnswerLabel(locale, answer) : tr(changed ? 'libChanged' : 'libNever')));
           }),
           h('details', {}, h('summary', {}, tr('isSteps')), steps, ...(issue.expected ? [h('p', { class: 'muted', dir: 'auto' }, `${tr('mExpected')}: ${issue.expected}`)] : [])),
           ...(issue.evidence && issue.evidence.length > 0 ? [h('details', { 'data-testid': 'issue-evidence' }, h('summary', {}, tr(issue.kind === 'manual' ? 'isNoted' : 'isEvidence')), h('ul', { class: 'mini-steps' }, ...issue.evidence.map((line) => h('li', { dir: 'auto' }, line))))] : []),
@@ -1168,7 +1171,9 @@ export function createLab(options: LabOptions): HTMLElement {
 
   const reportFailure = (test: TestCase, run: RunResult): Issue | undefined => {
     const issue = failureIssue(about(), test, run, workspace.test(test.id));
-    return issue ? workspace.reportFailureOf(test.id, workspace.test(test.id)?.lastRun?.sawBug, issue) : undefined;
+    if (!issue) return undefined;
+    // Only a run of the saved test itself can be the bug that test was made from.
+    return !workspace.keeps(test) ? workspace.reportIssue(issue) : workspace.reportFailureOf(test.id, workspace.test(test.id)?.lastRun?.sawBug, issue);
   };
 
   /** Said from the test itself: the event of a step never repeats what is typed. */
@@ -1241,8 +1246,8 @@ export function createLab(options: LabOptions): HTMLElement {
       current.run = run;
     }
     const message: VerdictMessage = { role: 'verdict', test, run, vague };
-    workspace.recordRun(test, run);
-    const bug = savedBugAnswer(workspace.test(test.id) ?? { test });
+    const kept = workspace.recordRun(test, run);
+    const bug = kept ? savedBugAnswer(workspace.test(test.id) ?? { test }) : null;
     if (bug) message.bug = bug;
     const issue = reportFailure(test, run);
     if (issue) message.issue = issue;
@@ -1387,16 +1392,16 @@ export function createLab(options: LabOptions): HTMLElement {
     const healed: TestCase = { ...message.test, steps };
     message.state = 'accepted';
     workspace.decideHeals(message.records, 'accepted');
-    if (workspace.test(healed.id)) workspace.saveTest(healed);
+    if (workspace.keeps(message.test)) workspace.saveTest(healed);
     // Only a name changed. That the bug was seen with these steps stays true.
-    workspace.updateTest(healed.id, (saved) => {
+    if (workspace.keeps(healed)) workspace.updateTest(healed.id, (saved) => {
       if (saved.fromBug?.seen?.steps === stepsMark(message.test)) saved.fromBug.seen.steps = stepsMark(healed);
     });
     // The names are settled now. A run that did not pass with them is done again, so its result can be trusted.
     if (message.run.verdict.reason === 'repair-unproven') return void runTestCase(healed, false);
     state.current = { test: healed, run: null, liveAttempt: 1, liveRecords: [], activeIndex: null };
     showRun(healed, message.run, false);
-    workspace.updateTest(healed.id, (saved) => {
+    if (workspace.keeps(healed)) workspace.updateTest(healed.id, (saved) => {
       if (saved.lastRun) saved.lastRun.healed = message.heals.length;
     });
     renderChat();

@@ -49,7 +49,7 @@ describe('a report about a real bug becomes a test that fails while the bug is t
 
     // On the correct app first: it passes, and that is "did not reproduce", not a success.
     ws.recordRun(made.test, await run(made.test, 'none'));
-    expect(saved.lastRun?.result).toBe('passed');
+    expect([saved.lastRun?.result, saved.lastRun?.reason]).toEqual(['passed', 'all-checks-held']);
     expect(savedBugAnswer(saved)).toBe('not-reproduced');
     expect(resultOf(saved)).toBe('inconclusive');
     expect(homeSummary(ws.value, report.app).counts).toMatchObject({ passed: 0, other: 1 });

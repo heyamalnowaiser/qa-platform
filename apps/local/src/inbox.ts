@@ -16,7 +16,8 @@ import type { Store } from './store';
  */
 
 export type Entry =
-  | { kind: 'run'; testId: string; run: SavedRun; locators?: Record<string, ResolvedLocator>; issue?: NewIssue }
+  /** `test`: what really ran. The saved test may have been edited since, and the run then says nothing about it. */
+  | { kind: 'run'; testId: string; run: SavedRun; test?: TestCase; locators?: Record<string, ResolvedLocator>; issue?: NewIssue }
   /** `bug`: it was made from a bug report. The report is kept as an issue, and the test is tied to it. */
   | { kind: 'test'; test: TestCase; bug?: { at: number; saw: string[]; issue: NewIssue } }
   | { kind: 'issue'; at: number; issue: NewIssue }
@@ -37,6 +38,12 @@ const asIssue = (value: unknown): NewIssue | null => {
   const rest: Partial<Issue> = { ...issue };
   for (const key of ['id', 'count', 'firstSeen', 'lastSeen', 'status'] as const) delete rest[key];
   return rest as NewIssue;
+};
+
+/** The reader of saved work is the one that knows what a test may hold. */
+const asTest = (value: unknown): TestCase | null => {
+  const test = value as TestCase | undefined;
+  return parseWorkspace(JSON.stringify({ version: 2, tests: [{ id: test?.id, title: test?.title, test, createdAt: 0, history: [] }] }))?.tests[0]?.test ?? null;
 };
 
 /** Reads one line of the file. A line that is not whole or not ours is left out. */
@@ -70,17 +77,18 @@ function readEntry(line: string): Entry | null {
     return issue && typeof value.at === 'number' ? { kind: 'issue', at: value.at, issue } : null;
   }
   if (value.kind === 'test') {
-    // The reader of saved work is the one that knows what a test may hold.
-    const test = value.test as TestCase | undefined;
-    const read = parseWorkspace(JSON.stringify({ version: 2, tests: [{ id: test?.id, title: test?.title, test, createdAt: 0, history: [] }] }))?.tests[0];
+    const read = asTest(value.test);
     const bug = isObject(value.bug) ? value.bug : null;
     const issue = bug ? asIssue(bug.issue) : null;
-    return read ? { kind: 'test', test: read.test, ...(bug && issue && typeof bug.at === 'number' ? { bug: { at: bug.at, saw: Array.isArray(bug.saw) ? bug.saw.filter((one): one is string => typeof one === 'string').slice(0, 20) : [], issue } } : {}) } : null;
+    return read ? { kind: 'test', test: read, ...(bug && issue && typeof bug.at === 'number' ? { bug: { at: bug.at, saw: Array.isArray(bug.saw) ? bug.saw.filter((one): one is string => typeof one === 'string').slice(0, 20) : [], issue } } : {}) } : null;
   }
   const run = value.run;
   if (value.kind !== 'run' || typeof value.testId !== 'string' || !isObject(run) || typeof run.at !== 'number' || !RESULTS.includes(String(run.result))) return null;
   const issue = asIssue(value.issue);
-  return { kind: 'run', testId: value.testId, run: run as unknown as SavedRun, ...(isObject(value.locators) ? { locators: value.locators as Record<string, ResolvedLocator> } : {}), ...(issue ? { issue } : {}) };
+  // A line that names what ran and cannot be read says nothing for certain. One of an earlier version names nothing.
+  const test = value.test === undefined ? undefined : asTest(value.test);
+  if (test === null) return null;
+  return { kind: 'run', testId: value.testId, run: run as unknown as SavedRun, ...(test ? { test } : {}), ...(isObject(value.locators) ? { locators: value.locators as Record<string, ResolvedLocator> } : {}), ...(issue ? { issue } : {}) };
 }
 
 function apply(work: WorkspaceStore, entry: Entry): void {
@@ -100,26 +108,44 @@ function apply(work: WorkspaceStore, entry: Entry): void {
   const saved = work.test(entry.testId);
   // The test was deleted since, or the same line is read twice (the app was stopped in between): a bug is not counted twice.
   if (!saved || saved.history.some((one) => one.at === entry.run.at)) return;
-  work.recordSummary(entry.testId, entry.run, entry.locators);
+  if ((entry.test && !work.keeps(entry.test)) || !work.recordSummary(entry.testId, entry.run, entry.locators)) {
+    // Other steps ran than the saved ones: no result of this test. What failed did fail, so it stays an issue, counted once.
+    const { issue, run } = entry;
+    if (issue && !work.value.issues.some((one) => one.fingerprint === issue.fingerprint && one.lastSeen >= run.at)) work.reportIssue(issue, run.at);
+    return;
+  }
   if (entry.issue) work.reportFailureOf(entry.testId, entry.run.sawBug, entry.issue, entry.run.at);
 }
 
+/** Holds the saved work under its own name; a copy that is put aside goes nowhere near it. */
 class Memory implements KeyValueStore {
+  private readonly others = new Map<string, string>();
   constructor(public text: string | null) {}
-  get(): string | null {
-    return this.text;
+  get(key: string): string | null {
+    return key === 'workspace' ? this.text : (this.others.get(key) ?? null);
   }
-  set(_key: string, value: string): void {
-    this.text = value;
+  set(key: string, value: string): void {
+    if (key === 'workspace') this.text = value;
+    else this.others.set(key, value);
   }
-  remove(): void {
-    this.text = null;
+  remove(key: string): void {
+    if (key === 'workspace') this.text = null;
+    else this.others.delete(key);
   }
 }
 
-/** The saved work of a project together with what waits in the file. Nothing is written. */
-export function workOf(store: Store, projectId: string): WorkspaceStore {
-  const work = new WorkspaceStore(new Memory(store.workspace(projectId)));
+/** The saved work of a project together with what waits in the file. Nothing is written. Null when saved work is there and cannot be read, whole or in part: that is not "no work". */
+export function readWork(store: Store, projectId: string): WorkspaceStore | null {
+  const text = store.workspace(projectId);
+  const work = withWaiting(store, projectId, text);
+  return text === '' || work.unread ? null : work;
+}
+
+/** The same with whatever could be read. Never to be judged by. */
+export const workOf = (store: Store, projectId: string): WorkspaceStore => withWaiting(store, projectId, store.workspace(projectId));
+
+function withWaiting(store: Store, projectId: string, text: string | null): WorkspaceStore {
+  const work = new WorkspaceStore(new Memory(text));
   for (const line of store.waiting(projectId)) {
     const entry = readEntry(line);
     if (entry) apply(work, entry);

@@ -4,6 +4,8 @@ import { PNG } from 'pngjs';
 
 /** How different two colours must be to count (0 is any difference, 1 is only black against white). */
 const COLOUR = 0.1;
+/** The side of the small square in which changes are counted together. */
+const SQUARE = 24;
 
 const read = (data: Buffer): PNG => PNG.sync.read(data);
 const fromDataUrl = (url: string): Buffer | null => (url.startsWith('data:image/png;base64,') ? Buffer.from(url.slice('data:image/png;base64,'.length), 'base64') : null);
@@ -48,17 +50,23 @@ export function comparePictures(before: string | null, first: Buffer, second: Bu
   const { mask } = differing(a, b);
   const diff = new PNG({ width: w, height: h });
   let changed = 0;
+  /** Changed pixels per small square. */
+  const squares = new Map<number, number>();
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const i = y * w + x;
       const restless = x < width && y < height && moving.mask[y * width + x] === 1;
       const isNew = mask[i] === 1 && !restless;
-      if (isNew) changed++;
+      if (isNew) {
+        changed++;
+        const square = Math.floor(y / SQUARE) * w + Math.floor(x / SQUARE);
+        squares.set(square, (squares.get(square) ?? 0) + 1);
+      }
       // The page now, faded, with the changes in strong red.
       const grey = Math.round(((b.data[i * 4] ?? 0) * 0.3 + (b.data[i * 4 + 1] ?? 0) * 0.59 + (b.data[i * 4 + 2] ?? 0) * 0.11) * 0.25 + 191);
       diff.data.set(isNew ? [214, 0, 60, 255] : [grey, grey, grey, 255], i * 4);
     }
   }
-  const facts: VisualFacts = { hasBefore: true, sameSize: old.width === now.width && old.height === now.height, before: `${old.width}x${old.height}`, now: `${now.width}x${now.height}`, pixels: w * h, changed, moving: moving.count };
+  const facts: VisualFacts = { hasBefore: true, sameSize: old.width === now.width && old.height === now.height, before: `${old.width}x${old.height}`, now: `${now.width}x${now.height}`, pixels: w * h, changed, together: Math.max(0, ...squares.values()), moving: moving.count };
   return { facts, ...(changed > 0 ? { diff: PNG.sync.write(diff) } : {}) };
 }

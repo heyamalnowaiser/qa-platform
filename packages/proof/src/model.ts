@@ -93,7 +93,7 @@ export function stepsMark(test: TestCase): string {
     test.startPath,
     test.steps.map((step) => {
       // What is typed is left out: the mark is kept in files that leave the app, and even a trace of a password has no
-      // place there. Saving a test with another value drops its proof (see WorkspaceStore.saveTest).
+      // place there. Values are compared by `sameTyped`, and only where both tests are at hand.
       return Object.entries(step).filter(([key]) => !NOT_MARKED.has(key)).sort(([a], [b]) => (a < b ? -1 : 1));
     }),
   ]);
@@ -105,6 +105,20 @@ export function stepsMark(test: TestCase): string {
   }
   return `${a.toString(36)}-${b.toString(36)}`;
 }
+
+const typedIn = (test: TestCase): Array<{ value: string; ask: boolean }> => test.steps.flatMap((step) => (step.kind === 'fill' ? [{ value: step.value, ask: step.secret === 'ask' }] : []));
+
+/** Does the second test type what the first one does? A value that is now asked for at every run is no other value: it was only taken out. */
+export function sameTyped(was: TestCase, now: TestCase): boolean {
+  const [a, b] = [typedIn(was), typedIn(now)];
+  return a.length === b.length && a.every((one, i) => b[i]?.ask === true || (!one.ask && one.value === b[i]?.value));
+}
+
+/** Do these two do the same, typed values included? Where one of them asks for a value at every run, any value is the right one. */
+export const sameTest = (one: TestCase, other: TestCase): boolean => {
+  const [a, b] = [typedIn(one), typedIn(other)];
+  return stepsMark(one) === stepsMark(other) && a.every((each, i) => each.ask || b[i]?.ask === true || each.value === b[i]?.value);
+};
 
 /** Does this proof still speak for the test as it is now? */
 export const isCurrent = (proof: Proof, test: TestCase): boolean => proof.steps === stepsMark(test);

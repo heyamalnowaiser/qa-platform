@@ -52,6 +52,7 @@ const NOTES: Record<string, Pair> = {
   'looked-loads': ['{n} loads, one after the other', '{n} مرات تحميل ورا بعض'],
   'looked-pixels': ['{n} pixels compared', '{n} نقطة مقارَنة'],
   'looked-answer': ['Status {status} in {ms} ms, type {type}', 'الحالة {status} خلال {ms} مللي ثانية، النوع {type}'],
+  'looked-expected': ['Expected: {what}', 'المتوقع: {what}'],
   'looked-compared': ['{n} things compared', '{n} أشياء انقارنت'],
   'speed-first': ['First thing on the screen: {median} ms (from {min} to {max}, {n} loads)', 'أول شيء يظهر: {median} مللي ثانية (من {min} إلى {max}، {n} مرات)'],
   'speed-biggest': ['Biggest part on the screen: {median} ms (from {min} to {max}, {n} loads)', 'أكبر جزء في الشاشة: {median} مللي ثانية (من {min} إلى {max}، {n} مرات)'],
@@ -112,6 +113,7 @@ const NOTES: Record<string, Pair> = {
   'limit-speed-published': ['Limits are Google\'s: first 1800/3000 ms, biggest 2500/4000 ms, jump 0.1/0.25', 'الحدود من قوقل: الأول 1800/3000، والأكبر 2500/4000 مللي ثانية، والنقز 0.1/0.25'],
   'limit-speed-frame': ['Opened inside this page, with files the browser may have kept, so it is faster than a first visit', 'انفتحت داخل هذي الصفحة وبملفات ممكن المتصفح محتفظ فيها، فهي أسرع من أول زيارة'],
   'limit-visual-meaning': ['It sees that something changed, not whether the change is right', 'يشوف إن فيه شيء تغيّر، مو هل التغيير صح'],
+  'limit-visual-cut': ['The page is {height} pixels long and only the first 6000 were compared', 'طول الصفحة {height} بكسل، والمقارنة كانت لأول 6000 بس'],
   'limit-visual-moving': ['{percent}% of the page moves by itself and was left out', '{percent}% من الصفحة يتحرك لحاله وانترك'],
   'limit-api-read': ['Read only (GET). Nothing is created, changed or deleted', 'قراءة بس (GET). ما ينشأ ولا يتغيّر ولا ينحذف شيء'],
 };

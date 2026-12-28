@@ -15,7 +15,7 @@ const CAUSE: Record<Cause, readonly [string, string]> = {
 };
 const REASON: Record<ReasonCode, readonly [string, string]> = {
   'all-checks-held': ['Every check held, and each one cites recorded steps.', 'كل التحققات صحّت، وكل واحد منها يستند إلى خطوات مسجّلة.'],
-  'check-failed': ['A check did not hold, in both attempts. The app did not show what the test expects.', 'تحقق ما صحّ في المحاولتين. التطبيق ما عرض اللي يتوقعه الاختبار.'],
+  'check-failed': ['A check did not hold, both times it was looked at. The app did not show what the test expects.', 'تحقق ما صحّ في المرتين اللي تأكدت فيها. التطبيق ما عرض اللي يتوقعه الاختبار.'],
   'no-checks': ['The steps ran, but the test checks nothing, so there is no evidence to pass it on. Add a check.', 'الخطوات تنفذت، لكن الاختبار ما يتحقق من شيء، فما فيه دليل ينجّحه. أضيفي تحقق.'],
   'element-not-found': ['An element the test needs could not be found, so the test could not continue. The name may be wrong, or the element may really be missing.', 'عنصر يحتاجه الاختبار ما انوجد، فما قدر يكمل. يمكن الاسم غلط، ويمكن العنصر فعلاً ناقص.'],
   'driver-error': ['The page could not be driven (it did not load or stopped responding).', 'تعذّر التحكم بالصفحة (ما حمّلت أو توقفت عن الاستجابة).'],
@@ -24,8 +24,12 @@ const REASON: Record<ReasonCode, readonly [string, string]> = {
     'A check held, but the app showed no reaction at all to the click before it. So what I checked is the screen as it was before the click, and that proves nothing. This is not a pass and not a bug.',
     'تحقق صحّ، لكن التطبيق ما أظهر أي تغيّر بعد الضغطة اللي قبله. يعني اللي تحققت منه هو الشاشة مثل ما كانت قبل الضغطة، وهذا ما يثبت شيء. ما ينحسب نجاح ولا خطأ.',
   ],
+  'page-in-doubt': [
+    'A text was not there, but neither was the page: it came empty, as an error page, or as a sign-in page instead of the one that was opened. A text that is missing there proves nothing. This is not a pass.',
+    'النص ما كان موجود، لكن الصفحة نفسها بعد ما كانت موجودة: طلعت فاضية، أو صفحة خطأ، أو صفحة تسجيل دخول بدل الصفحة المطلوبة. غياب نص عن صفحة مثل هذي ما يثبت شيء، فما ينحسب نجاح.',
+  ],
   'app-not-in-front': ['The check held, but the app was no longer on the screen: it may have crashed or opened another app. A text that is missing there proves nothing. This is not a pass.', 'التحقق صحّ، لكن التطبيق ما عاد ظاهر على الشاشة: يمكن انهار أو فتح تطبيق ثاني. غياب النص هناك ما يثبت شيء. ما ينحسب نجاح.'],
-  'attempts-disagree': ['The two attempts gave different results, so this is not reported as a bug.', 'المحاولتان أعطت نتيجتين مختلفتين، فما ينحسب خطأ.'],
+  'attempts-disagree': ['It was tried twice and gave different results, so this is not reported as a bug.', 'جرّبته مرتين وأعطى نتيجتين مختلفتين، فما ينحسب خطأ.'],
   'repair-unproven': ['A check did not hold after a renamed element was replaced. Either the replacement is wrong or the app has a bug, so nothing is claimed yet: accept the new name and the test runs again with it.', 'فيه تحقق ما صحّ بعد استبدال عنصر تغيّر اسمه. إما البديل غلط أو التطبيق فيه خطأ، فما نحكم الحين: اقبلي الاسم الجديد والاختبار يشتغل مرة ثانية به.'],
   'step-unsupported': ['This test has a step that this platform cannot do, so the test stopped there. Nothing is claimed about the app.', 'في الاختبار خطوة ما تقدر عليها هذي المنصة، فالاختبار وقف عندها. ما نحكم على التطبيق بشيء.'],
   'needs-approval': [
@@ -81,6 +85,10 @@ const NOTE: Record<string, readonly [string, string]> = {
   'text-seen-unexpectedly': ['"{text}" was visible but should not be', '"{text}" ظاهر والمفروض ما يظهر'],
   'value-matched': ['"{label}" is {expected}', '"{label}" يساوي {expected}'],
   'check-unconfirmed': ['This held, but the app showed no reaction to the last click, so it could not be confirmed', 'هذا صحّ، لكن التطبيق ما أظهر أي تغيّر بعد آخر ضغطة، فما قدرت أتأكد منه'],
+  'held-late': ['This did not hold at first and held a moment later, so it is not counted as a pass or as a bug', 'هذا ما صحّ أول مرة، وصحّ بعدها بلحظات، فما ينحسب نجاح ولا خطأ'],
+  'page-blank': ['"{text}" was not there, but the page was empty, so that proves nothing', '"{text}" ما كان موجود، لكن الصفحة فاضية، فهذا ما يثبت شيء'],
+  'page-error': ['"{text}" was not there, but the site answered with an error page, so that proves nothing', '"{text}" ما كان موجود، لكن الموقع رد بصفحة خطأ، فهذا ما يثبت شيء'],
+  'page-sign-in': ['"{text}" was not there, but a sign-in page came instead of the page that was opened, so that proves nothing', '"{text}" ما كان موجود، لكن طلعت صفحة تسجيل دخول بدل الصفحة المطلوبة، فهذا ما يثبت شيء'],
   'value-mismatch': ['"{label}" is {actual}, expected {expected}', '"{label}" يساوي {actual}، والمتوقع {expected}'],
   'value-missing': ['The app shows no value named "{label}", and "{expected}" is nowhere on the screen', 'التطبيق ما عرض قيمة باسم "{label}"، و"{expected}" مو موجودة في أي مكان في الشاشة'],
   'label-unclear': ['No value is named exactly "{label}". This may be the same one under another name: {seen}. So it is not called a bug', 'ما فيه قيمة اسمها "{label}" بالضبط. ممكن تكون هي نفسها باسم ثاني: {seen}. عشان كذا ما ينحسب خطأ'],

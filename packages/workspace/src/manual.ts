@@ -164,6 +164,12 @@ export function sessionCounts(session: ManualSession): Record<ManualResult | 'op
   return counts;
 }
 
+/** When a session was really judged: a step done long ago does not get newer because the session was finished today. */
+export function judgedAt(session: ManualSession): number {
+  const times = session.steps.flatMap((step) => (step.at === undefined ? [] : [step.at]));
+  return times.length > 0 ? Math.min(...times) : session.updatedAt;
+}
+
 /** The last finished session of each case; an unfinished one says nothing yet. */
 export function lastSessions(sessions: readonly ManualSession[]): Map<string, ManualSession> {
   const out = new Map<string, ManualSession>();

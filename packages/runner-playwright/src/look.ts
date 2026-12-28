@@ -241,11 +241,11 @@ async function askFor(page: Page, address: string, host: string): Promise<Pick<L
 }
 
 /** Two pictures of the whole page, one after the other: where they differ, the page moves by itself. */
-export async function picturesOfPage(page: Page, maxHeight = 6000): Promise<{ first: Buffer; second: Buffer }> {
+export async function picturesOfPage(page: Page, maxHeight = 6000): Promise<{ first: Buffer; second: Buffer; cutFrom?: number }> {
   const size = await page.evaluate(() => ({ width: document.documentElement.clientWidth, height: Math.max(document.documentElement.scrollHeight, document.body?.scrollHeight ?? 0) }));
   const clip = { x: 0, y: 0, width: Math.max(1, size.width), height: Math.max(1, Math.min(size.height, maxHeight)) };
   const shot = (): Promise<Buffer> => page.screenshot({ fullPage: true, clip, type: 'png', animations: 'disabled', caret: 'hide', timeout: 20_000 });
   const first = await shot();
   await page.waitForTimeout(700);
-  return { first, second: await shot() };
+  return { first, second: await shot(), ...(size.height > maxHeight ? { cutFrom: size.height } : {}) };
 }

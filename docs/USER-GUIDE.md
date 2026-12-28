@@ -19,6 +19,8 @@ To test any website, use the local app on your own computer: see "QA Platform on
 | "Log in, add two items to the cart and check the total is 105 SAR" / "سجل دخول وضيف منتجين للسلة وتأكد إن المجموع 105 ريال" | Runs, and checks the Total itself, not any 105 on the page |
 | "Try to log in with a wrong password and see what happens" / "جرب أدخل بكلمة مرور غلط وشف وش يصير" | A negative test; the expected result is proposed as an assumption |
 | "Test the cart for me" / "اختبر لي السلة" | A broad goal: scenarios for the cart, each runnable with one click |
+| `check that "Total" is 150` / `تأكد أن "الإجمالي" 150` | Compares the value next to the label |
+| `"A" or "B" is visible`, `never click "X"`, `"X" is disabled` | Asks: no check can say this for certain |
 | "...and check the error is clear" / "...وتأكد أن رسالة الخطأ واضحة" | Runs, shows the app's real message and asks you whether it is clear |
 | "press Apply", "اضغط تطبيق", "click the apply button" | Words are matched to the real buttons, fields, pages and texts of the app |
 
@@ -79,7 +81,7 @@ Open **Checks**, choose a page and a window size, tick what to look for, and pre
 | API answer | status, a text and a JSON field of one address, by reading only | no | yes | no |
 
 - **Failed** means something is surely wrong. **Inconclusive** means something needs your eyes, or there was nothing to judge (for example the Arabic check on an English page). **Blocked** means the page could not be opened or looked at. Every result says what was looked at and what was not.
-- **Visual change:** the first time there is nothing to compare with. Look at the picture and press "This is right". From then on a change is "failed" until you accept the new picture or the page goes back. Nothing accepts a picture by itself.
+- **Visual change:** a small change in one place counts too, such as another price. A page longer than 6000 pixels is compared only to there, and the answer says so. The first time there is nothing to compare with. Look at the picture and press "This is right". From then on a change is "failed" until you accept the new picture or the page goes back. Nothing accepts a picture by itself.
 - "Make it a bug report" puts a finding into the same issues as everything else.
 - The narrow window is a computer browser 375 pixels wide. It is not a phone.
 - A passed accessibility check is not a certificate. A machine finds only part of these problems.
@@ -190,8 +192,8 @@ Its results are apart from the web and Android results. Most tests are the same 
 ## Reading a verdict
 
 - **Passed**: every check held and cites recorded steps.
-- **Failed**: a check did not hold in two attempts. Likely cause: product bug. A value the app does not show at all (no such label, and the value nowhere on the screen) is a failure too.
-- **Inconclusive**: there was nothing to judge, the attempts disagreed, a repair was not accepted yet, or the check needs your judgement.
+- **Failed**: a check did not hold, both times it was looked at. When the test had already sent something (an order, a form), its steps are not done again: the check is looked at twice on the same screen, so nothing is ordered twice. Likely cause: product bug. A value the app does not show at all (no such label, and the value nowhere on the screen) is a failure too.
+- **Inconclusive**: there was nothing to judge, the attempts disagreed, a text was "not visible" only because the page was empty, an error page or a sign-in page, a repair was not accepted yet, or the check needs your judgement.
 - **Blocked**: the test could not continue (a button or field was not found or is switched off, the page did not load, or this platform cannot do the step at all), or the value may be there under another name. The verdict then says which name it saw.
 
 **Passwords in the evidence.** A value typed into a password field is hidden in the evidence, the pictures, the issue reports and the exported code, even when the page prints it back. If the app cannot be sure a picture hides it, there is no picture for that step and the evidence says so. Limits: a value the page changes (reversed, scrambled, only a part of it) or that the site draws inside its own image is not recognised. In the Lab on the public site, the test itself and your own sentence keep what you typed, so use made-up passwords there.
@@ -410,6 +412,9 @@ The assistant is a program of its own with its own account and cost. QA Platform
 - The local app explores only the first pages it reaches (8, or 25 on request) and only what a visitor sees. Page names come from titles and link texts and can be clumsy.
 - A site that sends an action with a plain link (a GET request) is not stopped by the request check, only when its name or its address reads like an action.
 - The **Weak check** mark covers "a text is visible" checks after a press or typing only. It does not cover "not visible" checks or value checks.
+- What a person can see is read from the page's own rules. Text that another layer covers, or that has the same colour as what is behind it, still counts as visible.
+- A clock that did not move before a press, or that moves less than about once a second, can be taken for an answer to that press.
+- "Not visible" right after a page opens watches for two seconds. A message that comes later than that is missed.
 - A password is kept out of a saved test only when the field is a real password field. A secret typed into an ordinary text field is saved like any other value.
 - Android and iOS tests are recorded in the cloud with our own demo app only (see "Android" and "iOS" above).
 - The command line and the MCP server work on websites only, from this computer: not on the demo apps inside the public page, and not on phones.

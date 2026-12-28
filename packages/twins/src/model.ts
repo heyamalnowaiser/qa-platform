@@ -39,6 +39,8 @@ export interface TwinReport {
   /** What the same test said in the other language. */
   twin?: { result: Result; reason: ReasonCode };
   differences: Difference[];
+  /** Differences that were found and are not in the list, because it is cut when it is kept. */
+  more?: number;
   /** Seen in one round and not in the other: not said to be a difference. */
   unsure: number;
   open: Array<{ stepId: string; why: NotCompared }>;
@@ -47,11 +49,15 @@ export interface TwinReport {
   texts: number;
 }
 
+/** Differences kept in the list. The true number is `differencesIn`. */
+export const DIFFERENCES_KEPT = 200;
+export const differencesIn = (report: Pick<TwinReport, 'differences' | 'more'>): number => report.differences.length + (report.more ?? 0);
+
 export type TwinState = 'same' | 'part' | 'differs' | 'none' | 'old';
 export const twinState = (report: TwinReport, test: TestCase): TwinState => {
   if (report.steps !== stepsMark(test)) return 'old';
   if (report.why) return 'none';
-  if (report.differences.length > 0) return 'differs';
+  if (differencesIn(report) > 0) return 'differs';
   // The other run stopped half way: nothing is known about the steps after that.
   return report.open.some((one) => one.why === 'same-name' || one.why === 'never-reached') ? 'part' : 'same';
 };
@@ -78,21 +84,22 @@ export function parseTwins(v: unknown): TwinReport | null {
   const engine = oneOf(['in-page', 'playwright'] as const, v.engine);
   const [from, to] = [oneOf(LOCALES, v.from), oneOf(LOCALES, v.to)];
   if (!engine || !from || !to || from === to || typeof v.at !== 'number' || !Number.isFinite(v.at) || typeof v.steps !== 'string' || !/^[a-z0-9]{1,8}-[a-z0-9]{1,8}$/.test(v.steps)) return null;
-  if (!Array.isArray(v.differences) || v.differences.length > 200 || !Array.isArray(v.open)) return null;
+  if (!Array.isArray(v.differences) || !Array.isArray(v.open)) return null;
   const differences: Difference[] = [];
-  for (const raw of v.differences as unknown[]) {
+  for (const raw of (v.differences as unknown[]).slice(0, DIFFERENCES_KEPT)) {
     if (!isObject(raw)) return null;
     const [kind, where] = [oneOf(DIFFERENCES, raw.kind), oneOf(LOCALES, raw.in)];
     // A difference that cannot be read must not turn the answer into "the same".
     if (!kind || !where || typeof raw.text !== 'string') return null;
     differences.push({ kind, in: where, text: raw.text.slice(0, TEXT_MAX), ...(isId(raw.stepId) ? { stepId: raw.stepId } : {}), ...(typeof raw.other === 'string' ? { other: raw.other.slice(0, TEXT_MAX) } : {}), ...(typeof raw.url === 'string' ? { url: raw.url.slice(0, 500) } : {}) });
   }
+  const more = countOf(v.more) + Math.max(0, v.differences.length - DIFFERENCES_KEPT);
   const why = oneOf(NO_TWIN, v.why);
   const [first, twin] = [verdictOf(v.first), verdictOf(v.twin)];
   if (!why && !twin) return null;
   return {
     at: v.at, steps: v.steps, engine, from, to, differences, unsure: countOf(v.unsure), screens: countOf(v.screens), texts: countOf(v.texts),
-    open: (v.open as unknown[]).slice(0, 200).flatMap((one) => { const reason = isObject(one) ? oneOf(NOT_COMPARED, one.why) : undefined; return isObject(one) && reason && isId(one.stepId) ? [{ stepId: one.stepId, why: reason }] : []; }),
-    ...(why ? { why } : {}), ...(first ? { first } : {}), ...(twin ? { twin } : {}),
+    open: (v.open as unknown[]).slice(0, 1000).flatMap((one) => { const reason = isObject(one) ? oneOf(NOT_COMPARED, one.why) : undefined; return isObject(one) && reason && isId(one.stepId) ? [{ stepId: one.stepId, why: reason }] : []; }),
+    ...(more > 0 ? { more } : {}), ...(why ? { why } : {}), ...(first ? { first } : {}), ...(twin ? { twin } : {}),
   };
 }

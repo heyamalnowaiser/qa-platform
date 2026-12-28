@@ -72,6 +72,15 @@ export function isRiskyName(name: string): boolean {
   return words(name).some((word) => RISKY.has(word));
 }
 
+const SIGN_WORDS = new Set(['login', 'signin', 'logout', 'signout', 'دخول', 'خروج'].map(fold));
+const SIGN_PHRASES = ['log in', 'sign in', 'log out', 'sign out'];
+
+/** Signing in or out can be done twice without leaving anything behind. "Sign up" cannot. */
+export function isSignInOrOut(name: string): boolean {
+  const said = words(name);
+  return said.some((word) => SIGN_WORDS.has(word)) || SIGN_PHRASES.some((phrase) => ` ${said.join(' ')} `.includes(` ${phrase} `));
+}
+
 /** A link that leads nowhere ("#"): it is a button in the clothes of a link, so its name is judged like a button's. */
 function isScriptLink(href: string, here: string): boolean {
   if (!href.includes('#') || !URL.canParse(href) || /^#[/!]/.test(new URL(href).hash)) return false;

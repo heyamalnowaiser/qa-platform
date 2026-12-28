@@ -45,7 +45,14 @@ export function parseHeals(v: unknown): HealRecord[] {
     }
     out.push(record);
   }
-  return out.slice(-HEALS_KEPT);
+  return out;
+}
+
+/** The list cut to its size, oldest first. A repair a test still uses stays until a person called it right: it speaks against a release. */
+export function keepHeals(heals: readonly HealRecord[], tests: ReadonlyArray<{ id: string; test: TestCase }>, most = HEALS_KEPT): HealRecord[] {
+  const open = (one: HealRecord): boolean => one.review !== 'right' && tests.some((saved) => healInUse(one, saved));
+  let over = heals.length - most;
+  return over <= 0 ? [...heals] : heals.filter((one) => over <= 0 || open(one) || over-- <= 0);
 }
 
 export interface HealStats {

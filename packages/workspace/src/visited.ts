@@ -1,5 +1,5 @@
 import type { RunResult, TestCase } from '@qa/core';
-import { stepsMark } from '@qa/proof';
+import { speaksFor } from './bug';
 import type { SavedRun, SavedTest, Workspace } from './workspace';
 
 /** Which pages a test was on, as its passing runs recorded it. The change-aware selection reads nothing else about a website. */
@@ -33,7 +33,7 @@ const wordsOf = (test: TestCase): string[] =>
 
 /** The pages of the newest passing run with the steps the test has now. */
 const pagesOf = (saved: SavedTest): readonly string[] | null => {
-  const passed = saved.history.filter((run: SavedRun) => run.result === 'passed' && run.pages && run.steps === stepsMark(saved.test)).at(-1);
+  const passed = saved.history.filter((run: SavedRun) => run.result === 'passed' && run.pages && speaksFor(saved, run) === 'yes').at(-1);
   return passed?.pages ?? null;
 };
 

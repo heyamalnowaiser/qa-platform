@@ -2,9 +2,9 @@ import type { Result } from '@qa/core';
 import { failureState } from '@qa/failures';
 import { twinState } from '@qa/twins';
 import { stateOf } from '@qa/personas';
-import { isCurrent, stepsMark } from '@qa/proof';
+import { isCurrent } from '@qa/proof';
 import { stateOfSituation } from '@qa/situations';
-import { healInUse, lastSessions, latestChecks, openDrops, resultOf, sessionResult, versionAt, versionNow, type SavedTest, type VersionMark, type Workspace } from '@qa/workspace';
+import { healInUse, judgedAt, lastSessions, latestChecks, openDrops, sessionResult, speaksFor, standingOf, versionAt, versionNow, type SavedTest, type VersionMark, type Workspace } from '@qa/workspace';
 
 /**
  * The release advisor: go, no-go or needs review, read from saved work only. It advises; the person
@@ -132,7 +132,7 @@ export function adviseRelease(ws: Workspace, appId: string, now: number): Releas
   for (const one of auto) {
     const what = ofTest(one);
     const run = one.lastRun;
-    const result = resultOf(one);
+    const result = standingOf(one);
     if (!run || !result) {
       say('never-run', what);
       continue;
@@ -142,9 +142,10 @@ export function adviseRelease(ws: Workspace, appId: string, now: number): Releas
       say('test-failed', what);
       continue;
     }
-    if (one.fromBug && run.result === 'passed' && result !== 'passed') say('bug-not-reproduced', what);
+    if (result === 'changed') say('steps-changed', what);
+    else if (one.fromBug && run.result === 'passed' && result !== 'passed') say('bug-not-reproduced', what);
     else if (result !== 'passed') say('no-verdict', what);
-    else if (run.steps === undefined || run.steps !== stepsMark(one.test)) say('steps-changed', what);
+    else if (speaksFor(one, run) !== 'yes') say('steps-changed', what);
     else if (speaks(run.at, what)) {
       passed.push(what);
       times.push(run.at);
@@ -160,12 +161,12 @@ export function adviseRelease(ws: Workspace, appId: string, now: number): Releas
   const sessions = lastSessions(ws.sessions);
   for (const one of cases) {
     const session = sessions.get(one.id);
-    const what: EvidenceRef = { kind: 'case', id: one.id, title: one.title, ...(session ? { at: session.updatedAt } : {}) };
+    const what: EvidenceRef = { kind: 'case', id: one.id, title: one.title, ...(session ? { at: judgedAt(session) } : {}) };
     const result: Result | null = session ? sessionResult(session) : null;
     if (result === 'failed' || result === 'blocked') say('case-bad', what);
     // A case that was rewritten after it was done was not done as it is now.
     else if (!session || result !== 'passed' || one.updatedAt > session.startedAt) say('case-open', what);
-    else if (speaks(session.updatedAt, what)) times.push(session.updatedAt);
+    else if (speaks(judgedAt(session), what)) times.push(judgedAt(session));
   }
 
   /* ---------- Requirements nothing covers ---------- */
@@ -174,7 +175,7 @@ export function adviseRelease(ws: Workspace, appId: string, now: number): Releas
       if (!auto.some((one) => one.requirementIds?.includes(requirement.id)) && !cases.some((one) => one.requirementIds.includes(requirement.id))) say('requirement-bare', { kind: 'requirement', id: requirement.id, title: requirement.text });
 
   /* ---------- What the tests had to run into ---------- */
-  const runs = tests.flatMap((one) => (one.lastRun ? [{ testId: one.id, title: one.title, at: one.lastRun.at, looked: one.lastRun.looked }] : []));
+  const runs = tests.flatMap((one) => (one.lastRun && speaksFor(one, one.lastRun) !== 'no' ? [{ testId: one.id, title: one.title, at: one.lastRun.at, looked: one.lastRun.looked }] : []));
   for (const one of mine(ws.situations)) {
     const is = stateOfSituation(one, runs);
     if (is.state !== 'reached') say(is.state === 'never' ? 'situation-never' : 'situation-open', { kind: 'situation', id: one.id, title: one.text });

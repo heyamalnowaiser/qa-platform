@@ -1,9 +1,11 @@
-import { CONFIRM_MS, describeValue, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, hideAcross, hideSecrets, hideInSurvey, holdsSecret, QUIET_MS, SETTLE_CAP_MS, unsupportedStep, valueMatches, type Driver, type Evidence, type PageSurvey, type Step, type StepObservation, type ValueSpec } from '@qa/core';
+import { CONFIRM_MS, describeValue, HIDDEN_LATE_MS, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, hideAcross, hideSecrets, hideInSurvey, holdsSecret, QUIET_MS, SETTLE_CAP_MS, unsupportedStep, valueMatches, type Driver, type Evidence, type PageSurvey, type Step, type StepObservation, type ValueSpec } from '@qa/core';
 import { placeOfStep, readTwin, type TwinPage } from './twin';
 import { nothingAsked, noticeOf, PageNetwork, typedState, type Asked, type NetFailure, type Notice } from './failures';
 import { PageFaults } from './faults';
 import { missingLabel } from './missing';
 import { browserAsks, cameLate, linkTo, namelessOnScreen, sameAddress } from './persona';
+import { Reactions } from './reaction';
+import { asksToSignIn, pageTrouble } from './seen';
 import { accessibleName, clean, findClickable, findField, findVisibleText, isSecretField, isVisible, labelledText, leafTexts, pictureOf, setFieldValue, surveyDocument, visibleText, type DomOptions, type Found } from './dom';
 
 /** Where the page under test lives. The web app backs this with an iframe. */
@@ -51,6 +53,7 @@ export class DomDriver implements Driver {
   private readonly timeoutMs: number;
   private readonly pollMs: number;
   private readonly settleMs: number;
+  private readonly lateMs: number;
   private readonly confirmMs: number;
   private readonly quietMs: number;
   private readonly dom: DomOptions;
@@ -74,6 +77,7 @@ export class DomDriver implements Driver {
     this.timeoutMs = options.timeoutMs ?? 3000;
     this.pollMs = options.pollMs ?? 50;
     this.settleMs = options.settleMs ?? HIDDEN_SETTLE_MS;
+    this.lateMs = options.settleMs ?? HIDDEN_LATE_MS;
     this.confirmMs = options.confirmMs ?? CONFIRM_MS;
     this.quietMs = options.quietMs ?? QUIET_MS;
     this.dom = { useLayout: options.useLayout ?? true };
@@ -82,7 +86,9 @@ export class DomDriver implements Driver {
   async reset(startPath: string): Promise<void> {
     this.options.onTarget?.(null);
     this.silent = false;
+    this.vouched = null;
     await this.host.hardLoad(startPath);
+    this.arrived(startPath);
   }
 
   /** Present only when the host can reload: exploring uses it to see whether state survives. */
@@ -174,69 +180,72 @@ export class DomDriver implements Driver {
     }
   }
 
-  /**
-   * Watches the page from just before a click. `settled()` resolves once the page has started
-   * changing and has then been still for quietMs: true. If it shows no change at all within
-   * confirmMs: false (a silent click). Generated Playwright code follows the same rule with the
-   * same numbers (see @qa/codegen), so the two cannot race differently.
-   */
-  private watch(): { settled(): Promise<boolean> } {
+  /** One per loaded page, from the moment it is there: what a page does by itself has to be known before the press. */
+  private reactions: { doc: Document; page: Reactions } | null = null;
+
+  private reactionsHere(): Reactions | null {
     let doc: Document;
     try {
       doc = this.host.document();
     } catch {
-      return { settled: () => Promise.resolve(true) };
+      return null;
     }
-    const Observer = doc.defaultView?.MutationObserver;
-    if (!Observer || !doc.documentElement) return { settled: () => sleep(this.quietMs).then(() => true) };
-    let changes = 0;
-    let wake: (() => void) | null = null;
-    const observer = new Observer(() => {
-      changes++;
-      wake?.();
-    });
-    observer.observe(doc.documentElement, { childList: true, subtree: true, attributes: true, characterData: true });
-    const busy = (): boolean => {
+    if (this.reactions?.doc !== doc) {
+      this.reactions?.page.stop();
+      this.reactions = { doc, page: new Reactions(doc) };
+    }
+    return this.reactions.page;
+  }
+
+  /**
+   * Watches the page from just before a click. `settled()` resolves once the page has answered and has then
+   * been still for quietMs: true. If it shows no answer within confirmMs: false (a silent click). Generated
+   * Playwright code follows the same rule with the same numbers (see @qa/codegen), so the two cannot race differently.
+   */
+  private watch(): { settled(): Promise<boolean> } {
+    const page = this.reactionsHere();
+    const doc = this.reactions?.doc;
+    if (!page) return { settled: () => Promise.resolve(true) };
+    page.press();
+    // The click replaced the whole document: that is a reaction.
+    const replaced = (): boolean => {
       try {
-        return doc.querySelector('[aria-busy="true"]') !== null;
+        return this.host.document() !== doc;
       } catch {
-        return false;
+        return true;
       }
     };
-    const settled = (): Promise<boolean> =>
-      new Promise((resolve) => {
-        let cap: ReturnType<typeof setTimeout> | undefined;
-        let timer: ReturnType<typeof setTimeout>;
-        const done = (reacted: boolean): void => {
-          clearTimeout(timer);
-          clearTimeout(cap);
-          wake = null;
-          observer.disconnect();
-          resolve(reacted);
-        };
-        const quiet = (): void => {
-          // Still marked busy: keep waiting, up to the cap.
-          if (busy()) timer = setTimeout(quiet, this.quietMs);
-          else done(true);
-        };
-        const changed = (): void => {
-          cap ??= setTimeout(() => done(true), SETTLE_CAP_MS);
-          clearTimeout(timer);
-          timer = setTimeout(quiet, this.quietMs);
-        };
-        // The click replaced the whole document: that is a reaction.
-        const replaced = (): boolean => {
-          try {
-            return this.host.document() !== doc;
-          } catch {
-            return true;
-          }
-        };
-        timer = setTimeout(() => done(replaced()), this.confirmMs);
-        wake = changed;
-        if (changes > 0) changed();
-      });
-    return { settled };
+    return { settled: () => page.settled(this.confirmMs, this.quietMs, SETTLE_CAP_MS, replaced) };
+  }
+
+  /**
+   * A missing text says something only about the page that was asked for. On an empty page, an error page or a
+   * sign-in page that came instead, nothing is there. A check that saw something on this address vouches for it.
+   */
+  private doubt(text: string): StepObservation | null {
+    const doc = this.host.document();
+    const trouble = pageTrouble(doc, this.dom);
+    const why = trouble === 'blank' ? 'page-blank' : this.vouched === doc.location.href ? null : trouble ? 'page-error' : this.sentAway() && asksToSignIn(doc, this.dom) ? 'page-sign-in' : null;
+    return why ? { status: 'unconfirmed', note: { code: why, params: { text } } } : null;
+  }
+
+  /** The page that was opened is not the one that came. */
+  private sentAway(): boolean {
+    const wanted = this.opened === null ? undefined : this.host.address?.(this.opened);
+    return wanted !== undefined && !sameAddress(this.host.document().location.href, wanted);
+  }
+
+  /** The path that was opened, until something is pressed. */
+  private opened: string | null = null;
+  /** The address on which a check has seen what it looked for. */
+  private vouched: string | null = null;
+  /** Nothing told yet that the app is done: see HIDDEN_LATE_MS. */
+  private early = true;
+
+  private arrived(path: string): void {
+    this.opened = path;
+    this.early = true;
+    this.reactionsHere();
   }
 
   /** A check held. After a silent click that is not evidence, so it is not a pass. */
@@ -322,6 +331,8 @@ export class DomDriver implements Driver {
     this.options.onTarget?.(element);
     element.scrollIntoView?.({ block: 'nearest' });
     this.remember();
+    this.opened = null;
+    this.early = false;
     const watch = this.watch();
     const began = Date.now();
     element.click();
@@ -379,6 +390,7 @@ export class DomDriver implements Driver {
       case 'open': {
         this.options.onTarget?.(null);
         await this.host.navigate(step.path);
+        this.arrived(step.path);
         return { status: 'ok', note: { code: 'opened', params: { path: step.path } } };
       }
       case 'click': {
@@ -394,6 +406,7 @@ export class DomDriver implements Driver {
         // Remembered before it is typed: the page may print it back at once.
         if (secret) this.protect([step.value]);
         setFieldValue(found.element, step.value);
+        this.early = true;
         return {
           status: 'ok',
           locator: found.locator,
@@ -404,12 +417,14 @@ export class DomDriver implements Driver {
         const element = await this.waitFor<HTMLElement>(() => findVisibleText(this.host.document(), step.text, this.dom));
         this.options.onTarget?.(element);
         if (!element) return { status: 'check-failed', note: { code: 'text-not-seen', params: { text: step.text } } };
+        this.vouched = this.host.document().location.href;
         return this.held({ status: 'ok', locator: { strategy: 'text', text: step.text }, note: { code: 'text-seen', params: { text: step.text } } });
       }
       case 'expectHidden': {
         // The text must stay absent for the whole settle time, so a late message is caught.
         // Generated Playwright code runs this same loop (see @qa/codegen), so the two cannot disagree.
-        const deadline = Date.now() + this.settleMs;
+        const deadline = Date.now() + (this.early ? this.lateMs : this.settleMs);
+        this.early = false;
         for (;;) {
           const element = findVisibleText(this.host.document(), step.text, this.dom);
           if (element) {
@@ -420,6 +435,8 @@ export class DomDriver implements Driver {
           await sleep(Math.min(HIDDEN_POLL_MS, this.pollMs));
         }
         this.options.onTarget?.(null);
+        const doubt = this.doubt(step.text);
+        if (doubt) return doubt;
         return this.held({ status: 'ok', locator: { strategy: 'text', text: step.text }, note: { code: 'text-absent', params: { text: step.text } } });
       }
       case 'expectValue': {
@@ -429,6 +446,7 @@ export class DomDriver implements Driver {
           seen = labelledText(this.host.document(), step.label, this.dom);
           return seen !== null && valueMatches(seen, step.label, step.expected) ? true : null;
         });
+        if (ok) this.vouched = this.host.document().location.href;
         if (ok) return this.held({ status: 'ok', locator: { strategy: 'labelled-value', label: step.label }, note: { code: 'value-matched', params: { label: step.label, expected } } });
         if (seen === null) {
           const { missing, seen: others } = missingLabel(this.host.document(), step.label, step.expected, this.dom);

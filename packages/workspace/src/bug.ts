@@ -43,6 +43,23 @@ export const savedBugAnswer = (saved: Pick<SavedTest, 'fromBug' | 'lastRun' | 't
 export const runCounts = (saved: Pick<SavedTest, 'fromBug' | 'test'>, run: SavedRun): Result => (saved.fromBug && bugAnswer(saved.fromBug, run, run.steps ?? stepsMark(saved.test)) === 'not-reproduced' ? 'inconclusive' : run.result);
 export const resultOf = (saved: Pick<SavedTest, 'fromBug' | 'lastRun' | 'test'>): Result | null => (saved.lastRun ? runCounts(saved, saved.lastRun) : null);
 
+/**
+ * Does a run still speak for the test as it is now? The one place that decides it. "unknown": the run is from a version
+ * that did not write down which steps ran. It is shown as it is, and never counts for a release or for trust.
+ */
+export function speaksFor(saved: Pick<SavedTest, 'test' | 'typed'>, run: SavedRun): 'yes' | 'no' | 'unknown' {
+  if (run.typed !== saved.typed) return 'no';
+  return run.steps === undefined ? 'unknown' : run.steps === stepsMark(saved.test) ? 'yes' : 'no';
+}
+
+/** "changed": not run since its steps changed. */
+export type Standing = Result | 'changed';
+/** Where a test stands now, for every place that shows or counts it. A failure is not forgotten by editing the test: only a newer run takes it back. */
+export function standingOf(saved: Pick<SavedTest, 'fromBug' | 'lastRun' | 'test' | 'typed'>): Standing | null {
+  const result = resultOf(saved);
+  return saved.lastRun && result !== 'failed' && speaksFor(saved, saved.lastRun) === 'no' ? 'changed' : result;
+}
+
 /** Was a text of the report on the screen when the check failed? Undefined when the report names none, or nothing failed. */
 export function sawBug(bug: Pick<FromBug, 'saw'>, run: RunResult): boolean | undefined {
   if (run.verdict.result !== 'failed' || bug.saw.length === 0) return undefined;
