@@ -102,6 +102,11 @@ export const WORDS = {
   circumstance: new Set(['with', 'while', 'when', 'whilst']),
   /** Plain "not", for "does not work" and "not logged in". */
   negate: new Set(['not', "isn't", 'isnt', "aren't", 'arent', "doesn't", 'doesnt', "don't", 'dont', 'never', "won't", 'wont', "didn't", 'didnt', "wouldn't", 'ما', 'مو', 'مب', 'مش', 'لم', 'لن', 'ليس', 'مهو', 'ماهو', 'لا']),
+  /** "neither A nor B". */
+  nor: new Set(['neither', 'nor']),
+  but: new Set(['but', 'however', 'بس', 'لكن', 'ولكن']),
+  /** "but first ...": it happens before what was said. */
+  first: new Set(['first', 'firstly', 'اول', 'اولا']),
   /** The app itself, as the one that allows or refuses. */
   system: new Set(['it', 'app', 'system', 'site', 'website', 'page', 'النظام', 'الموقع', 'التطبيق', 'هو']),
   /** "I can ...", "اقدر ...": the user asks whether something is possible. */

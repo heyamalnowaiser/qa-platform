@@ -22,6 +22,8 @@ describe('reading what the user wrote', () => {
     ['"This coupon has expired" is visible', 'en', { kind: 'text', text: 'This coupon has expired' }],
     ['Your cart is empty', 'en', { kind: 'text', text: 'Your cart is empty' }],
     ['the total is 150', 'en', { kind: 'value', label: 'Total', expected: { number: 150 } }],
+    ['"Total" is 150', 'en', { kind: 'value', label: 'Total', expected: { number: 150 } }],
+    ['"Checkout" is not hidden', 'en', { kind: 'text', text: 'Checkout' }],
     ['the cart page', 'en', cart('the cart page')],
     ['we reach the basket page', 'en', cart('we reach the basket page')],
     ['تظهر رسالة "الكوبون منتهي"', 'ar', { kind: 'text', text: 'الكوبون منتهي' }],
@@ -38,6 +40,12 @@ describe('reading what the user wrote', () => {
     ['"Error" is not visible', 'en', 'absence'],
     ['"A" is visible and "B" is visible', 'en', 'several'],
     ['فيلة بنفسجية', 'ar', 'not-understood'],
+    // Dropping the "not" would keep the opposite of what was written.
+    ['the cart is not empty', 'en', 'not-understood'],
+    ['السلة مو فارغة', 'ar', 'not-understood'],
+    ['"Checkout" is disabled', 'en', 'not-understood'],
+    ['"Checkout" appears twice', 'en', 'not-understood'],
+    ['"A" or "B" is visible', 'en', 'not-understood'],
     ['"خطأ" غير ظاهر', 'ar', 'absence'],
   ])('says why it cannot look for: %s', (text, locale, why) => expect(read(text, locale)).toBe(why));
 
