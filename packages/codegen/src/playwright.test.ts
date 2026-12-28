@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONFIRM_MS, HIDDEN_LATE_MS, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, OWN_CHANGE_MS, QUIET_MS, SETTLE_CAP_MS, type RunResult, type StepRecord, type TestCase } from '@qa/core';
+import { CONFIRM_MS, HIDDEN_LATE_MS, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, HELD_UP_CAP_MS, HELD_UP_MS, OWN_CHANGE_MS, QUIET_MS, SETTLE_CAP_MS, type RunResult, type StepRecord, type TestCase } from '@qa/core';
 import { parsePlaywright } from './parse';
 import { generatePlaywright, locatorCode, quoteJs } from './playwright';
 
@@ -74,7 +74,7 @@ describe('generatePlaywright', () => {
     expect(code).toContain(`const deadline = Date.now() + (first ? ${HIDDEN_LATE_MS} : ${HIDDEN_SETTLE_MS});`);
     expect(code).toContain(`await page.waitForTimeout(${HIDDEN_POLL_MS});`);
     // After a click the script waits for the app to react, with the Lab's numbers.
-    expect(code).toContain(`[${CONFIRM_MS}, ${QUIET_MS}, ${SETTLE_CAP_MS}, ${OWN_CHANGE_MS}] as const`);
+    expect(code).toContain(`[${CONFIRM_MS}, ${QUIET_MS}, ${SETTLE_CAP_MS}, ${OWN_CHANGE_MS}, ${HELD_UP_MS}, ${HELD_UP_CAP_MS}] as const`);
     expect(code).not.toContain('toHaveCount(0)');
   });
 
