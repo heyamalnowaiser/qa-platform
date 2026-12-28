@@ -32,6 +32,12 @@ describe('addresses', () => {
 });
 
 describe('isInsidePath', () => {
+  it('holds for the route of a page whose name has a colon', () => {
+    for (const address of ['https://example.com/Talk:Main', 'https://example.com/wiki/Talk:Main?a=b:c', 'https://example.com/?x=1:2']) {
+      expect(isInsidePath(routeOf(address)), address).toBe(true);
+      expect(new URL(routeOf(address), 'https://example.com/').href).toBe(address);
+    }
+  });
   it('keeps a test on its own site', () => {
     expect(['', 'demo/shop/?lang=en#/cart', '#/cart', '/products', 'a?next=https://other.site/', '../up'].map(isInsidePath)).not.toContain(false);
     expect(['https://other.site/', ' https://other.site/', '\thttps://other.site', '//other.site', ' //other.site', '\\\\other.site', '/\\other.site', 'javascript:alert(1)', '/\t/other.site', 'x'.repeat(301), 7, null].filter(isInsidePath)).toEqual([]);
