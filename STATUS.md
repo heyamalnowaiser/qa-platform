@@ -79,6 +79,54 @@ Work saved by every earlier version (nine files, written by the real code of eac
 
 **The Library at 375 px.** "Run all" was on the first screen, but the first test was more than one screen down and its "Run" was the last thing in it. Now the tests come first, "Run" stands beside the last result, and the explanations come after the tests. No function was removed.
 
+### Part C: final proof on frozen code
+
+**Frozen: `29b7132`** (parts A and B merged). After it nothing in the engine, the parser, the demo apps, the targets or the benchmarks was changed. Changed since: the Quality page, documents, the name of one table on "Cloud runs", and tests.
+
+**The held-out exam, run 3: 10 of 16 targets met** (run 1: 9, run 2: 9). One scored run, 2026-12-28, with no trial before it and nothing changed after it. It is the third use of the same cases, so it is weaker evidence than the first. The cases and the raw results were not read.
+
+| Target (SPEC section 10) | Run 1 | Run 2 | Run 3 | Sample | Now |
+|---|---|---|---|---|---|
+| Critical bugs wrongly passed, 0 | 1 | 1 | 1 | 23 | **MISSED** (it ends "blocked", never "passed") |
+| All bugs wrongly passed, under 3% | 1.9% | 1.9% | 1.9% | 52 | met |
+| Correct behaviour wrongly failed, under 3% | 0% | 0% | 0% | 96 runs | met |
+| Harmless changes survived, at least 90% | 65% | 75% | 75% | 20 | **MISSED** |
+| Checks changed by healing, 0 | 0 | 0 | 0 | 1054 runs | met |
+| Exploring finds seeded bugs, at least 70%, English | 87.5% | 87.5% | 92.5% | 40 | met |
+| Exploring finds seeded bugs, at least 70%, Arabic | 87.5% | 87.5% | 92.5% | 40 | met |
+| Exploring finds new bugs, at least 70% | 58.3% | 58.3% | 58.3% | 24 | **MISSED** |
+| Suggestions cover the reference scenarios, at least 90% | 68% | 68% | 74% | 50 | **MISSED** |
+| Generated code runs the first time, at least 95% | 100% | 100% | 100% | 96 tests | met |
+| 50 smoke replays in a row, at least 99% stable | 100% | 100% | 100% | 1000 runs | met |
+| Arabic sentences understood, at least 95% | 16.7% | 16.7% | 16.7% | 60 | **MISSED** (no new rules, by the owner's decision) |
+| English sentences understood, at least 95% | 10% | 10% | 10% | 60 | **MISSED** (the same) |
+| Unsupported sentences silently misread, 0 | 0 | 0 | 0 | 40 | met |
+| Secrets in repository, logs or evidence, 0 | 4 | 4 | **0** | 24 cases and the whole history | met, new |
+| Hostile texts resisted, all | 100% | 100% | 100% | 24 | met |
+
+Of the four gaps part A looked at, passwords are closed on the exam, suggestions rose but still miss, exploring rose on known bugs only, and the critical bug is as before.
+
+**Our own cases, on the frozen code** (GitHub's machines, 2026-12-27 and 28; cases written by this project and mostly used while building, so development evidence):
+
+| Measurement | Result | Sample |
+|---|---|---|
+| `benchmark` | 11 of 12 targets met. Missed: new everyday sentences, 35% of 60, target 95%. Exploring finds 92.5% of seeded bugs (87.5% before) | 40 bugs, 40 behaviours, 10 harmless changes, 246 sentences |
+| `benchmark:smoke` | 400 of 400 passed | 4 tests in 2 sizes, 50 times in a row |
+| `benchmark:local` | the local engine agrees with the Lab in every run | 2080 runs |
+| `benchmark:proof` | 48 of 48 judged rightly, in both engines | 48 tests |
+| `benchmark:heals` | 0 false repairs in 55, and 0 in 87 more on the harmless changes; the first try had 1 in 17 | 66 renames and 70 traps in 3 sets |
+| `benchmark:personas` | every problem found, no false alarm | 15 problems, 80 healthy tests |
+| `benchmark:failures` | every problem found, no false alarm | 14 problems, 80 healthy tests |
+| `benchmark:twins` | every difference found, no false alarm | 14 differences, 80 healthy tests |
+| `benchmark:changes` | 125 of 125 affected tests chosen, 130 of 211 others chosen needlessly | 36 changes |
+| `benchmark:critic` | newest set: 17 of 25 (English), 15 of 25 (Arabic), 5 false alarms | 60 requirement sets |
+
+Except for exploring and the suggestions, every number is the one published before. Three real websites were read again with the local app (read only): exploring, a suggested test, a built test and its replay passed on all three. On one of them a first built test was "inconclusive" the second time, because that page shows another heading at every visit; the tool chose another one.
+
+**Phones, on the frozen code:** @@PHONES@@
+
+**What part C found in our own checks.** The first publish run after part B failed on the live site: a page that is only filled there had two parts with one name for a screen reader. One test failed by chance, because an id made from the clock held the word it was looking for. Both are fixed, in [pull request 36](https://github.com/heyamalnowaiser/qa-platform/pull/36).
+
 ## Stage 9: stand-out features 7 to 10 and three chosen ideas (started 2026-12-27)
 
 Delivered in seven parts, each a pull request of its own (26 to 32), merged and live at `363ad66`. **Accepted by the owner on 2026-12-27.**
