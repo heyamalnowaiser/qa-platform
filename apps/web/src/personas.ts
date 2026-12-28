@@ -3,15 +3,12 @@ import type { Locale, Step, TestCase } from '@qa/core';
 import { PERSONAS, stateOf, tryPersona, type Persona, type PersonaReport, type PersonaState } from '@qa/personas';
 import { personaDoes, personaName, personasOf, personaState, personaWords, stamp } from '@qa/reports';
 import { DomDriver } from '@qa/runner-web';
-import { checksRunning } from './checks';
 import { IframeHost } from './host';
 import { t, type StringKey } from './i18n';
-import { isRunning } from './lab';
 import { localApi, LocalError } from './local';
-import { proofRunning } from './prove';
 import { currentProfile, currentProject, lexiconFor, workspace } from './session';
-import { trialRunning } from './trial';
 import { h } from './ui';
+import { beginWork, endWork, frameGone, onPage, refused } from './work';
 import type { SavedTest } from './workspace';
 
 /**
@@ -22,8 +19,6 @@ import type { SavedTest } from './workspace';
 
 const state: { running: Persona | null; open: string; flash: string } = { running: null, open: '', flash: '' };
 let stopNow: (() => void) | null = null;
-
-export const personaRunning = (): boolean => state.running !== null;
 
 const PILL: Record<PersonaState, string> = { fine: 'passed', bug: 'failed', undecided: 'inconclusive', old: 'inconclusive' };
 const OUTCOME = { fine: 'passed', bug: 'failed', undecided: 'inconclusive' } as const;
@@ -83,10 +78,12 @@ export function personaBox(locale: Locale, base: string, rerender: () => void): 
     stage.replaceChildren(frame);
     stage.hidden = false;
     // The user went to another page: the frame is gone, and what comes back says nothing.
-    return tryPersona(test, new DomDriver(new IframeHost(frame, base)), persona, { stopped: () => stopped() || !frame.isConnected, onEvent: (event) => {
+    const work = tryPersona(test, new DomDriver(new IframeHost(frame, base)), persona, { stopped: () => stopped() || !frame.isConnected, onEvent: (event) => {
       if (event.type === 'first') status.textContent = tr('psFirst');
       else moment(event.n, event.of);
     } });
+    work.catch(() => undefined);
+    return Promise.race([work, frameGone(frame)]);
   };
   const inBrowser = async (projectId: string, test: TestCase, persona: Persona, secrets: Record<string, string>): Promise<PersonaReport | null> => {
     let report: PersonaReport | null = null;
@@ -102,12 +99,9 @@ export function personaBox(locale: Locale, base: string, rerender: () => void): 
   };
 
   const start = async (saved: SavedTest, persona: Persona, secrets: Record<string, string>): Promise<void> => {
-    if (state.running) return;
-    if (isRunning() || checksRunning() || proofRunning() || trialRunning()) {
-      status.textContent = tr('localBusy');
-      return;
-    }
+    if (refused()) return;
     state.running = persona;
+    beginWork('persona');
     let stopped = false;
     const early = new Promise<null>((resolve) => {
       stopNow = () => {
@@ -135,8 +129,9 @@ export function personaBox(locale: Locale, base: string, rerender: () => void): 
       state.flash = code === 'busy' ? tr('localBusy') : tr('localProblem', { message: error instanceof Error ? error.message : String(error) });
     } finally {
       state.running = null;
+      endWork('persona');
       stopNow = null;
-      if (window.location.hash === '#/library') {
+      if (onPage('library')) {
         rerender();
         document.querySelector<HTMLElement>(`[data-testid="persona-card"][data-persona="${persona}"] h3`)?.focus();
       }
@@ -192,7 +187,10 @@ export function personaBox(locale: Locale, base: string, rerender: () => void): 
 
   const opened = workspace.test(state.open);
   if (opened && !state.running) show(opened, false);
-  if (state.running) status.textContent = tr('psStill');
+  if (state.running) {
+    status.textContent = tr('psStill');
+    stop.hidden = false;
+  }
 
   return {
     view,

@@ -3,15 +3,12 @@ import { pagePath, type Locale } from '@qa/core';
 import { checkAbout, checkEvidence, checkName, checkNote, stamp } from '@qa/reports';
 import { baselineKey, latestChecks, picturesOf } from '@qa/workspace';
 import { resultLabel, t, type StringKey } from './i18n';
-import { isRunning } from './lab';
 import { LabChecks } from './lab-checks';
 import { isLocal, localApi, LocalError } from './local';
 import { dropPictures, picturesView } from './pictures';
-import { personaRunning } from './personas';
-import { trialRunning } from './trial';
-import { proofRunning } from './prove';
 import { currentProfile, currentProject, workspace } from './session';
 import { h } from './ui';
+import { beginWork, endWork, frameGone, onPage, refused } from './work';
 
 /** Page checks: choose a page and what to look for, run, and see what was found with its evidence. */
 
@@ -25,12 +22,19 @@ const state = {
   kinds: new Set<CheckKind>(HERE),
   api: { path: '', status: '200', contains: '', field: '', equals: '' },
   running: false,
-  stop: false,
   flash: '',
   filed: new Set<string>(),
 };
 
-export const checksRunning = (): boolean => state.running;
+/** Ends the wait for the check in hand at once. What it still finds is thrown away. */
+let stopNow: (() => void) | null = null;
+
+/** One go: a check that was stopped never speaks into the next one. */
+interface Job {
+  stopped: boolean;
+  /** Ends with null when the user stops it. */
+  early: Promise<null>;
+}
 
 /** One check result as a card. The report uses it too. */
 export function checkCard(locale: Locale, check: CheckResult, extra: Array<HTMLElement | null> = []): HTMLElement {
@@ -102,8 +106,8 @@ export function checksPage(locale: Locale, base: string, rerender: () => void): 
   const list = h('ul', { class: 'cards check-list', 'data-testid': 'check-results' });
   const controls: Array<HTMLButtonElement> = [];
   const stopButton = button(tr('ckStop'), 'ghost', () => {
-    state.stop = true;
-    if (project) void localApi.stop();
+    if (project) void localApi.stop().catch(() => undefined);
+    stopNow?.();
   }, { hidden: true, 'data-testid': 'check-stop' });
 
   const problemText = (error: unknown): string => {
@@ -117,64 +121,75 @@ export function checksPage(locale: Locale, base: string, rerender: () => void): 
     dropPictures(before);
   };
 
-  const work = async (job: () => Promise<void>): Promise<void> => {
-    if (state.running) return;
-    if (isRunning() || proofRunning() || personaRunning() || trialRunning()) {
-      status.textContent = tr('localBusy');
-      return;
-    }
+  const work = async (start: (job: Job) => Promise<unknown>): Promise<void> => {
+    if (refused()) return;
     state.running = true;
-    state.stop = false;
+    beginWork('checks');
+    const job: Job = { stopped: false, early: Promise.resolve(null) };
+    job.early = new Promise((resolve) => {
+      stopNow = () => {
+        job.stopped = true;
+        resolve(null);
+      };
+    });
     for (const one of controls) one.disabled = true;
     stopButton.hidden = false;
     state.flash = '';
     try {
-      await job();
-      state.flash = tr(state.stop ? 'ckStopped' : 'ckDone');
+      const going = start(job);
+      going.catch(() => undefined);
+      await Promise.race([going, job.early]);
+      state.flash = tr(job.stopped ? 'ckStopped' : 'ckDone');
     } catch (error) {
       state.flash = problemText(error);
     } finally {
       state.running = false;
-      if (window.location.hash === '#/checks') rerender();
+      stopNow = null;
+      endWork('checks');
+      if (onPage('checks')) rerender();
+      // It was kept, out of sight, only for the frame in it.
+      else page.remove();
     }
   };
 
-  const runLocal = async (chosen: CheckKind[], path: string, api?: { status: number; contains?: string; field?: string; equals?: string }): Promise<void> => {
+  const runLocal = async (job: Job, chosen: CheckKind[], path: string, api?: { status: number; contains?: string; field?: string; equals?: string }): Promise<void> => {
     if (!project) return;
     let problem = '';
     const accepted = workspace.value.baselines[baselineKey(path, WIDTH[state.size])]?.pictureId;
     await localApi.check(project.info.id, { kinds: chosen, path, size: state.size, locale, ...(accepted ? { before: accepted } : {}), ...(api ? { api } : {}) }, (event) => {
+      if (job.stopped) return;
       if (event.type === 'checking') status.textContent = tr('ckRunning', { name: checkName(locale, event.kind) });
       else if (event.type === 'checked') {
         keep(event.check);
         draw();
-      } else if (event.type === 'stopped') state.stop = true;
+      } else if (event.type === 'stopped') job.stopped = true;
       else if (event.type === 'error') problem = event.message;
     });
     if (problem) throw new LocalError(problem);
   };
 
-  const runLab = async (chosen: CheckKind[]): Promise<void> => {
+  const runLab = async (job: Job, chosen: CheckKind[]): Promise<void> => {
     const path = pagePath(profile, state.page, locale);
     const frame = h('iframe', { title: tr('ckFrame'), style: `width:${WIDTH[state.size]}px` });
     stage.replaceChildren(frame);
     stage.hidden = false;
     const lab = new LabChecks(frame, base);
+    const gone = frameGone(frame);
     for (const kind of chosen) {
-      if (state.stop) break;
+      if (job.stopped) break;
       status.textContent = tr('ckRunning', { name: checkName(locale, kind) });
       const from = Date.now();
-      const judged = await lab.run(kind, path);
-      // The user went to another page: the frame is gone, and what came back says nothing about the app.
-      if (!frame.isConnected) {
-        state.stop = true;
-        break;
+      const judged = await Promise.race([lab.run(kind, path), job.early, gone]);
+      // Stopped, or the frame is gone with its page: what would come back says nothing about the app.
+      if (!judged || !frame.isConnected) {
+        job.stopped = true;
+        return;
       }
       const at = Date.now();
       keep({ id: `ck-${at.toString(36)}-${Math.floor(Math.random() * 46656).toString(36)}`, kind, appId: profile.id, locale, address: path, at, tookMs: at - from, where: 'lab', width: WIDTH[state.size], ...judged });
       draw();
     }
-    if (frame.isConnected) await lab.close();
+    await lab.close();
     stage.hidden = true;
   };
 
@@ -184,13 +199,13 @@ export function checksPage(locale: Locale, base: string, rerender: () => void): 
       status.textContent = tr('ckNoKind');
       return;
     }
-    if (!project) return void work(() => runLab(chosen));
+    if (!project) return void work((job) => runLab(job, chosen));
     const path = state.typed.trim() ? pathOf(state.typed) : (profile.pages.find((page) => page.id === state.page)?.route ?? '');
     if (path === null) {
       status.textContent = tr('ckOtherSite');
       return;
     }
-    void work(() => runLocal(chosen, path));
+    void work((job) => runLocal(job, chosen, path));
   }, { 'data-testid': 'check-run' });
   controls.push(run);
 
@@ -209,7 +224,7 @@ export function checksPage(locale: Locale, base: string, rerender: () => void): 
         return;
       }
       const { contains, field: at, equals } = state.api;
-      void work(() => runLocal(['api'], path, { status: wanted, ...(contains ? { contains } : {}), ...(at.trim() ? { field: at.trim(), ...(equals ? { equals } : {}) } : {}) }));
+      void work((job) => runLocal(job, ['api'], path, { status: wanted, ...(contains ? { contains } : {}), ...(at.trim() ? { field: at.trim(), ...(equals ? { equals } : {}) } : {}) }));
     }, { 'data-testid': 'api-run' });
     controls.push(go);
     return h('details', { class: 'editor', 'data-testid': 'api-box' }, h('summary', {}, checkName(locale, 'api')), h('p', { class: 'muted' }, checkAbout(locale, 'api')), h('div', { class: 'builder-add' }, input('path', 'ckApiPath', 'api/products'), input('status', 'ckApiStatus', '200'), input('contains', 'ckApiContains', ''), input('field', 'ckApiField', 'items.0.price'), input('equals', 'ckApiEquals', '12'), go));
@@ -230,6 +245,12 @@ export function checksPage(locale: Locale, base: string, rerender: () => void): 
   );
 
   /* ---------- Results ---------- */
+  /** While checks go on, only the list is drawn again: the frame they look at stays where it is. */
+  const refresh = (): void => {
+    if (!state.running) return rerender();
+    draw();
+    status.textContent = state.flash;
+  };
   const file = (check: CheckResult): void => {
     const first = check.problems[0];
     if (!first) return;
@@ -238,7 +259,7 @@ export function checksPage(locale: Locale, base: string, rerender: () => void): 
     workspace.reportIssue({ fingerprint, kind: 'page-check', appId: profile.id, locale, what: { code: 'user-report', params: { text: `${checkName(locale, check.kind)}: ${checkNote(locale, first)}${check.problems.length > 1 ? ` (${tr('ckAndMore', { n: check.problems.length - 1 })})` : ''}` } }, steps: [tr('ckStepOpen', { address: address || '/', n: check.width }), tr('ckStepRun', { name: checkName(locale, check.kind) })], evidence: checkEvidence(locale, check), address, testIds: [] });
     state.filed.add(check.id);
     state.flash = tr('ckFiled');
-    rerender();
+    refresh();
   };
   const draw = (): void => {
     const results = latestChecks(workspace.value, profile.id).sort((a, b) => b.at - a.at);
@@ -259,7 +280,7 @@ export function checksPage(locale: Locale, base: string, rerender: () => void): 
                 workspace.acceptPicture(check);
                 dropPictures(before);
                 state.flash = tr('ckAccepted');
-                rerender();
+                refresh();
               }, { 'data-testid': 'picture-accept' }),
             );
         }
@@ -296,6 +317,7 @@ export function checksPage(locale: Locale, base: string, rerender: () => void): 
   if (state.running) {
     for (const one of controls) one.disabled = true;
     status.textContent = tr('ckStill');
+    stopButton.hidden = false;
   }
   return page;
 }
