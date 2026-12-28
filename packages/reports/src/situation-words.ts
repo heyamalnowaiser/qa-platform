@@ -1,6 +1,6 @@
 import { describeValue, type Locale } from '@qa/core';
 import { stateOfSituation, type Condition, type Situation, type SituationState, type Unread } from '@qa/situations';
-import type { Workspace } from '@qa/workspace';
+import { speaksFor, type Workspace } from '@qa/workspace';
 import { stamp } from './tables';
 import { fill, pick, type Pair } from './words';
 
@@ -44,7 +44,7 @@ export function conditionText(locale: Locale, condition: Condition): string {
 }
 
 export const situationsOf = (ws: Workspace, appId: string): Array<{ one: Situation; is: SituationState }> => {
-  const runs = ws.tests.filter((test) => test.appId === appId).flatMap((test) => (test.lastRun ? [{ testId: test.id, title: test.title, at: test.lastRun.at, looked: test.lastRun.looked }] : []));
+  const runs = ws.tests.filter((test) => test.appId === appId).flatMap((test) => (test.lastRun && speaksFor(test, test.lastRun) !== 'no' ? [{ testId: test.id, title: test.title, at: test.lastRun.at, looked: test.lastRun.looked }] : []));
   return ws.situations.filter((one) => one.appId === appId).map((one) => ({ one, is: stateOfSituation(one, runs) }));
 };
 

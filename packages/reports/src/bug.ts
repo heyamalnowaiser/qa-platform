@@ -1,6 +1,6 @@
 import { hideSecrets, type Locale } from '@qa/core';
-import { savedBugAnswer, type Issue, type Workspace } from '@qa/workspace';
-import { bugAnswerLabel } from './bug-words';
+import { standingOf, type Issue, type Workspace } from '@qa/workspace';
+import { standingLabel } from './bug-words';
 import { foundText, issueTitle, stamp } from './tables';
 import { pick, type Pair } from './words';
 
@@ -97,7 +97,7 @@ export function bugReport(issue: Issue, ws: Workspace, options: BugOptions): str
     issue.evidence && issue.evidence.length > 0 ? block(issue.evidence) : w('noEvidence'),
     ...(issue.pictureIds && issue.pictureIds.length > 0 ? ['', w('pictures', { n: issue.pictureIds.length })] : []),
     ...(issue.address ? ['', fact('address', `\`${issue.address.replace(/[`\s]+/g, ' ')}\``)] : []),
-    ...(guards.length > 0 ? ['', `## ${w('regression')}`, '', ...guards.map((test) => { const answer = savedBugAnswer(test); return `- ${inline(test.title)}: ${answer ? bugAnswerLabel(locale, answer) : w('notRun')}`; })] : []),
+    ...(guards.length > 0 ? ['', `## ${w('regression')}`, '', ...guards.map((test) => `- ${inline(test.title)}: ${standingOf(test) === null ? w('notRun') : standingLabel(locale, test)}`)] : []),
     ...(tests.length > 0 ? ['', `## ${w('tests')}`, '', ...tests.map((test) => `- ${inline(test)}`)] : []),
     '',
     `_${w(issue.kind === 'manual' || issue.kind === 'judgement' ? 'person' : issue.kind === 'finding' ? 'finding' : issue.kind === 'page-check' ? 'page' : issue.kind === 'report' ? 'pasted' : 'machine')} ${w('hidden')}_`,

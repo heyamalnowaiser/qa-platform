@@ -1,12 +1,12 @@
-import { noteSeen, parseFromBug, resultOf, sawBug, type FromBug } from './bug';
-import { healInUse, HEALS_KEPT, parseHeals, type HealDecision, type HealRecord, type HealReview, type ProposedHeal } from './heals';
-import { CHECKS_KEPT, parseChecks, type CheckResult } from '@qa/checks';
+import { noteSeen, parseFromBug, sawBug, standingOf, type FromBug } from './bug';
+import { healInUse, keepHeals, parseHeals, type HealDecision, type HealRecord, type HealReview, type ProposedHeal } from './heals';
+import { keepChecks, newestChecks, parseChecks, type CheckResult } from '@qa/checks';
 import { isInsidePath, type Cause, type Locale, type Note, type ReasonCode, type ResolvedLocator, type Result, type RunResult, type TestCase } from '@qa/core';
 import type { GlossaryEntry } from '@qa/language';
 import { parseFailures, type FailureReport } from '@qa/failures';
 import { parseTwins, type TwinReport } from '@qa/twins';
 import { parsePersona, type PersonaReport } from '@qa/personas';
-import { isCurrent, parseProof, stepsMark, type Proof } from '@qa/proof';
+import { isCurrent, parseProof, sameTest, sameTyped, stepsMark, type Proof } from '@qa/proof';
 import type { ScenarioType } from '@qa/scenarios';
 import { caseFrom, newId, parseCases, parseFeatures, parseSessions, sessionFrom, lastSessions, sessionResult, type CaseDraft, type Feature, type ManualCase, type ManualSession, type SessionStep } from './manual';
 import type { KeyValueStore } from './storage';
@@ -34,6 +34,8 @@ export interface SavedRun {
   healed?: number;
   /** Which steps ran (see `stepsMark`). Runs of earlier versions do not have it, so nobody knows whether they speak for the test of today. */
   steps?: string;
+  /** Which typed values the test had when it ran (see `SavedTest.typed`). */
+  typed?: string;
   /** Checks that held but were true before the press already. */
   weakChecks?: number;
   /** For a test made from a bug report: was a text of the report on the screen when it failed? Missing when the report names none. */
@@ -53,6 +55,11 @@ export interface SavedTest {
   type: ScenarioType;
   scenarioId?: string;
   createdAt: number;
+  /**
+   * Changes whenever a typed value changes. It is a word made by chance: a mark worked out from the values would be a
+   * trace of a password. A test whose values never changed has none, and neither have its runs, old ones included.
+   */
+  typed?: string;
   lastRun?: SavedRun;
   history: SavedRun[];
   /** How each step found its element in the last passing run. Used for code and for healing. */
@@ -193,6 +200,7 @@ function parseRun(r: unknown): SavedRun | null {
   else delete run.note;
   if (typeof r.failedStep !== 'number') delete run.failedStep;
   if (typeof r.healed !== 'number') delete run.healed;
+  if (r.typed !== undefined && !text(r.typed, 80)) delete run.typed;
   return withPages(run);
 }
 
@@ -250,6 +258,7 @@ export function readWorkspace(raw: string): { work: Workspace; lost: number } | 
       if (isObject(t.locators)) saved.locators = parseLocators(t.locators);
       if (text(t.customCode, CODE_MAX)) saved.customCode = t.customCode;
       else if (typeof t.customCode === 'string' && t.customCode !== '') dropped++;
+      if (text(t.typed, 80)) saved.typed = t.typed;
       if (text(t.scenarioId, 80)) saved.scenarioId = t.scenarioId;
       if (text(t.featureId, 80)) saved.featureId = t.featureId;
       if (Array.isArray(t.requirementIds)) saved.requirementIds = t.requirementIds.filter((r): r is string => text(r, 80));
@@ -276,7 +285,7 @@ export function readWorkspace(raw: string): { work: Workspace; lost: number } | 
   ws.cases = parseCases(data.cases);
   ws.sessions = parseSessions(data.sessions);
   ws.checks = parseChecks(data.checks);
-  ws.heals = parseHeals(data.heals);
+  ws.heals = keepHeals(parseHeals(data.heals), ws.tests);
   ws.versions = parseVersions(data.versions);
   ws.ledger = parseLedger(data.ledger);
   ws.situations = parseSituations(data.situations);
@@ -449,6 +458,11 @@ export class WorkspaceStore {
         delete existing.failures;
         delete existing.twins;
       }
+      if (!sameTyped(existing.test, test)) {
+        existing.typed = newId('v');
+        // The bug was seen with the other values.
+        delete existing.fromBug?.seen;
+      }
       existing.test = test;
       existing.title = test.title;
       this.commit();
@@ -518,15 +532,27 @@ export class WorkspaceStore {
     this.commit();
   }
 
-  /** Records a run on a saved test. A test that is not saved is left alone. */
-  recordRun(test: TestCase, run: RunResult, healed = 0): void {
-    this.recordSummary(test.id, summariseRun(test, run, healed, this.test(test.id)?.fromBug), run.verdict.result === 'passed' ? locatorsOf(run) : undefined);
+  /** Is this very test the saved one? The id comes from the sentence, so a test edited since it was saved has the same id and other steps. */
+  keeps(test: TestCase): boolean {
+    const saved = this.test(test.id);
+    return !!saved && sameTest(saved.test, test);
   }
 
-  /** The same for a run that was summed up elsewhere (the command line). Whoever brings it makes sure that it comes once. */
-  recordSummary(testId: string, summary: SavedRun, locators?: Record<string, ResolvedLocator>): void {
+  /** Records a run on the saved test it was a run of. False, and nothing is kept, when the test is not saved or has other steps. */
+  recordRun(test: TestCase, run: RunResult, healed = 0): boolean {
+    return this.keeps(test) && this.recordSummary(test.id, summariseRun(test, run, healed, this.test(test.id)?.fromBug), run.verdict.result === 'passed' ? locatorsOf(run) : undefined);
+  }
+
+  /**
+   * The same for a run that was summed up elsewhere (the command line). Whoever brings it makes sure that it comes once,
+   * and compares the typed values where it can (see `keeps`): a summary does not hold them.
+   */
+  recordSummary(testId: string, given: SavedRun, locators?: Record<string, ResolvedLocator>): boolean {
     const saved = this.test(testId);
-    if (!saved) return;
+    if (!saved || (given.steps !== undefined && given.steps !== stepsMark(saved.test))) return false;
+    const summary: SavedRun = { ...given };
+    if (saved.typed) summary.typed = saved.typed;
+    else delete summary.typed;
     // Work from elsewhere can arrive late: the newest run stays the last one.
     saved.history = [...saved.history, summary].sort((a, b) => a.at - b.at).slice(-HISTORY);
     const last = saved.history.at(-1);
@@ -534,6 +560,7 @@ export class WorkspaceStore {
     if (locators && last === summary) saved.locators = locators;
     if (saved.fromBug) noteSeen(saved.fromBug, summary, saved.test);
     this.commit();
+    return true;
   }
 
   /* ---------- Must-reach situations ---------- */
@@ -573,7 +600,7 @@ export class WorkspaceStore {
       this.data.heals.push({ id, at: now, testId: test.id, title: test.title, appId: test.appId, stepId: heal.stepId, kind: heal.kind, from: heal.from, to: heal.to, decision: 'waiting' });
       return id;
     });
-    this.data.heals = this.data.heals.slice(-HEALS_KEPT);
+    this.data.heals = keepHeals(this.data.heals, this.data.tests);
     this.commit();
     return ids;
   }
@@ -769,8 +796,9 @@ export class WorkspaceStore {
       const step = session.steps.find((s) => s.id === stepId);
       if (!step) return;
       Object.assign(step, change);
+      // Only judging the step is judging it: a note or a picture added later does not make it newer.
+      if ('result' in change || step.at === undefined) step.at = Date.now();
       if (step.pictureId === undefined || step.pictureId === '') delete step.pictureId;
-      step.at = Date.now();
     });
   }
 
@@ -797,7 +825,7 @@ export class WorkspaceStore {
 
   recordCheck(check: CheckResult): void {
     if (this.data.checks.some((one) => one.id === check.id)) return;
-    this.data.checks = [...this.data.checks, check].slice(-CHECKS_KEPT);
+    this.data.checks = keepChecks([...this.data.checks, check]);
     this.commit();
   }
 
@@ -864,7 +892,8 @@ export interface HomeSummary {
   /** Saved tests whose last run failed as a product bug, and open issues. */
   broken: { tests: SavedTest[]; issues: Issue[] };
   /** Things only the user can settle. */
-  needsYou: { neverRun: SavedTest[]; unclear: SavedTest[]; firstManual: SavedTest[]; manual: SavedTest[]; byHandOpen: ManualCase[]; byHandBad: ManualCase[]; pageChecks: CheckResult[] };
+  needsYou: { neverRun: SavedTest[]; changed: SavedTest[]; unclear: SavedTest[]; firstManual: SavedTest[]; manual: SavedTest[]; byHandOpen: ManualCase[]; byHandBad: ManualCase[]; pageChecks: CheckResult[] };
+  /** `notRun` holds those that never ran and those not run since their steps changed. */
   counts: { tests: number; passed: number; failed: number; other: number; notRun: number };
 }
 
@@ -872,11 +901,12 @@ export function homeSummary(ws: Workspace, appId: string): HomeSummary {
   const tests = ws.tests.filter((t) => t.appId === appId);
   const auto = tests.filter((t) => t.type === 'automation');
   const issues = ws.issues.filter((i) => i.appId === appId && i.status === 'open');
-  const failed = auto.filter((t) => t.lastRun?.result === 'failed');
+  const failed = auto.filter((t) => standingOf(t) === 'failed');
   // A test made from a bug report that passes without ever showing the bug is not good news: someone has to look.
-  const passed = auto.filter((t) => resultOf(t) === 'passed');
+  const passed = auto.filter((t) => standingOf(t) === 'passed');
   const neverRun = auto.filter((t) => !t.lastRun);
-  const unclear = auto.filter((t) => resultOf(t) === 'inconclusive' || resultOf(t) === 'blocked');
+  const changed = auto.filter((t) => standingOf(t) === 'changed');
+  const unclear = auto.filter((t) => ['inconclusive', 'blocked'].includes(standingOf(t) ?? ''));
   const firstManual = tests.filter((t) => t.type === 'first-manual' && !ws.cases.some((c) => c.fromTestId === t.id));
   // A suggestion that became a written case is counted as that case, not twice.
   const cases = ws.cases.filter((c) => c.appId === appId);
@@ -890,20 +920,16 @@ export function homeSummary(ws: Workspace, appId: string): HomeSummary {
   const pageChecks = latestChecks(ws, appId).filter((check) => check.result === 'failed');
   return {
     broken: { tests: failed, issues },
-    needsYou: { neverRun, unclear, firstManual, manual, byHandOpen, byHandBad, pageChecks },
-    counts: { tests: auto.length, passed: passed.length, failed: failed.length, other: unclear.length, notRun: neverRun.length },
+    needsYou: { neverRun, changed, unclear, firstManual, manual, byHandOpen, byHandBad, pageChecks },
+    counts: { tests: auto.length, passed: passed.length, failed: failed.length, other: unclear.length, notRun: neverRun.length + changed.length },
   };
 }
 
 /** Pictures of the visual check. They are the engine's, can be large, and stay on the device: an export file leaves them out. */
 export const checkPicturesOf = (ws: Workspace): string[] => [...ws.checks.flatMap((c) => Object.values(c.pictureIds ?? {})), ...Object.values(ws.baselines).map((b) => b.pictureId)];
 
-/** The newest result of each check on each page, language and width. */
-export function latestChecks(ws: Workspace, appId: string): CheckResult[] {
-  const last = new Map<string, CheckResult>();
-  for (const check of ws.checks) if (check.appId === appId) last.set(`${check.kind}|${check.address}|${check.width}`, check);
-  return [...last.values()];
-}
+/** The newest result of each check on each page and width. */
+export const latestChecks = (ws: Workspace, appId: string): CheckResult[] => newestChecks(ws.checks.filter((check) => check.appId === appId));
 
 /** Every picture that something still points at. The rest can go. */
 export function picturesOf(ws: Workspace): Set<string> {
