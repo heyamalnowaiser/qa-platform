@@ -85,6 +85,8 @@ textarea { font: inherit; width: 100%; resize: vertical; border-radius: 10px; bo
 .stamp.inconclusive, .pill.inconclusive, .pill.not-found, .pill.held, .pill.unconfirmed { color: var(--inconclusive); }
 .stamp.blocked { color: var(--blocked); }
 .pill { display: inline-block; font-size: 0.78rem; font-weight: 700; border: 1px solid currentColor; border-radius: 999px; padding: 1px 9px; white-space: nowrap; color: var(--muted); }
+/* The one answer that is a whole sentence: it wraps instead of widening the table. */
+.pill[data-result="changed"] { white-space: normal; border-radius: 12px; }
 .observed { font-weight: 600; }
 .expectations { list-style: none; padding: 0; display: grid; gap: 6px; font-size: 0.92rem; }
 
