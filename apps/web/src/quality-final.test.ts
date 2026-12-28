@@ -13,11 +13,13 @@ describe('the table of every target', () => {
     const shown = FINAL_ROWS.flatMap((row) => row.exam);
     expect([...shown].sort()).toEqual(exam.filter((one) => one.target).map((one) => one.id).sort());
     expect(new Set(shown).size).toBe(shown.length);
+    // The same for our own cases: a missed target of ours stands there too.
+    expect([...new Set(FINAL_ROWS.flatMap((row) => row.own ?? []))].sort()).toEqual(own.filter((one) => one.target).map((one) => one.id).sort());
   });
 
   it('names the target the measurement really used', () => {
     for (const row of finalRows(exam, own)) {
-      for (const one of [...row.results, ...(row.ownResult ? [row.ownResult] : [])]) {
+      for (const one of [...row.results, ...row.ownResults]) {
         const target = one.target;
         if (!target) throw new Error(`${row.id}: no target`);
         for (const words of row.target) {

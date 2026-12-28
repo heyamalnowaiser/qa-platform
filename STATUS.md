@@ -2,7 +2,7 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-27 (Stage 10, part B; see "Stage 10")
+Last updated: 2026-12-28 (Stage 10, part C; see "Stage 10")
 
 ## Stage 10: hardening and final proof (started 2026-12-27)
 
@@ -11,8 +11,8 @@ No new features. Delivered in four parts, each a pull request of its own. The ow
 | Part | What | State |
 |---|---|---|
 | A | Records, security review, known engine gaps | DONE: [pull request 33](https://github.com/heyamalnowaiser/qa-platform/pull/33) |
-| B | Accessibility, performance, everyday use | DONE: pull request 34 |
-| C | Final proof on frozen code | not started |
+| B | Accessibility, performance, everyday use | DONE: [pull request 34](https://github.com/heyamalnowaiser/qa-platform/pull/34), and [36](https://github.com/heyamalnowaiser/qa-platform/pull/36) after its live check |
+| C | Final proof on frozen code | DONE except the 10 iPhone rounds, which are running |
 | D | Documents and handover | not started |
 
 ### Part A: what was done
@@ -123,7 +123,14 @@ Of the four gaps part A looked at, passwords are closed on the exam, suggestions
 
 Except for exploring and the suggestions, every number is the one published before. Three real websites were read again with the local app (read only): exploring, a suggested test, a built test and its replay passed on all three. On one of them a first built test was "inconclusive" the second time, because that page shows another heading at every visit; the tool chose another one.
 
-**Phones, on the frozen code:** @@PHONES@@
+**Phones, on the frozen code** (one trial round first: 60 of 60 on Android and 62 of 62 on iOS as expected; then one set of 10 rounds per language):
+
+| Phone | Results as expected | Run |
+|---|---|---|
+| Android 14, emulator | **1100 of 1100** in 10 rounds, 110 different results | [52190561389](https://github.com/heyamalnowaiser/qa-platform/actions/runs/52190561389), 2026-12-27 |
+| iPhone 17, simulator | **NOT DONE YET.** The set is started: [52193799906](https://github.com/heyamalnowaiser/qa-platform/actions/runs/52193799906). GitHub had no free Mac for its four jobs at first and dropped them before they began; they were asked for again in the same run. Until it ends the site shows the rounds of 2026-12-25 on older code | |
+
+Our own demo app only, on no real phone. Ten rounds show that the results are steady; they are not 1100 separate proofs.
 
 **What part C found in our own checks.** The first publish run after part B failed on the live site: a page that is only filled there had two parts with one name for a screen reader. One test failed by chance, because an id made from the clock held the word it was looking for. Both are fixed, in [pull request 36](https://github.com/heyamalnowaiser/qa-platform/pull/36).
 
@@ -981,7 +988,7 @@ Checked again by hand on the live link:
 | 2 | Web testing core | DONE and ACCEPTED by the owner (2026-12-24) **with one known gap**: everyday language, 35% on new sentences against a target of 95%, published as missed. No more language rules are to be added |
 | 2X | The local app: QA Platform on the owner's computer, testing any website (added by the owner, before Stage 3) | CLOSED (2026-12-24): built and published, with the follow-up; see "Stage 2X: result" and "Stage 2X follow-up" |
 | 3 | Held-out benchmark only | DONE (2026-12-24): scored and published, 9 of 16 targets met; scored again after the Stage 3X fixes, 9 of 16; see "Held-out exam, run 2" |
-| 4 | Android | DONE (2026-12-25): recorded emulator runs published, 1100 of 1100 results as expected in 10 rounds, on our own demo app only; see "Stage 4: Android, result" |
+| 4 | Android | DONE (2026-12-25): recorded emulator runs published, on our own demo app only; run again in Stage 10, 1100 of 1100 results as expected; see "Stage 4: Android, result" |
 | 5 | iOS | DONE (2026-12-26): recorded simulator runs published, 1119 of 1120 results as expected in 10 rounds, on our own demo app only; see "Stage 5: iOS, result" |
 | 6 | Manual testing and reports, CLI, MCP | DONE (2026-12-26), waiting for the owner to accept it; see "Stage 6: result" |
 | 7 | Stand-out features 1 to 3 | DONE (2026-12-26), waiting for the owner to accept it; see "Stage 7" |

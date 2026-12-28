@@ -718,6 +718,7 @@ const S = {
   qFinalOf: ['out of {n}', 'من {n}'],
   qFinalKnownEn: ['known bugs, English', 'أخطاء معروفة، إنجليزي'],
   qFinalKnownAr: ['known bugs, Arabic', 'أخطاء معروفة، عربي'],
+  qFinalFresh: ['new sentences, both languages', 'جمل جديدة، اللغتين'],
   qFinalNew: ['new bugs', 'أخطاء جديدة'],
   qFreshTitle: ['New everyday sentences, first try', 'جمل يومية جديدة، من أول محاولة'],
   qFreshNote: ['Each set is 60 sentences (30 Arabic, 30 English, both demo apps) written by a separate writer who never saw the engine, saved before its first run and scored once. The engine was then fixed against sets 01 to 03, so only the newest set is a score. "Failed" means it asked when it should have understood, or offered a wrong reading that waited for a yes.', 'كل مجموعة 60 جملة (30 عربي، 30 إنجليزي، على التطبيقين) كتبها كاتب مستقل ما شاف المحرك، وانحفظت قبل أول تشغيل وانقاست مرة وحدة. بعدها انصلح المحرك على المجموعات 01 إلى 03، فالمجموعة الأحدث بس هي النتيجة. "فشل" يعني سأل وهو المفروض يفهم، أو عرض فهم غلط وانتظر الموافقة.'],
