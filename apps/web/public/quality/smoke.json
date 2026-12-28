@@ -1,0 +1,19 @@
+{
+ "generatedAt": "2026-12-27T23:26:55.914Z",
+ "commit": "29b71321aa1d76587b86e7d4b15a1cfb389e9787",
+ "rounds": 50,
+ "measures": [
+  {
+   "id": "smoke",
+   "unit": "percent",
+   "value": 100,
+   "sample": 400,
+   "target": {
+    "op": "at-least",
+    "value": 99
+   },
+   "met": true,
+   "failures": []
+  }
+ ]
+}

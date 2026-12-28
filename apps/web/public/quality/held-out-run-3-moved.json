@@ -1,0 +1,90 @@
+{
+ "verdicts": [
+  {
+   "kind": "clean",
+   "before": {
+    "passed": 96,
+    "failed": 0,
+    "blocked": 0,
+    "inconclusive": 0
+   },
+   "after": {
+    "passed": 96,
+    "failed": 0,
+    "blocked": 0,
+    "inconclusive": 0
+   },
+   "moved": []
+  },
+  {
+   "kind": "bug",
+   "before": {
+    "passed": 0,
+    "failed": 498,
+    "blocked": 30,
+    "inconclusive": 0
+   },
+   "after": {
+    "passed": 0,
+    "failed": 498,
+    "blocked": 30,
+    "inconclusive": 0
+   },
+   "moved": []
+  },
+  {
+   "kind": "harmless",
+   "before": {
+    "passed": 837,
+    "failed": 18,
+    "blocked": 105,
+    "inconclusive": 0
+   },
+   "after": {
+    "passed": 871,
+    "failed": 0,
+    "blocked": 89,
+    "inconclusive": 0
+   },
+   "moved": [
+    {
+     "from": "failed",
+     "to": "blocked",
+     "count": 16
+    },
+    {
+     "from": "blocked",
+     "to": "passed",
+     "count": 32
+    },
+    {
+     "from": "failed",
+     "to": "passed",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "kind": "trap",
+   "before": {
+    "passed": 0,
+    "failed": 66,
+    "blocked": 28,
+    "inconclusive": 0
+   },
+   "after": {
+    "passed": 0,
+    "failed": 0,
+    "blocked": 94,
+    "inconclusive": 0
+   },
+   "moved": [
+    {
+     "from": "failed",
+     "to": "blocked",
+     "count": 66
+    }
+   ]
+  }
+ ]
+}

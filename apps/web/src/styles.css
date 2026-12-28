@@ -393,3 +393,5 @@ img.android-shot { min-width: 24px; min-height: 48px; }
 .about { display: grid; gap: 12px; }
 .library-work .proof { gap: 0; }
 .library-work .proof > :not(:empty):not([hidden]):not(.chips:has(> button[hidden])) { margin-block-end: 10px; }
+.final th[scope="row"] { font-size: 1rem; color: var(--ink); text-transform: none; letter-spacing: normal; }
+@media (max-width: 640px) { .final th[scope="row"] { display: block; border: 0; padding: 4px 0; } }

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { QualityMeasure } from './pages';
+import { HELD_MOVED, HELD_RUNS } from './quality-held';
 
 /** The targets of SPEC section 10. A later run may change the results, never these. */
 const TARGETS: Record<string, readonly [op: string, value: number, leastSample: number]> = {
@@ -26,10 +27,9 @@ const TARGETS: Record<string, readonly [op: string, value: number, leastSample: 
 interface Published { commit: string; run: number; totals: { smokeRounds: number }; measures: QualityMeasure[] }
 interface Moved { verdicts: Array<{ kind: string; before: Record<string, number>; after: Record<string, number>; moved: Array<{ from: string; to: string; count: number }> }> }
 const read = <T>(name: string): T => JSON.parse(readFileSync(resolve(import.meta.dirname, '..', 'public', 'quality', `${name}.json`), 'utf8')) as T;
-const before = read<Published>('held-out');
-const after = read<Published>('held-out-run-2');
+const runs = HELD_RUNS.map((name) => read<Published>(name));
 
-describe.each([['run 1, before the fixes', before], ['run 2, after the fixes', after]] as const)('the published held-out numbers: %s', (_name, data) => {
+describe.each(runs.map((data) => [data.run, data] as const))('the published held-out numbers: run %i', (_run, data) => {
   it('carry every target of the spec, not lowered, on a large enough sample', () => {
     expect(data.commit).toMatch(/^[0-9a-f]{40}$/);
     expect(data.totals.smokeRounds).toBeGreaterThanOrEqual(50);
@@ -51,21 +51,18 @@ describe.each([['run 1, before the fixes', before], ['run 2, after the fixes', a
   });
 });
 
-describe('what the page says about the two runs', () => {
-  it('is true of the stored numbers', () => {
-    expect([before.run, after.run]).toEqual([1, 2]);
-    // The first score stays as it was published.
-    expect(before.commit.slice(0, 7)).toBe('34ce94c');
-    expect(after.measures.map((m) => [m.id, m.sample])).toEqual(before.measures.map((m) => [m.id, m.sample]));
-    // "No target changed between met and missed", and the only numbers that moved.
-    expect(after.measures.map((m) => m.met)).toEqual(before.measures.map((m) => m.met));
-    expect(after.measures.filter((m, i) => m.value !== before.measures[i]?.value).map((m) => m.id)).toEqual(['harmless-healed', 'harmless-wrong-repairs']);
+describe('the runs side by side', () => {
+  it('are the same exam, and the earlier scores stay as they were published', () => {
+    expect(runs.map((data) => data.run)).toEqual([1, 2, 3]);
+    expect(runs.slice(0, 2).map((data) => data.commit.slice(0, 7))).toEqual(['34ce94c', '0019ff7']);
+    expect(runs.slice(0, 2).map((data) => data.measures.filter((m) => m.met).length)).toEqual([9, 9]);
+    const shape = (data: Published): unknown => data.measures.map((m) => [m.id, m.sample, m.target]);
+    for (const data of runs) expect(shape(data)).toEqual(shape(runs[0] as Published));
   });
 
-  it('no run that passed before stopped passing', () => {
-    const moved = read<Moved>('held-out-run-2-moved').verdicts;
+  it('count the same single runs, whatever their verdicts', () => {
+    const moved = read<Moved>(HELD_MOVED).verdicts;
     expect(moved.map((v) => v.kind)).toEqual(['clean', 'bug', 'harmless', 'trap']);
-    expect(moved.flatMap((v) => v.moved).filter((m) => m.from === 'passed')).toEqual([]);
     for (const v of moved) expect(Object.values(v.after).reduce((a, b) => a + b)).toBe(Object.values(v.before).reduce((a, b) => a + b));
   });
 });

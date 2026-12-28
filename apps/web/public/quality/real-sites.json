@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-24T12:02:19.713Z",
- "sitesRunAt": "2026-12-24T12:02:19.713Z",
+ "generatedAt": "2026-12-27T23:58:09.176Z",
+ "sitesRunAt": "2026-12-27T23:58:09.176Z",
  "loginRunAt": "2026-12-24T12:20:21.732Z",
  "sitesReadOnly": true,
  "sites": [
@@ -15,29 +15,29 @@
     "stop": "limit",
     "pages": [
      "ويكيبيديا، الموسوعة الحرة",
-     "ويكيبيديا",
      "نقاش:الصفحة الرئيسة",
-     "قائمة متاحف سوريا",
-     "بوابة:مراكش",
+     "قائمة مواقع التراث العالمي في ليبيا",
+     "بوابة:العالم الإسلامي",
      "أذربيجان: الفرق بين النسختين",
      "المحتويات",
-     "أقره البوت"
+     "أقره البوت",
+     "نقاش:الصفحة الرئيسة: الفرق بين النسختين"
     ],
     "buttons": 41,
-    "links": 843,
+    "links": 825,
     "fields": 3,
     "findings": 7,
-    "findingsBeforeGrouping": 385,
+    "findingsBeforeGrouping": 412,
     "findingsWithEvidence": 7,
     "skipped": {
-     "otherSite": 484,
-     "action": 174,
-     "file": 36,
-     "robots": 526,
-     "alike": 2348,
+     "otherSite": 462,
+     "action": 172,
+     "file": 26,
+     "robots": 537,
+     "alike": 2134,
      "failed": 0
     },
-    "ms": 33425
+    "ms": 49298
    },
    "scenario": {
     "ok": true,
@@ -47,7 +47,7 @@
     "reason": "needs-judgement",
     "weakChecks": 0,
     "accepted": true,
-    "ms": 2565
+    "ms": 2535
    },
    "built": {
     "ok": true,
@@ -74,19 +74,19 @@
      }
     ],
     "evidencePicture": true,
-    "ms": 8941
+    "ms": 9340
    },
    "saved": {
     "ok": true,
     "testsInLibrary": 2,
-    "ms": 68
+    "ms": 96
    },
    "replayed": {
     "ok": true,
     "result": "passed",
     "reason": "all-checks-held",
     "weakChecks": 0,
-    "ms": 3520
+    "ms": 3100
    },
    "interfaceErrors": []
   },
@@ -123,7 +123,7 @@
      "alike": 463,
      "failed": 0
     },
-    "ms": 11367
+    "ms": 11344
    },
    "scenario": {
     "ok": true,
@@ -133,7 +133,7 @@
     "reason": "all-checks-held",
     "weakChecks": 0,
     "accepted": true,
-    "ms": 1991
+    "ms": 1985
    },
    "built": {
     "ok": true,
@@ -160,19 +160,19 @@
      }
     ],
     "evidencePicture": true,
-    "ms": 6762
+    "ms": 6778
    },
    "saved": {
     "ok": true,
     "testsInLibrary": 2,
-    "ms": 83
+    "ms": 85
    },
    "replayed": {
     "ok": true,
     "result": "passed",
     "reason": "all-checks-held",
     "weakChecks": 0,
-    "ms": 3007
+    "ms": 3058
    },
    "interfaceErrors": []
   },
@@ -209,7 +209,7 @@
      "alike": 0,
      "failed": 0
     },
-    "ms": 13415
+    "ms": 13958
    },
    "scenario": {
     "ok": true,
@@ -219,13 +219,13 @@
     "reason": "all-checks-held",
     "weakChecks": 0,
     "accepted": true,
-    "ms": 3514
+    "ms": 3003
    },
    "built": {
     "ok": true,
     "steps": [
-     "Click \"A/B Testing\"",
-     "Check that \"A/B Test Variation 1\" is visible"
+     "Click \"Accessibility Issues\"",
+     "Check that \"axe rule\" is visible"
     ],
     "markedWeakInBuilder": 0,
     "result": "passed",
@@ -242,23 +242,33 @@
       "result": "passed",
       "reason": "all-checks-held",
       "weakChecks": 0,
+      "secondRun": "inconclusive"
+     },
+     {
+      "steps": [
+       "Click \"Accessibility Issues\"",
+       "Check that \"axe rule\" is visible"
+      ],
+      "result": "passed",
+      "reason": "all-checks-held",
+      "weakChecks": 0,
       "secondRun": "passed"
      }
     ],
     "evidencePicture": true,
-    "ms": 17224
+    "ms": 26307
    },
    "saved": {
     "ok": true,
     "testsInLibrary": 2,
-    "ms": 81
+    "ms": 87
    },
    "replayed": {
     "ok": true,
     "result": "passed",
     "reason": "all-checks-held",
     "weakChecks": 0,
-    "ms": 4598
+    "ms": 5120
    },
    "interfaceErrors": []
   }

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T17:32:07.743Z",
+  "generatedAt": "2026-12-27T23:46:24.648Z",
   "apps": [
     "dukkan",
     "mawid"
@@ -184,14 +184,12 @@
     {
       "id": "explore-found",
       "unit": "percent",
-      "value": 87.5,
+      "value": 92.5,
       "sample": 40,
       "failures": [
         "dukkan B8: A visitor who is not logged in can place an order (seen only by comparing with the healthy app)",
         "dukkan B9: The cart is not emptied after an order (seen only by comparing with the healthy app)",
-        "dukkan B18: An empty cart shows no message (seen only by comparing with the healthy app)",
-        "mawid B9: Appointments stay listed after paying (seen only by comparing with the healthy app)",
-        "mawid B17: An empty appointment list shows no message (seen only by comparing with the healthy app)"
+        "mawid B9: Appointments stay listed after paying (seen only by comparing with the healthy app)"
       ],
       "target": {
         "op": "at-least",
@@ -232,11 +230,10 @@
     {
       "id": "suggestions-found",
       "unit": "percent",
-      "value": 95,
+      "value": 97.5,
       "sample": 40,
       "failures": [
-        "dukkan B9: The cart is not emptied after an order",
-        "mawid B9: Appointments stay listed after paying"
+        "dukkan B9: The cart is not emptied after an order"
       ]
     }
   ],
