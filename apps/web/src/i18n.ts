@@ -846,10 +846,9 @@ const S = {
   ioLimit6: ['Exploring, suggested scenarios and repairing renamed buttons do not work on iOS yet.', 'الاستكشاف واقتراح السيناريوهات وإصلاح الأزرار اللي تغيّر اسمها ما تشتغل على iOS للحين.'],
   laterTitle: ['Coming later', 'قريباً'],
   laterIntro: [
-    'These parts are planned but not connected yet. Nothing on this page works today, and nothing else in the site pretends to.',
-    'هذي الأجزاء مخطط لها لكنها غير مربوطة إلى الآن. لا شيء في هذه الصفحة يشتغل اليوم، ولا شيء في باقي الموقع يدّعي ذلك.',
+    'These parts are not connected. Nothing on this page works today, and nothing else in the site pretends to.',
+    'هذي الأجزاء غير مربوطة. لا شيء في هذه الصفحة يشتغل اليوم، ولا شيء في باقي الموقع يدّعي ذلك.',
   ],
-  laterStage: ['Stage {n}', 'المرحلة {n}'],
   /* ---------- The local app: real websites ---------- */
   honestLocal: [
     'QA Platform on your computer. Enter a website address below and it is tested in a real browser on this computer. The demo apps still run inside this page. Rule-based; no AI is used.',
@@ -1261,7 +1260,9 @@ export function scenarioTypeReason(locale: Locale, reason: { code: string; param
 }
 
 /** Not connected yet. Shown on one page, never as a dead button. */
-export const LATER: ReadonlyArray<{ stage: number; en: string; ar: string }> = [
-  { stage: 9, en: 'Failure simulation, change-aware testing, release advisor, coding-agent loop', ar: 'محاكاة الأعطال، الاختبار حسب التغيير، مستشار الإطلاق، وحلقة وكيل البرمجة' },
-  { stage: 10, en: 'Real AI models: the place is prepared and switched off (an OpenRouter adapter tested only against a fake server). Nothing uses AI today.', ar: 'نماذج ذكاء اصطناعي حقيقية: المكان مجهّز ومقفول (وصلة OpenRouter مختبرة على خادم وهمي بس). ما فيه شيء يستخدم الذكاء الاصطناعي اليوم.' },
+export const LATER: ReadonlyArray<readonly [english: string, arabic: string]> = [
+  ['Real AI models: the place is prepared and switched off. Nothing uses AI today.', 'نماذج ذكاء اصطناعي حقيقية: المكان مجهّز ومقفول. ما فيه شيء يستخدم الذكاء الاصطناعي اليوم.'],
+  ['Testing your own Android or iPhone app, on an emulator or a real phone. Today only our demo app is tested, in recorded runs.', 'اختبار تطبيقك أنتِ على أندرويد أو آيفون، على محاكي أو جوال حقيقي. اليوم نختبر تطبيقنا التجريبي بس، في تشغيلات مسجّلة.'],
+  ['Shared work for a team: a server, sign-in and assigning tasks. Today your work stays on one device and moves as an export file.', 'شغل مشترك للفريق: خادم وتسجيل دخول وتوزيع مهام. اليوم شغلك يبقى على جهاز واحد وينتقل بملف تصدير.'],
+  ['Testing any website from this public page. Today that needs the local app on your computer.', 'اختبار أي موقع من هذي الصفحة العامة. اليوم هذا يحتاج التطبيق المحلي على جهازك.'],
 ];

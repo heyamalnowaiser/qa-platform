@@ -203,7 +203,8 @@ Nothing here is needed today, and nothing here is started. Where each would plug
 ## Where things are
 
 - The project folder is `qa-platform/` inside the folder the owner opened. The owner's other files next to it are unrelated and must not be touched.
-- The desktop icon opens the local app from the main checkout of that folder. After a merge it needs `git merge --ff-only origin/main`, `npm ci` and `npm run build && npm run build:local`.
+- The desktop icon opens the local app from the main checkout of that folder. After a merge it needs `git merge --ff-only origin/main`, `npm ci`, `npm run build && npm run build:local`, and `npx playwright install chromium` when Playwright changed.
 - Saved work of the local app: `.qa-platform-local` in the user's home folder, outside the project.
 - **Going on from here:** no stage is left. A new wish of the owner comes first; then the missed targets. A new exam needs new cases, written by someone who does not work on the engine.
+- Phone rounds: how to start them is in [`docs/DEMO-APPS.md`](docs/DEMO-APPS.md) ("push to a branch named"), how to publish them in [`README.md`](README.md).
 - What each stage did, in its own words of that day: [`docs/HISTORY.md`](docs/HISTORY.md).

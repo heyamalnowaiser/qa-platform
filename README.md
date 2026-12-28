@@ -20,7 +20,7 @@ New here? Read [`STATUS.md`](STATUS.md) first: what is done, what is missed, wha
 | **Phones** | The same tests and rules on an Android emulator and an iOS simulator, on our own demo app, as recorded runs |
 | **From a terminal or an AI assistant** | A command line and an MCP server, with the same limits |
 
-What it cannot do is on the site's "Coming later" page and in [`docs/LATER.md`](docs/LATER.md).
+What is not connected: the site's "Coming later" page in short, [`docs/LATER.md`](docs/LATER.md) in full.
 
 ## Run it
 
@@ -45,7 +45,7 @@ npm run maps             # explore the demo apps again and rewrite their maps
 
 Both `check` and `e2e` must be green before a merge. A merge to `main` publishes the site.
 
-**Measuring** rewrites the numbers on the Quality page, whatever they are: `npm run benchmark` and `benchmark:proof`, `:personas`, `:failures`, `:changes`, `:twins`, `:critic`, `:heals`, `:local`, `:smoke`. `benchmark:held-out` is the exam: read the rule in [`AGENTS.md`](AGENTS.md) before touching it. `node scripts/measure-speed.mjs` times the site. `node scripts/publish-phone.mjs android|ios <folder>` puts downloaded phone rounds on the site.
+**Measuring** rewrites the numbers on the Quality page, whatever they are: `npm run benchmark` and `benchmark:proof`, `:personas`, `:failures`, `:changes`, `:twins`, `:critic`, `:heals`, `:local`, `:smoke`. `benchmark:held-out` is the exam: read the rule in [`AGENTS.md`](AGENTS.md) before touching it. `node scripts/measure-speed.mjs` times the site. `node scripts/publish-phone.mjs android|ios <folder>` puts downloaded phone rounds on the site (`gh run download <run> --pattern 'android-*' --dir <folder>`; for iOS `'ios-*'`).
 
 ## Documents
 
@@ -60,7 +60,7 @@ Both `check` and `e2e` must be green before a merge. A merge to `main` publishes
 | [`docs/LATER.md`](docs/LATER.md) | What is off, and where it would be connected |
 | [`docs/HISTORY.md`](docs/HISTORY.md) | The record of stages 1 to 9, as written then |
 | [`docs/SPEC.md`](docs/SPEC.md) | The build order this was made from. Never edited |
-| [`docs/DEMO-APPS.md`](docs/DEMO-APPS.md), [`docs/UX.md`](docs/UX.md) | The demo apps with their seeded bugs; the design direction |
+| [`docs/DEMO-APPS.md`](docs/DEMO-APPS.md), [`docs/UX.md`](docs/UX.md) | The demo apps with their seeded bugs, and how to start phone rounds; the design direction |
 | [`docs/RESEARCH.md`](docs/RESEARCH.md), [`docs/IDEAS.md`](docs/IDEAS.md) | Competitors and ideas, as of Stage 1 |
 
 ## Honesty

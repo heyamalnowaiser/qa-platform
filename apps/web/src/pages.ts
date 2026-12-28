@@ -122,7 +122,7 @@ export function runsPage(locale: Locale, base: string): HTMLElement {
 export function laterPage(locale: Locale): HTMLElement {
   const list = h('ul', { class: 'later' });
   for (const item of LATER) {
-    list.append(h('li', {}, h('span', { class: 'tag' }, t(locale, 'laterStage', { n: item.stage })), locale === 'ar' ? item.ar : item.en));
+    list.append(h('li', {}, item[locale === 'ar' ? 1 : 0]));
   }
   return h('section', { class: 'page', 'aria-labelledby': 'later-title' }, h('h1', { id: 'later-title' }, t(locale, 'laterTitle')), h('p', { class: 'lead' }, t(locale, 'laterIntro')), list);
 }
