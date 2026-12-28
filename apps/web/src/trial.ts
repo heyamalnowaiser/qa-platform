@@ -7,6 +7,7 @@ import { t, type StringKey } from './i18n';
 import { localApi, LocalError } from './local';
 import { currentProfile, currentProject, lexiconFor, workspace } from './session';
 import { h } from './ui';
+import { beginWork, endWork, frameGone, onPage, refused } from './work';
 import type { SavedTest } from './workspace';
 
 /**
@@ -39,9 +40,8 @@ const stateFor = (id: string): { running: boolean; open: string; flash: string }
   return state;
 };
 let stopNow: (() => void) | null = null;
-export const trialRunning = (): boolean => [...states.values()].some((one) => one.running);
 
-export function trialBox<R extends { at: number }>(trial: Trial<R>, locale: Locale, base: string, rerender: () => void, busy: () => boolean): TrialBox {
+export function trialBox<R extends { at: number }>(trial: Trial<R>, locale: Locale, base: string, rerender: () => void): TrialBox {
   const tr = (key: StringKey, params?: Record<string, string | number>): string => t(locale, key, params);
   const state = stateFor(trial.id);
   const profile = currentProfile();
@@ -75,7 +75,9 @@ export function trialBox<R extends { at: number }>(trial: Trial<R>, locale: Loca
     stage.replaceChildren(frame);
     stage.hidden = false;
     // The user went to another page: the frame is gone, and what comes back says nothing.
-    return trial.inFrame(test, new DomDriver(new IframeHost(frame, base)), { stopped: () => stopped() || !frame.isConnected, first, step });
+    const work = trial.inFrame(test, new DomDriver(new IframeHost(frame, base)), { stopped: () => stopped() || !frame.isConnected, first, step });
+    work.catch(() => undefined);
+    return Promise.race([work, frameGone(frame)]);
   };
   const inBrowser = async (projectId: string, test: TestCase, secrets: Record<string, string>): Promise<R | null> => {
     let report: R | null = null;
@@ -86,12 +88,9 @@ export function trialBox<R extends { at: number }>(trial: Trial<R>, locale: Loca
   };
 
   const start = async (saved: SavedTest, secrets: Record<string, string>): Promise<void> => {
-    if (state.running) return;
-    if (busy() || trialRunning()) {
-      status.textContent = tr('localBusy');
-      return;
-    }
+    if (refused()) return;
     state.running = true;
+    beginWork(trial.id);
     let stopped = false;
     const early = new Promise<null>((resolve) => {
       stopNow = () => {
@@ -119,8 +118,9 @@ export function trialBox<R extends { at: number }>(trial: Trial<R>, locale: Loca
       state.flash = code === 'busy' ? tr('localBusy') : tr('localProblem', { message: error instanceof Error ? error.message : String(error) });
     } finally {
       state.running = false;
+      endWork(trial.id);
       stopNow = null;
-      if (window.location.hash === '#/library') {
+      if (onPage('library')) {
         rerender();
         document.querySelector<HTMLElement>(`[data-testid="${mark('panel')}"] h2`)?.focus();
       }
@@ -163,7 +163,10 @@ export function trialBox<R extends { at: number }>(trial: Trial<R>, locale: Loca
 
   const opened = workspace.test(state.open);
   if (opened && !state.running) show(opened, false);
-  if (state.running) status.textContent = tr(trial.text.still);
+  if (state.running) {
+    status.textContent = tr(trial.text.still);
+    stop.hidden = false;
+  }
 
   return {
     view,

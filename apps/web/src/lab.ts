@@ -18,6 +18,7 @@ import { stepsMark } from '@qa/proof';
 import { createBugReader, resetBugReader } from './from-bug';
 import { healReview } from './heals';
 import { h } from './ui';
+import { beginWork, endWork, refused } from './work';
 import { bugAnswerLabel, bugAnswerWhy, BUG_TONE } from '@qa/reports';
 import { codeWithoutSecrets, savedBugAnswer, standingOf, type BugAnswer, type Issue, type Severity } from './workspace';
 
@@ -103,6 +104,12 @@ const state = {
   selected: null as { attempt: number; stepId: string } | null,
   draft: '',
   running: false,
+  /** Ends the run in hand; set while one can be stopped. */
+  stop: null as (() => void) | null,
+  /** The user stopped a run: the rest of its list does not start either. */
+  halted: false,
+  /** A list of tests is being run, and more of them may follow the one in hand. */
+  list: false,
   exploring: null as { actions: number; states: number; last: string; stop: boolean } | null,
   category: 'all' as ScenarioCategory | 'all',
   showRejected: false,
@@ -132,8 +139,6 @@ export function resetLab(): void {
   resetBugReader();
 }
 
-export const isRunning = (): boolean => state.running;
-
 /** Lets other pages (Library, Home) start work in the Lab. Set each time the Lab is built. */
 export const labApi: { runTests: (tests: TestCase[]) => Promise<void>; submit: (text: string) => Promise<void>; showIssues: () => void } = {
   runTests: async () => undefined,
@@ -162,6 +167,10 @@ function shortHash(text: string): string {
 
 const progressOf = (p: { actions: number; states: number; last: string }): Params => ({ actions: p.actions, states: p.states, last: p.last });
 const stepsKey = (steps: ReadonlyArray<DraftStep | Step>): string => steps.map((s) => stepSignature(s)).join('>');
+/** How long a stopped browser of the local engine may take to say what it has; then nobody waits for it any more. */
+const STOP_GRACE_MS = 1500;
+/** Exploring still hands over the pages it has read. */
+const EXPLORE_GRACE_MS = 5000;
 /** Set when a website was just added: the Lab that is built next explores it straight away, this many pages. */
 let pendingExplore = 0;
 
@@ -243,6 +252,9 @@ export function createLab(options: LabOptions): HTMLElement {
   input.addEventListener('input', () => {
     state.draft = input.value;
   });
+  /** Beside the box, whichever way the test was made or started. */
+  const stopButton = h('button', { type: 'button', class: 'secondary', hidden: true, 'data-testid': 'lab-stop' }, tr('labStop'));
+  stopButton.addEventListener('click', () => state.stop?.());
   const runButton = h('button', { type: 'submit', class: 'primary', 'data-testid': 'run-button' }, tr('run'));
 
   const bubble = (who: 'user' | 'assistant', ...children: Array<Node | string | null>): HTMLElement =>
@@ -251,7 +263,7 @@ export function createLab(options: LabOptions): HTMLElement {
   const button = (label: string, cls: string, onClick: () => void, attrs: Record<string, string> = {}): HTMLButtonElement => {
     const node = h('button', { type: 'button', class: cls, ...attrs }, label);
     node.addEventListener('click', () => {
-      if (state.running) return;
+      if (refused()) return;
       onClick();
     });
     return node;
@@ -495,7 +507,7 @@ export function createLab(options: LabOptions): HTMLElement {
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       const text = expected.value.trim();
-      if (text && !state.running) withCheck(text);
+      if (text && !refused()) withCheck(text);
     });
     box.append(form);
     return box;
@@ -692,7 +704,7 @@ export function createLab(options: LabOptions): HTMLElement {
       const stop = h('button', { type: 'button', class: 'ghost', 'data-testid': 'explore-stop' }, tr('exploreStop'));
       stop.addEventListener('click', () => {
         if (state.exploring) state.exploring.stop = true;
-        if (site) void localApi.stop().catch(() => undefined);
+        state.stop?.();
       });
       nodes.push(bubble('assistant', h('p', { 'data-testid': 'explore-progress' }, tr('exploreRunning', progressOf(state.exploring))), stop));
     }
@@ -1161,11 +1173,48 @@ export function createLab(options: LabOptions): HTMLElement {
   /* ---------- Running ---------- */
   const setBusy = (busy: boolean): void => {
     state.running = busy;
+    if (busy) beginWork('lab');
+    else endWork('lab');
+    const onStop = document.activeElement === stopButton;
+    // Exploring has its own Stop, beside what it says about itself.
+    stopButton.hidden = !(busy || (state.list && !state.halted)) || state.exploring !== null;
     runButton.disabled = busy;
     runButton.textContent = busy ? tr('running') : tr('run');
     options.onBusy(busy);
     renderQuick();
+    // The button that had the focus is gone.
+    if (onStop && stopButton.hidden) (state.mode === 'write' ? runButton : state.mode === 'pick' ? modePick : modeBug).focus();
   };
+
+  /**
+   * Does the work until it is done or the user stops it. After a stop nobody waits for it for long, and what it
+   * still brings is thrown away; only exploring may hand over what it has (`part`).
+   */
+  async function untilStopped<T>(work: (stopped: () => boolean) => Promise<T>, graceMs: number, part = false): Promise<T> {
+    let stopped = false;
+    const over = new Promise<never>((_resolve, reject) => {
+      state.stop = () => {
+        if (stopped) return;
+        stopped = true;
+        state.halted = true;
+        if (site) void localApi.stop().catch(() => undefined);
+        window.setTimeout(() => reject(new LocalError('stopped')), graceMs);
+      };
+    });
+    over.catch(() => undefined);
+    try {
+      const going = work(() => stopped);
+      going.catch(() => undefined);
+      const found = await Promise.race([going, over]).catch((error: unknown) => {
+        // A browser that is closed under a run complains. That is the stop, not a problem of its own.
+        throw stopped ? new LocalError('stopped') : error;
+      });
+      if (stopped && !part) throw new LocalError('stopped');
+      return found;
+    } finally {
+      state.stop = null;
+    }
+  }
 
   /** What the screen showed at the failed check, as short lines: enough to recognise it, not the whole page. */
 
@@ -1183,11 +1232,12 @@ export function createLab(options: LabOptions): HTMLElement {
   };
 
   /** A real website: the local engine runs the same test model in a real browser and sends back every step as it happens. */
-  async function executeOnSite(projectId: string, test: TestCase, live: boolean, healing: boolean): Promise<{ run: RunResult; heals: Heal[]; stops: HealStop[] }> {
+  async function executeOnSite(projectId: string, test: TestCase, live: boolean, healing: boolean, stopped: () => boolean): Promise<{ run: RunResult; heals: Heal[]; stops: HealStop[] }> {
     const current = state.current;
     let result: { run: RunResult; heals: Heal[]; stops: HealStop[] } | null = null;
     let problem = '';
     await localApi.run(projectId, test, [...(state.approved.get(test.id) ?? [])], healing, Object.fromEntries(state.secrets.get(test.id) ?? []), (event) => {
+      if (stopped()) return;
       if (event.type === 'done') result = { run: event.run, heals: event.heals, stops: event.stops ?? [] };
       else if (event.type === 'error') problem = event.message;
       else if (event.type === 'stopped') problem = 'stopped';
@@ -1210,19 +1260,29 @@ export function createLab(options: LabOptions): HTMLElement {
     return result;
   }
 
-  async function execute(test: TestCase, live: boolean, healing: boolean): Promise<{ run: RunResult; heals: Heal[]; stops: HealStop[] }> {
-    if (site) return executeOnSite(site.info.id, test, live, healing);
+  const execute = (test: TestCase, live: boolean, healing: boolean): Promise<{ run: RunResult; heals: Heal[]; stops: HealStop[] }> => untilStopped((stopped) => executeNow(test, live, healing, stopped), site ? STOP_GRACE_MS : 0);
+
+  async function executeNow(test: TestCase, live: boolean, healing: boolean, stopped: () => boolean): Promise<{ run: RunResult; heals: Heal[]; stops: HealStop[] }> {
+    if (site) return executeOnSite(site.info.id, test, live, healing, stopped);
     // A value that was left out of an export file is typed again for the run; it goes into this copy only.
     const held = state.secrets.get(test.id);
     const filled: TestCase = held ? { ...test, steps: test.steps.map((step) => (step.kind === 'fill' && step.secret === 'ask' ? { ...step, value: held.get(step.id) ?? '' } : step)) } : test;
     const ready: TestCase = workspace.test(test.id)?.fromBug ? { ...filled, startPath: onThisVariant(filled.startPath), steps: filled.steps.map((step) => (step.kind === 'open' ? { ...step, path: onThisVariant(step.path) } : step)) } : filled;
-    const dom = lookFor(new DomDriver(host, live ? { onTarget: point } : {}), workspace.value.situations.filter((one) => one.appId === test.appId));
+    // Its own way into the frame, closed by a stop: a step that was waiting then never presses anything in the next run.
+    const own = new IframeHost(frame, base);
+    const closing = state.stop;
+    state.stop = () => {
+      own.close();
+      closing?.();
+    };
+    const dom = lookFor(new DomDriver(own, live ? { onTarget: point } : {}), workspace.value.situations.filter((one) => one.appId === test.appId));
     const driver = healing ? new HealingDriver(dom) : dom;
     const current = state.current;
     const run = await runTest(ready, driver, {
       stepDelayMs: live ? 160 : 0,
+      stopped,
       onEvent: (event) => {
-        if (!live || !current) return;
+        if (stopped() || !live || !current) return;
         if (event.type === 'attempt-start') {
           current.liveAttempt = event.attempt;
           current.liveRecords = [];
@@ -1291,7 +1351,7 @@ export function createLab(options: LabOptions): HTMLElement {
   };
 
   async function runTestCase(given: TestCase, vague: boolean): Promise<void> {
-    if (state.running) return;
+    if (refused()) return;
     let test = seal(given);
     // A value that is never saved has to be typed again before the run: a replay after a new visit lands here.
     if (missingSecrets(test).length > 0) {
@@ -1317,12 +1377,17 @@ export function createLab(options: LabOptions): HTMLElement {
       showRun(test, run, vague);
       // An element that is gone may only have been renamed. Look for its replacement, but change nothing yet.
       if (run.verdict.reason === 'element-not-found') {
-        const repair = await execute(test, false, true);
-        state.messages.push({ role: 'heal', records: repair.heals.length > 0 ? workspace.recordHeals(test, repair.heals) : [], test, heals: repair.heals, stops: repair.stops, run: repair.heals.length > 0 ? repair.run : null, state: 'open' });
+        const repair = await execute(test, false, true).catch((error: unknown) => {
+          // The run itself is over and told. Only the look for a replacement was stopped.
+          if (error instanceof LocalError && error.code === 'stopped') return null;
+          throw error;
+        });
+        if (repair) state.messages.push({ role: 'heal', records: repair.heals.length > 0 ? workspace.recordHeals(test, repair.heals) : [], test, heals: repair.heals, stops: repair.stops, run: repair.heals.length > 0 ? repair.run : null, state: 'open' });
       }
     } catch (error) {
       // The run did not happen (the local engine was busy, the browser could not start, it was stopped): said plainly, never shown as a verdict.
       state.current = null;
+      liveStatus.textContent = tr('liveStatusIdle');
       state.messages.push({ role: 'problem', text: problemText(error) });
     } finally {
       overlay.hidden = true;
@@ -1342,14 +1407,15 @@ export function createLab(options: LabOptions): HTMLElement {
 
   /* ---------- A real website (local app): exploring by reading only ---------- */
   async function exploreSite(maxPages: number): Promise<void> {
-    if (state.running || !site) return;
+    if (!site || refused()) return;
     state.exploring = { actions: 0, states: 0, last: '', stop: false };
     setBusy(true);
     renderChat();
     try {
       let done: Extract<Parameters<Parameters<typeof localApi.explore>[2]>[0], { type: 'done' }> | null = null;
       let problem = '';
-      await localApi.explore(site.info.id, maxPages, (event) => {
+      await untilStopped((stopped) => localApi.explore(site.info.id, maxPages, (event) => {
+        if (stopped() && event.type !== 'done') return;
         if (event.type === 'progress') {
           if (state.exploring) Object.assign(state.exploring, { actions: event.pages, states: event.pages, last: event.last });
           showShot(event.shot, site.info.origin + site.info.startPath);
@@ -1357,8 +1423,8 @@ export function createLab(options: LabOptions): HTMLElement {
           if (line && state.exploring) line.textContent = tr('siteExploring', { pages: event.pages, last: event.last });
         } else if (event.type === 'done') done = event;
         else problem = event.message;
-      });
-      if (!done) throw new LocalError(problem || 'no-result');
+      }), EXPLORE_GRACE_MS, true);
+      if (!done) throw new LocalError(problem || (state.exploring?.stop ? 'stopped' : 'no-result'));
       const result: Extract<Parameters<Parameters<typeof localApi.explore>[2]>[0], { type: 'done' }> = done;
       const data = result.site;
       if (result.kept) {
@@ -1467,7 +1533,7 @@ export function createLab(options: LabOptions): HTMLElement {
 
   async function submit(text: string): Promise<void> {
     const source = text.trim();
-    if (!source || state.running) return;
+    if (!source || refused()) return;
     state.messages.push({ role: 'user', text: source });
     // If a question is waiting, the reply may be the answer to it rather than a new test.
     const waiting = state.messages.findLast((m): m is Extract<Message, { role: 'card' }> => m.role === 'card' && !m.card.done && m.card.u.kind === 'test' && !m.card.u.ready);
@@ -1481,10 +1547,17 @@ export function createLab(options: LabOptions): HTMLElement {
   }
 
   async function runTests(tests: TestCase[]): Promise<void> {
-    for (const test of tests) {
-      if (test.steps.length === 0) continue;
+    if (refused()) return;
+    state.halted = false;
+    const runnable = tests.filter((test) => test.steps.length > 0);
+    for (const [index, test] of runnable.entries()) {
+      if (state.halted) break;
+      state.list = index < runnable.length - 1;
       await runTestCase(test, false);
     }
+    state.list = false;
+    // The last one may have been waiting for a value and never started: the Stop of the list goes all the same.
+    setBusy(false);
   }
   labApi.runTests = runTests;
   labApi.submit = submit;
@@ -1492,7 +1565,7 @@ export function createLab(options: LabOptions): HTMLElement {
 
   /* ---------- Explore ---------- */
   async function runExplore(limits: ExploreOptions, full: boolean): Promise<void> {
-    if (state.running) return;
+    if (refused()) return;
     state.exploring = { actions: 0, states: 0, last: '', stop: false };
     setBusy(true);
     renderChat();
@@ -1550,7 +1623,7 @@ export function createLab(options: LabOptions): HTMLElement {
     lexicon: lexiconFor(profile, locale),
     realSite: !!site,
     say: (step) => say(step),
-    busy: () => state.running,
+    refused,
     onRun: (drafts, secrets) => {
       const sentence = drafts.map((step) => say(step)).join(locale === 'ar' ? '، ' : ', ');
       const test = testFromSteps(profile, locale, drafts, sentence);
@@ -1569,7 +1642,7 @@ export function createLab(options: LabOptions): HTMLElement {
     glossary: () => workspace.value.glossary,
     isSecret: (field, written) => secretByName(lexiconFor(profile, written))(field),
     say: (step, written) => say(step, written),
-    busy: () => state.running,
+    refused,
     onMade: (made, issue) => {
       workspace.saveBugTest(made.test, made.saw, issue);
       if (made.values.size > 0) state.secrets.set(made.test.id, made.values);
@@ -1603,7 +1676,7 @@ export function createLab(options: LabOptions): HTMLElement {
     renderComposer();
   });
   renderComposer();
-  const form = h('form', { class: 'composer' }, quick, modes, writeBox, builder.element, bugReader.element);
+  const form = h('form', { class: 'composer' }, h('div', { class: 'chips' }, stopButton), quick, modes, writeBox, builder.element, bugReader.element);
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     if (state.mode === 'write') void submit(input.value);
@@ -1649,7 +1722,7 @@ export function createLab(options: LabOptions): HTMLElement {
     }
     const before = picker.value;
     picker.addEventListener('change', () => {
-      if (state.running) {
+      if (refused()) {
         picker.value = before;
         return;
       }
@@ -1680,7 +1753,7 @@ export function createLab(options: LabOptions): HTMLElement {
     siteForm.addEventListener('submit', (event) => {
       event.preventDefault();
       const typed = address.value.trim();
-      if (!typed || state.running) return;
+      if (!typed || refused()) return;
       go.disabled = true;
       void localApi
         .createProject(typed)

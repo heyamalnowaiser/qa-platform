@@ -30,6 +30,9 @@ main:focus-visible { outline: none; }
 
 .skip { position: absolute; inset-inline-start: 8px; top: -60px; background: var(--accent); color: var(--accent-ink); padding: 8px 14px; border-radius: 8px; z-index: 10; }
 .skip:focus { top: 8px; }
+/* Said wherever the user has scrolled to; it takes no room while there is nothing to say. */
+.busy-note { position: sticky; top: 0; z-index: 5; }
+.busy-note p { background: var(--sunken); border-inline-start: 4px solid var(--saffron-mark); border-block-end: 1px solid var(--line); padding: 10px clamp(14px, 3vw, 32px); }
 
 .top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; padding: 12px clamp(14px, 3vw, 32px); border-bottom: 1px solid var(--line); background: var(--surface); }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; }
@@ -53,6 +56,9 @@ button:disabled { cursor: not-allowed; opacity: 0.6; }
 main { position: relative; padding: clamp(12px, 2.4vw, 28px); max-width: 1500px; margin: 0 auto; }
 /* A run goes on while another page is open. With "display: none" nothing in the app under test would count as visible, and a good test would end undecided. */
 main > .lab[hidden] { display: block !important; visibility: hidden; position: absolute; top: 0; inset-inline: clamp(12px, 2.4vw, 28px); height: 0; overflow: hidden; pointer-events: none; }
+/* Page checks go on in the same way, but the speed check needs the page to be drawn, and a browser draws nothing that is off the screen or clear as glass. So their frame stays at the top, too faint to see, and "inert" keeps the mouse, the keyboard and screen readers out. */
+#page > .page[inert], #page > .page[inert] .check-stage { position: fixed; top: 0; inset-inline-start: 0; width: 100%; pointer-events: none; z-index: -1; }
+#page > .page[inert] { opacity: 0.001; }
 .honest { background: var(--sunken); border-inline-start: 4px solid var(--saffron-mark); padding: 10px 14px; border-radius: 8px; font-size: 0.9rem; margin-bottom: 16px; }
 
 .lab-grid { display: grid; grid-template-columns: minmax(320px, 5fr) minmax(0, 7fr); gap: 18px; align-items: start; }
@@ -157,7 +163,7 @@ th { font-size: 0.78rem; color: var(--muted); }
   * { transition: none !important; scroll-behavior: auto !important; }
 }
 @media print {
-  .top nav, .tools, .composer, .skip, .no-print, .foot a { display: none; }
+  .top nav, .tools, .composer, .skip, .busy-note, .no-print, .foot a { display: none; }
   /* Ink on paper, whatever the theme on the screen. The theme is written on the element itself, so it has to be overruled. */
   :root { --bg: #fff !important; --surface: #fff !important; --sunken: #f3f3f3 !important; --ink: #111 !important; --muted: #444 !important; --line: #bbb !important; --passed: #17603d !important; --failed: #a12a1a !important; --inconclusive: #6e5200 !important; --blocked: #42467a !important; color-scheme: light; }
   body { font-size: 11pt; }

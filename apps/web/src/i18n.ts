@@ -41,6 +41,8 @@ const S = {
   inputPlaceholder: ['Example: log in, add two items and check the total is 105 SAR', 'مثال: سجل دخول وضيف منتجين وتأكد إن المجموع 105 ريال'],
   run: ['Test this', 'اختبر هذا'],
   running: ['Running...', 'جاري التشغيل...'],
+  busyNow: ['A test or a check is running now, so nothing new was started. Wait for it to finish, or stop it, then try again.', 'فيه اختبار أو فحص شغّال الحين، فما بدأنا شيء جديد. انتظري لين يخلص أو وقّفيه، ثم جرّبي.'],
+  labStop: ['Stop the run', 'وقّف التشغيل'],
   inputHint: ['Ctrl + Enter to run', 'Ctrl + Enter للتشغيل'],
   you: ['You', 'أنتِ'],
   assistant: ['QA Platform', 'منصة الجودة'],

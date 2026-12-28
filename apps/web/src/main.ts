@@ -3,19 +3,17 @@ import { phonePage } from './phone';
 import { applyTheme, brand, type Theme } from './brand';
 import { t } from './i18n';
 import { showEvidence } from './advice';
-import { createLab, isRunning, labApi } from './lab';
+import { createLab, labApi } from './lab';
 import { isLocal, LocalError, type Unsaved } from './local';
 import { saveFile } from './exports';
-import { checksPage, checksRunning } from './checks';
-import { personaRunning } from './personas';
-import { trialRunning } from './trial';
-import { proofRunning } from './prove';
+import { checksPage } from './checks';
 import { reportPage } from './report';
 import { leaveManual, manualPage } from './manual';
 import { homePage, laterPage, libraryPage, qualityPage, runsPage } from './pages';
 import { bootLocal, localStore, store, workspace } from './session';
 import { settingsPage } from './settings';
 import { h, trustedSvg } from './ui';
+import { onBusyNote, refused, working } from './work';
 
 type Route = 'lab' | 'home' | 'manual' | 'checks' | 'report' | 'library' | 'quality' | 'runs' | 'android' | 'ios' | 'later' | 'settings';
 
@@ -37,12 +35,11 @@ function routeFromHash(): Route {
   return hash === 'home' || hash === 'manual' || hash === 'checks' || hash === 'report' || hash === 'library' || hash === 'quality' || hash === 'runs' || hash === 'android' || hash === 'ios' || hash === 'later' ? hash : 'lab';
 }
 
-const busy = (): boolean => isRunning() || checksRunning() || proofRunning() || personaRunning() || trialRunning();
 // Closing the page stops a run, and its result is not kept; a change may still be on its way to the disk. The browser asks first.
 window.addEventListener('beforeunload', (event) => {
   // When the page is only loaded again, the change is taken up by the next one.
   if (localStore?.saving) localStore.keep();
-  if (busy() || localStore?.saving) event.preventDefault();
+  if (working() || localStore?.saving) event.preventDefault();
 });
 
 let locale = initialLocale();
@@ -58,7 +55,7 @@ function mount(): void {
 
   const langButton = h('button', { type: 'button', class: 'ghost', lang: locale === 'ar' ? 'en' : 'ar', 'aria-label': t(locale, 'langSwitchLabel'), 'data-testid': 'lang-switch' }, t(locale, 'langSwitch'));
   langButton.addEventListener('click', () => {
-    if (busy()) return;
+    if (refused()) return;
     locale = locale === 'ar' ? 'en' : 'ar';
     store.set('locale', locale);
     mount();
@@ -128,6 +125,15 @@ function mount(): void {
       saveProblem.replaceChildren(h('p', {}, t(locale, 'browserSaveFailed')));
       saveProblem.hidden = false;
     };
+  // Always there, so that a screen reader reads out what is written in it.
+  const busyNote = h('div', { class: 'busy-note', role: 'status', 'data-testid': 'busy-note' });
+  let noteTimer = 0;
+  onBusyNote((say) => {
+    window.clearTimeout(noteTimer);
+    busyNote.replaceChildren();
+    // Written a moment later, so that a second press is read out again.
+    if (say) noteTimer = window.setTimeout(() => busyNote.replaceChildren(h('p', {}, t(locale, 'busyNow'))), 60);
+  });
   const unread = h('div', { class: 'honest', role: 'alert', 'data-testid': 'unread-work', hidden: true });
   const showUnread = (): void => {
     const problem = workspace.unread;
@@ -162,6 +168,7 @@ function mount(): void {
   };
 
   let shown: Route | null = null;
+  let checksShown: HTMLElement | null = null;
   const showRoute = (): void => {
     const route = routeFromHash();
     const back = shown === route ? placeKept() : null;
@@ -173,10 +180,18 @@ function mount(): void {
     }
     // The lab stays mounted so a run and the app under test survive navigation.
     lab.hidden = route !== 'lab';
-    other.hidden = route === 'lab';
     if (route !== 'manual') leaveManual();
-    const page = route === 'home' ? homePage(locale, showRoute) : route === 'manual' ? manualPage(locale, showRoute) : route === 'checks' ? checksPage(locale, BASE, showRoute) : route === 'report' ? reportPage(locale, showRoute) : route === 'library' ? libraryPage(locale, BASE, showRoute) : route === 'quality' ? qualityPage(locale, BASE) : route === 'runs' ? runsPage(locale, BASE) : route === 'android' || route === 'ios' ? phonePage(locale, BASE, route) : route === 'later' ? laterPage(locale) : route === 'settings' ? settingsPage(locale, mount) : '';
-    other.replaceChildren(page);
+    // Checks that are going on look at a frame inside their own page, and a frame that is taken out or moved is
+    // loaded anew. So that page stays, out of sight, until they are done, as the Lab does.
+    const kept = working('checks') ? checksShown : null;
+    other.hidden = route === 'lab' && !kept;
+    if (kept) {
+      kept.inert = route !== 'checks';
+      for (const one of [...other.children]) if (one !== kept) one.remove();
+    }
+    const page = kept && route === 'checks' ? '' : route === 'home' ? homePage(locale, showRoute) : route === 'manual' ? manualPage(locale, showRoute) : route === 'checks' ? (checksShown = checksPage(locale, BASE, showRoute)) : route === 'report' ? reportPage(locale, showRoute) : route === 'library' ? libraryPage(locale, BASE, showRoute) : route === 'quality' ? qualityPage(locale, BASE) : route === 'runs' ? runsPage(locale, BASE) : route === 'android' || route === 'ios' ? phonePage(locale, BASE, route) : route === 'later' ? laterPage(locale) : route === 'settings' ? settingsPage(locale, mount) : '';
+    if (kept) other.append(page);
+    else other.replaceChildren(page);
     if (route === 'lab' && window.location.hash.includes('?at=issue')) labApi.showIssues();
     back?.();
     showEvidence();
@@ -213,6 +228,7 @@ function mount(): void {
     ),
     saveProblem,
     unread,
+    busyNote,
     main,
     h('footer', { class: 'foot' }, h('span', {}, t(locale, 'footer')), ' ', h('a', { href: brand.repoUrl, rel: 'noopener' }, t(locale, 'footerRepo'))),
   );

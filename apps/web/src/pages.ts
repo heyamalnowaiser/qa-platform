@@ -4,12 +4,11 @@ import { coverPicker, type Covers } from './cover';
 import { bugAnswerLabel, BUG_TONE } from '@qa/reports';
 import { DEMO_PASSWORDS, EXAMPLE_VALUES, exportBox, saveFile } from './exports';
 import { LATER, measureLabel, noteText, resultLabel, t, type StringKey } from './i18n';
-import { checksRunning } from './checks';
 import { adviceView } from './advice';
-import { isRunning, labApi } from './lab';
+import { labApi } from './lab';
 import { failureTrial } from './failures';
 import { twinTrial } from './twins';
-import { personaBox, personaRunning } from './personas';
+import { personaBox } from './personas';
 import { failureQuality } from './quality-failures';
 import { twinQuality } from './quality-twins';
 import { changeQuality } from './quality-changes';
@@ -17,7 +16,7 @@ import { trialBox } from './trial';
 import { changesBox } from './changes';
 import { strictBox } from './strict';
 import { situationBox } from './situations';
-import { proofBox, proofRunning } from './prove';
+import { proofBox } from './prove';
 import { allPictures, dropPictures, pictures } from './pictures';
 import { SAMPLES, STARTER_IDS } from './samples';
 import { isLocal } from './local';
@@ -32,6 +31,7 @@ import { healBox } from './heals';
 import { trustAbout, trustView } from './trust';
 import { currentProfile, currentProject, lexiconFor, workspace } from './session';
 import { h } from './ui';
+import { refused } from './work';
 import { exportWorkspace, homeSummary, importWorkspace, picturesOf, savedBugAnswer, speaksFor, standingOf, type ImportFile, type SavedTest } from './workspace';
 
 interface CloudTest {
@@ -182,6 +182,7 @@ export function homePage(locale: Locale, rerender: () => void): HTMLElement {
   if (runnable.length > 0) {
     const run = h('button', { type: 'button', class: 'primary', 'data-testid': 'home-run-all' }, tr('homeRunAll'));
     run.addEventListener('click', () => {
+      if (refused()) return;
       window.location.hash = '#/';
       void labApi.runTests(runnable.map((s) => s.test));
     });
@@ -233,6 +234,7 @@ export function libraryPage(locale: Locale, base: string, rerender: () => void):
   const page = h('section', { class: 'page wide', 'aria-labelledby': 'lib-title' }, h('h1', { id: 'lib-title' }, tr('libTitle')), h('p', { class: 'lead' }, tr(isLocal ? 'libIntroLocal' : 'libIntro')), status);
   const tests = workspace.value.tests.filter((s) => s.appId === profile.id);
   const go = (list: TestCase[]): void => {
+    if (refused()) return;
     window.location.hash = '#/';
     void labApi.runTests(list);
   };
@@ -348,10 +350,9 @@ export function libraryPage(locale: Locale, base: string, rerender: () => void):
     about.append(h('details', { class: 'editor', 'data-testid': 'proof-about' }, h('summary', {}, tr('pfTitle')), h('p', {}, tr('pfIntro')), h('p', { class: 'muted' }, tr('pfSafe'))));
     const personas = personaBox(locale, base, rerender);
     about.append(h('details', { class: 'editor', 'data-testid': 'persona-about' }, h('summary', {}, tr('psTitle')), h('p', {}, tr('psIntro')), h('p', { class: 'muted' }, tr('psRules'))));
-    const busy = (): boolean => isRunning() || checksRunning() || proofRunning() || personaRunning();
-    const failures = trialBox(failureTrial(locale), locale, base, rerender, busy);
+    const failures = trialBox(failureTrial(locale), locale, base, rerender);
     about.append(h('details', { class: 'editor', 'data-testid': 'failures-about' }, h('summary', {}, tr('fsTitle')), h('p', {}, tr('fsIntro')), h('p', { class: 'muted' }, tr('fsRules'))));
-    const twins = trialBox(twinTrial(locale), locale, base, rerender, busy);
+    const twins = trialBox(twinTrial(locale), locale, base, rerender);
     about.append(h('details', { class: 'editor', 'data-testid': 'twins-about' }, h('summary', {}, tr('twTitle')), h('p', {}, tr('twIntro')), h('p', { class: 'muted' }, tr('twRules'))));
     // One column for all of them: a column each made the table wider than the page.
     const tries = [['psColumn', personas], ['fsColumn', failures], ['twColumn', twins]] as const;
