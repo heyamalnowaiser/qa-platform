@@ -434,7 +434,7 @@ export function createLab(options: LabOptions): HTMLElement {
       );
       card.append(h('div', { class: 'approve', 'data-testid': 'approval' }, h('p', {}, h('strong', {}, tr('approveTitle')), ' ', h('span', { dir: 'auto' }, held ? tell(test, held, run) : '')), h('p', { class: 'muted' }, tr('approveHint')), h('div', { class: 'chips' }, allow)));
     }
-    card.append(h('p', { class: 'muted' }, verdict.attempts > 1 ? tr('attemptsTwo') : tr('attemptsOne')));
+    card.append(h('p', { class: 'muted' }, verdict.attempts > 1 ? tr('attemptsTwo') : verdict.notRepeated ? tr('attemptsNotRepeated') : tr('attemptsOne')));
     if (message.issue) card.append(h('p', { class: 'muted', 'data-testid': 'issue-recorded' }, tr('issueRecorded', { n: message.issue.count })));
     const actions = h('div', { class: 'chips' });
     const latest = state.current?.run === run;
@@ -839,7 +839,7 @@ export function createLab(options: LabOptions): HTMLElement {
       const note = h('p', { class: 'state', 'data-testid': 'code-unavailable' }, tr('codeNotPassed'));
       // A failed check is still worth keeping as code: it fails the same way until the bug is fixed.
       // So is a check that could not be confirmed: the code stops the same way, as inconclusive.
-      if (current.run.verdict.result !== 'failed' && current.run.verdict.reason !== 'check-unconfirmed') return note;
+      if (current.run.verdict.result !== 'failed' && !['check-unconfirmed', 'page-in-doubt'].includes(current.run.verdict.reason)) return note;
       const failing = codeOf(current.test, current.run);
       const area = h('textarea', { class: 'code-edit', readonly: '', rows: '14', dir: 'ltr', spellcheck: 'false', 'aria-label': tr('codeFailingShow'), 'data-testid': 'failing-code', 'data-file': failing.fileName });
       area.value = failing.code;

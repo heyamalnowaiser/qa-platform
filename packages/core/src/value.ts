@@ -67,13 +67,23 @@ export function valuePattern(label: string, expected: ValueSpec): string {
       return `${head}(?:${n}\\s*${u}|${u}\\s*${n})\\s*$`;
     }
     // No unit given: any unit is fine, but no other number may be part of the value.
-    return `${head}[^${digits}]*${n}[^${digits}]*$`;
+    // A minus that belongs to the number makes it another number; one with a space after it only separates.
+    const plain = expected.number < 0 ? '' : `(?<![-\u2212][^\\s${digits}]{0,4})`;
+    return `${head}[^${digits}]*${plain}${n}[^${digits}]*$`;
   }
   return `${head}${escapeRegExp((expected.text ?? '').trim()).replace(/\s+/g, '\\s+')}\\s*$`;
 }
 
 export function valueMatches(wholeText: string, label: string, expected: ValueSpec): boolean {
   return new RegExp(valuePattern(label, expected), 'i').test(wholeText);
+}
+
+/** Is the wanted text there? A number at its edge counts only as a whole number: "Total 105" is not in "Total 1050". */
+export function textHolds(text: string, wanted: string): boolean {
+  const digits = `\\d${AR_DIGITS}`;
+  const starts = new RegExp(`^[${digits}]`).test(wanted) ? `(?<![${digits}])(?<![${digits}][.,\u066B\u066C])` : '';
+  const ends = new RegExp(`[${digits}]$`).test(wanted) ? `(?![${digits}])(?![.,\u066B\u066C][${digits}])` : '';
+  return new RegExp(`${starts}${escapeRegExp(wanted)}${ends}`, 'i').test(text);
 }
 
 /** Does this value stand anywhere in the text, under whatever name? A number counts only as a whole number: 105 is not in 1050. */

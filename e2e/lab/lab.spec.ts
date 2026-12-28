@@ -217,7 +217,7 @@ test('plain language and code stay in sync in both directions', async ({ page })
   await page.getByTestId('tab-code').click();
   const code = page.getByTestId('generated-code');
   const original = await code.inputValue();
-  await code.fill(original.replace("getByText('Your cart is empty')", "getByText('Your cart')"));
+  await code.fill(original.replace("expectSeen(page, 'Your cart is empty')", "expectSeen(page, 'Your cart')"));
   await page.getByTestId('code-check').click();
   const proposal = page.getByTestId('proposal');
   await expect(proposal.getByTestId('diff')).toContainText('Check that "Your cart" is visible');

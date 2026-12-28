@@ -53,7 +53,7 @@ describe('two-way sync between plain language and code', () => {
   it('turns a code edit into a plain-language diff', () => {
     const test = build('Open the cart and check that "Your cart is empty" is visible', 'en');
     const code = generatePlaywright(test).code;
-    const edited = code.replace("getByText('Your cart is empty')", "getByText('Your cart')");
+    const edited = code.replace("expectSeen(page, 'Your cart is empty')", "expectSeen(page, 'Your cart')");
     const result = stepsFromCode(parsePlaywright(edited, test, code), test, shopProfile);
     expect(result.problems).toEqual([]);
     const next = withSteps(test, result.steps, shopProfile);

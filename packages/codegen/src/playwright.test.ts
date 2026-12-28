@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONFIRM_MS, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, QUIET_MS, SETTLE_CAP_MS, type RunResult, type StepRecord, type TestCase } from '@qa/core';
+import { CONFIRM_MS, HIDDEN_LATE_MS, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, OWN_CHANGE_MS, QUIET_MS, SETTLE_CAP_MS, type RunResult, type StepRecord, type TestCase } from '@qa/core';
 import { parsePlaywright } from './parse';
 import { generatePlaywright, locatorCode, quoteJs } from './playwright';
 
@@ -51,7 +51,7 @@ describe('generatePlaywright', () => {
     expect(code).toContain("await page.goto('demo/shop/?lang=en#/login');");
     expect(code).toContain("await page.getByLabel('Email', { exact: true }).fill('o\\'k');");
     expect(code).toContain("await page.getByRole('button', { name: 'Log in', exact: true }).nth(1).click();\n  await settle(page);");
-    expect(code).toContain("await expect(page.getByText('Welcome').filter({ visible: true }).first()).toBeVisible();\n  await confirmed(page);");
+    expect(code).toContain("await expectSeen(page, 'Welcome');\n  await confirmed(page);");
     expect(code).toContain("await expectStaysHidden(page, 'Error');\n  await confirmed(page);");
   });
 
@@ -71,20 +71,31 @@ describe('generatePlaywright', () => {
   it('waits the same way the Lab does: shared numbers, never a second copy', () => {
     const { code } = generatePlaywright(test, passingRun);
     // "Not visible" keeps watching for the shared settle time, so a late message is caught.
-    expect(code).toContain(`const deadline = Date.now() + ${HIDDEN_SETTLE_MS};`);
+    expect(code).toContain(`const deadline = Date.now() + (first ? ${HIDDEN_LATE_MS} : ${HIDDEN_SETTLE_MS});`);
     expect(code).toContain(`await page.waitForTimeout(${HIDDEN_POLL_MS});`);
     // After a click the script waits for the app to react, with the Lab's numbers.
-    expect(code).toContain(`[${CONFIRM_MS}, ${QUIET_MS}, ${SETTLE_CAP_MS}] as const`);
+    expect(code).toContain(`[${CONFIRM_MS}, ${QUIET_MS}, ${SETTLE_CAP_MS}, ${OWN_CHANGE_MS}] as const`);
     expect(code).not.toContain('toHaveCount(0)');
   });
 
   it('checks a labelled value on the element that holds the label, not anywhere on the page', () => {
     const valueTest: TestCase = { ...test, steps: [{ id: 's1', kind: 'expectValue', source: 'total is 105', label: 'Total', expected: { number: 105, unit: 'SAR' } }, { id: 's2', kind: 'observe', source: 'look' }] };
     const { code, stepLines } = generatePlaywright(valueTest);
-    expect(code).toContain("page.getByText('Total', { exact: true }).filter({ visible: true }).first().locator('xpath=..')");
-    expect(code).toContain('.toHaveText(new RegExp(');
+    expect(code).toContain("await expectValue(page, 'Total', new RegExp(");
     expect(code).toContain('checks nothing');
     expect(stepLines.map((l) => l.stepId)).toEqual(['s1']);
+  });
+
+  it('tells a "not visible" check what happened before it, as the drivers know it', () => {
+    const hidden = (id: string) => ({ id, kind: 'expectHidden' as const, source: '', text: 'Error' });
+    const steps: TestCase['steps'] = [hidden('s1'), hidden('s2'), { id: 's3', kind: 'fill', source: '', target: { name: 'Email' }, value: 'x' }, hidden('s4'), { id: 's5', kind: 'click', source: '', target: { name: 'Go' } }, hidden('s6')];
+    const lines = generatePlaywright({ ...test, startPath: 'orders', steps }).stepLines.filter((one) => one.line.includes('expectStaysHidden')).map((one) => one.line);
+    expect(lines).toEqual([
+      "await expectStaysHidden(page, 'Error', { first: true, opened: 'orders' });",
+      "await expectStaysHidden(page, 'Error', { opened: 'orders' });",
+      "await expectStaysHidden(page, 'Error', { first: true, opened: 'orders' });",
+      "await expectStaysHidden(page, 'Error');",
+    ]);
   });
 
   it('marks code as a best guess when there is no passing run', () => {

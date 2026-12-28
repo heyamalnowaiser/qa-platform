@@ -1,4 +1,4 @@
-import { accessibleName, browserAsks, clean, coverage, findClickable, findField, findVisibleText, isSecretField, isVisible, labelledText, leafTexts, linkTo, lookAtArabic, lookAtLayout, lookAtLinks, missingLabel, namelessOnScreen, namedPage, noticeOf, PageFaults, placeOfStep, readTwin, typedState, surveyDocument, visibleText, type Coverage, type DomOptions, type MissingLabel, type Notice, type PageArabic, type PageLayout, type TwinPage } from '@qa/runner-web';
+import { accessibleName, asksToSignIn, browserAsks, clean, coverage, findClickable, findField, findVisibleText, isSecretField, isVisible, labelledText, leafTexts, linkTo, lookAtArabic, lookAtLayout, lookAtLinks, missingLabel, namelessOnScreen, namedPage, noticeOf, PageFaults, pageTrouble, placeOfStep, Reactions, readTwin, typedState, surveyDocument, visibleText, type Coverage, type DomOptions, type MissingLabel, type Notice, type PageArabic, type PageLayout, type TwinPage } from '@qa/runner-web';
 import type { PageLink, PageSurvey, ResolvedLocator, Step, ValueSpec } from '@qa/core';
 import { AGENT_GLOBAL } from './agent-name';
 import type { BotSample, ClickInfo } from './safety';
@@ -12,14 +12,10 @@ import type { BotSample, ClickInfo } from './safety';
 
 const DOM: DomOptions = { useLayout: true };
 
-interface Watch {
-  changes: number;
-  observer: MutationObserver;
-  wake: (() => void) | null;
-}
-
 let target: HTMLElement | null = null;
-let watch: Watch | null = null;
+/** Watches from the first moment: what a page does by itself has to be known before a press. */
+let reactions: Reactions | null = null;
+let pressed = false;
 let faults: PageFaults | null = null;
 
 const BOT_FRAME = /captcha|challenges\.cloudflare\.com|turnstile|arkoselabs|geetest|perimeterx/i;
@@ -272,57 +268,32 @@ const agent = {
     return faults?.pageFailed() ?? false;
   },
 
-  /** Starts watching the page, from just before a press. */
+  /** Why a missing text would say nothing here. `sentAway`: the page that was opened is not the one that came. */
+  doubt(sentAway?: string): 'blank' | 'error-page' | 'sign-in' | null {
+    return pageTrouble(document, DOM) ?? (sentAway === 'yes' && asksToSignIn(document, DOM) ? 'sign-in' : null);
+  },
+
+  /** From just before a press. */
   watchStart(): void {
-    watch?.observer.disconnect();
-    const state: Watch = {
-      changes: 0,
-      wake: null,
-      observer: new MutationObserver(() => {
-        state.changes++;
-        state.wake?.();
-      }),
-    };
-    state.observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, characterData: true });
-    watch = state;
+    reactions ??= new Reactions(document);
+    reactions.press();
+    pressed = true;
   },
 
   /**
-   * The Lab's waiting rule (see CONFIRM_MS in @qa/core): true once the page has changed and
-   * then been still for `quiet` (never more than `cap` after the first change, and not while
-   * it marks itself busy); false when it shows no change at all within `confirm`.
-   * A page with no watch running is a new document: the press loaded it, and that is a reaction.
+   * The Lab's waiting rule (see Reactions in @qa/runner-web and CONFIRM_MS in @qa/core).
+   * A page where no press was made is a new document: the press loaded it, and that is a reaction.
    */
-  watchSettled(confirm: number, quiet: number, cap: number): Promise<boolean> {
-    const state = watch;
-    if (!state) return Promise.resolve(true);
-    return new Promise((resolve) => {
-      let capTimer: ReturnType<typeof setTimeout> | undefined;
-      let timer: ReturnType<typeof setTimeout>;
-      const done = (reacted: boolean): void => {
-        clearTimeout(timer);
-        clearTimeout(capTimer);
-        state.wake = null;
-        state.observer.disconnect();
-        if (watch === state) watch = null;
-        resolve(reacted);
-      };
-      const still = (): void => {
-        if (document.querySelector('[aria-busy="true"]') !== null) timer = setTimeout(still, quiet);
-        else done(true);
-      };
-      const changed = (): void => {
-        capTimer ??= setTimeout(() => done(true), cap);
-        clearTimeout(timer);
-        timer = setTimeout(still, quiet);
-      };
-      timer = setTimeout(() => done(false), confirm);
-      state.wake = changed;
-      if (state.changes > 0) changed();
-    });
+  async watchSettled(confirm: number, quiet: number, cap: number): Promise<boolean> {
+    if (!pressed || !reactions) return true;
+    pressed = false;
+    return reactions.settled(confirm, quiet, cap);
   },
 };
 
 export type PageAgent = typeof agent;
 
-if (typeof window !== 'undefined') Object.defineProperty(window, AGENT_GLOBAL, { value: agent, configurable: true, enumerable: false });
+if (typeof window !== 'undefined') {
+  Object.defineProperty(window, AGENT_GLOBAL, { value: agent, configurable: true, enumerable: false });
+  reactions = new Reactions(document);
+}

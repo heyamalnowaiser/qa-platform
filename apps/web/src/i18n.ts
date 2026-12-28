@@ -235,6 +235,7 @@ const S = {
   citeSteps: ['evidence: step {list}', 'الدليل: الخطوة {list}'],
   noEvidence: ['no evidence recorded', 'لا يوجد دليل مسجّل'],
   attemptsOne: ['1 attempt', 'محاولة واحدة'],
+  attemptsNotRepeated: ['1 attempt. It sent data to the site, so its steps were not done again (nothing is ordered or saved twice)', 'محاولة واحدة. أرسلت بيانات للموقع، فما كررت خطواتها (عشان ما ينطلب أو ينحفظ شيء مرتين)'],
   attemptsTwo: ['2 attempts (re-run once before calling it a bug)', 'محاولتان (أُعيد التشغيل مرة قبل اعتباره خطأ)'],
   seeCode: ['Write the code', 'اكتب الكود'],
   liveStatusIdle: ['Ready', 'جاهز'],

@@ -1,5 +1,5 @@
 import type { Step, TestCase } from '@qa/core';
-import { generatePlaywright, HELPER_LINES, HIDDEN_HELPER_NAME } from './playwright';
+import { generatePlaywright, HELPER_LINES, HIDDEN_HELPER_NAME, SEEN_HELPER_NAME } from './playwright';
 
 /**
  * The way back: reads edited Playwright code and says which steps it now
@@ -43,7 +43,8 @@ const PATTERNS: Array<{ re: RegExp; make: (m: RegExpMatchArray) => CodeStep }> =
   { re: new RegExp(String.raw`^await page\.getByRole\('button'\s*,\s*\{\s*name:\s*${STR}\s*\}\)\.or\(page\.getByRole\('link'\s*,\s*\{[^}]*\}\)\)\.first\(\)\.click\(\);?$`), make: (m) => ({ kind: 'click', name: unquote(m[1], m[2]) }) },
   { re: new RegExp(String.raw`^await page\.getBy(?:Label|Placeholder)\(${STR}${OPTIONS}\)\.fill\(${STR}\);?$`), make: (m) => ({ kind: 'fill', name: unquote(m[1], m[2]), value: unquote(m[3], m[4]) }) },
   { re: new RegExp(String.raw`^await expect\(page\.getByText\(${STR}${OPTIONS}\)(?:\.filter\(\{\s*visible:\s*true\s*\}\))?(?:\.first\(\))?\)\.toBeVisible\(\);?$`), make: (m) => ({ kind: 'expectVisible', text: unquote(m[1], m[2]) }) },
-  { re: new RegExp(String.raw`^await ${HIDDEN_HELPER_NAME}\(page\s*,\s*${STR}\);?$`), make: (m) => ({ kind: 'expectHidden', text: unquote(m[1], m[2]) }) },
+  { re: new RegExp(String.raw`^await ${HIDDEN_HELPER_NAME}\(page\s*,\s*${STR}(?:\s*,\s*\{.*\})?\);?$`), make: (m) => ({ kind: 'expectHidden', text: unquote(m[1], m[2]) }) },
+  { re: new RegExp(String.raw`^await ${SEEN_HELPER_NAME}\(page\s*,\s*${STR}\);?$`), make: (m) => ({ kind: 'expectVisible', text: unquote(m[1], m[2]) }) },
   { re: new RegExp(String.raw`^await expect\(page\.getByText\(${STR}${OPTIONS}\)(?:\.filter\(\{\s*visible:\s*true\s*\}\))?(?:\.first\(\))?\)\.(?:toBeHidden|not\.toBeVisible)\(\);?$`), make: (m) => ({ kind: 'expectHidden', text: unquote(m[1], m[2]) }) },
 ];
 

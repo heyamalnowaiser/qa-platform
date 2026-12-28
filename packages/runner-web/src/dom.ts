@@ -1,5 +1,6 @@
 import { hideAcross, hideSecrets, holdsSecret, type PageSurvey, type ResolvedLocator, type SurveyField, type SurveyIssue } from '@qa/core';
 import { onlyDecorated, sameField } from './meaning';
+import { Screen } from './seen';
 
 /** DOM queries by meaning (role, accessible name, label, visible text). No app-specific selectors. */
 
@@ -189,23 +190,9 @@ export function findField(doc: Document, name: string, options: DomOptions): Fou
 
 const SKIP_TEXT = new Set(['script', 'style', 'noscript', 'template', 'head', 'title']);
 
-/** The deepest visible element whose text contains the wanted text (case-insensitive). */
+/** The deepest element whose readable text contains the wanted text (case-insensitive). See Screen for what can be read. */
 export function findVisibleText(doc: Document, text: string, options: DomOptions): HTMLElement | null {
-  const wanted = clean(text).toLowerCase();
-  if (!wanted || !doc.body) return null;
-  const visit = (el: Element): HTMLElement | null => {
-    if (SKIP_TEXT.has(el.tagName.toLowerCase())) return null;
-    if (!clean(el.textContent).toLowerCase().includes(wanted)) return null;
-    for (const child of el.children) {
-      const hit = visit(child);
-      if (hit) return hit;
-    }
-    // No child holds the whole text, so this element is the smallest holder.
-    const childHolds = [...el.children].some((c) => clean(c.textContent).toLowerCase().includes(wanted));
-    if (childHolds) return null;
-    return isVisible(el, options) ? (el as HTMLElement) : null;
-  };
-  return visit(doc.body);
+  return new Screen(doc, options).find(text);
 }
 
 /** Set a field value the way typing would, so frameworks notice. */
@@ -341,25 +328,18 @@ export function visibleText(doc: Document, limit = 4000, secrets: readonly strin
 /* ---------- Values next to labels ---------- */
 
 /**
- * The deepest visible element whose whole text is exactly the label.
+ * The deepest element whose whole readable text is exactly the label.
  * This is the element Playwright's getByText(label, { exact: true }) picks.
  */
 export function findExactText(doc: Document, label: string, options: DomOptions): HTMLElement | null {
-  const wanted = clean(label);
-  if (!wanted || !doc.body) return null;
-  for (const el of doc.body.querySelectorAll<HTMLElement>('*')) {
-    if (SKIP_TEXT.has(el.tagName.toLowerCase())) continue;
-    if (clean(el.textContent) !== wanted) continue;
-    if ([...el.children].some((child) => clean(child.textContent) === wanted)) continue;
-    if (isVisible(el, options)) return el;
-  }
-  return null;
+  return new Screen(doc, options).findExact(label);
 }
 
-/** The raw text of the element that holds a label and its value (the label's parent). */
+/** The readable text of the element that holds a label and its value (the label's parent). */
 export function labelledText(doc: Document, label: string, options: DomOptions): string | null {
-  const holder = findExactText(doc, label, options)?.parentElement;
-  return holder ? (holder.textContent ?? '') : null;
+  const screen = new Screen(doc, options);
+  const holder = screen.findExact(label)?.parentElement;
+  return holder ? screen.textOf(holder) : null;
 }
 
 /* ---------- Survey: what is on the screen, by meaning ---------- */

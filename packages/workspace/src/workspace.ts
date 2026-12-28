@@ -182,7 +182,7 @@ function validStep(s: unknown): boolean {
 
 const RESULTS: Record<Result, true> = { passed: true, failed: true, inconclusive: true, blocked: true };
 const CAUSES: Record<Cause, true> = { 'product-bug': true, 'test-problem': true, 'environment-problem': true, 'test-data-problem': true };
-const REASONS: Record<ReasonCode, true> = { 'all-checks-held': true, 'check-failed': true, 'no-checks': true, 'element-not-found': true, 'driver-error': true, 'attempts-disagree': true, 'needs-judgement': true, 'check-unconfirmed': true, 'app-not-in-front': true, 'repair-unproven': true, 'step-unsupported': true, 'needs-approval': true, 'bot-check': true, 'left-site': true };
+const REASONS: Record<ReasonCode, true> = { 'all-checks-held': true, 'check-failed': true, 'no-checks': true, 'element-not-found': true, 'driver-error': true, 'attempts-disagree': true, 'needs-judgement': true, 'check-unconfirmed': true, 'page-in-doubt': true, 'app-not-in-front': true, 'repair-unproven': true, 'step-unsupported': true, 'needs-approval': true, 'bot-check': true, 'left-site': true };
 const oneOf = <T extends string>(known: Record<T, true>, v: unknown): v is T => typeof v === 'string' && Object.hasOwn(known, v);
 
 /** A run with a result nobody knows, or without one, is no run. */

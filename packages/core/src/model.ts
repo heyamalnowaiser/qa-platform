@@ -135,6 +135,8 @@ export function isDeviceStep(step: { kind: StepKind }): step is DeviceStep {
 /** How long a "not visible" check keeps watching. The Lab and generated code share this number. */
 export const HIDDEN_SETTLE_MS = 400;
 export const HIDDEN_POLL_MS = 50;
+/** After a page was opened or something was typed nothing tells when the app is done, so the first such check watches this long. */
+export const HIDDEN_LATE_MS = 2000;
 
 /**
  * After a click the app needs time to react (a request, a redirect, a message), and
@@ -156,6 +158,13 @@ export const HIDDEN_POLL_MS = 50;
 export const CONFIRM_MS = 5000;
 export const QUIET_MS = 100;
 export const SETTLE_CAP_MS = 3000;
+/**
+ * A page may change by itself (a clock, a counter). When after a press only such an element changes, it is
+ * watched this long: if it goes on changing at an even pace, it was never an answer to the press.
+ */
+export const OWN_CHANGE_MS = 2500;
+/** Changes closer together than this count as one. */
+export const OWN_BEAT_MS = 80;
 
 export interface TestCase {
   id: string;
@@ -255,6 +264,7 @@ export type ReasonCode =
   | 'attempts-disagree'
   | 'needs-judgement'
   | 'check-unconfirmed'
+  | 'page-in-doubt'
   | 'app-not-in-front'
   | 'repair-unproven'
   | 'step-unsupported'
@@ -299,6 +309,8 @@ export interface Verdict {
   /** The attempt whose records the verdict cites. */
   citedAttempt: number;
   attempts: number;
+  /** The first try sent data (an order, a new record), so its steps were not done again. A failed check was looked at a second time instead. */
+  notRepeated?: true;
 }
 
 export type DriverKind = 'in-page' | 'playwright' | 'android' | 'ios';
@@ -324,6 +336,8 @@ export interface Driver {
   reset(startPath: string): Promise<void>;
   perform(step: Step): Promise<StepObservation>;
   capture(): Promise<Evidence>;
+  /** Did the steps since `reset` send something that would be there twice if they were done again? Optional per driver. */
+  sentData?(): boolean;
   /** What is on the screen right now, by meaning. Needed for exploring; optional per driver. */
   survey?(): Promise<PageSurvey>;
   /** Loads the current address again, as the browser's reload button does. Optional per driver. */
