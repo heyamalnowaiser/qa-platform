@@ -142,6 +142,8 @@ export interface LinkOptions {
 }
 const MAX_LINKS = 60;
 const MAX_SCREENS = 15;
+/** After this many links in a row without any answer the site is not asked again: each one takes its full waiting time. */
+const MOST_SILENT = 3;
 
 /**
  * Follows every link of the page that stays on the site, by asking for it (HEAD, then GET when HEAD is refused).
@@ -154,6 +156,7 @@ export async function linksOf(page: Page, options: LinkOptions): Promise<LinkFac
   const all = await agent<Array<{ name: string; href: string; here: boolean | null }>>(page, 'everyLink');
   const asked = new Map<string, Pick<LinkAnswer, 'state' | 'detail'>>();
   const screens: Array<{ name: string; href: string }> = [];
+  let silent = 0;
   for (const link of all) {
     if (options.shouldStop?.()) break;
     const url = new URL(link.href);
@@ -170,6 +173,11 @@ export async function linksOf(page: Page, options: LinkOptions): Promise<LinkFac
       facts.skipped++;
       continue;
     }
+    // The address of this very page, as in a menu: it is open, so the link works. Only "#/cart" is another screen of it.
+    if (link.href.replace(/#.*$/, '') === base && !/#!?\//.test(link.href)) {
+      facts.checked.push({ name: link.name, href: shown, state: 'ok', detail: 'on-page' });
+      continue;
+    }
     if (link.href.replace(/#.*$/, '') === base) {
       screens.push({ name: link.name, href: link.href });
       continue;
@@ -181,8 +189,13 @@ export async function linksOf(page: Page, options: LinkOptions): Promise<LinkFac
         facts.overLimit++;
         continue;
       }
+      if (silent >= MOST_SILENT) {
+        facts.unanswered = (facts.unanswered ?? 0) + 1;
+        continue;
+      }
       if (asked.size > 0 && options.pauseMs) await page.waitForTimeout(options.pauseMs);
       answer = await askFor(page, address, options.host);
+      silent = answer.detail === 'no answer' ? silent + 1 : 0;
       asked.set(address, answer);
     }
     facts.checked.push({ name: link.name, href: shown, ...answer });
@@ -205,7 +218,7 @@ export async function linksOf(page: Page, options: LinkOptions): Promise<LinkFac
       const root = /#[!]?\/?$/.test(link.href);
       facts.checked.push({ name: link.name, href: shown, ...(screen.trim() === '' ? { state: 'gone' as const, detail: 'blank' } : screen === nowhere && !root ? { state: 'unknown' as const, detail: 'same-as-unknown' } : { state: 'ok' as const, detail: 'opened' }) });
     }
-    await page.goto(start, { waitUntil: 'domcontentloaded' }).catch(() => undefined);
+    await page.goto(start, { waitUntil: 'domcontentloaded', timeout: 10_000 }).catch(() => undefined);
   }
   return facts;
 }

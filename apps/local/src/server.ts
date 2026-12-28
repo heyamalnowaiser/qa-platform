@@ -110,6 +110,8 @@ function state(): Record<string, unknown> {
   const demo = store.work('demo');
   return {
     projects: store.projects(),
+    // Files of a project that are there and cannot be read: the project is not in the list, or counts as not explored.
+    damaged: store.damaged(),
     busy: engine.busy,
     demoWorkspace: demo.text,
     demoRevision: demo.revision,

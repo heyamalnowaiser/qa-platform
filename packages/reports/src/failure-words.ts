@@ -1,7 +1,7 @@
 import type { Locale, Step, TestCase } from '@qa/core';
 import { FAILURES, failureState, wordFor, type FailureKind, type FailureOutcome, type FailureReport, type FailureResult, type FailureState, type FailureWhy, type NotBegun } from '@qa/failures';
 import type { SavedTest } from '@qa/workspace';
-import { fill, noteText, pick, reasonText, resultLabel, type Pair } from './words';
+import { fill, noteText, pick, trialReasonText, resultLabel, type Pair } from './words';
 
 /**
  * What the failure simulation found, in plain words: the same sentences on the page, in the report, in the
@@ -99,7 +99,7 @@ export function failureWords(locale: Locale, test: TestCase, report: FailureRepo
   const summary: string[] = [];
   if (report.why) {
     summary.push(w(NOT_BEGUN[report.why], { result: report.first ? resultLabel(locale, report.first.result) : '' }));
-    if (report.first && report.first.result !== 'failed') summary.push(reasonText(locale, report.first.reason));
+    if (report.first && report.first.result !== 'failed') summary.push(trialReasonText(locale, report.first.reason));
   } else summary.push(w(W.counts, { well: count('well'), bad: count('bad'), open: count('undecided'), not: count('not-tried') }));
   if (report.left > 0) summary.push(w(W.left, { n: report.left }));
   const line = (one: FailureResult): FailureLine => {

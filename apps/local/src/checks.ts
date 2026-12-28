@@ -1,7 +1,7 @@
 import type { BrowserContext, Page, Request } from '@playwright/test';
-import { CHECK_KINDS, couldNot, expectedNote, judgeAccessibility, judgeApi, judgeArabic, judgeConsole, judgeLayout, judgeLinks, judgeSpeed, judgeVisual, SPEED_LOADS, type ApiExpectation, type CheckKind, type CheckResult, type Judged, type LoadTimes } from '@qa/checks';
+import { CHECK_KINDS, couldNot, expectedNote, hasNoLinks, judgeAccessibility, judgeApi, judgeArabic, judgeConsole, judgeLayout, judgeLinks, judgeSpeed, judgeVisual, SPEED_LOADS, type ApiExpectation, type CheckKind, type CheckResult, type Judged, type LoadTimes } from '@qa/checks';
 import type { Locale } from '@qa/core';
-import { accessibilityOf, AGENT_GLOBAL, arabicOf, botCheckIn, calm, ConsoleWatch, isAllowedHost, layoutOf, linksOf, maskSecrets, maskUrl, picturesOfPage, PlaywrightDriver, SPEED_PROBE, speedOf, type BotSample } from '@qa/runner-playwright';
+import { accessibilityOf, AGENT_GLOBAL, answered, arabicOf, botCheckIn, calm, ConsoleWatch, isAllowedHost, layoutOf, linksOf, maskSecrets, maskUrl, NoAnswer, picturesOfPage, PlaywrightDriver, SPEED_PROBE, speedOf, within, type BotSample } from '@qa/runner-playwright';
 import { isRelativePath } from './guard';
 import { comparePictures } from './picture-diff';
 import type { Project, Store } from './store';
@@ -32,6 +32,8 @@ export interface CheckTools {
   axeSource: string;
   /** A clean profile of the given size, with the sign-in saved for this site, if any. */
   context: (size: { width: number; height: number }) => Promise<BrowserContext>;
+  /** Puts back what the saved sign-in keeps for one tab only. */
+  prepareTab?: (page: Page) => Promise<() => Promise<void>>;
   allowed?: (path: string) => boolean;
   stopped: () => boolean;
   /** Registers what "stop" has to close. */
@@ -58,8 +60,12 @@ export function checkOrder(value: Record<string, unknown>): CheckOrder | null {
   return order;
 }
 
-/** The Arabic check of a page that is not Arabic says nothing about the page. It is an answer only for someone who asked for it. */
-export const doesNotApply = (order: CheckOrder, judged: Judged): boolean => order.unasked === true && judged.why.code === 'why-not-arabic';
+/** The Arabic check of a page that is not Arabic, or the links check of a page without links, says nothing about the page. It is an answer only for someone who asked for it. */
+export const doesNotApply = (order: CheckOrder, judged: Judged, kind?: CheckKind): boolean => order.unasked === true && (judged.why.code === 'why-not-arabic' || (kind !== undefined && hasNoLinks({ kind, ...judged })));
+
+/** How long the work on an opened page may take. A page that is busy for ever would hold a check for ever. Links are asked for one by one. */
+const WORK_MS = 120_000;
+const LINKS_MS = 300_000;
 
 let made = 0;
 const newCheckId = (now: number): string => `ck-${now.toString(36)}-${(made++ % 1296).toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
@@ -94,8 +100,13 @@ export async function runChecks(tools: CheckTools, project: Project, order: Chec
   };
   const problem = (error: unknown): Judged => (tools.stopped() ? couldNot('', 'why-stopped') : couldNot(maskSecrets((error instanceof Error ? error.message : String(error)).split('\n')[0] ?? '').slice(0, 300)));
 
+  let mute: Judged | null = null;
+
   /** Opens the page through the engine's own guard: only this site, and only what a visit does by itself. */
-  const visit = async <T>(work: (page: Page, watch: ConsoleWatch) => Promise<T>): Promise<T | Judged> => {
+  const visit = async <T>(work: (page: Page, watch: ConsoleWatch) => Promise<T>, limitMs = WORK_MS): Promise<T | Judged> => {
+    // Every kind opens the same page. When it did not answer the first time, nobody waits for it again.
+    if (mute) return mute;
+    let open = false;
     let watch: ConsoleWatch | null = null;
     let status = 0;
     const driver = new PlaywrightDriver({
@@ -103,6 +114,7 @@ export async function runChecks(tools: CheckTools, project: Project, order: Chec
       agentSource: tools.agentSource,
       writes: 'ask',
       screenshots: false,
+      ...(tools.prepareTab ? { prepareTab: tools.prepareTab } : {}),
       newContext: async () => {
         const context = await tools.context(size);
         watch = new ConsoleWatch(context, host);
@@ -112,18 +124,20 @@ export async function runChecks(tools: CheckTools, project: Project, order: Chec
         return context;
       },
     });
-    tools.onOpen(() => driver.close());
+    tools.onOpen(() => driver.stop());
     try {
       await driver.reset(order.path);
       const at = driver.page.url();
       if (!URL.canParse(at) || !isAllowedHost(new URL(at).host, host)) return couldNot('', 'why-left');
-      await calm(driver.page);
-      const bad = await trouble(driver.page, status);
+      const { page } = driver;
+      const bad = await within(calm(page).then(() => trouble(page, status)), 30_000);
+      open = true;
       if (bad) return bad;
       if (!watch) throw new Error('The page was not watched');
-      return await work(driver.page, watch);
+      return await within(work(page, watch), limitMs);
     } catch (error) {
       const away = /sent the browser to "([^"]+)"/.exec(error instanceof Error ? error.message : '');
+      if (error instanceof NoAnswer && !open && !tools.stopped()) return (mute = problem(error));
       return away ? couldNot(away[1] ?? '', 'why-left') : problem(error);
     } finally {
       await driver.close();
@@ -131,12 +145,12 @@ export async function runChecks(tools: CheckTools, project: Project, order: Chec
   };
   const isJudged = (value: unknown): value is Judged => typeof value === 'object' && value !== null && 'result' in value && 'why' in value;
 
-  const one = async (kind: CheckKind, work: (page: Page, watch: ConsoleWatch) => Promise<Judged>): Promise<void> => {
+  const one = async (kind: CheckKind, work: (page: Page, watch: ConsoleWatch) => Promise<Judged>, limitMs?: number): Promise<void> => {
     if (tools.stopped()) return;
     send({ type: 'checking', kind });
     const from = Date.now();
-    const judged = await visit(work);
-    if (doesNotApply(order, judged)) send({ type: 'not-for-page', kind });
+    const judged = await visit(work, limitMs);
+    if (doesNotApply(order, judged, kind)) send({ type: 'not-for-page', kind });
     else finish(kind, judged, from);
   };
 
@@ -157,7 +171,7 @@ export async function runChecks(tools: CheckTools, project: Project, order: Chec
         await one(kind, async (page) => judgeArabic(await arabicOf(page)));
         break;
       case 'links':
-        await one(kind, async (page) => judgeLinks(await linksOf(page, { host, pauseMs: 150, shouldStop: tools.stopped, ...(tools.allowed ? { allowed: tools.allowed } : {}) })));
+        await one(kind, async (page) => judgeLinks(await linksOf(page, { host, pauseMs: 150, shouldStop: tools.stopped, ...(tools.allowed ? { allowed: tools.allowed } : {}) })), LINKS_MS);
         break;
       case 'speed': {
         send({ type: 'checking', kind });
@@ -184,7 +198,7 @@ export async function runChecks(tools: CheckTools, project: Project, order: Chec
       }
       case 'api':
         send({ type: 'checking', kind });
-        finish(kind, await askApi(tools, project, order, size, host).catch(problem), from);
+        finish(kind, mute ?? await askApi(tools, project, order, size, host).catch(problem), from);
         break;
     }
   }
@@ -206,13 +220,14 @@ async function speed(tools: CheckTools, project: Project, order: CheckOrder, siz
     try {
       await context.addInitScript({ content: SPEED_PROBE });
       const page = await context.newPage();
-      await page.goto(new URL(order.path, project.origin).href, { waitUntil: 'load', timeout: 30_000 });
+      await tools.prepareTab?.(page);
+      await answered(page.goto(new URL(order.path, project.origin).href, { waitUntil: 'load', timeout: 30_000 }), 30_000);
       if (!isAllowedHost(new URL(page.url()).host, host)) return couldNot(new URL(page.url()).host, 'why-left');
       // A page can be "loaded" and still empty: its script draws it later. The first paint is waited for, then the biggest.
       await page.waitForFunction(() => performance.getEntriesByName('first-contentful-paint').length > 0, undefined, { timeout: 12_000 }).catch(() => undefined);
       await page.waitForLoadState('networkidle', { timeout: 6000 }).catch(() => undefined);
       await page.waitForTimeout(1000);
-      loads.push(await speedOf(page));
+      loads.push(await within(speedOf(page), 30_000));
     } finally {
       await context.close().catch(() => undefined);
     }
@@ -231,7 +246,7 @@ async function askApi(tools: CheckTools, project: Project, order: CheckOrder, si
     if (!isAllowedHost(new URL(at).host, host)) return couldNot(new URL(at).host, 'why-left');
     for (let hop = 0; hop < 6; hop++) {
       const started = Date.now();
-      const answer = await context.request.get(at, { maxRedirects: 0, timeout: 20_000, failOnStatusCode: false });
+      const answer = await answered(context.request.get(at, { maxRedirects: 0, timeout: 20_000, failOnStatusCode: false }), 20_000);
       const next = answer.headers().location;
       const expected = order.api ?? { status: 200 };
       // A redirect is followed inside the site only, unless the redirect itself is what was expected.

@@ -1,6 +1,6 @@
 import type { CheckKind, CheckResult } from '@qa/checks';
 import type { Locale, Note } from '@qa/core';
-import { fill, pick, type Pair } from './words';
+import { engineMessage, fill, pick, type Pair } from './words';
 
 /** The page checks in words, as [English, Arabic]: one wording for the site, the reports, the command line and MCP. */
 
@@ -108,6 +108,7 @@ const NOTES: Record<string, Pair> = {
   'limit-links-foreign': ['{n} links go to other websites. Not opened', '{n} رابط يروح لمواقع ثانية. ما انفتحت'],
   'limit-links-skipped': ['{n} links were not opened: an action such as signing out, or the site asks robots to stay away', '{n} رابط ما انفتح: إجراء مثل تسجيل الخروج، أو الموقع يطلب من الآلات ما تفتحه'],
   'limit-links-over': ['{n} links left out: the page has too many', '{n} رابط ما انفحص: الصفحة فيها روابط كثيرة'],
+  'limit-links-unanswered': ['{n} links were not opened: the ones before them got no answer', '{n} رابط ما انفتح: الروابط اللي قبلها ما جاها رد'],
   'limit-arabic-meaning': ['Spelling, grammar and meaning are not judged', 'الإملاء والنحو والمعنى ما ينحكم عليها'],
   'limit-speed-here': ['Measured on this device and this connection. Your visitors may see other numbers', 'القياس من هذا الجهاز وهذا النت. زوّارك ممكن يشوفون أرقام ثانية'],
   'limit-speed-published': ['Limits are Google\'s: first 1800/3000 ms, biggest 2500/4000 ms, jump 0.1/0.25', 'الحدود من قوقل: الأول 1800/3000، والأكبر 2500/4000 مللي ثانية، والنقز 0.1/0.25'],
@@ -135,7 +136,8 @@ export function checkNote(locale: Locale, note: Note): string {
   const pair = NOTES[note.code];
   if (!pair) return note.code;
   const detail = note.params.detail ? DETAIL[note.params.detail] : undefined;
-  return fill(pick(pair, locale), detail ? { ...note.params, detail: pick(detail, locale) } : note.params);
+  const params = note.params.message ? { ...note.params, message: engineMessage(locale, note.params.message) } : note.params;
+  return fill(pick(pair, locale), detail ? { ...params, detail: pick(detail, locale) } : params);
 }
 
 /** What a failed check says when it becomes an issue. */

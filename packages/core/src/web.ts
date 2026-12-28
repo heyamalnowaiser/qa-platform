@@ -52,10 +52,14 @@ export function cleanAddress(address: string): string | null {
   return url.href;
 }
 
-/** The address as a path from the site root, without the leading slash: what a test step stores. */
+/**
+ * The address as a path from the site root, without the leading slash: what a test step stores.
+ * "/Talk:Main" keeps its place in the site as "./Talk:Main": without the dot a browser takes "Talk:" for the kind of address.
+ */
 export function routeOf(address: string): string {
   const url = new URL(address);
-  return `${url.pathname.replace(/^\//, '')}${url.search}${url.hash}`;
+  const path = `${url.pathname.replace(/^\//, '')}${url.search}${url.hash}`;
+  return /^[a-z][a-z0-9+.-]*:/i.test(path) ? `./${path}` : path;
 }
 
 /** Pages that differ only by a number or a long id look alike: "/item/12" and "/item/97". */

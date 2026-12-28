@@ -1,4 +1,4 @@
-import { chromium, type Browser, type BrowserContext } from '@playwright/test';
+import { chromium, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import type { CheckResult } from '@qa/checks';
 import { robotsRules, runTest, type RunEvent, type RunResult, type Step, type TestCase } from '@qa/core';
 import { tryFailures, type FailureReport } from '@qa/failures';
@@ -16,6 +16,7 @@ import { isRelativePath } from './guard';
 import { workOf } from './inbox';
 import { hideEverywhere, withSecrets } from './secrets';
 import type { Project, SiteData, Store } from './store';
+import { giveTabs, readTabs, type Tabs } from './tabs';
 
 /**
  * The part of the local app that owns the real browser. One job at a time: exploring, running a
@@ -32,6 +33,9 @@ interface Job {
   cancel: () => Promise<void>;
 }
 
+/** How long a stopped job gets to end by itself. */
+const STOP_MS = 2000;
+const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 const VIEWPORT = { width: 1280, height: 800 };
 const STEP_KINDS = new Set(['open', 'click', 'fill', 'expectVisible', 'expectHidden', 'expectValue', 'observe']);
 const short = (value: unknown, max: number): value is string => typeof value === 'string' && value.length <= max;
@@ -119,19 +123,25 @@ export class Engine {
   private contextFor(project: Project, viewport: { width: number; height: number } = VIEWPORT): () => Promise<BrowserContext> {
     return async () => {
       const browser = await this.headless();
+      const session = this.store.session(project.id);
       // Service workers are off: a request they made would not pass the engine's guard.
-      return browser.newContext({ viewport, acceptDownloads: false, serviceWorkers: 'block', ...(this.store.hasSession(project.id) ? { storageState: this.store.sessionFile(project.id) } : {}) });
+      return browser.newContext({ viewport, acceptDownloads: false, serviceWorkers: 'block', ...(session ? { storageState: session.state } : {}) });
     };
   }
 
+  /** The part of the saved sign-in that belongs to one tab. */
+  private tabFor(project: Project): (page: Page) => Promise<() => Promise<void>> {
+    return (page) => giveTabs(page, this.store.session(project.id)?.tabs ?? {});
+  }
+
   private driver(project: Project, approved: readonly string[] = [], faults = false): PlaywrightDriver {
-    return new PlaywrightDriver({ ...(faults ? { faults, screenshots: false } : {}), baseUrl: project.origin, agentSource: this.agentSource, newContext: this.contextFor(project), writes: project.writes, approved: new Set(approved) });
+    return new PlaywrightDriver({ ...(faults ? { faults, screenshots: false } : {}), baseUrl: project.origin, agentSource: this.agentSource, newContext: this.contextFor(project), prepareTab: this.tabFor(project), writes: project.writes, approved: new Set(approved) });
   }
 
   async explore(project: Project, maxPages: number, send: Send): Promise<void> {
     const job = this.begin('explore', project.id);
     const driver = this.driver(project);
-    job.cancel = () => driver.close();
+    job.cancel = () => driver.stop();
     try {
       const allowed = await wishesOf(project);
       let shot: string | undefined;
@@ -172,6 +182,7 @@ export class Engine {
           agentSource: this.agentSource,
           axeSource: this.axeSource,
           context: (size) => this.contextFor(project, size)(),
+          prepareTab: this.tabFor(project),
           ...(allowed ? { allowed } : {}),
           stopped: () => job.stopped,
           onOpen: (close) => (job.cancel = close),
@@ -195,7 +206,7 @@ export class Engine {
     const job = this.begin('run', project.id);
     const inner = lookFor(this.driver(project, approved), workOf(this.store, project.id).value.situations);
     const driver = healing ? new HealingDriver(inner) : inner;
-    job.cancel = () => inner.close();
+    job.cancel = () => inner.stop();
     try {
       const result: RunResult = await runTest(withSecrets(test, secrets), driver, {
         stopped: () => job.stopped,
@@ -233,7 +244,7 @@ export class Engine {
   async prove(project: Project, test: TestCase, send: Send, secrets: ReadonlyMap<string, string> = new Map()): Promise<Proof | null> {
     const job = this.begin('prove', project.id);
     const driver = this.driver(project, [], true);
-    job.cancel = () => driver.close();
+    job.cancel = () => driver.stop();
     try {
       const proof = await proveTest(withSecrets(test, secrets), driver, { stopped: () => job.stopped, onEvent: (event) => send(event.type === 'fault' ? { type: 'fault', n: event.n, of: event.of } : { type: event.type }) });
       send(proof ? { type: 'done', proof } : { type: 'stopped' });
@@ -269,8 +280,8 @@ export class Engine {
   private async trial<T>(kind: JobKind, project: Project, test: TestCase, send: Send, secrets: ReadonlyMap<string, string>, work: (test: TestCase, driver: PlaywrightDriver, stopped: () => boolean) => Promise<T | null>): Promise<T | null> {
     const job = this.begin(kind, project.id);
     const demo = onlyDemo(project.origin, [test.startPath, ...test.steps.flatMap((step) => (step.kind === 'open' ? [step.path] : []))]);
-    const driver = new PlaywrightDriver({ screenshots: false, baseUrl: project.origin, agentSource: this.agentSource, newContext: this.contextFor(project), sendNothing: demo ? 'try' : 'hold', signedIn: this.store.hasSession(project.id) });
-    job.cancel = () => driver.close();
+    const driver = new PlaywrightDriver({ screenshots: false, baseUrl: project.origin, agentSource: this.agentSource, newContext: this.contextFor(project), prepareTab: this.tabFor(project), sendNothing: demo ? 'try' : 'hold', signedIn: this.store.hasSession(project.id) });
+    job.cancel = () => driver.stop();
     try {
       const found = await work(withSecrets(test, secrets), driver, () => job.stopped);
       const report = found && hideEverywhere(found, secrets.values());
@@ -298,15 +309,23 @@ export class Engine {
     let window: Browser | null = null;
     try {
       window = await chromium.launch({ headless: false });
-      const context = await window.newContext({ viewport: null, ...(this.store.hasSession(project.id) ? { storageState: this.store.sessionFile(project.id) } : {}) });
+      // Stopped while the window was opening.
+      if (job.stopped) {
+        send({ type: 'done', saved: false });
+        return;
+      }
+      const before = this.store.session(project.id);
+      const context = await window.newContext({ viewport: null, ...(before ? { storageState: before.state } : {}) });
+      const tabs: Tabs = { ...before?.tabs };
       const host = new URL(project.origin).hostname;
       let saved = false;
       const save = async (): Promise<void> => {
         const state = await context.storageState();
         const cookies = state.cookies.filter((cookie) => sameSite(cookie.domain.replace(/^\./, ''), host));
         const origins = state.origins.filter((entry) => URL.canParse(entry.origin) && sameSite(new URL(entry.origin).hostname, host));
-        if (cookies.length + origins.length === 0) return;
-        this.store.saveSession(project.id, { cookies, origins });
+        await readTabs(context, host, tabs);
+        if (cookies.length + origins.length + Object.keys(tabs).length === 0) return;
+        this.store.saveSession(project.id, { cookies, origins, tabs });
         saved = true;
       };
       const closed = new Promise<void>((resolve) => {
@@ -320,7 +339,9 @@ export class Engine {
       page.on('close', () => {
         if (context.pages().length === 0) void window?.close().catch(() => undefined);
       });
+      const leave = await giveTabs(page, before?.tabs ?? {});
       await page.goto(new URL(project.startPath, project.origin).href, { waitUntil: 'domcontentloaded' }).catch(() => undefined);
+      await leave().catch(() => undefined);
       send({ type: 'opened' });
       const timer = setInterval(() => void save().catch(() => undefined), 2000);
       const limit = setTimeout(() => void window?.close().catch(() => undefined), 15 * 60_000);
@@ -338,7 +359,14 @@ export class Engine {
     const job = this.job;
     if (!job) return false;
     job.stopped = true;
-    await job.cancel().catch(() => undefined);
+    await Promise.race([job.cancel().catch(() => undefined), sleep(STOP_MS)]);
+    // A page that is busy for ever may keep even its own window from closing. Then the whole browser goes; the next job starts a new one.
+    for (let waited = 0; this.job === job && waited < STOP_MS; waited += 50) await sleep(50);
+    if (this.job === job && this.browser) {
+      const { browser } = this;
+      this.browser = null;
+      await Promise.race([browser.close().catch(() => undefined), sleep(STOP_MS)]);
+    }
     return true;
   }
 

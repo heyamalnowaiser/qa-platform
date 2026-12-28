@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TestCase } from '@qa/core';
-import { hideEverywhere, runSecrets, scrubStored, withSecrets } from './secrets';
+import { hideEverywhere, runSecrets, scrubStored, secretsFor, withSecrets } from './secrets';
 
 const test: TestCase = {
   id: 't1',
@@ -76,5 +76,26 @@ describe('a last sweep over what a run reports', () => {
     const step = clean.attempts[0]?.steps[0];
     expect(step).toMatchObject({ stepId: 'passed', status: 'ok', note: { code: 'passed', params: { text: 'you wrote [hidden]' } }, evidence: { url: '/#q=[hidden]', visibleText: '[hidden]' } });
     expect(step?.locator).toMatchObject({ strategy: 'text', text: 'You typed [hidden]' });
+  });
+});
+
+describe('values from the environment, for tests that run together', () => {
+  const right: TestCase = { ...test, id: 't-right' };
+  const wrong: TestCase = { ...test, id: 't-wrong' };
+  // The way `secretsFromEnv` hands them over: small letters, without the start they all have.
+  it('one value named after the step only is for a test that runs alone', () => {
+    expect(secretsFor(right, [], { s2: 'pw' })).toEqual({ values: { s2: 'pw' }, unsure: [] });
+    expect(secretsFor(right, [right], { s2: 'pw' })).toEqual({ values: { s2: 'pw' }, unsure: [] });
+    const other: TestCase = { ...test, id: 't-other', steps: test.steps.slice(0, 1) };
+    expect(secretsFor(right, [right, other], { s2: 'pw' }).values).toEqual({ s2: 'pw' });
+  });
+
+  it('is not handed to two tests: each one is named, or it is asked for', () => {
+    expect(secretsFor(wrong, [right, wrong], { s2: 'pw' })).toEqual({ values: {}, unsure: ['QA_SECRET_T_WRONG_S2'] });
+    const named = { s2: 'pw', t_wrong_s2: 'nope' };
+    expect(secretsFor(wrong, [right, wrong], named)).toEqual({ values: { s2: 'nope' }, unsure: [] });
+    // Only one test is left without a name of its own, so the general one can only be meant for that.
+    expect(secretsFor(right, [right, wrong], named)).toEqual({ values: { s2: 'pw' }, unsure: [] });
+    expect(secretsFor(right, [right, wrong], {})).toEqual({ values: {}, unsure: [] });
   });
 });

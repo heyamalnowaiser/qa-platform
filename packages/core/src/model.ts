@@ -205,13 +205,14 @@ export type ResolvedLocator =
  *              so what was checked is the screen from before the click
  * held         the engine stopped before or during the step on purpose: it would change data on a
  *              real site without the user's approval, the site asked for a bot check, or the step
- *              left the site the user named. The note's code says which (see HELD_CODES).
+ *              left the site the user named, or the browser asked a question (confirm, prompt) that was
+ *              answered with "no", so what the test is about did not happen. The note's code says which (see HELD_CODES).
  * unsupported  this platform cannot do this step at all. It is never skipped: the test stops here.
  */
 export type StepStatus = 'ok' | 'check-failed' | 'not-found' | 'error' | 'unconfirmed' | 'held' | 'unsupported';
 
 /** Why a step was held. Each is also the verdict's reason. */
-export const HELD_CODES = ['needs-approval', 'bot-check', 'left-site'] as const;
+export const HELD_CODES = ['needs-approval', 'bot-check', 'left-site', 'dialog-dismissed'] as const;
 export type HeldCode = (typeof HELD_CODES)[number];
 
 /** A machine-readable note; the UI turns it into Arabic or English. */

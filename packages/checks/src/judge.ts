@@ -1,5 +1,5 @@
 import type { Note } from '@qa/core';
-import type { ApiExpectation, CheckProblem, Judged } from './model';
+import type { ApiExpectation, CheckKind, CheckProblem, Judged } from './model';
 
 /** The rules. Facts in, an answer out: no page and no network, so each rule is tested on its own. */
 
@@ -124,6 +124,8 @@ export interface LinkFacts {
   skipped: number;
   /** Links left out because the page has too many. */
   overLimit: number;
+  /** Links not asked for any more, because the ones before them got no answer at all. */
+  unanswered?: number;
 }
 
 export function judgeLinks(facts: LinkFacts): Judged {
@@ -137,8 +139,12 @@ export function judgeLinks(facts: LinkFacts): Judged {
   if (facts.foreign > 0) limits.push(note('limit-links-foreign', { n: facts.foreign }));
   if (facts.skipped > 0) limits.push(note('limit-links-skipped', { n: facts.skipped }));
   if (facts.overLimit > 0) limits.push(note('limit-links-over', { n: facts.overLimit }));
+  if (facts.unanswered) limits.push(note('limit-links-unanswered', { n: facts.unanswered }));
   return judged(problems, [note('looked-links', { n: facts.checked.length })], limits, facts.checked.length);
 }
+
+/** The links check of a page without any link. That is no answer about the page: it counts neither for it nor against it. */
+export const hasNoLinks = (check: { kind: CheckKind } & Pick<Judged, 'why' | 'limits'>): boolean => check.kind === 'links' && check.why.code === 'why-nothing' && check.limits.length === 0;
 
 /* ---------- Arabic ---------- */
 

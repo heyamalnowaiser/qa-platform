@@ -3,6 +3,7 @@ import type { BrowserContext, ElementHandle, Frame, Page, Request, Route } from 
 import { demoSends, nothingAsked, cameLate, noChoice, requestMark, sameAddress, type Asked, type MissingLabel, type NetFailure, type Notice, type TwinPage } from '@qa/runner-web';
 import type { ClickProbe, FieldProbe, PageAgent } from './agent';
 import { AGENT_GLOBAL } from './agent-name';
+import { answered, NoAnswer, within } from './answer';
 import { KeyboardHand } from './keyboard';
 import { PictureTaker } from './picture';
 import { botCheckIn, isAllowedHost, isRead, isSignInOrOut, maskSecrets, maskUrl, riskOfClick, sameSite, type BotSample, type ClickRisk } from './safety';
@@ -52,6 +53,8 @@ export interface PlaywrightDriverOptions {
   calmMs?: number;
   /** The context starts with a sign-in the user saved for this site. */
   signedIn?: boolean;
+  /** Puts back what a saved sign-in keeps for one tab only, before the first page opens in it. The answer takes that away again: a test that signs out stays signed out. */
+  prepareTab?: (page: Page) => Promise<() => Promise<void>>;
 }
 
 type Agent = PageAgent;
@@ -61,6 +64,15 @@ type FillStep = Extract<Step, { kind: 'fill' }>;
 type Pressed = StepObservation & { reacted?: boolean; late?: boolean; tabs?: number; fact?: { code: 'dead-link' | 'unreachable' | 'trapped' | 'keys-dead' | 'no-focus-sign'; params: Record<string, string> } };
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+/** The longest one step may take in all, as a number of page loads: a net under the waits of its parts. */
+const STEP_LOADS = 4;
+/** How long the evidence of a step may take. */
+const CAPTURE_MS = 20_000;
+/** A window the browser itself opened for the page. */
+interface BrowserWindow {
+  kind: string;
+  text: string;
+}
 const RISK_NOTE: Record<ClickRisk, string> = { 'changes-data': 'needs-approval', 'sends-form': 'needs-approval', 'sends-secret': 'needs-approval', 'bot-check': 'bot-check' };
 
 export class PlaywrightDriver implements Driver {
@@ -105,11 +117,22 @@ export class PlaywrightDriver implements Driver {
   private muted = false;
   /** The address of the page that is on its way into the main frame. */
   private arriving: string | null = null;
+  /** The request for that page, until the page is there or it is clear that none comes. */
+  private coming: Request | null = null;
   /** What a new page in the main frame does to the gate while a press is in hand: a link opens it at once, anything else after the press. */
   private onArrival: 'open' | 'wait' = 'open';
   /** A new page came since the last press began: the scripts of the page that was pressed on are gone. */
   private renewed = false;
-  private dropped = 0;
+  /** The first request to another address that was stopped on this page, and the step it came from: a check that fails after that may fail because of us. */
+  private away: { what: string; host: string; name: string; id: string } | null = null;
+  /** Questions and messages in windows of the browser itself (confirm, prompt, alert, "leave this page?"). Each was closed with "no". */
+  private windows: BrowserWindow[] = [];
+  /** How many of them were already told with a step. */
+  private told = 0;
+  /** The website kept us waiting too long. Until another page is opened nobody asks it anything. */
+  private mute: NoAnswer | null = null;
+  /** The person stopped the job: nothing is opened any more. */
+  private ended = false;
   /** A site the browser was sent to that the user did not name. */
   private left: string | null = null;
   private errors: string[] = [];
@@ -321,7 +344,7 @@ export class PlaywrightDriver implements Driver {
           const mine = sameSite(url.hostname, this.base.hostname) || request.resourceType() === 'document';
           // What a page in a new tab asks for while it loads is no doing of the press that opened it.
           if (mine && (request.resourceType() === 'document' || this.isHere(request))) this.blocked.push(`${request.method()} ${maskUrl(`${url.origin}${url.pathname}`)}`);
-          else this.dropped++;
+          else if (!mine && this.shutBy && ['fetch', 'xhr'].includes(request.resourceType()) && this.isHere(request)) this.away ??= { what: `${request.method()} ${maskUrl(`${url.origin}${url.pathname}`)}`, host: url.host, ...this.shutBy };
           return await route.abort('blockedbyclient');
         }
         // A beacon only counts visits. What a page asks for by itself, before any press, is no doing of the test.
@@ -345,16 +368,26 @@ export class PlaywrightDriver implements Driver {
     this.shutBy = null;
     this.muted = false;
     this.arriving = null;
+    this.coming = null;
     this.onArrival = 'open';
     this.blocked = [];
-    this.dropped = 0;
+    this.away = null;
+    this.windows = [];
+    this.told = 0;
+    this.mute = null;
     this.left = null;
     this.errors = [];
     this.popups = [];
     this.ignoring = false;
     this.faulted = false;
     this.failure = null;
+    if (this.ended) throw new Error('Stopped');
     const context = await this.options.newContext();
+    // Stopped while the browser was getting ready: there was nothing to close yet.
+    if (this.ended as boolean) {
+      await context.close().catch(() => undefined);
+      throw new Error('Stopped');
+    }
     this.context = context;
     this.pictures = new PictureTaker(context);
     await context.addInitScript({ content: this.options.agentSource });
@@ -388,9 +421,15 @@ export class PlaywrightDriver implements Driver {
       const own = !from || !URL.canParse(from) || sameSite(new URL(from).hostname, this.base.hostname);
       if (own) this.errors.push(maskSecrets(message.text(), this.typed).slice(0, 300));
     });
-    page.on('dialog', (dialog) => void dialog.dismiss().catch(() => undefined));
+    // "No" is the safe answer to a question nobody of us can judge. It is said with the step, and what fails after it is no bug of the site.
+    page.on('dialog', (dialog) => {
+      this.windows.push({ kind: dialog.type(), text: maskSecrets(dialog.message(), this.typed).slice(0, 300) });
+      void dialog.dismiss().catch(() => undefined);
+    });
     const address = this.url(startPath);
+    const leave = await this.options.prepareTab?.(page);
     await this.goto(address);
+    await leave?.().catch(() => undefined);
     this.fresh = address;
     this.arrived(address);
   }
@@ -420,15 +459,25 @@ export class PlaywrightDriver implements Driver {
     const plain = (address: string): string => address.replace(/#.*$/, '');
     page.on('request', (request) => {
       try {
-        if (request.isNavigationRequest() && request.frame() === page.mainFrame()) this.arriving = plain(request.url());
+        if (!request.isNavigationRequest() || request.frame() !== page.mainFrame()) return;
+        this.arriving = plain(request.url());
+        this.coming = request;
       } catch {
         // The request of a page that is only opening has no frame yet; it is not the page under test.
       }
     });
+    const over = (request: Request): void => {
+      if (this.coming === request) this.coming = null;
+    };
+    page.on('requestfailed', over);
+    // An answer that brings no page ("204", a file) ends here; a page has long replaced the old one by then.
+    page.on('requestfinished', (request) => void sleep(500).then(() => over(request)));
     page.on('framenavigated', (frame) => {
       if (frame !== page.mainFrame() || this.arriving !== plain(frame.url())) return;
       this.arriving = null;
+      this.coming = null;
       this.renewed = true;
+      this.away = null;
       if (this.onArrival === 'open') this.gate = 'open';
     });
   }
@@ -455,6 +504,12 @@ export class PlaywrightDriver implements Driver {
     return this.writeNote(this.shutBy.name, this.shutBy.id);
   }
 
+  /** The person stopped the job. What is running ends with an error, and nothing new is opened. */
+  async stop(): Promise<void> {
+    this.ended = true;
+    await this.close();
+  }
+
   /** Closes the browser context of the last attempt. Safe to call more than once. */
   async close(): Promise<void> {
     const context = this.context;
@@ -462,6 +517,8 @@ export class PlaywrightDriver implements Driver {
     this.current = null;
     const pictures = this.pictures;
     this.pictures = null;
+    // The page goes first: a context whose page still waits for an answer takes five seconds to close.
+    await Promise.all((context?.pages() ?? []).map((page) => within(page.close(), 1500).catch(() => undefined)));
     await pictures?.close();
     await context?.close().catch(() => undefined);
   }
@@ -476,16 +533,18 @@ export class PlaywrightDriver implements Driver {
     const url = new URL(address);
     if ((url.protocol !== 'http:' && url.protocol !== 'https:') || isAllowedHost(url.host, this.base.host)) return null;
     this.left = url.host;
-    await this.page.goto('about:blank').catch(() => undefined);
+    await this.page.goto('about:blank', { timeout: 5000 }).catch(() => undefined);
     return url.host;
   }
 
   private async goto(address: string): Promise<void> {
     this.left = null;
+    this.mute = null;
     const page = this.page;
     try {
-      await page.goto(address, { waitUntil: 'domcontentloaded', timeout: this.loadMs });
+      await answered(page.goto(address, { waitUntil: 'domcontentloaded', timeout: this.loadMs }), this.loadMs);
     } catch (error) {
+      if (error instanceof NoAnswer) this.mute = error;
       if (this.left) throw new Error(`The site sent the browser to "${this.left}", which is not the site this project names`, { cause: error });
       throw error;
     }
@@ -494,22 +553,36 @@ export class PlaywrightDriver implements Driver {
     await page.waitForLoadState('load', { timeout: Math.min(this.loadMs, 10_000) }).catch(() => undefined);
   }
 
+  /** Something the page has to answer. While it is on its way to an address that never answers, or busy for ever, it does not. */
+  private async fromPage<T>(work: () => Promise<T>, ms = this.loadMs): Promise<T> {
+    if (this.mute) throw this.mute;
+    try {
+      return await within(work(), ms);
+    } catch (error) {
+      if (error instanceof NoAnswer) this.mute = error;
+      throw error;
+    }
+  }
+
   /** Asks the page agent something by name. A page that is in the middle of loading is asked again once it is there. */
   private async ask<T>(method: keyof Agent, arg?: string): Promise<T> {
     let last: unknown;
+    // All tries together: a page that is on its way to nowhere is not waited for four times.
+    const end = Date.now() + this.loadMs;
     for (let tries = 0; tries < 4; tries++) {
       try {
-        return (await this.page.evaluate(
+        return (await this.fromPage(() => this.page.evaluate(
           ([name, what, value]) => {
             const agent = (window as unknown as Record<string, Record<string, (value?: string) => unknown> | undefined>)[name as string];
             if (!agent) throw new Error('qa-agent-missing');
             return agent[what as string]?.(value);
           },
           [AGENT_GLOBAL, method, arg] as const,
-        )) as T;
+        ), Math.max(1000, end - Date.now()))) as T;
       } catch (error) {
+        if (error instanceof NoAnswer) throw (this.mute = new NoAnswer(this.loadMs));
         last = error;
-        await this.page.waitForLoadState('domcontentloaded', { timeout: this.loadMs }).catch(() => undefined);
+        await this.page.waitForLoadState('domcontentloaded', { timeout: Math.max(1, end - Date.now()) }).catch(() => undefined);
         await sleep(60);
       }
     }
@@ -517,17 +590,22 @@ export class PlaywrightDriver implements Driver {
   }
 
   private async waitFor<T>(probe: () => Promise<T | null>): Promise<T | null> {
-    const deadline = Date.now() + this.timeoutMs;
+    let deadline = Date.now() + this.timeoutMs;
+    const latest = deadline + this.loadMs;
     for (;;) {
+      const from = Date.now();
       const value = await probe();
       if (value !== null) return value;
+      // The page was loading another one and could not be read: that time was not the page's to show anything.
+      const held = Date.now() - from;
+      if (held > 1000) deadline = Math.min(latest, deadline + held);
       if (Date.now() >= deadline) return null;
       await sleep(this.pollMs);
     }
   }
 
   private async element(): Promise<ElementHandle<HTMLElement> | null> {
-    const handle = await this.page.evaluateHandle((name) => (window as unknown as Record<string, { target(): HTMLElement | null }>)[name]?.target() ?? null, AGENT_GLOBAL);
+    const handle = await this.fromPage(() => this.page.evaluateHandle((name) => (window as unknown as Record<string, { target(): HTMLElement | null }>)[name]?.target() ?? null, AGENT_GLOBAL));
     return handle.asElement() as ElementHandle<HTMLElement> | null;
   }
 
@@ -551,9 +629,15 @@ export class PlaywrightDriver implements Driver {
   private async settle(): Promise<boolean> {
     let reacted: boolean;
     try {
-      reacted = await this.page.evaluate(([name, confirm, quiet, cap]) => (window as unknown as Record<string, Agent>)[name as string]?.watchSettled(confirm as number, quiet as number, cap as number) ?? true, [AGENT_GLOBAL, this.confirmMs, this.quietMs, SETTLE_CAP_MS] as const);
-    } catch {
+      reacted = await this.fromPage(() => this.page.evaluate(([name, confirm, quiet, cap]) => (window as unknown as Record<string, Agent>)[name as string]?.watchSettled(confirm as number, quiet as number, cap as number) ?? true, [AGENT_GLOBAL, this.confirmMs, this.quietMs, SETTLE_CAP_MS] as const), this.loadMs + Math.max(this.confirmMs, SETTLE_CAP_MS));
+    } catch (error) {
+      if (error instanceof NoAnswer) throw error;
       reacted = true;
+    }
+    // The press asked for another page. The old one stays on the screen until the first word of the new one is there.
+    for (const end = Date.now() + this.loadMs; this.coming && this.current; await sleep(25)) {
+      reacted = true;
+      if (Date.now() >= end) throw (this.mute = new NoAnswer(this.loadMs));
     }
     await this.page.waitForLoadState('domcontentloaded', { timeout: this.loadMs }).catch(() => undefined);
     if (reacted) await this.page.waitForLoadState('load', { timeout: Math.min(this.loadMs, 10_000) }).catch(() => undefined);
@@ -599,7 +683,8 @@ export class PlaywrightDriver implements Driver {
   async reload(): Promise<void> {
     this.silent = false;
     this.fresh = null;
-    await this.page.reload({ waitUntil: 'domcontentloaded', timeout: this.loadMs });
+    this.mute = null;
+    await answered(this.page.reload({ waitUntil: 'domcontentloaded', timeout: this.loadMs }), this.loadMs);
     await this.page.waitForLoadState('load', { timeout: Math.min(this.loadMs, 10_000) }).catch(() => undefined);
   }
 
@@ -615,7 +700,11 @@ export class PlaywrightDriver implements Driver {
     return new KeyboardHand(this.page, (method, arg) => this.ask(method, arg), this.quietMs);
   }
 
-  async press(step: ClickStep, how: 'once' | 'twice' | 'no-wait' | 'keys'): Promise<Pressed> {
+  press(step: ClickStep, how: 'once' | 'twice' | 'no-wait' | 'keys'): Promise<Pressed> {
+    return this.bounded(() => this.pressStep(step, how));
+  }
+
+  private async pressStep(step: ClickStep, how: 'once' | 'twice' | 'no-wait' | 'keys'): Promise<Pressed> {
     const { name } = step.target;
     this.fresh = null;
     if ((await this.botCheck()) === 'page') return { status: 'held', note: { code: 'bot-check', params: { where: name } } };
@@ -653,6 +742,7 @@ export class PlaywrightDriver implements Driver {
     this.opened = null;
     this.early = false;
     this.lasting = !isSignInOrOut(name);
+    const windowsBefore = this.windows.length;
     const extra: Pick<Pressed, 'tabs' | 'fact'> = {};
     let reacted: boolean | null = null;
     let late = false;
@@ -679,8 +769,10 @@ export class PlaywrightDriver implements Driver {
       await this.ask('watchStart');
       try {
         if (how === 'twice') late = await this.doublePress(handle);
-        else await handle.click({ timeout: this.timeoutMs });
+        // The new page is waited for below, with the time a page gets, not with the time a press gets.
+        else await handle.click({ timeout: this.timeoutMs, noWaitAfter: how === 'once' });
       } catch (error) {
+        if (error instanceof NoAnswer) throw error;
         this.finish();
         return { status: 'not-found', locator: probe.locator, note: { code: 'clickable-covered', params: { name, message: String(error instanceof Error ? error.message : error).split('\n')[0] ?? '' } } };
       }
@@ -691,6 +783,8 @@ export class PlaywrightDriver implements Driver {
       }
       reacted = await this.settle();
     }
+    // A message in a window of the browser is an answer to the press, although the page itself did not change.
+    if (this.windows.slice(windowsBefore).some((one) => one.kind === 'alert')) reacted = true;
     const popup = await this.adoptPopup();
     if (popup === 'followed') reacted = true;
     else if (popup !== 'none') this.left = popup;
@@ -747,7 +841,11 @@ export class PlaywrightDriver implements Driver {
   }
 
   /** One page back and forward again. Only inside this visit: the page the attempt began on has nothing of the site before it. */
-  async backAndForth(): Promise<boolean> {
+  backAndForth(): Promise<boolean> {
+    return this.bounded(() => this.goBackAndForth());
+  }
+
+  private async goBackAndForth(): Promise<boolean> {
     const before = this.page.url();
     const options = { waitUntil: 'commit', timeout: 5000 } as const;
     await this.page.goBack(options).catch(() => null);
@@ -762,7 +860,11 @@ export class PlaywrightDriver implements Driver {
     return !outside;
   }
 
-  async follow(path: string): Promise<Pressed | 'here' | null> {
+  follow(path: string): Promise<Pressed | 'here' | null> {
+    return this.bounded(() => this.followLink(path));
+  }
+
+  private async followLink(path: string): Promise<Pressed | 'here' | null> {
     const target = this.url(path);
     const before = this.page.url();
     this.fresh = null;
@@ -782,7 +884,7 @@ export class PlaywrightDriver implements Driver {
 
   /** Reaches the field with Tab and types with the keyboard. */
   type(step: FillStep): Promise<Pressed> {
-    return this.fill(step, this.hand());
+    return this.bounded(() => this.fill(step, this.hand()));
   }
 
   private async fill(step: FillStep, keys?: KeyboardHand): Promise<Pressed> {
@@ -828,7 +930,60 @@ export class PlaywrightDriver implements Driver {
     return { status: 'ok', ...(tabs > 0 ? { tabs } : {}), locator: probe.locator, note: { code: probe.secret || step.secret ? 'filled-secret' : 'filled', params: probe.secret || step.secret ? { name: step.target.name } : { name: step.target.name, value: step.value } } };
   }
 
-  async perform(step: Step): Promise<StepObservation> {
+  perform(step: Step): Promise<StepObservation> {
+    return this.fromStep(step, () => this.bounded(() => this.performStep(step)));
+  }
+
+  /** A whole step, for the waits inside it that have no limit of their own. */
+  private async bounded<T>(work: () => Promise<T>): Promise<T> {
+    const limit = this.loadMs * STEP_LOADS;
+    try {
+      return await within(work(), limit);
+    } catch (error) {
+      if (error instanceof NoAnswer) this.mute ??= error;
+      throw error;
+    }
+  }
+
+  /** What a step came to, together with what the page asked or said in windows of the browser meanwhile. */
+  private async fromStep(step: Step, work: () => Promise<StepObservation>): Promise<StepObservation> {
+    let seen: StepObservation;
+    try {
+      seen = await work();
+    } catch (error) {
+      // "Leave this page?" was answered with no, so the page stayed: that is our doing.
+      const stayed = this.windows.slice(this.told).find((one) => one.kind === 'beforeunload');
+      if (!stayed) throw error;
+      seen = this.windowNote(stayed);
+    }
+    const fresh = this.windows.slice(this.told);
+    this.told = this.windows.length;
+    const doubt = this.windowDoubt(step, seen);
+    if (doubt) return doubt;
+    const [first] = fresh;
+    return first ? { ...seen, note: { ...seen.note, params: { ...seen.note.params, window: first.kind, windowText: [...new Set(fresh.map((one) => one.text))].join(' | ').slice(0, 300) } } } : seen;
+  }
+
+  private windowNote(one: BrowserWindow): StepObservation {
+    return { status: 'held', note: { code: 'dialog-dismissed', params: { text: one.text } } };
+  }
+
+  /**
+   * A question of the browser was answered with "no", so what the test was about did not happen. After that something
+   * missing is no bug, and a text that is not there is no proof. A message ("Saved") that was only in such a window was
+   * there, but not on the page.
+   */
+  private windowDoubt(step: Step, seen: StepObservation): StepObservation | null {
+    if (seen.status === 'held' || seen.status === 'error' || seen.status === 'unsupported') return null;
+    const question = this.windows.find((one) => one.kind !== 'alert');
+    if (question && (seen.status !== 'ok' || step.kind === 'expectHidden')) return this.windowNote(question);
+    if (seen.status !== 'check-failed' || step.kind !== 'expectVisible') return null;
+    const plain = (text: string): string => text.replace(/\s+/g, ' ').trim().toLowerCase();
+    const message = this.windows.find((one) => plain(one.text).includes(plain(step.text)));
+    return message ? this.windowNote(message) : null;
+  }
+
+  private async performStep(step: Step): Promise<StepObservation> {
     const fresh = this.fresh;
     this.fresh = null;
     // A page can send the browser away by itself, some time after it was opened: look before anything is read, typed or pressed.
@@ -841,6 +996,8 @@ export class PlaywrightDriver implements Driver {
     // Moved away while the step was looking: what it read may be another website's, so it proves nothing.
     if (step.kind !== 'open' && seen.status !== 'held' && (await this.strayed())) return this.leftNote('target' in step ? step.target.name : '');
     if (seen.status === 'check-failed' && this.muted && this.shutBy) return this.writeNote(this.shutBy.name, this.shutBy.id);
+    // The page asked an address of another domain for something, and we stopped it: what is missing now is missing because of us.
+    if (this.away && (seen.status === 'check-failed' || (seen.status === 'unconfirmed' && seen.note.code === 'check-unconfirmed'))) return { status: 'held', note: { code: 'needs-approval', params: { name: this.away.name, why: 'sent-elsewhere', what: this.away.what, host: this.away.host, ...(this.away.id ? { step: this.away.id } : {}) } } };
     return (seen.status === 'held' ? null : this.lateSend()) ?? seen;
   }
 
@@ -959,6 +1116,20 @@ export class PlaywrightDriver implements Driver {
 
   async capture(): Promise<Evidence> {
     const page = this.page;
+    const address = new URL(page.url());
+    const bare = (): Evidence => ({ takenAt: Date.now(), url: maskUrl(`${address.pathname}${address.search}${address.hash}`, this.typed), title: '', visibleText: '' });
+    // A page that does not answer has nothing to show either.
+    if (this.mute) return bare();
+    try {
+      // A picture that takes long says nothing about the page, so the page is still asked at the next step.
+      return await within(this.evidenceOf(page), CAPTURE_MS);
+    } catch (error) {
+      if (error instanceof NoAnswer) return bare();
+      throw error;
+    }
+  }
+
+  private async evidenceOf(page: Page): Promise<Evidence> {
     await this.strayed();
     const address = new URL(page.url());
     const evidence: Evidence = {

@@ -44,6 +44,10 @@ const REASON: Record<ReasonCode, readonly [string, string]> = {
     'This step leads to another website, one you did not name. I only test the site of this project, so the test stopped here.',
     'هذي الخطوة تودّي لموقع ثاني ما سمّيتيه. أنا أختبر موقع هذا المشروع فقط، فالاختبار وقف هنا.',
   ],
+  'dialog-dismissed': [
+    'The page asked something in a window of the browser ("Are you sure?"). I always answer no, because yes may change something for real. So the rest of this test did not happen, and this is neither a bug nor a pass.',
+    'الصفحة سألت سؤال في نافذة من المتصفح (مثل "متأكدة؟"). أنا دايم أجاوب لا، لأن نعم ممكن تغيّر شيء فعلاً. فباقي الاختبار ما صار، وهذا ما ينحسب خطأ ولا نجاح.',
+  ],
 };
 const NOTE: Record<string, readonly [string, string]> = {
   opened: ['Opened {path}', 'انفتح {path}'],
@@ -79,6 +83,8 @@ const NOTE: Record<string, readonly [string, string]> = {
   'needs-approval': ['Held: "{name}" would send or change data on this site, and you have not approved it', 'موقوف: "{name}" يرسل أو يغيّر بيانات في الموقع، وأنتِ ما وافقتي عليه'],
   'bot-check': ['Held: the site asks for a human check here, and I never get past one', 'موقوف: الموقع يطلب تحقق بشري هنا، وأنا ما أتجاوزه أبداً'],
   'left-site': ['Held: "{name}" leads to another website ({host})', 'موقوف: "{name}" يودّي لموقع ثاني ({host})'],
+  'dialog-dismissed': ['Held: a window of the browser said "{text}". It was closed with no, so what comes after it cannot be judged', 'موقوف: نافذة من المتصفح قالت "{text}". تسكّرت بـ"لا"، فاللي بعدها ما ينحكم عليه'],
+  'sent-elsewhere': ['Held: after "{name}" the page wanted to send data to another address ({host}), and I stopped it because you have not approved it. What is missing now may be missing because of that, so it is not called a bug', 'موقوف: بعد "{name}" الصفحة بغت ترسل بيانات لعنوان ثاني ({host})، ووقّفتها لأنك ما وافقتي. اللي ناقص الحين ممكن ناقص بسبب هذا، فما ينحسب خطأ'],
   'text-seen': ['"{text}" was visible on the page', '"{text}" كان ظاهر في الصفحة'],
   'text-absent': ['"{text}" was not on the page, as expected', '"{text}" ما كان في الصفحة، كما هو متوقع'],
   'choice-not-found': ['The list "{name}" has no choice called "{value}"', 'القائمة "{name}" ما فيها خيار اسمه "{value}"'],
@@ -147,7 +153,28 @@ export const fill = (text: string, params: Record<string, string | number>): str
 export const resultLabel = (locale: Locale, result: Result): string => pick(RESULT[result], locale);
 export const causeLabel = (locale: Locale, cause: Cause): string => pick(CAUSE[cause], locale);
 export const reasonText = (locale: Locale, reason: ReasonCode): string => pick(REASON[reason], locale);
+
+const NEVER_SENDS: Pair = [
+  'A step of this test sends or changes data. This way of trying a test never sends anything, on any site, also on your own, so there is nothing to approve. An ordinary run of the test can do that step.',
+  'فيه خطوة في هذا الاختبار ترسل أو تغيّر بيانات. هذي الطريقة في التجربة ما ترسل شيء أبداً، في أي موقع حتى موقعك، فما فيه شيء توافقين عليه. التشغيل العادي للاختبار يقدر يسوي هذي الخطوة.',
+];
+/** Why the first run of a trial (a personality, a failure, a comparison, a proof) did not pass. Nothing can be approved there. */
+export const trialReasonText = (locale: Locale, reason: ReasonCode): string => (reason === 'needs-approval' ? pick(NEVER_SENDS, locale) : reasonText(locale, reason));
+/** What the browser engine says when a website keeps it waiting. The seconds stay as they are. */
+const NO_ANSWER = /The website did not answer within (\d+) seconds.*/s;
+const NO_ANSWER_WORDS: Pair = ['the website did not answer within {n} seconds. This says nothing about the test: look whether the site is up, then run it again', 'الموقع ما رد خلال {n} ثانية. هذا ما يقول شيء عن الاختبار: تأكدي إن الموقع شغّال وشغّليه مرة ثانية'];
+/** An error of the engine as a person reads it, in their language when it is one that is known. */
+export function engineMessage(locale: Locale, message: string): string {
+  const n = NO_ANSWER.exec(message)?.[1];
+  return n ? fill(pick(NO_ANSWER_WORDS, locale), { n }) : message;
+}
+
+const WINDOW: Pair = ['{said}. The browser showed a window: "{text}". It was closed with no', '{said}. المتصفح عرض نافذة: "{text}". تسكّرت بـ"لا"'];
+const WINDOW_ALERT: Pair = ['{said}. The browser showed a message: "{text}"', '{said}. المتصفح عرض رسالة: "{text}"'];
+
 export function noteText(locale: Locale, note: Note): string {
-  const pair = NOTE[note.code];
-  return pair ? fill(pick(pair, locale), note.params) : note.code;
+  const pair = NOTE[note.params.why === 'sent-elsewhere' ? 'sent-elsewhere' : note.code];
+  const { message, window, windowText } = note.params;
+  const said = pair ? fill(pick(pair, locale), message ? { ...note.params, message: engineMessage(locale, message) } : note.params) : note.code;
+  return window ? fill(pick(window === 'alert' ? WINDOW_ALERT : WINDOW, locale), { said, text: windowText ?? '' }) : said;
 }

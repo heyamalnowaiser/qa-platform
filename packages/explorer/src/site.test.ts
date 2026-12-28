@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { robotsRules, type Driver, type Evidence, type PageLink, type PageSurvey, type Step, type StepObservation } from '@qa/core';
-import { exploreSite, type SiteTarget } from './site';
+import { exploreSite, withSpokenNames, type SiteTarget } from './site';
 
 interface FakePage {
   title: string;
@@ -163,6 +163,30 @@ describe('exploreSite', () => {
     const travel = result.map.states.find((state) => state.pageId !== 'home');
     expect(result.map.transitions).toContainEqual(expect.objectContaining({ from: travel?.id, to: 's1', action: { kind: 'click', name: 'Home' } }));
     expect(result.profile.pages[0]?.names.en).toContain('Home');
+  });
+
+  it('answers to "home page" on the first page of the site, and to a name with a comma also without it', async () => {
+    const site = { '': { title: 'Welcome', links: [['Us', '/us']] as Array<[string, string]> }, us: { title: 'Contact us, open all day' } };
+    const { profile } = await exploreSite(new FakeSite(site), SITE);
+    const [first, second] = profile.pages;
+    expect(first?.names.en).toEqual(expect.arrayContaining(['Welcome', 'home', 'home page']));
+    expect(first?.names.ar).toEqual(expect.arrayContaining(['Welcome', 'الرئيسية', 'الصفحة الرئيسية']));
+    expect(first?.names.en[0]).toBe('Welcome');
+    expect(second?.names.en.slice(0, 2)).toEqual(['Contact us open all day', 'Contact us, open all day']);
+    // What was explored by an earlier version gets the same names when it is read, and only once.
+    expect(withSpokenNames(profile)).toEqual(profile);
+    const { profile: other } = await exploreSite(new FakeSite({ '': { title: 'Welcome', links: [['Us', '/us']] }, us: { title: 'Home page' } }), SITE);
+    expect(other.pages[0]?.names.en).not.toContain('home');
+  });
+
+  it('is stopped, not failed, when the page is closed under it', async () => {
+    let stopped = false;
+    const site = new FakeSite({ '': { title: 'Welcome' } });
+    site.reset = () => {
+      stopped = true;
+      return Promise.reject(new Error('Target page, context or browser has been closed'));
+    };
+    expect(await exploreSite(site, SITE, { shouldStop: () => stopped })).toMatchObject({ stop: 'stopped', map: { states: [] } });
   });
 
   it('gives two pages that share a title different first names', async () => {
