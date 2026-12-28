@@ -17,6 +17,7 @@ import { picturesView } from './pictures';
 import { stepsMark } from '@qa/proof';
 import { createBugReader, resetBugReader } from './from-bug';
 import { healReview } from './heals';
+import { sentenceLocale } from './sentence';
 import { h } from './ui';
 import { beginWork, endWork, refused } from './work';
 import { bugAnswerLabel, bugAnswerWhy, BUG_TONE } from '@qa/reports';
@@ -187,11 +188,14 @@ export function createLab(options: LabOptions): HTMLElement {
   let profile: AppProfile = currentProfile();
   /** Set when the app under test is a real website (local app only); the demo apps run inside this page instead. */
   const site = currentProject();
-  const context = (): Parameters<typeof understand>[1] => {
-    const lexicon = lexiconFor(profile, locale);
-    return { profile, locale, glossary: workspace.value.glossary, ...(lexicon ? { lexicon } : {}) };
+  const context = (written: Locale = locale): Parameters<typeof understand>[1] => {
+    const lexicon = lexiconFor(profile, written);
+    return { profile, locale: written, glossary: workspace.value.glossary, ...(lexicon ? { lexicon } : {}) };
   };
-  const isSecret = (field: string): boolean => secretByName(lexiconFor(profile, locale))(field);
+  /** The demo apps exist in both languages, and the words of a sentence are the words of one of them. A website has one language of its own. */
+  const writtenIn = (text: string): Locale => (site ? locale : sentenceLocale(text, locale));
+  /** In either language: a test may be written in the other one. */
+  const isSecret = (field: string): boolean => (['en', 'ar'] as const).some((one) => secretByName(lexiconFor(profile, one))(field));
   /** Read at each use: the app under test can change while the Lab is open. */
   const about = (): About => ({ profile, isSecret });
   const say = (step: Step | DraftStep, forLocale: Locale = locale): string => sayStep(profile, forLocale, { id: '', ...step } as Step, step.kind === 'fill' && (step.secret !== undefined || isSecret(step.target.name)));
@@ -306,13 +310,19 @@ export function createLab(options: LabOptions): HTMLElement {
   const CHOICE_KINDS: Partial<Record<string, ChoiceKind[]>> = { 'which-button': ['button'], 'which-field': ['field'], 'which-text': ['text'], 'which-label': ['text'], 'which-page': ['page'] };
   const CHOICE_STEP: Record<ChoiceKind, BuilderKind> = { button: 'click', field: 'fill', page: 'open', text: 'see' };
   const closestBox = (card: Card, asked: Extract<Part, { status: 'question' }>): HTMLElement | null => {
-    const lexicon = lexiconFor(profile, locale);
+    const written = card.u.locale;
+    const lexicon = lexiconFor(profile, written);
     if (!lexicon) return null;
     const kinds = CHOICE_KINDS[asked.question.code];
-    const found = closestChoices(asked.question.term || asked.source, { profile, lexicon, locale, ...(kinds ? { kinds } : {}) });
+    const found = closestChoices(asked.question.term || asked.source, { profile, lexicon, locale: written, ...(kinds ? { kinds } : {}) }).filter((choice) => written === locale || choice.kind !== 'field');
     if (found.length === 0) return null;
     const chips = h('div', { class: 'chips', 'data-testid': 'closest' });
     const pick = (choice: Choice) => (): void => {
+      // The lists of the builder are in the language of the interface. A sentence in the other one is completed in its own words.
+      if (written !== locale) {
+        const step: DraftStep = choice.kind === 'button' ? { kind: 'click', source: '', target: { name: choice.name } } : choice.kind === 'page' ? { kind: 'open', source: '', pageId: choice.pageId ?? '', path: '' } : { kind: 'expectVisible', source: '', text: choice.name };
+        return answer(card, asked, { label: choice.name, rewritePart: say(step, written) });
+      }
       card.done = true;
       // What was understood is kept as steps; the choice is offered as the next step, ready to add.
       const kept = card.u.parts.flatMap((part) => (part.status === 'ok' ? part.steps : []));
@@ -334,6 +344,7 @@ export function createLab(options: LabOptions): HTMLElement {
     box.setAttribute('data-ready', String(u.ready));
     const ok = u.parts.filter((p): p is Extract<Part, { status: 'ok' }> => p.status === 'ok');
     const asked = u.parts.find((p): p is Extract<Part, { status: 'question' }> => p.status === 'question');
+    if (u.locale !== locale && !site) box.append(h('p', { class: 'match inferred', 'data-testid': 'sentence-language' }, tr('sentenceIn')));
     if (ok.length > 0) box.append(h('p', {}, h('strong', {}, asked ? tr('keptParts') : tr('understoodTitle'))), ...ok.map(partBlock));
     if (u.skipped?.length) box.append(h('p', { class: 'match inferred', dir: 'auto', 'data-testid': 'skipped-note' }, tr('noteSkipped', { flows: u.skipped.map(flowName).join(locale === 'ar' ? '، ' : ', ') })));
     if (asked) {
@@ -1095,7 +1106,7 @@ export function createLab(options: LabOptions): HTMLElement {
   /* ---------- Issues ---------- */
   /** Runs an issue's steps again. Steps written without a secret value cannot run as they stand: the test itself is run, or the words wait in the box for the value. */
   const runIssue = (issue: Issue): void => {
-    if (!linesHideValue(issue.steps)) return void submit(issue.steps.join('\n'));
+    if (!linesHideValue(issue.steps)) return void submit(issue.steps.join('\n'), site ? locale : issue.locale);
     const known = state.messages.flatMap((message) => ('test' in message && message.test && issue.testIds.includes(message.test.id) ? [message.test] : [])).at(-1) ?? issue.testIds.map((id) => workspace.test(id)?.test).find((test) => test !== undefined);
     if (known) return void runTestCase(known, false);
     input.value = issue.steps.join('\n');
@@ -1111,7 +1122,7 @@ export function createLab(options: LabOptions): HTMLElement {
       const steps = h('ol', { class: 'mini-steps' });
       for (const step of issue.steps) steps.append(h('li', { dir: 'auto' }, step));
       const actions = h('div', { class: 'chips' });
-      if (issue.steps.length > 0 && issue.locale === locale && issue.kind !== 'manual' && issue.kind !== 'page-check' && issue.kind !== 'report') actions.append(button(tr('isRerun'), 'secondary', () => runIssue(issue), { 'data-testid': 'issue-rerun' }));
+      if (issue.steps.length > 0 && (issue.locale === locale || !site) && issue.kind !== 'manual' && issue.kind !== 'page-check' && issue.kind !== 'report') actions.append(button(tr('isRerun'), 'secondary', () => runIssue(issue), { 'data-testid': 'issue-rerun' }));
       // The test that guards this issue, or the way to make one. A page check has no steps to repeat.
       const guards = workspace.value.tests.filter((one) => one.fromBug?.issueId === issue.id);
       if (guards.length === 0 && issue.steps.length > 0 && issue.kind !== 'page-check') {
@@ -1496,8 +1507,8 @@ export function createLab(options: LabOptions): HTMLElement {
 
   function present(u: Understanding): void {
     if (u.kind === 'goal') {
-      const all = scenariosFor(profile, locale).filter((s) => workspace.value.scenarios[s.id] !== 'rejected');
-      const mine = scenariosForTopic(all, profile, locale, u.goal?.pageId).filter((s) => s.runnable);
+      const all = scenariosFor(profile, u.locale).filter((s) => workspace.value.scenarios[s.id] !== 'rejected');
+      const mine = scenariosForTopic(all, profile, u.locale, u.goal?.pageId).filter((s) => s.runnable);
       const topic = u.goal?.pageId ? (profile.pages.find((p) => p.id === u.goal?.pageId)?.names[locale][0] ?? u.goal.topic) : tr('goalWhole');
       state.messages.push({ role: 'goal', topic, scenarios: mine.slice(0, 6), total: mine.length });
       state.category = 'all';
@@ -1528,10 +1539,10 @@ export function createLab(options: LabOptions): HTMLElement {
     if (option.glossary) workspace.addGlossary(option.glossary);
     const text = option.rewritePart ? rebuild(card.u, part, option.rewritePart) : card.u.source;
     state.messages.push({ role: 'user', text: optionLabel(option) });
-    present(understand(text, context()));
+    present(understand(text, context(card.u.locale)));
   }
 
-  async function submit(text: string): Promise<void> {
+  async function submit(text: string, written?: Locale): Promise<void> {
     const source = text.trim();
     if (!source || refused()) return;
     state.messages.push({ role: 'user', text: source });
@@ -1540,10 +1551,10 @@ export function createLab(options: LabOptions): HTMLElement {
     const asked = waiting?.card.u.parts.find((p) => p.status === 'question');
     for (const message of state.messages) if (message.role === 'card' && !message.card.done) message.card.done = true;
     if (waiting && asked) {
-      const merged = understand(rebuild(waiting.card.u, asked, source), context());
+      const merged = understand(rebuild(waiting.card.u, asked, source), context(waiting.card.u.locale));
       if (merged.kind === 'test' && questions(merged) < questions(waiting.card.u)) return present(merged);
     }
-    present(understand(source, context()));
+    present(understand(source, context(written ?? writtenIn(source))));
   }
 
   async function runTests(tests: TestCase[]): Promise<void> {
