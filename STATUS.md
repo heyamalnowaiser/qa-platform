@@ -128,7 +128,9 @@ Except for exploring and the suggestions, every number is the one published befo
 | Phone | Results as expected | Run |
 |---|---|---|
 | Android 14, emulator | **1100 of 1100** in 10 rounds, 110 different results | [52190561389](https://github.com/heyamalnowaiser/qa-platform/actions/runs/52190561389), 2026-12-27 |
-| iPhone 17, simulator | **NOT DONE YET.** The set is started: [52193799906](https://github.com/heyamalnowaiser/qa-platform/actions/runs/52193799906). GitHub had no free Mac for its four jobs at first and dropped them before they began; they were asked for again in the same run. Until it ends the site shows the rounds of 2026-12-25 on older code | |
+| iPhone 17, simulator | **NOT COMPLETE YET** (2026-12-28, 02:45 UTC). Of the four jobs, English rounds 6 to 10 are running. The other three were dropped twice before their first step, because GitHub had no free Mac. The site still shows the rounds of 2026-12-25 on older code (1119 of 1120) | [52193799906](https://github.com/heyamalnowaiser/qa-platform/actions/runs/52193799906) |
+
+**To finish the iPhone set:** when that run has ended, `gh run rerun 52193799906 --failed` asks again for the dropped jobs only (never start a second set; a job that ran and failed is recorded, not repeated). When all four have run: download with `gh run download 52193799906 --pattern 'ios-*' --dir <folder>`, then `node scripts/publish-phone.mjs ios <folder>`, and correct this table.
 
 Our own demo app only, on no real phone. Ten rounds show that the results are steady; they are not 1100 separate proofs.
 
