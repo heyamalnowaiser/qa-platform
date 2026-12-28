@@ -1,7 +1,7 @@
 import type { Locale, Step, TestCase } from '@qa/core';
 import { PERSONAS, stateOf, type Advice, type AdviceCode, type HardCode, type MomentResult, type NotStarted, type Persona, type PersonaReport, type PersonaState, type UndecidedWhy, type Way } from '@qa/personas';
 import type { SavedTest } from '@qa/workspace';
-import { fill, noteText, pick, reasonText, resultLabel, type Pair } from './words';
+import { fill, noteText, pick, trialReasonText, resultLabel, type Pair } from './words';
 
 /**
  * What a tester personality found, in plain words: the same sentences on the page, in the report, in the
@@ -117,7 +117,7 @@ export function personaWords(locale: Locale, test: TestCase, report: PersonaRepo
   const summary: string[] = [];
   if (report.why) {
     summary.push(w(NOT_STARTED[report.why], { result: report.first ? resultLabel(locale, report.first.result) : '' }));
-    if (report.first && report.first.result !== 'failed') summary.push(reasonText(locale, report.first.reason));
+    if (report.first && report.first.result !== 'failed') summary.push(trialReasonText(locale, report.first.reason));
   } else summary.push(w(W.counts, { n: report.moments.length, fine: count('fine'), bugs: count('bug'), open: count('undecided'), advice: report.advice.length }));
   if (report.tabs) summary.push(w(W.tabs, { n: report.tabs }));
   if (report.left > 0) summary.push(w(W.left, { n: report.left }));

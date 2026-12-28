@@ -1,7 +1,7 @@
 import type { Locale, Step, TestCase } from '@qa/core';
 import { differencesIn, twinState, type Difference, type DifferenceKind, type NotCompared, type NoTwin, type TwinReport, type TwinState } from '@qa/twins';
 import type { SavedTest } from '@qa/workspace';
-import { fill, pick, reasonText, resultLabel, type Pair } from './words';
+import { fill, pick, trialReasonText, resultLabel, type Pair } from './words';
 
 /** A twin run in plain words, for every place that shows one. */
 
@@ -82,7 +82,7 @@ export function twinWords(locale: Locale, test: TestCase, report: TwinReport, sa
   const summary: string[] = [];
   if (report.why) {
     summary.push(w(NONE[report.why], { result: report.first ? resultLabel(locale, report.first.result) : '' }));
-    if (report.why === 'not-passing' && report.first && report.first.result !== 'failed') summary.push(reasonText(locale, report.first.reason));
+    if (report.why === 'not-passing' && report.first && report.first.result !== 'failed') summary.push(trialReasonText(locale, report.first.reason));
   } else {
     summary.push(w(W.looked, { screens: report.screens, texts: report.texts, from: language(report.from), to: language(report.to) }));
     if (report.unsure > 0) summary.push(w(W.unsure, { n: report.unsure }));
@@ -94,7 +94,7 @@ export function twinWords(locale: Locale, test: TestCase, report: TwinReport, sa
     name: `${differenceName(locale, one.kind)}${locale === 'ar' ? '\u060C' : ','} ${language(one.in)}`,
     what: w(WHAT[one.kind], {
       in: language(one.in), other: language(one.in === 'ar' ? 'en' : 'ar'), text: one.text, pair: one.other ? w(W.pair, { other: one.other }) : '',
-      result: one.kind === 'verdict' && report.twin ? resultLabel(locale, report.twin.result) : '', reason: one.kind === 'verdict' && report.twin ? reasonText(locale, report.twin.reason) : '',
+      result: one.kind === 'verdict' && report.twin ? resultLabel(locale, report.twin.result) : '', reason: one.kind === 'verdict' && report.twin ? trialReasonText(locale, report.twin.reason) : '',
     }).trim(),
     where: one.stepId ? w(W.at, { step: sayAt(one.stepId) }) : w(W.start),
   });

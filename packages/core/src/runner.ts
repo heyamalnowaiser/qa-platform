@@ -93,6 +93,7 @@ const CAUSE_BY_REASON: Record<ReasonCode, Cause | null> = {
   'needs-approval': null,
   'bot-check': null,
   'left-site': null,
+  'dialog-dismissed': null,
 };
 
 function heldCode(code: string): HeldCode {

@@ -1,3 +1,4 @@
+import { hasNoLinks } from '@qa/checks';
 import type { Result } from '@qa/core';
 import { failureState } from '@qa/failures';
 import { twinState } from '@qa/twins';
@@ -196,7 +197,8 @@ export function adviseRelease(ws: Workspace, appId: string, now: number): Releas
   }
   // Counting fewer things makes more tests pass, so a drop that nobody accepted is no "go". It also speaks for a deleted test.
   for (const drop of openDrops(ws, appId)) say('got-weaker', { kind: 'drop', id: drop.id, title: drop.title, at: drop.at });
-  const checks = latestChecks(ws, appId);
+  // A page without links has no broken ones and no whole ones: that check says nothing here.
+  const checks = latestChecks(ws, appId).filter((one) => !hasNoLinks(one));
   for (const check of checks) {
     const what: EvidenceRef = { kind: 'check', id: check.id, title: `${check.kind} /${check.address}`, at: check.at };
     if (check.result === 'failed') say('page-check-failed', what);
