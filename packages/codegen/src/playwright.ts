@@ -1,4 +1,4 @@
-import { CONFIRM_MS, HIDDEN_LATE_MS, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, OWN_BEAT_MS, OWN_CHANGE_MS, QUIET_MS, SETTLE_CAP_MS, valuePattern, type ResolvedLocator, type RunResult, type Step, type StepRecord, type TestCase } from '@qa/core';
+import { CONFIRM_MS, HELD_UP_CAP_MS, HELD_UP_MS, HIDDEN_LATE_MS, HIDDEN_POLL_MS, HIDDEN_SETTLE_MS, OWN_BEAT_MS, OWN_CHANGE_MS, QUIET_MS, SETTLE_CAP_MS, valuePattern, type ResolvedLocator, type RunResult, type Step, type StepRecord, type TestCase } from '@qa/core';
 
 /** Turns a test (ideally with a passing run) into a Playwright replay script that needs no AI. */
 
@@ -249,7 +249,7 @@ export const SETTLE_HELPER = [
   '  let reacted = true;',
   '  try {',
   '    reacted = await page.evaluate(',
-  '      ([confirm, quiet, cap, ownMs]) =>',
+  '      ([confirm, quiet, cap, ownMs, heldUp, heldUpCap]) =>',
   '        new Promise<boolean>((resolve) => {',
   '          type Watch = { at: number; inHand: boolean; answered: number; first: number; last: number; beats: number[] };',
   '          const state = (window as unknown as { __qaWatch?: Watch }).__qaWatch;',
@@ -266,8 +266,18 @@ export const SETTLE_HELPER = [
   '            const longest = Math.max(...gaps);',
   '            return longest <= Math.min(...gaps) * 1.6 + 60 && now - state.last <= longest * 1.6 + 60;',
   '          };',
+  '          let looked = Date.now();',
+  '          let left = heldUpCap;',
   '          const tick = (): void => {',
   '            const now = Date.now();',
+  '            // Time in which the whole computer was held up is not time the page had.',
+  '            const late = Math.min(Math.max(0, now - looked - heldUp), left);',
+  '            looked = now;',
+  '            if (late > 0) {',
+  '              left -= late;',
+  '              const later = (at: number): number => (at > 0 ? Math.min(now, at + late) : at);',
+  '              Object.assign(state, { at: later(state.at), first: later(state.first), answered: later(state.answered), last: later(state.last) });',
+  '            }',
   '            if (state.answered > 0) {',
   "              const busy = document.querySelector('[aria-busy=\"true\"]') !== null;",
   '              if ((now - state.last >= quiet && !busy) || now - state.answered >= cap) return done(true);',
@@ -277,7 +287,7 @@ export const SETTLE_HELPER = [
   '          };',
   '          tick();',
   '        }),',
-  `      [${CONFIRM_MS}, ${QUIET_MS}, ${SETTLE_CAP_MS}, ${OWN_CHANGE_MS}] as const,`,
+  `      [${CONFIRM_MS}, ${QUIET_MS}, ${SETTLE_CAP_MS}, ${OWN_CHANGE_MS}, ${HELD_UP_MS}, ${HELD_UP_CAP_MS}] as const,`,
   '    );',
   '  } catch {',
   '    // The click loaded a new page; wait for that page instead.',

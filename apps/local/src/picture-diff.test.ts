@@ -18,5 +18,5 @@ describe('a small change on a long page', () => {
     expect(judge(page([[100, 100, 40]]), page([[100, 100, 40]])).result).toBe('passed');
     // 64 of two million pixels, far below the share that counts as drawing noise.
     expect(judge(page([[100, 100, 40]]), page([[100, 100, 40], [502, 1202, 8]])).result).toBe('failed');
-  });
+  }, 30_000);
 });

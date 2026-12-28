@@ -1,4 +1,4 @@
-import { OWN_BEAT_MS, OWN_CHANGE_MS } from '@qa/core';
+import { HELD_UP_CAP_MS, HELD_UP_MS, OWN_BEAT_MS, OWN_CHANGE_MS } from '@qa/core';
 
 /**
  * Tells what a press did from what the page does by itself. A clock, a counter or a moving banner changes
@@ -73,10 +73,23 @@ export class Reactions {
    * change, and not while it marks itself busy). False when it shows no answer within `confirm`.
    */
   async settled(confirm: number, quiet: number, cap: number, replaced: () => boolean = () => false): Promise<boolean> {
-    const began = Date.now();
+    let began = Date.now();
+    let looked = began;
+    let left = HELD_UP_CAP_MS;
     try {
       for (;;) {
         const now = Date.now();
+        // Time in which the whole computer was held up is not time the page had.
+        const late = Math.min(Math.max(0, now - looked - HELD_UP_MS), left);
+        looked = now;
+        if (late > 0) {
+          left -= late;
+          const later = (at: number): number => (at > 0 ? Math.min(now, at + late) : at);
+          began = later(began);
+          this.first = later(this.first);
+          this.since = later(this.since);
+          this.last = later(this.last);
+        }
         if (replaced()) return true;
         if (this.answered) {
           const busy = this.doc.querySelector('[aria-busy="true"]') !== null;

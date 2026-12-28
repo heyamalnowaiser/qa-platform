@@ -165,6 +165,13 @@ export const SETTLE_CAP_MS = 3000;
 export const OWN_CHANGE_MS = 2500;
 /** Changes closer together than this count as one. */
 export const OWN_BEAT_MS = 80;
+/**
+ * The page is looked at every 20 ms. A look that comes much later than this means that the computer was held up,
+ * and the page with it: that time does not count as time in which the page gave no answer.
+ */
+export const HELD_UP_MS = 80;
+/** But no more than this in all: a page in the background is held up all the time. */
+export const HELD_UP_CAP_MS = 5000;
 
 export interface TestCase {
   id: string;

@@ -209,6 +209,20 @@ describe('a check is never passed on the screen from before the click', () => {
     }
   });
 
+  it('time in which the whole computer was held up does not make a click silent', async () => {
+    const d = new DomDriver(host(), { useLayout: false, timeoutMs: 60, pollMs: 10, settleMs: 10, confirmMs: 300 });
+    await d.reset('start');
+    [...document.querySelectorAll('button')].find((b) => b.textContent === 'Remove')?.addEventListener('click', () => {
+      setTimeout(() => {
+        const free = Date.now() + 600;
+        while (Date.now() < free);
+      }, 30);
+      setTimeout(() => document.body.insertAdjacentHTML('beforeend', '<p>Removed</p>'), 200);
+    });
+    await d.perform(click('Remove'));
+    expect(await d.perform({ id: 'a', kind: 'expectVisible', source: '', text: 'Total' })).toMatchObject({ status: 'ok' });
+  });
+
   it('a missing text proves nothing on an empty page', async () => {
     const d = new DomDriver(host(), { useLayout: false, timeoutMs: 60, pollMs: 10, settleMs: 10 });
     await d.reset('start');

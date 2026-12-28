@@ -2,7 +2,28 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-28 (Stage 10 accepted by the owner; see "Stage 10")
+Last updated: 2026-12-28 (first round of fixes after the review; see "Review after Stage 10")
+
+## Review after Stage 10 (2026-12-28)
+
+The owner asked for a review of the whole platform. It listed 93 problems. They are fixed in rounds that the owner opens one by one.
+
+**Round 1: a false "passed", a false "go", and an order sent twice** (decisions 210 to 224). In this pull request:
+
+| Part | What went wrong before | Now |
+|---|---|---|
+| Reading the page | Transparent, cut-off or folded text counted as visible; an empty page, an error page or a sign-in page counted as "the text is not there" | Only what a person can see counts; a page in doubt is "inconclusive" |
+| Late results | A message that came after the check was missed; a check that failed and then held counted as passed | A longer look and a second look; two different answers are "inconclusive" |
+| Sent data | A failed test was run a second time and sent the order again | A test that sent data is not run a second time |
+| Sentences | A quoted text, a number or a "not" could be dropped | Each one is in the steps, or the platform asks |
+| Release advice | Old results, changed steps, changed typed values and unreadable work could still give "go" | A result counts only for the test as it is now |
+| Exported code | It read the page by looser rules than the Lab | The same rule in both, held together by tests |
+
+Rounds 2 (a false "failed", and hanging) and 3 (lost work and the rest) are not opened yet.
+
+- Some sentences that used to run now ask, for example `wait for "X"`.
+- "Broken links" on a page without links is still "inconclusive", so it still holds back a "go".
+- Development evidence only: the held-out exam was not run again, so its score is that of Stage 10.
 
 ## Stage 10: hardening and final proof (2026-12-27 to 2026-12-28)
 

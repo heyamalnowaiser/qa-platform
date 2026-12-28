@@ -19,6 +19,8 @@ To test any website, use the local app on your own computer: see "QA Platform on
 | "Log in, add two items to the cart and check the total is 105 SAR" / "سجل دخول وضيف منتجين للسلة وتأكد إن المجموع 105 ريال" | Runs, and checks the Total itself, not any 105 on the page |
 | "Try to log in with a wrong password and see what happens" / "جرب أدخل بكلمة مرور غلط وشف وش يصير" | A negative test; the expected result is proposed as an assumption |
 | "Test the cart for me" / "اختبر لي السلة" | A broad goal: scenarios for the cart, each runnable with one click |
+| `check that "Total" is 150` / `تأكد أن "الإجمالي" 150` | Compares the value next to the label |
+| `"A" or "B" is visible`, `never click "X"`, `"X" is disabled` | Asks: no check can say this for certain |
 | "...and check the error is clear" / "...وتأكد أن رسالة الخطأ واضحة" | Runs, shows the app's real message and asks you whether it is clear |
 | "press Apply", "اضغط تطبيق", "click the apply button" | Words are matched to the real buttons, fields, pages and texts of the app |
 
@@ -79,7 +81,7 @@ Open **Checks**, choose a page and a window size, tick what to look for, and pre
 | API answer | status, a text and a JSON field of one address, by reading only | no | yes | no |
 
 - **Failed** means something is surely wrong. **Inconclusive** means something needs your eyes, or there was nothing to judge (for example the Arabic check on an English page). **Blocked** means the page could not be opened or looked at. Every result says what was looked at and what was not.
-- **Visual change:** the first time there is nothing to compare with. Look at the picture and press "This is right". From then on a change is "failed" until you accept the new picture or the page goes back. Nothing accepts a picture by itself.
+- **Visual change:** a small change in one place counts too, such as another price. A page longer than 6000 pixels is compared only to there, and the answer says so. The first time there is nothing to compare with. Look at the picture and press "This is right". From then on a change is "failed" until you accept the new picture or the page goes back. Nothing accepts a picture by itself.
 - "Make it a bug report" puts a finding into the same issues as everything else.
 - The narrow window is a computer browser 375 pixels wide. It is not a phone.
 - A passed accessibility check is not a certificate. A machine finds only part of these problems.
