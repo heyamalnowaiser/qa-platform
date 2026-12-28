@@ -138,8 +138,10 @@ export class Store {
   private lines(file: string): string[] {
     try {
       return readFileSync(file, 'utf8').split('\n').filter(Boolean);
-    } catch {
-      return [];
+    } catch (error) {
+      // A failed run may be waiting in a file that cannot be opened: that is not "nothing waits".
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
+      throw error;
     }
   }
 

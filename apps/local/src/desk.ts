@@ -1,18 +1,18 @@
 import { bareProfile, failureIssue, questionText, readReport, reportIssue, testFromReport, type ReportReading, sayStep, sealSecrets, secretByName, secretFieldOf, secretSteps, siteFindingIssue, tellStep, type About } from '@qa/authoring';
 import type { CheckKind, CheckResult } from '@qa/checks';
-import { type AppProfile, hideSecrets, isActionAddress, type Locale, type Result, type RunResult, type Step, type TestCase } from '@qa/core';
+import { type AppProfile, hideSecrets, isActionAddress, type Locale, type RunResult, type Step, type TestCase } from '@qa/core';
 import type { SiteData } from '@qa/explorer';
 import { buildTestCase, detectLocale, lexiconFromMap, understand, type Understanding } from '@qa/language';
-import { cleanVersion, baselineKey, bugAnswer, knownPasswords, locatorsOf, resultOf, savedBugAnswer, summariseRun, type BugAnswer, type FromBug, type SavedRun, type Workspace, versionNow } from '@qa/workspace';
+import { cleanVersion, baselineKey, bugAnswer, knownPasswords, locatorsOf, summariseRun, type BugAnswer, type FromBug, type SavedRun, type SavedTest, type Workspace, versionNow } from '@qa/workspace';
 import type { FailureReport } from '@qa/failures';
 import type { TwinReport } from '@qa/twins';
 import type { Persona, PersonaReport } from '@qa/personas';
-import { stepsMark } from '@qa/proof';
+import { sameTest, stepsMark } from '@qa/proof';
 import { isLoopback } from './address';
 import { WIDTHS, type CheckOrder, type WidthName } from './checks';
 import { checkTest, type Engine, type Send } from './engine';
 import { isRelativePath } from './guard';
-import { putAway, workOf } from './inbox';
+import { putAway, readWork } from './inbox';
 import { evidenceOf } from './evidence';
 import { hideEverywhere, runSecrets } from './secrets';
 import type { Project, ProjectInfo, Store } from './store';
@@ -28,6 +28,8 @@ export interface Ran {
   run: RunResult;
   /** The run and its issue were kept with the project. Only saved tests are. */
   kept: boolean;
+  /** Not kept, because the saved test from the same words has other steps by now. */
+  otherSteps?: true;
   /** The steps in words, without a secret value. */
   lines: string[];
   /** For a test made from a bug report: what this run says about the bug. */
@@ -44,7 +46,7 @@ export type Said =
 /** A refusal with a code the caller words. */
 export class DeskError extends Error {
   constructor(
-    readonly code: 'no-project' | 'many-projects' | 'no-test' | 'many-tests' | 'bad-test' | 'needs-secret' | 'bad-path' | 'action-path' | 'stopped' | 'failed',
+    readonly code: 'no-project' | 'many-projects' | 'no-test' | 'many-tests' | 'bad-test' | 'needs-secret' | 'bad-path' | 'action-path' | 'unreadable' | 'stopped' | 'failed',
     readonly detail = '',
   ) {
     super(detail ? `${code}: ${detail}` : code);
@@ -77,8 +79,11 @@ export class Desk {
     return isLoopback(new URL(project.origin).hostname) ? project : { ...project, writes: 'ask' };
   }
 
+  /** The saved work, whole. Work that is there and cannot be read is refused: taken for "no work" it would hide what failed. */
   work(project: Project): Workspace {
-    return workOf(this.store, project.id).value;
+    const work = readWork(this.store, project.id);
+    if (!work) throw new DeskError('unreadable', project.id);
+    return work.value;
   }
 
   private about(project: Project): { about: About; site: SiteData | null; lexicon: ReturnType<typeof lexiconFromMap> | undefined } {
@@ -112,9 +117,9 @@ export class Desk {
   }
 
   /** Saved tests with their last result. A title may quote what the test types, so it is cleaned. */
-  savedTests(project: Project): Array<{ id: string; title: string; type: string; last: Result | null; bug: BugAnswer | null }> {
+  savedTests(project: Project): Array<{ id: string; title: string; type: string; saved: SavedTest }> {
     const hide = this.hidden(project);
-    return this.work(project).tests.filter((one) => one.appId === project.id).map((one) => ({ id: one.id, title: hideSecrets(one.title, hide), type: one.type, last: resultOf(one), bug: savedBugAnswer(one) }));
+    return this.work(project).tests.filter((one) => one.appId === project.id).map((one) => ({ id: one.id, title: hideSecrets(one.title, hide), type: one.type, saved: one }));
   }
 
   private async ask<T>(job: (send: (event: Record<string, unknown>) => void) => Promise<unknown>, pick: (event: Record<string, unknown>) => T | undefined, follow?: (event: Record<string, unknown>) => void): Promise<T> {
@@ -176,7 +181,7 @@ export class Desk {
     const { about } = this.about(project);
     const issue = failureIssue(about, test, run, saved);
     const summary = summariseRun(test, run, 0, saved.fromBug);
-    putAway(this.store, project.id, { kind: 'run', testId: test.id, run: summary, ...(run.verdict.result === 'passed' ? { locators: locatorsOf(run) } : {}), ...(issue ? { issue: hideEverywhere(issue, values) } : {}) });
+    putAway(this.store, project.id, { kind: 'run', testId: test.id, run: summary, test, ...(run.verdict.result === 'passed' ? { locators: locatorsOf(run) } : {}), ...(issue ? { issue: hideEverywhere(issue, values) } : {}) });
     return { test, run, kept: true, lines: this.wordsOf(project, test, run, values), ...(saved.fromBug ? { bug: this.bugOf(saved.fromBug, summary, test) } : {}) };
   }
 
@@ -259,6 +264,12 @@ export class Desk {
     return bugAnswer(bug, summary, summary.steps ?? stepsMark(test));
   }
 
+  /** The saved test has other steps than what ran: it is left as it is, and so are its results. A failure is still kept, as an issue of its own. */
+  private keepIssue(project: Project, about: About, done: { test: TestCase; run: RunResult; values: string[] }): void {
+    const issue = failureIssue(about, done.test, done.run);
+    if (issue) putAway(this.store, project.id, { kind: 'issue', at: done.run.finishedAt, issue: hideEverywhere(issue, done.values) });
+  }
+
   /**
    * A written bug report as a regression test. The report is read line by line; while a line asks, nothing
    * runs. The test checks what should happen, so a pass here means "did not reproduce", not success.
@@ -281,14 +292,17 @@ export class Desk {
     const made = testFromReport(reading, about.profile);
     if (!made) return { kind: reading.missing.length === 0 && reading.lines.every((line) => line.state !== 'ask' || line.ask === 'confirm') ? 'confirm' : 'unclear', reading, steps };
     const done = await this.execute(project, made.test, Object.fromEntries(made.values), options.onStep);
-    const known = this.work(project).tests.find((one) => one.id === done.test.id)?.fromBug;
+    const saved = this.work(project).tests.find((one) => one.id === done.test.id);
+    const known = saved?.fromBug;
     const summary = summariseRun(done.test, done.run, 0, made);
-    if (options.save) {
+    const otherSteps = options.save === true && !!saved && !sameTest(saved.test, done.test);
+    if (otherSteps) this.keepIssue(project, about, done);
+    else if (options.save) {
       putAway(this.store, project.id, { kind: 'test', test: done.test, bug: { at: Date.now(), saw: hideEverywhere(made.saw, done.values), issue: hideEverywhere(reportIssue(reading, { ...made, test: done.test }, about.profile), done.values) } });
       const issue = failureIssue(about, done.test, done.run);
-      putAway(this.store, project.id, { kind: 'run', testId: done.test.id, run: summary, ...(done.run.verdict.result === 'passed' ? { locators: locatorsOf(done.run) } : {}), ...(issue ? { issue: hideEverywhere(issue, done.values) } : {}) });
+      putAway(this.store, project.id, { kind: 'run', testId: done.test.id, run: summary, test: done.test, ...(done.run.verdict.result === 'passed' ? { locators: locatorsOf(done.run) } : {}), ...(issue ? { issue: hideEverywhere(issue, done.values) } : {}) });
     }
-    return { kind: 'ran', reading, steps, ran: { test: done.test, run: done.run, kept: options.save === true, lines: this.wordsOf(project, done.test, done.run, done.values), bug: this.bugOf(known ?? {}, summary, done.test) } };
+    return { kind: 'ran', reading, steps, ran: { test: done.test, run: done.run, kept: options.save === true && !otherSteps, ...(otherSteps ? { otherSteps } : {}), lines: this.wordsOf(project, done.test, done.run, done.values), bug: this.bugOf(known ?? {}, summary, done.test) } };
   }
 
   /** A test in everyday words. What is not clear is asked, never guessed. */
@@ -303,15 +317,18 @@ export class Desk {
     if (questions.length > 0 || !test) return { kind: 'unclear', questions };
     if (u.needsConfirm && !options.confirmed) return { kind: 'confirm', lines: test.steps.map((step) => say(step)) };
     const done = await this.execute(project, test, {}, options.onStep);
-    if (options.save) {
+    const saved = options.save ? this.work(project).tests.find((one) => one.id === done.test.id) : undefined;
+    const otherSteps = !!saved && !sameTest(saved.test, done.test);
+    if (otherSteps) this.keepIssue(project, about, done);
+    else if (options.save) {
       putAway(this.store, project.id, { kind: 'test', test: done.test });
       const issue = failureIssue(about, done.test, done.run);
-      putAway(this.store, project.id, { kind: 'run', testId: done.test.id, run: summariseRun(done.test, done.run), ...(done.run.verdict.result === 'passed' ? { locators: locatorsOf(done.run) } : {}), ...(issue ? { issue: hideEverywhere(issue, done.values) } : {}) });
+      putAway(this.store, project.id, { kind: 'run', testId: done.test.id, run: summariseRun(done.test, done.run), test: done.test, ...(done.run.verdict.result === 'passed' ? { locators: locatorsOf(done.run) } : {}), ...(issue ? { issue: hideEverywhere(issue, done.values) } : {}) });
     }
-    return { kind: 'ran', ran: { test: done.test, run: done.run, kept: options.save === true, lines: this.wordsOf(project, done.test, done.run, done.values) }, assumption: u.assumption?.steps.map((step) => say(step)) ?? [] };
+    return { kind: 'ran', ran: { test: done.test, run: done.run, kept: options.save === true && !otherSteps, ...(otherSteps ? { otherSteps } : {}), lines: this.wordsOf(project, done.test, done.run, done.values) }, assumption: u.assumption?.steps.map((step) => say(step)) ?? [] };
   }
 
-  async check(project: Project, input: { path?: string; kinds: readonly CheckKind[]; size: WidthName; locale: Locale; api?: CheckOrder['api']; keepApi?: boolean }, onCheck?: (check: CheckResult) => void): Promise<CheckResult[]> {
+  async check(project: Project, input: { path?: string; kinds: readonly CheckKind[]; size: WidthName; locale: Locale; api?: CheckOrder['api']; keepApi?: boolean; unasked?: boolean }, onCheck?: (check: CheckResult) => void, onSkip?: (kind: CheckKind) => void): Promise<CheckResult[]> {
     // "/products" is a path here; "//other.site" is another website written short.
     const path = (input.path ?? project.startPath).replace(/^\/(?!\/)/, '');
     if (!isRelativePath(path)) throw new DeskError('bad-path', input.path);
@@ -319,7 +336,8 @@ export class Desk {
     if (project.writes !== 'allow' && isActionAddress(path)) throw new DeskError('action-path', path);
     const before = this.work(project).baselines[baselineKey(path, WIDTHS[input.size].width)]?.pictureId;
     const results: CheckResult[] = [];
-    await this.engine.check(project, { kinds: [...input.kinds], path, size: input.size, locale: input.locale, ...(before ? { before } : {}), ...(input.api ? { api: input.api } : {}) }, (event) => {
+    await this.engine.check(project, { kinds: [...input.kinds], path, size: input.size, locale: input.locale, ...(before ? { before } : {}), ...(input.api ? { api: input.api } : {}), ...(input.unasked ? { unasked: true } : {}) }, (event) => {
+      if (event.type === 'not-for-page') onSkip?.(event.kind as CheckKind);
       if (event.type !== 'checked') return;
       const check = event.check as CheckResult;
       results.push(check);
