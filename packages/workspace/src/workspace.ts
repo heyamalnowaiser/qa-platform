@@ -527,6 +527,10 @@ export class WorkspaceStore {
   recordSummary(testId: string, summary: SavedRun, locators?: Record<string, ResolvedLocator>): void {
     const saved = this.test(testId);
     if (!saved) return;
+    // A run dated later than now was dated by a wrong clock. It may not stay in front of what is recorded today.
+    const now = Date.now();
+    if (summary.at > now) summary.at = now;
+    for (const run of saved.history) if (run.at > now) run.at = Math.min(now, summary.at);
     // Work from elsewhere can arrive late: the newest run stays the last one.
     saved.history = [...saved.history, summary].sort((a, b) => a.at - b.at).slice(-HISTORY);
     const last = saved.history.at(-1);

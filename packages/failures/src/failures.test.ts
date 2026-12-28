@@ -119,6 +119,7 @@ describe('what counts as handled well, badly, undecided or not tried', () => {
   });
   const table: Array<[string, Rules, FailureKind, FailureResult['outcome'], FailureResult['why']]> = [
     ['refused, yet confirmed', { on: { api: { texts: ['Sent'] } } }, 'api', 'bad', 'said-done'],
+    ['refused, and it says both that it was sent and that it was not', { on: { api: { texts: ['Sent', 'Sorry, that did not work'] } } }, 'api', 'undecided', 'unclear'],
     ['refused, but only something was read', { reads: true, on: { api: { texts: ['Sent'] } } }, 'api', 'undecided', 'as-usual'],
     ['offline and confirmed: it may be sent later', { on: { offline: { texts: ['Sent'] } } }, 'offline', 'undecided', 'as-usual'],
     ['waits for ever', { on: { api: { texts: ['Loading'], busy: true } } }, 'api', 'bad', 'endless'],

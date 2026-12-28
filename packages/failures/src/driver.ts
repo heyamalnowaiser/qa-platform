@@ -257,6 +257,8 @@ export class FailureDriver implements Driver {
       // Without a connection an app may keep the work and send it later, and what was only read may have been kept from before.
       return this.failure === 'offline' || hitSends === 0 || said.some(saysFailure) ? with_('undecided', 'as-usual') : with_('bad', 'said-done');
     }
+    // It says that it was done and that something went wrong: the two cannot both be true, and only a person can tell.
+    if (confirmed && spoke && hitSends > 0) return with_('undecided', 'unclear');
     if (now.busy && !before.busy) return with_('bad', 'endless');
     if (lost.length > 0) return with_('bad', 'typed-lost');
     if (this.failure === 'session' && signIn) return with_('well', 'asks-sign-in');

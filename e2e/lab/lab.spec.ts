@@ -238,7 +238,7 @@ test('plain language and code stay in sync in both directions', async ({ page })
   const plan = page.getByTestId('plan-edit');
   await plan.fill(`${await plan.inputValue()}\nCheck that "Order placed" is not visible`);
   await page.getByTestId('plan-check').click();
-  await expect(page.getByTestId('proposal').getByTestId('diff')).toContainText("expectStaysHidden(page, 'Order placed')");
+  await expect(page.getByTestId('proposal').getByTestId('diff')).toContainText("expectStaysHidden(page, 'Order placed', { first: true");
   expect(errors).toEqual([]);
 });
 
