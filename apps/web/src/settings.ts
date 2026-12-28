@@ -82,7 +82,10 @@ export function settingsPage(locale: Locale, remount: () => void): HTMLElement {
     try {
       const state = await localApi.state();
       folder.textContent = state.dataDir;
-      sites.replaceChildren(...(state.projects.length > 0 ? state.projects.map((info) => siteCard(info, state.busy)) : [h('p', { class: 'state', 'data-testid': 'set-none' }, tr('setNoSites'))]));
+      // A website whose file cannot be read must not just be missing from the list.
+      const damaged = state.damaged.map((one) => h('p', { class: 'state', 'data-testid': 'set-damaged' }, tr(one.file === 'project.json' ? 'setSiteDamaged' : 'setMapDamaged', { id: one.id })));
+      const cards = state.projects.map((info) => siteCard(info, state.busy));
+      sites.replaceChildren(...cards, ...damaged, ...(cards.length + damaged.length === 0 ? [h('p', { class: 'state', 'data-testid': 'set-none' }, tr('setNoSites'))] : []));
       for (const info of state.projects) updateProjectInfo(info);
     } catch {
       sites.replaceChildren(h('p', { class: 'state', 'data-testid': 'set-gone' }, tr('localGone')));

@@ -20,7 +20,7 @@ import { healReview } from './heals';
 import { sentenceLocale } from './sentence';
 import { h } from './ui';
 import { beginWork, endWork, refused } from './work';
-import { bugAnswerLabel, bugAnswerWhy, BUG_TONE } from '@qa/reports';
+import { bugAnswerLabel, bugAnswerWhy, BUG_TONE, engineMessage } from '@qa/reports';
 import { codeWithoutSecrets, savedBugAnswer, standingOf, type BugAnswer, type Issue, type Severity } from './workspace';
 
 type Tab = 'scenarios' | 'steps' | 'code' | 'evidence' | 'issues';
@@ -1413,7 +1413,8 @@ export function createLab(options: LabOptions): HTMLElement {
     if (code === 'busy') return tr('localBusy');
     if (code === 'stopped') return tr('localStopped');
     if (code === 'bad-address' || code === 'own-address') return tr('siteBadAddress');
-    return tr('localProblem', { message: error instanceof Error ? error.message : String(error) });
+    if (code === 'long-address') return tr('siteLongAddress');
+    return tr('localProblem', { message: engineMessage(locale, error instanceof Error ? error.message : String(error)) });
   };
 
   /* ---------- A real website (local app): exploring by reading only ---------- */

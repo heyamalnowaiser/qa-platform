@@ -1,7 +1,7 @@
 import { sayStep, secretByName } from '@qa/authoring';
 import type { Locale, Step, TestCase } from '@qa/core';
 import { PERSONAS, stateOf, tryPersona, type Persona, type PersonaReport, type PersonaState } from '@qa/personas';
-import { personaDoes, personaName, personasOf, personaState, personaWords, stamp } from '@qa/reports';
+import { engineMessage, personaDoes, personaName, personasOf, personaState, personaWords, stamp } from '@qa/reports';
 import { DomDriver } from '@qa/runner-web';
 import { IframeHost } from './host';
 import { t, type StringKey } from './i18n';
@@ -126,7 +126,7 @@ export function personaBox(locale: Locale, base: string, rerender: () => void): 
       } else state.flash = tr('psStopped');
     } catch (error) {
       const code = error instanceof LocalError ? error.code : '';
-      state.flash = code === 'busy' ? tr('localBusy') : tr('localProblem', { message: error instanceof Error ? error.message : String(error) });
+      state.flash = code === 'busy' ? tr('localBusy') : tr('localProblem', { message: engineMessage(locale, error instanceof Error ? error.message : String(error)) });
     } finally {
       state.running = null;
       endWork('persona');

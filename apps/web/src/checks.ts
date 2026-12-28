@@ -1,6 +1,6 @@
 import { CHECK_KINDS, RUNS_IN, type CheckKind, type CheckResult } from '@qa/checks';
 import { pagePath, type Locale } from '@qa/core';
-import { checkAbout, checkEvidence, checkName, checkNote, stamp } from '@qa/reports';
+import { checkAbout, checkEvidence, checkName, checkNote, engineMessage, stamp } from '@qa/reports';
 import { baselineKey, latestChecks, picturesOf } from '@qa/workspace';
 import { resultLabel, t, type StringKey } from './i18n';
 import { LabChecks } from './lab-checks';
@@ -112,7 +112,7 @@ export function checksPage(locale: Locale, base: string, rerender: () => void): 
 
   const problemText = (error: unknown): string => {
     const code = error instanceof LocalError ? error.code : '';
-    return code === 'busy' ? tr('localBusy') : code === 'bad-check' ? tr('siteBadAddress') : tr('localProblem', { message: error instanceof Error ? error.message : String(error) });
+    return code === 'busy' ? tr('localBusy') : code === 'bad-check' ? tr('siteBadAddress') : tr('localProblem', { message: engineMessage(locale, error instanceof Error ? error.message : String(error)) });
   };
 
   const keep = (check: CheckResult): void => {

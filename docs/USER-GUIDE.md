@@ -194,7 +194,9 @@ Its results are apart from the web and Android results. Most tests are the same 
 - **Passed**: every check held and cites recorded steps.
 - **Failed**: a check did not hold, both times it was looked at. When the test had already sent something (an order, a form), its steps are not done again: the check is looked at twice on the same screen, so nothing is ordered twice. Likely cause: product bug. A value the app does not show at all (no such label, and the value nowhere on the screen) is a failure too.
 - **Inconclusive**: there was nothing to judge, the attempts disagreed, a text was "not visible" only because the page was empty, an error page or a sign-in page, a repair was not accepted yet, or the check needs your judgement.
-- **Blocked**: the test could not continue (a button or field was not found or is switched off, the page did not load, or this platform cannot do the step at all), or the value may be there under another name. The verdict then says which name it saw.
+- **Blocked**: the test could not continue (a button or field was not found or is switched off, the page did not load, or this platform cannot do the step at all), or the value may be there under another name. The verdict then says which name it saw. Also blocked, because it says nothing about the site: the site did not answer in time, the browser asked a question (it is always answered with "no"), or the app stopped a request to another address.
+
+**Stopping, and work that is going on.** Every run has a **Stop**; it takes a few seconds at most. You can open another page meanwhile: the work goes on. Only one thing runs at a time, and when you start a second one a note says that something is still running.
 
 **Passwords in the evidence.** A value typed into a password field is hidden in the evidence, the pictures, the issue reports and the exported code, even when the page prints it back. If the app cannot be sure a picture hides it, there is no picture for that step and the evidence says so. Limits: a value the page changes (reversed, scrambled, only a part of it) or that the site draws inside its own image is not recognised. In the Lab on the public site, the test itself and your own sentence keep what you typed, so use made-up passwords there.
 
@@ -206,7 +208,7 @@ The live site is the demo. To test a real website, use the local app. It has the
 
 **Test a website.**
 
-1. Type the address in **Test a website** and press **Explore**. It opens the pages it can reach and reads them: pages, buttons, links and fields. It presses nothing and sends nothing. A project running on your computer works too (for example `localhost:3000`).
+1. Type the address in **Test a website** and press **Explore**. It opens the pages it can reach and reads them: pages, buttons, links and fields. It presses nothing and sends nothing. A project running on your computer or in your own network works too (for example `localhost:3000` or `192.168.1.20`).
 2. Look at the **Scenarios** tab. Every expected text there was read from the site itself, so it is labelled as needing your confirmation. Run one, accept it, edit it or reject it.
 3. Make a test in either way: **Write a sentence**, or **Build without typing**: pick what to do (open a page, press, type in a field, check a text, look at what happens) and pick the real page, button, field or text from the lists. When a sentence is not understood you are offered the closest real things to click.
 4. It runs in a real browser. You get the verdict, the evidence for every step and a picture of the page after each step. Save it to the **Library**, run it again from there, and take the Playwright code from the **Code** tab (the site root to use is shown under the code).
@@ -223,7 +225,7 @@ Each website is its own project with its own saved tests, runs, issues and gloss
 
 **Possible problems found while exploring.** Each cause is listed once, with the element it is about, how many times and on how many pages it was seen, and examples as evidence. They are things the app noticed (a link with no readable name, an image with no text alternative, an error the page logged). They are not confirmed faults: look before you report one.
 
-**Sites that need a login.** In **Settings**, press **Sign in yourself** for that site. A browser window opens; you sign in there with your own hands. The engine types nothing in that window. The sign-in is kept on this computer only, for that site only, and **Delete the saved sign-in** removes it.
+**Sites that need a login.** In **Settings**, press **Sign in yourself** for that site. A browser window opens; you sign in there with your own hands. The engine types nothing in that window. The sign-in is kept on this computer only, for that site only (cookies, and what the site keeps in the browser, also for one tab), and **Delete the saved sign-in** removes it.
 
 **What it will not do.** It never tries to pass a captcha or an "are you human" check: it stops and tells you. It does not follow a site to another website. It does not use AI: Settings shows where real AI will plug in later, switched off.
 
@@ -394,7 +396,7 @@ The assistant is a program of its own with its own account and cost. QA Platform
 - **It cannot** loosen or delete a check, accept a repair, close an issue or mark something as reviewed. It also cannot add a website, approve a step that sends or changes data, accept a changed picture, say which version is installed, or save, change or delete a test. These stay with you, in the app.
 - On a real site, a step that would send or change data is always held here, also for a site where you allowed it in the app. On your own computer (`localhost`) tests may press and type.
 - **Results** of saved tests and page checks appear in the app when you open or reload the project.
-- **Passwords:** never write one in a command or a chat. A test that asks for one reads it from the environment, for example `QA_SECRET_S3` for step 3, and it is not printed or saved. A value typed into a field that was not found is hidden too, because the name may be a misspelled password field.
+- **Passwords:** never write one in a command or a chat. A test that asks for one reads it from the environment, for example `QA_SECRET_S3` for step 3, and it is not printed or saved. When several tests run together and ask at the same step, each needs its own: `QA_SECRET_<TEST>_S3`. The message names the exact one. A value typed into a field that was not found is hidden too, because the name may be a misspelled password field.
 
 ## What it cannot do yet
 

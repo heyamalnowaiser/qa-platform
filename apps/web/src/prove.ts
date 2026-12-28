@@ -1,7 +1,7 @@
 import { sayStep, secretByName } from '@qa/authoring';
 import type { Locale, Step, TestCase } from '@qa/core';
 import { proveTest, runsAtMost, type Proof } from '@qa/proof';
-import { proofLabel, proofState, proofWords, stamp } from '@qa/reports';
+import { engineMessage, proofLabel, proofState, proofWords, stamp } from '@qa/reports';
 import { DomDriver } from '@qa/runner-web';
 import { IframeHost } from './host';
 import { t, type StringKey } from './i18n';
@@ -149,7 +149,7 @@ export function proofBox(locale: Locale, base: string, rerender: () => void): Pr
       } else state.flash = tr('pfStopped');
     } catch (error) {
       const code = error instanceof LocalError ? error.code : '';
-      state.flash = code === 'busy' ? tr('localBusy') : tr('localProblem', { message: error instanceof Error ? error.message : String(error) });
+      state.flash = code === 'busy' ? tr('localBusy') : tr('localProblem', { message: engineMessage(locale, error instanceof Error ? error.message : String(error)) });
     } finally {
       state.running = false;
       endWork('proof');

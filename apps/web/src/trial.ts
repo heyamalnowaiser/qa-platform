@@ -1,6 +1,6 @@
 import { sayStep, secretByName } from '@qa/authoring';
 import type { Locale, Step, TestCase } from '@qa/core';
-import { stamp } from '@qa/reports';
+import { engineMessage, stamp } from '@qa/reports';
 import { DomDriver } from '@qa/runner-web';
 import { IframeHost } from './host';
 import { t, type StringKey } from './i18n';
@@ -115,7 +115,7 @@ export function trialBox<R extends { at: number }>(trial: Trial<R>, locale: Loca
       } else state.flash = tr('psStopped');
     } catch (error) {
       const code = error instanceof LocalError ? error.code : '';
-      state.flash = code === 'busy' ? tr('localBusy') : tr('localProblem', { message: error instanceof Error ? error.message : String(error) });
+      state.flash = code === 'busy' ? tr('localBusy') : tr('localProblem', { message: engineMessage(locale, error instanceof Error ? error.message : String(error)) });
     } finally {
       state.running = false;
       endWork(trial.id);

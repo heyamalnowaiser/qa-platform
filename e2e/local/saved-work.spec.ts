@@ -81,6 +81,19 @@ test.describe('the work on this computer', () => {
     expect(readFileSync(join(home, copies[0] ?? ''), 'utf8')).toBe(damaged);
   });
 
+  test('a website whose file cannot be read is named in the settings, and the others are still there', async ({ page }) => {
+    for (const [id, text] of [['good', JSON.stringify({ id: 'good', name: 'Good shop', origin: 'http://127.0.0.1:9/', startPath: '', writes: 'ask', createdAt: 1 })], ['broken', '{"id":"bro']] as const) {
+      mkdirSync(join(home, 'projects', id), { recursive: true });
+      writeFileSync(join(home, 'projects', id, 'project.json'), text);
+    }
+    await start();
+    await page.addInitScript(() => window.top === window && localStorage.setItem('qa-platform:locale', 'en'));
+    await page.goto(`${APP}#/settings`);
+    await expect(page.getByTestId('set-site')).toHaveCount(1);
+    await expect(page.getByTestId('set-damaged')).toContainText('"broken"');
+    expect(readFileSync(join(home, 'projects', 'broken', 'project.json'), 'utf8')).toBe('{"id":"bro');
+  });
+
   test('work larger than 6 MB is still saved, and a change made while the app was started anew arrives', async ({ page }) => {
     const work = JSON.parse(old()) as { tests: Array<Record<string, unknown>> };
     const [one] = work.tests;
