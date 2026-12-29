@@ -98,6 +98,9 @@ for (const [locale, text, answer] of [['en', 'Your cart', 'proven'], ['ar', 'Pro
     await page.getByTestId('save-test').last().click();
     await page.goto('./#/library');
     const row = page.getByTestId('library-table').locator('tbody tr');
+    // On a phone a row is only drawn when it comes near the screen, and one that is not drawn reads as empty.
+    await row.scrollIntoViewIfNeeded();
+    await expect(row.locator('td').nth(2)).toHaveText(/\S/, { useInnerText: true });
     const lastRun = await row.locator('td').nth(2).innerText();
     await expect(row.locator('[data-proof]')).toHaveAttribute('data-proof', 'none');
     await row.getByTestId('proof-run').click();
@@ -111,7 +114,8 @@ for (const [locale, text, answer] of [['en', 'Your cart', 'proven'], ['ar', 'Pro
     await expect(row.getByTestId('trust')).toHaveAttribute('data-trust', 'not-enough');
     await page.reload();
     await expect(row.locator('[data-proof]')).toHaveAttribute('data-proof', answer);
-    expect(await row.locator('td').nth(2).innerText()).toBe(lastRun);
+    await row.scrollIntoViewIfNeeded();
+    await expect(row.locator('td').nth(2)).toHaveText(lastRun, { useInnerText: true });
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
     expect(errors).toEqual([]);
   });

@@ -2,7 +2,7 @@
 
 Live link: https://heyamalnowaiser.github.io/qa-platform/
 Repository: https://github.com/heyamalnowaiser/qa-platform
-Last updated: 2026-12-28 (first round of fixes after the review; see "Review after Stage 10")
+Last updated: 2026-12-28 (second round of fixes after the review; see "Review after Stage 10")
 
 ## Review after Stage 10 (2026-12-28)
 
@@ -19,10 +19,25 @@ The owner asked for a review of the whole platform. It listed 93 problems. They 
 | Release advice | Old results, changed steps, changed typed values and unreadable work could still give "go" | A result counts only for the test as it is now |
 | Exported code | It read the page by looser rules than the Lab | The same rule in both, held together by tests |
 
-Rounds 2 (a false "failed", and hanging) and 3 (lost work and the rest) are not opened yet.
+**Round 2: a false "failed" on a healthy site, and things that did not work or hung** (decisions 226 to 244):
+
+| Part | What went wrong before | Now |
+|---|---|---|
+| Reading values | A total under its heading, a value in a table row, other quotes, digits or currency signs were "not there" | They are found where a person finds them, by one table of what reads the same |
+| Controls | Drop-downs, drawn checkboxes, controls without a proper name and pages inside the page were not found | They are found, and a tick or a copy counts as an answer to a press |
+| Silent websites | A run, a check or exploring could wait for ever | Every wait has a limit; the result is "blocked", not a bug; Stop takes seconds |
+| Our own doing | A dismissed browser question or a stopped request was blamed on the site | Said with the step, and held |
+| Work in the app | Checks were lost on leaving the page, a second start did nothing without a word, some work had no Stop | Work goes on, a refused start is said, everything can be stopped |
+| Language | A sentence in the other language was not understood | It is read in its own language |
+| Local app | Two quick starts, nearby addresses, a damaged file, a sign-in kept for one tab, one password for all tests, a save refused because another program was reading the file | Each fixed (decisions 236 to 240 and 244) |
+
+Round 3 (lost work and the rest) is not opened yet.
+
+- Not understood: a page name with a comma in quotes. A quoted comma would need a language rule, and the owner wants no more of those.
+- A button that is missing because the app stopped a request is still "element not found".
+- Not tried on a real website: these cases ran on pages made for them.
 
 - Some sentences that used to run now ask, for example `wait for "X"`.
-- "Broken links" on a page without links is still "inconclusive", so it still holds back a "go".
 - Development evidence only: the held-out exam was not run again, so its score is that of Stage 10.
 
 ## Stage 10: hardening and final proof (2026-12-27 to 2026-12-28)

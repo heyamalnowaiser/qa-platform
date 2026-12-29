@@ -24,6 +24,30 @@ export function runSecrets(value: unknown, steps: readonly Step[]): { ok: true; 
 /** Values for the command line and MCP, from the environment only (QA_SECRET_S3): a command line is kept in the shell's history. */
 export const secretsFromEnv = (): Record<string, string> => Object.fromEntries(Object.entries(process.env).flatMap(([name, value]) => (/^QA_SECRET_\w+$/i.test(name) && value ? [[name.slice('QA_SECRET_'.length).toLowerCase(), value]] : [])));
 
+/** The name of one test's own value in the environment, without the start they all have: "T_1A2B_S3". */
+const ownName = (testId: string, stepId: string): string => `${testId}_${stepId}`.replace(/\W/g, '_');
+const stepsAsking = (test: TestCase): string[] => test.steps.filter(asks).map((step) => step.id);
+
+/**
+ * This test's values out of the environment, by step id. A value named after the test goes before one named after the step only.
+ * When tests run together, "S3" may be the right password in one and the wrong one, on purpose, in the next. So a value named
+ * after the step only is used for one of them at most; `unsure` names the variables that would settle it.
+ */
+export function secretsFor(test: TestCase, together: readonly TestCase[], given: Readonly<Record<string, string>>): { values: Record<string, string>; unsure: string[] } {
+  const own = (testId: string, stepId: string): string | undefined => given[ownName(testId, stepId).toLowerCase()];
+  const values: Record<string, string> = {};
+  const unsure: string[] = [];
+  for (const stepId of stepsAsking(test)) {
+    const mine = own(test.id, stepId);
+    const shared = given[stepId.toLowerCase()];
+    const others = together.some((other) => other.id !== test.id && stepsAsking(other).includes(stepId) && own(other.id, stepId) === undefined);
+    if (mine !== undefined) values[stepId] = mine;
+    else if (shared !== undefined && others) unsure.push(`QA_SECRET_${ownName(test.id, stepId).toUpperCase()}`);
+    else if (shared !== undefined) values[stepId] = shared;
+  }
+  return { values, unsure };
+}
+
 /** A copy of the test for the browser driver, with this run's values in place. */
 export function withSecrets(test: TestCase, values: ReadonlyMap<string, string>): TestCase {
   return { ...test, steps: test.steps.map((step) => (asks(step) && step.kind === 'fill' ? { ...step, value: values.get(step.id) ?? '' } : step)) };

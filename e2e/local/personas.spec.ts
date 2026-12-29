@@ -119,6 +119,9 @@ for (const [locale, bugs, state] of [['en', 'P4', 'bug'], ['ar', 'none', 'fine']
     await page.getByTestId('save-test').last().click();
     await page.goto('./#/library');
     const row = page.getByTestId('library-table').locator('tbody tr');
+    // On a phone a row is only drawn when it comes near the screen, and one that is not drawn reads as empty.
+    await row.scrollIntoViewIfNeeded();
+    await expect(row.locator('td').nth(2)).toHaveText(/\S/, { useInnerText: true });
     const lastRun = await row.locator('td').nth(2).innerText();
     await row.getByTestId('persona-open').click();
     await expect(page.getByTestId('persona-panel').locator('h2')).toBeFocused();
@@ -131,7 +134,8 @@ for (const [locale, bugs, state] of [['en', 'P4', 'bug'], ['ar', 'none', 'fine']
     await expect(row.locator('[data-persona="new"]')).toHaveAttribute('data-state', state);
     await page.reload();
     await expect(row.locator('[data-persona="new"]')).toHaveAttribute('data-state', state);
-    expect(await row.locator('td').nth(2).innerText()).toBe(lastRun);
+    await row.scrollIntoViewIfNeeded();
+    await expect(row.locator('td').nth(2)).toHaveText(lastRun, { useInnerText: true });
     await page.goto('./#/report');
     await expect(page.getByTestId('report-persona')).toHaveCount(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);

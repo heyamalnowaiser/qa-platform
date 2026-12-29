@@ -34,6 +34,7 @@ const WHY: Record<DeskError['code'], string> = {
   'no-test': 'There is no such saved test. See list_saved_tests.',
   'many-tests': 'More than one test fits. Use an id:',
   'bad-test': 'This test cannot run on a website.',
+  'shared-secret': 'More than one of these tests types a value that is never saved, at the same step, and one of them may mean a wrong one on purpose. Run them one at a time, or the user names the value of each test in the environment of this server. Do not ask the user to write it in the chat. Variables:',
   'needs-secret': 'This test types a value that is never saved. The user runs it in the app, or puts the value in the environment of this server (QA_SECRET_<STEP>). Do not ask the user to write it in the chat. Steps:',
   'bad-path': 'That is not a path on this website. Other websites cannot be opened.',
   'action-path': 'Opening that address does something on the site (it signs out, deletes or adds), and this site is for reading only.',
@@ -87,7 +88,8 @@ export function buildMcp(desk: Desk): McpServer {
   server.registerTool('list_projects', { title: 'List projects', description: 'The websites the user added. Only these can be tested.', inputSchema: {}, annotations: LOOKS }, () =>
     guarded(undefined, () => {
       const all = desk.projects();
-      return answer(...(all.length === 0 ? ['No website has been added. The user adds one in the QA Platform app.'] : all.map((one) => `${one.id}: ${one.origin}${one.startPath} (${one.explored ? `${one.pages} pages known` : 'not explored'}; ${desk.project(one.id).writes === 'allow' ? 'on this computer, tests may press and type' : 'real site, reading only'})`)));
+      const damaged = desk.store.damaged().map((one) => (one.file === 'project.json' ? `${one.id}: not in the list, because its file project.json cannot be read. Nothing was changed. Tell the user.` : `${one.id}: counts as not explored, because its file site.json cannot be read.`));
+      return answer(...(all.length === 0 ? ['No website has been added. The user adds one in the QA Platform app.'] : all.map((one) => `${one.id}: ${one.origin}${one.startPath} (${one.explored ? `${one.pages} pages known` : 'not explored'}; ${desk.project(one.id).writes === 'allow' ? 'on this computer, tests may press and type' : 'real site, reading only'})`)), ...damaged);
     }),
   );
 

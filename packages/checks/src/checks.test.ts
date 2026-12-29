@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isArabicPage, judgeAccessibility, judgeApi, judgeArabic, judgeConsole, judgeLayout, judgeLinks, judgeSpeed, judgeVisual, median, parseCheck, parseChecks, valueAt, type ArabicFacts, type CheckResult, type Judged, type LayoutFacts } from './index';
+import { isArabicPage, judgeAccessibility, judgeApi, judgeArabic, judgeConsole, judgeLayout, judgeLinks, hasNoLinks, judgeSpeed, judgeVisual, median, parseCheck, parseChecks, valueAt, type ArabicFacts, type CheckResult, type Judged, type LayoutFacts } from './index';
 
 const codes = (judged: Judged): string[] => judged.problems.map((problem) => problem.code);
 const layout: LayoutFacts = { elements: 40, controls: 5, sideways: 0, clipped: [], covered: [], small: [], brokenImages: [], images: 1, rawText: [] };
@@ -113,5 +113,18 @@ describe('saved results', () => {
     expect(parseChecks('x')).toEqual([]);
     for (const bad of [null, {}, { ...saved, kind: 'magic' }, { ...saved, result: 'great' }, { ...saved, why: 3 }]) expect(parseCheck(bad)).toBeNull();
     expect(parseCheck({ ...saved, pictureIds: { now: '../../x', before: 'ok-1' } })?.pictureIds).toEqual({ before: 'ok-1' });
+  });
+});
+
+describe('a page without links', () => {
+  const none = { checked: [], foreign: 0, skipped: 0, overLimit: 0 };
+  it('is told apart from a page whose links could not be looked at', () => {
+    expect(hasNoLinks({ kind: 'links', ...judgeLinks(none) })).toBe(true);
+    expect(hasNoLinks({ kind: 'links', ...judgeLinks({ ...none, foreign: 3 }) })).toBe(false);
+    expect(hasNoLinks({ kind: 'links', ...judgeLinks({ ...none, skipped: 1 }) })).toBe(false);
+    expect(hasNoLinks({ kind: 'ui', ...judgeLinks(none) })).toBe(false);
+  });
+  it('says how many links were not asked for because the site stopped answering', () => {
+    expect(judgeLinks({ ...none, checked: [{ name: 'A', href: '/a', state: 'unknown', detail: 'no answer' }], unanswered: 4 })).toMatchObject({ result: 'inconclusive', limits: [{ code: 'limit-links-unanswered', params: { n: '4' } }] });
   });
 });

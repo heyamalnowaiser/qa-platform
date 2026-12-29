@@ -44,15 +44,65 @@ function textOfIds(el: Element, ids: string): string {
   );
 }
 
-function labelText(el: Element): string {
+/** The `label` elements of a field: the one that names it by its id, and the one around it. */
+function labelsFor(el: Element): Element[] {
   const id = el.getAttribute('id');
-  if (id) {
-    for (const label of el.ownerDocument.querySelectorAll('label')) {
-      if (label.getAttribute('for') === id) return clean(label.textContent);
+  const named = id ? [...el.ownerDocument.querySelectorAll('label')].filter((label) => label.getAttribute('for') === id) : [];
+  const around = el.closest('label');
+  return around && !named.includes(around as HTMLLabelElement) && !around.hasAttribute('for') ? [...named, around] : named;
+}
+
+/** What the label of a field says. The choices of a list inside it, and what is hidden, are not part of the name. */
+function labelText(el: Element): string {
+  return labelsFor(el).map((label) => heldText(label, { controls: false })).find((text) => text !== '') ?? '';
+}
+
+const CONTROLS = 'button, input, select, textarea';
+const ICON_FONT = /icon|symbols|awesome|glyph/i;
+
+/**
+ * The words inside an element, without what is hidden. `spoken`: as a screen reader says it, which is how
+ * Playwright looks a control up: with the descriptions of its pictures and what the style sheet draws.
+ */
+function heldText(el: Element, how: { spoken?: boolean; controls?: boolean } = {}): string {
+  const view = el.ownerDocument.defaultView;
+  if (!view || (el.children.length === 0 && !how.spoken)) return clean(el.textContent);
+  const drawn = (of: Element, pseudo: '::before' | '::after'): string => {
+    if (!how.spoken) return '';
+    let { content } = view.getComputedStyle(of, pseudo);
+    content = content ?? '';
+    // Only what is between quotes is text; after a slash stands what to say instead.
+    const [shown, said] = content.split(/\s\/\s(?=")/);
+    return [...(said ?? shown ?? '').matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((part) => (part[1] ?? '').replace(/\\(.)/g, '$1')).join('');
+  };
+  const read = (of: Element): string => {
+    let out = drawn(of, '::before');
+    for (const node of of.childNodes) {
+      if (node.nodeType === 3) out += node.nodeValue ?? '';
+      if (node.nodeType !== 1) continue;
+      const one = node as Element;
+      const tag = one.tagName.toLowerCase();
+      if (['script', 'style', 'noscript', 'template'].includes(tag) || (how.controls === false && one.matches(CONTROLS))) continue;
+      const style = view.getComputedStyle(one);
+      if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse' || one.getAttribute('aria-hidden') === 'true') continue;
+      let part: string;
+      if (how.spoken) {
+        const said = clean(one.getAttribute('aria-label'));
+        if (said) part = said;
+        else if (tag === 'img') part = clean(one.getAttribute('alt')) || clean(one.getAttribute('title'));
+        else if (tag === 'svg') part = clean([...one.children].find((child) => child.tagName.toLowerCase() === 'title')?.textContent);
+        else part = read(one);
+      } else {
+        // The letters of an icon font spell the name of the picture ("shopping_cart"); a person sees the picture.
+        if (tag === 'svg' || ICON_FONT.test((style.fontFamily ?? '').split(',')[0] ?? '')) continue;
+        part = read(one);
+      }
+      const inline = style.display === '' || style.display === 'contents' || style.display === 'inline' || (!how.spoken && style.display.startsWith('inline'));
+      out += tag === 'br' || !inline ? ` ${part} ` : part;
     }
-  }
-  const wrapping = el.closest('label');
-  return wrapping ? clean(wrapping.textContent) : '';
+    return out + drawn(of, '::after');
+  };
+  return clean(read(el));
 }
 
 /** A simplified accessible-name computation, enough for buttons, links and fields. */
@@ -71,7 +121,7 @@ export function accessibleName(el: Element): string {
     return labelText(el) || clean(el.getAttribute('title')) || clean(el.getAttribute('placeholder'));
   }
   if (tag === 'img') return clean(el.getAttribute('alt'));
-  return clean(el.textContent) || heldName(el) || clean(el.getAttribute('title'));
+  return heldText(el) || heldName(el) || clean(el.getAttribute('title'));
 }
 
 /**
@@ -81,9 +131,9 @@ export function accessibleName(el: Element): string {
  */
 function heldName(el: Element): string {
   const parts: string[] = [];
-  for (const inside of el.querySelectorAll('img[alt], [aria-label]')) {
+  for (const inside of el.querySelectorAll('img[alt], [aria-label], svg > title')) {
     if (inside.closest('[aria-hidden="true"]')) continue;
-    parts.push(inside.tagName.toLowerCase() === 'img' ? clean(inside.getAttribute('alt')) : clean(inside.getAttribute('aria-label')));
+    parts.push(inside.tagName.toLowerCase() === 'img' ? clean(inside.getAttribute('alt')) : clean(inside.getAttribute('aria-label')) || clean(inside.textContent));
   }
   return clean(parts.join(' '));
 }
@@ -120,7 +170,7 @@ export function roleOf(el: Element): string {
     return 'textbox';
   }
   if (tag === 'textarea') return 'textbox';
-  if (tag === 'select') return 'combobox';
+  if (tag === 'select') return (el as HTMLSelectElement).multiple || (el as HTMLSelectElement).size > 1 ? 'listbox' : 'combobox';
   return tag;
 }
 
@@ -128,7 +178,10 @@ const CLICKABLE = 'button, a[href], summary, input[type=submit], input[type=butt
 const FIELDS = 'input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]):not([type=checkbox]):not([type=radio]), textarea, select';
 
 export interface Found {
+  /** What is pressed or typed into. */
   element: HTMLElement;
+  /** The control itself, when something else is pressed for it: the drawn box of a checkbox that is not shown. */
+  control?: HTMLElement;
   locator: ResolvedLocator;
 }
 
@@ -154,36 +207,114 @@ function bestTier<T>(items: T[], nameOf: (item: T) => string, wanted: string, sa
   return [];
 }
 
+const BOXES = 'input[type=checkbox], input[type=radio]';
+
+/** The name a screen reader says, which is how a replay script looks a control up. */
+function spokenName(el: Element): string {
+  const said = textOfIds(el, el.getAttribute('aria-labelledby') ?? '') || clean(el.getAttribute('aria-label'));
+  if (said) return said;
+  if (!el.matches('input, select, textarea')) return heldText(el, { spoken: true }) || clean(el.getAttribute('title'));
+  return clean(labelsFor(el).map((label) => heldText(label, { spoken: true, controls: false })).join(' ')) || accessibleName(el);
+}
+
+/** Is it there for a screen reader? Its size and place do not matter. */
+function spoken(el: Element): boolean {
+  const view = el.ownerDocument.defaultView;
+  return !!view && !el.closest('[aria-hidden="true"]') && shownInTree(el, view);
+}
+
+/** Where it stands among everything a replay script would find under the same name. Nothing when it stands alone. */
+function placeAmong(twins: readonly Element[], el: Element): { nth?: number } {
+  const at = twins.indexOf(el);
+  return twins.length > 1 && at >= 0 ? { nth: at } : {};
+}
+
+function byRole(el: Element, role: string, name: string, among: string): ResolvedLocator {
+  const twins = [...el.ownerDocument.querySelectorAll(among)].filter((other) => roleOf(other) === role && spokenName(other) === name && spoken(other));
+  return { strategy: 'role', role, name, exact: true, ...placeAmong(twins, el) };
+}
+
+/** The whole text of a label as it is written, which is what a replay script compares. */
+function writtenText(el: Element): string {
+  const copy = el.cloneNode(true) as Element;
+  copy.querySelectorAll('script, style, noscript').forEach((part) => part.remove());
+  return clean(copy.textContent);
+}
+
+function byLabel(el: Element): ResolvedLocator | null {
+  const namesOf = (one: Element): string[] => {
+    const ids = (one.getAttribute('aria-labelledby') ?? '').split(/\s+/).flatMap((id) => (id ? (one.ownerDocument.getElementById(id) ?? []) : []));
+    if (ids.length > 0) return ids.map(writtenText);
+    const said = clean(one.getAttribute('aria-label'));
+    return said ? [said] : one.matches('input:not([type=hidden]), select, textarea, button, meter, output, progress') ? labelsFor(one).map(writtenText) : [];
+  };
+  const label = namesOf(el).find((name) => name !== '');
+  if (!label) return null;
+  const twins = [...el.ownerDocument.querySelectorAll('[aria-label], [aria-labelledby], input, select, textarea, button, meter, output, progress')].filter((other) => namesOf(other).includes(label));
+  return { strategy: 'label', label, exact: true, ...placeAmong(twins, el) };
+}
+
+/** A checkbox that the page does not show, because it draws one of its own: what a person presses for it. */
+function drawnBox(control: HTMLElement, options: DomOptions): HTMLElement | null {
+  const label = labelsFor(control).find((one) => isVisible(one, options)) as HTMLElement | undefined;
+  if (!label) return null;
+  if (!label.querySelector('a, button')) return label;
+  // A press in the middle of a label could meet a link in it.
+  return ([...label.children].find((part) => part !== control && !part.matches('a, button') && !part.querySelector('a, button, input') && isVisible(part, options)) as HTMLElement | undefined) ?? label;
+}
+
 export function findClickable(doc: Document, name: string, options: DomOptions): Found | null {
   const wanted = clean(name);
   if (!wanted) return null;
-  const all = [...doc.querySelectorAll<HTMLElement>(CLICKABLE)].filter((el) => isVisible(el, options));
-  const element = bestTier(all, accessibleName, wanted, onlyDecorated)[0];
-  if (!element) return null;
-  const role = roleOf(element);
-  const exactName = accessibleName(element);
+  const screen = new Screen(doc, options);
+  const drawn = new Map<HTMLElement, HTMLElement>();
+  const all = [...doc.querySelectorAll<HTMLElement>(CLICKABLE)].filter((el) => {
+    const visible = isVisible(el, options);
+    if (!el.matches(BOXES) || (visible && screen.boxSeen(el))) return visible;
+    const box = drawnBox(el, options);
+    if (box) drawn.set(el, box);
+    return visible || box !== null;
+  });
+  const control = bestTier(all, accessibleName, wanted, onlyDecorated)[0] ?? bestTier(all, spokenName, wanted, onlyDecorated)[0];
+  if (!control) return null;
+  const box = drawn.get(control);
+  const found = box && byLabel(control);
+  if (box && found) return { element: box, control, locator: found };
   // Describe the element the way a replay script will look it up.
-  const twins = all.filter((el) => roleOf(el) === role && accessibleName(el) === exactName);
-  const locator: ResolvedLocator = { strategy: 'role', role, name: exactName, exact: true };
-  if (twins.length > 1) locator.nth = twins.indexOf(element);
-  return { element, locator };
+  const said = spokenName(control);
+  // The heading of a block that opens has no role there, and a control that is kept from screen readers has no name.
+  if (control.tagName === 'SUMMARY' || !spoken(control) || said === '') return { element: control, locator: byText(control) };
+  return { element: control, locator: byRole(control, roleOf(control), said, CLICKABLE) };
+}
+
+function byText(el: Element): ResolvedLocator {
+  const text = writtenText(el) || accessibleName(el);
+  const twins = [...el.ownerDocument.querySelectorAll('body *')].filter((other) => !SKIP_TEXT.has(other.tagName.toLowerCase()) && writtenText(other) === text && ![...other.children].some((child) => writtenText(child) === text));
+  const self = twins.find((other) => el.contains(other));
+  return { strategy: 'text', text, exact: true, ...(self ? placeAmong(twins, self) : {}) };
 }
 
 /** A label may carry a hint after the name ("Email *", "Password (8 letters or more)"); it still holds the whole name. */
 const fieldNameHolds = (wanted: string, name: string): boolean => name.toLowerCase().includes(wanted.toLowerCase()) && (onlyDecorated(wanted, name) || sameField(wanted, name));
 
+/** The name written for a field, without the hint inside it. */
+const labelName = (el: Element): string => textOfIds(el, el.getAttribute('aria-labelledby') ?? '') || clean(el.getAttribute('aria-label')) || labelText(el);
+
 export function findField(doc: Document, name: string, options: DomOptions): Found | null {
   const wanted = clean(name);
   if (!wanted) return null;
   const all = [...doc.querySelectorAll<HTMLElement>(FIELDS)].filter((el) => isVisible(el, options));
-  const byLabel = bestTier(all, (el) => clean(el.getAttribute('aria-label')) || labelText(el), wanted, fieldNameHolds)[0];
-  if (byLabel) {
-    const label = clean(byLabel.getAttribute('aria-label')) || labelText(byLabel);
-    return { element: byLabel, locator: { strategy: 'label', label, exact: true } };
+  const named = bestTier(all, labelName, wanted, fieldNameHolds)[0];
+  if (named) {
+    // A list is found by its role: a replay script then knows that a choice is made, not typed.
+    if (named.tagName === 'SELECT' && spoken(named)) return { element: named, locator: byRole(named, roleOf(named), spokenName(named), 'select, [role=combobox], [role=listbox]') };
+    return { element: named, locator: byLabel(named) ?? { strategy: 'label', label: labelName(named), exact: true } };
   }
-  const byPlaceholder = bestTier(all, (el) => clean(el.getAttribute('placeholder')), wanted, fieldNameHolds)[0];
-  if (byPlaceholder) {
-    return { element: byPlaceholder, locator: { strategy: 'placeholder', text: clean(byPlaceholder.getAttribute('placeholder')), exact: true } };
+  const hinted = bestTier(all, (el) => clean(el.getAttribute('placeholder')), wanted, fieldNameHolds)[0];
+  if (hinted) {
+    const text = clean(hinted.getAttribute('placeholder'));
+    const twins = [...doc.querySelectorAll('[placeholder]')].filter((el) => clean(el.getAttribute('placeholder')) === text);
+    return { element: hinted, locator: { strategy: 'placeholder', text, exact: true, ...placeAmong(twins, hinted) } };
   }
   return null;
 }
@@ -192,7 +323,25 @@ const SKIP_TEXT = new Set(['script', 'style', 'noscript', 'template', 'head', 't
 
 /** The deepest element whose readable text contains the wanted text (case-insensitive). See Screen for what can be read. */
 export function findVisibleText(doc: Document, text: string, options: DomOptions): HTMLElement | null {
-  return new Screen(doc, options).find(text);
+  const screen = new Screen(doc, options);
+  const hit = screen.find(text);
+  if (hit) return hit;
+  // A page inside this page is on the screen as well. One of another website is closed to a script; the browser engine asks it by itself.
+  for (const at of screen.frames()) {
+    const frame = doc.querySelectorAll<HTMLIFrameElement>('iframe, frame')[at];
+    try {
+      if (frame?.contentDocument?.defaultView && findVisibleText(frame.contentDocument, text, options)) return frame;
+    } catch {
+      // Closed.
+    }
+  }
+  return null;
+}
+
+/** The choice of a list that a person means: by what it says, or by its value in the page. */
+export function choiceOf(list: HTMLSelectElement, wanted: string): HTMLOptionElement | null {
+  const options = [...list.options];
+  return options.find((one) => one.value === wanted) ?? options.find((one) => clean(one.label || one.textContent) === clean(wanted)) ?? null;
 }
 
 /** Set a field value the way typing would, so frameworks notice. */
@@ -206,7 +355,8 @@ export function setFieldValue(el: HTMLElement, value: string): void {
     if (setter) setter.call(el, value);
     else el.value = value;
   } else if (el instanceof view.HTMLSelectElement) {
-    el.value = value;
+    const choice = choiceOf(el, value);
+    if (choice) choice.selected = true;
   }
   el.dispatchEvent(new view.Event('input', { bubbles: true }));
   el.dispatchEvent(new view.Event('change', { bubbles: true }));
@@ -335,11 +485,14 @@ export function findExactText(doc: Document, label: string, options: DomOptions)
   return new Screen(doc, options).findExact(label);
 }
 
-/** The readable text of the element that holds a label and its value (the label's parent). */
+/** A label with the readable value that belongs to it. See Screen.valueOf for which one that is. */
 export function labelledText(doc: Document, label: string, options: DomOptions): string | null {
-  const screen = new Screen(doc, options);
-  const holder = screen.findExact(label)?.parentElement;
-  return holder ? screen.textOf(holder) : null;
+  return new Screen(doc, options).valueOf(label)?.text ?? null;
+}
+
+/** The other values in the row of a label. One of them may be what a test means. */
+export function besideLabel(doc: Document, label: string, options: DomOptions): string[] {
+  return new Screen(doc, options).valueOf(label)?.row ?? [];
 }
 
 /* ---------- Survey: what is on the screen, by meaning ---------- */
@@ -369,18 +522,7 @@ function submitFor(field: HTMLElement, options: DomOptions): string | undefined 
 }
 
 export function fieldName(el: Element): string {
-  return clean(el.getAttribute('aria-label')) || labelTextOf(el) || clean(el.getAttribute('placeholder'));
-}
-
-function labelTextOf(el: Element): string {
-  const id = el.getAttribute('id');
-  if (id) {
-    for (const label of el.ownerDocument.querySelectorAll('label')) {
-      if (label.getAttribute('for') === id) return clean(label.textContent);
-    }
-  }
-  const wrapping = el.closest('label');
-  return wrapping ? clean(wrapping.textContent) : '';
+  return labelName(el) || clean(el.getAttribute('placeholder'));
 }
 
 function unique(items: string[]): string[] {

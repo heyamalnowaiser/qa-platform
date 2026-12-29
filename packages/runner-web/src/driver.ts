@@ -6,7 +6,7 @@ import { missingLabel } from './missing';
 import { browserAsks, cameLate, linkTo, namelessOnScreen, sameAddress } from './persona';
 import { Reactions } from './reaction';
 import { asksToSignIn, pageTrouble } from './seen';
-import { accessibleName, clean, findClickable, findField, findVisibleText, isSecretField, isVisible, labelledText, leafTexts, pictureOf, setFieldValue, surveyDocument, visibleText, type DomOptions, type Found } from './dom';
+import { accessibleName, besideLabel, choiceOf, clean, findClickable, findField, findVisibleText, isSecretField, isVisible, labelledText, leafTexts, pictureOf, setFieldValue, surveyDocument, visibleText, type DomOptions, type Found } from './dom';
 
 /** Where the page under test lives. The web app backs this with an iframe. */
 export interface PageHost {
@@ -46,6 +46,10 @@ export interface DomDriverOptions {
 }
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** A list that has no such choice. What a secret says is not repeated. */
+export const noChoice = (step: Extract<Step, { kind: 'fill' }>, secret: boolean): StepObservation['note'] =>
+  secret ? { code: 'field-not-editable', params: { name: step.target.name } } : { code: 'choice-not-found', params: { name: step.target.name, value: step.value } };
 
 /** Runs the shared test model inside a same-origin page. No AI, no server. */
 export class DomDriver implements Driver {
@@ -314,7 +318,7 @@ export class DomDriver implements Driver {
 
   private pressable(name: string): Found | null {
     const hit = findClickable(this.host.document(), name, this.dom);
-    return hit && !(hit.element as HTMLButtonElement).disabled ? hit : null;
+    return hit && !((hit.control ?? hit.element) as HTMLButtonElement).disabled ? hit : null;
   }
 
   async press(step: ClickStep, how: 'once' | 'twice' | 'no-wait' | 'keys'): Promise<Pressed> {
@@ -327,7 +331,7 @@ export class DomDriver implements Driver {
     return this.pressOn(found, name, how);
   }
 
-  private async pressOn({ element, locator }: Found, name: string, how: 'once' | 'twice' | 'no-wait'): Promise<Pressed> {
+  private async pressOn({ element, control, locator }: Found, name: string, how: 'once' | 'twice' | 'no-wait'): Promise<Pressed> {
     this.options.onTarget?.(element);
     element.scrollIntoView?.({ block: 'nearest' });
     this.remember();
@@ -336,7 +340,7 @@ export class DomDriver implements Driver {
     const watch = this.watch();
     const began = Date.now();
     element.click();
-    const there = (): boolean => isVisible(element, this.dom) && !(element as HTMLButtonElement).disabled;
+    const there = (): boolean => isVisible(element, this.dom) && !((control ?? element) as HTMLButtonElement).disabled;
     // Gone or switched off in the press itself: that is the app's guard, however slow this computer is.
     const shut = !there();
     let late = false;
@@ -405,6 +409,11 @@ export class DomDriver implements Driver {
         const secret = isSecretField(found.element) || step.secret !== undefined;
         // Remembered before it is typed: the page may print it back at once.
         if (secret) this.protect([step.value]);
+        if (found.element instanceof (this.host.document().defaultView as Window & typeof globalThis).HTMLSelectElement) {
+          const list = found.element;
+          // The choices may still be on their way.
+          if (!(await this.waitFor(() => choiceOf(list, step.value)))) return { status: 'not-found', locator: found.locator, note: noChoice(step, secret) };
+        }
         setFieldValue(found.element, step.value);
         this.early = true;
         return {
@@ -454,6 +463,8 @@ export class DomDriver implements Driver {
           if (missing) return { status: 'check-failed', note: { code: 'value-missing', params: { label: step.label, expected } } };
           return { status: 'not-found', note: others.length > 0 ? { code: 'label-unclear', params: { label: step.label, seen: this.hide(others.join(', ')) } } : { code: 'label-not-found', params: { label: step.label } } };
         }
+        const beside = besideLabel(this.host.document(), step.label, this.dom);
+        if (beside.some((value) => valueMatches(`${step.label} ${value}`, step.label, step.expected))) return { status: 'not-found', note: { code: 'value-in-other-column', params: { label: step.label, expected } } };
         const actual = clean(seen).replace(clean(step.label), '').replace(/^[\s:\uFF1A]+/, '').trim();
         return { status: 'check-failed', locator: { strategy: 'labelled-value', label: step.label }, note: { code: 'value-mismatch', params: { label: step.label, expected, actual: this.hide(actual) } } };
       }

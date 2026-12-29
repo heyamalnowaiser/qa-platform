@@ -1,4 +1,4 @@
-import { textHolds } from '@qa/core';
+import { plainText, textHolds } from '@qa/core';
 import type { DomOptions } from './dom';
 
 /**
@@ -14,6 +14,10 @@ const BUTTON_INPUT = 'input[type=submit], input[type=button], input[type=reset]'
 const SHOWS_SOMETHING = 'img, svg, canvas, video, picture, input, button, select, textarea, iframe, object, embed';
 
 const clean = (text: string): string => text.replace(/\s+/g, ' ').trim();
+/** A label with or without its colon is the same label. */
+const labelOf = (text: string): string => plainText(text).replace(/\s*[:\uFF1A]$/, '');
+const CELL = 'td, th, [role=cell], [role=gridcell], [role=rowheader], [role=columnheader]';
+const ROW = 'tr, [role=row]';
 
 interface Box {
   left: number;
@@ -41,7 +45,13 @@ export class Screen {
     return style;
   }
 
-  /** The text of an element as it can be read, with the spaces of the page left as they are. */
+  /** Does it stand apart from the text around it? A line break, a cell and a block do; a word drawn letter by letter does not. */
+  private apart(el: Element): boolean {
+    const { display } = this.style(el);
+    return el.tagName === 'BR' || !(display === '' || display === 'contents' || display.startsWith('inline'));
+  }
+
+  /** The text of an element as it can be read: what stands apart on the screen has a space between. */
   textOf(el: Element): string {
     const known = this.texts.get(el);
     if (known !== undefined) return known;
@@ -49,7 +59,10 @@ export class Screen {
     if (el.matches(BUTTON_INPUT)) text = this.boxSeen(el) ? (el as HTMLInputElement).value : '';
     else if (!NO_TEXT.has(el.tagName.toLowerCase())) {
       for (const node of el.childNodes) {
-        if (node.nodeType === 1) text += this.textOf(node as Element);
+        if (node.nodeType === 1) {
+          const part = this.textOf(node as Element);
+          text += this.apart(node as Element) ? ` ${part} ` : part;
+        }
         else if (node.nodeType === 3) {
           const value = node.nodeValue ?? '';
           text += value.trim() === '' ? value : this.textSeen(node as Text, el) ? value : ' ';
@@ -68,7 +81,7 @@ export class Screen {
     return [...range.getClientRects()].some((box) => box.width > 0 && box.height > 0 && this.placeSeen(box, parent));
   }
 
-  private boxSeen(el: Element): boolean {
+  boxSeen(el: Element): boolean {
     if (!this.styleShows(el)) return false;
     if (!this.options.useLayout) return this.placeSeen(null, el);
     return [...el.getClientRects()].some((box) => box.width > 0 && box.height > 0 && this.placeSeen(box, el));
@@ -124,12 +137,13 @@ export class Screen {
 
   /** The smallest element whose readable text holds the wanted text. */
   find(text: string): HTMLElement | null {
-    const wanted = clean(text).toLowerCase();
+    const wanted = plainText(text).toLowerCase();
     const { body } = this.doc;
     if (!wanted || !body) return null;
     // Most looks find nothing. When a word is nowhere in the page, nothing has to be measured.
-    const all = `${body.textContent ?? ''} ${[...body.querySelectorAll<HTMLInputElement>(BUTTON_INPUT)].map((one) => one.value).join(' ')}`.toLowerCase();
-    if (!wanted.split(' ').every((word) => all.includes(word))) return null;
+    const all = `${body.textContent ?? ''} ${[...body.querySelectorAll<HTMLInputElement>(BUTTON_INPUT)].map((one) => one.value).join(' ')}`;
+    const known = plainText(all).toLowerCase();
+    if (!wanted.split(' ').every((word) => known.includes(word))) return null;
     const visit = (el: Element): Element | null => {
       if (!textHolds(clean(this.textOf(el)), wanted)) return null;
       for (const child of el.children) {
@@ -141,13 +155,67 @@ export class Screen {
     return visit(body) as HTMLElement | null;
   }
 
-  /** The smallest element whose whole readable text is the label. */
+  /** The smallest elements whose whole readable text is the label. */
+  private labelsOf(label: string): HTMLElement[] {
+    const wanted = labelOf(label);
+    if (!wanted || !this.doc.body) return [];
+    const first = wanted.split(' ')[0] ?? '';
+    const is = (el: Element): boolean => plainText(el.textContent ?? '').includes(first) && labelOf(this.textOf(el)) === wanted;
+    return [...this.doc.body.querySelectorAll<HTMLElement>('*')].filter((el) => is(el) && ![...el.children].some(is));
+  }
+
   findExact(label: string): HTMLElement | null {
-    const wanted = clean(label);
-    if (!wanted || !this.doc.body) return null;
-    const is = (el: Element): boolean => (el.textContent ?? '').includes(wanted.split(' ')[0] ?? '') && clean(this.textOf(el)) === wanted;
-    for (const el of this.doc.body.querySelectorAll<HTMLElement>('*')) if (is(el) && ![...el.children].some(is)) return el;
-    return null;
+    return this.labelsOf(label)[0] ?? null;
+  }
+
+  /**
+   * The label with the value that belongs to it: the last cell of its row, the one cell under it when it heads
+   * a column, what follows it in a list, or else whatever stands with it in the same element. `row` are the
+   * other cells of that row: a value that is only there may belong to another column.
+   */
+  valueOf(label: string): { text: string; row: string[] } | null {
+    const wanted = labelOf(label);
+    let bare: { text: string; row: string[] } | null = null;
+    for (const el of this.labelsOf(label)) {
+      let box: Element = el;
+      // What only wraps the label. A hidden value beside it is still a value that belongs here.
+      while (box.parentElement && box.parentElement !== this.doc.body && labelOf(box.parentElement.textContent ?? '') === wanted) box = box.parentElement;
+      const found = this.besides(box, clean(this.textOf(el)));
+      if (!found) continue;
+      if (labelOf(found.text) !== wanted) return found;
+      bare ??= found;
+    }
+    return bare;
+  }
+
+  private besides(box: Element, label: string): { text: string; row: string[] } | null {
+    const row = box.matches(CELL) ? box.closest(ROW) : null;
+    const after = (stop: string): Element[] => {
+      const out: Element[] = [];
+      for (let next = box.nextElementSibling; next && !next.matches(stop); next = next.nextElementSibling) out.push(next);
+      return out;
+    };
+    if (row) {
+      const heads = row.closest('thead') !== null || (row.children.length > 1 && [...row.children].every((cell) => cell.matches('th, [role=columnheader]')));
+      if (heads) {
+        const at = [...row.children].indexOf(box);
+        const under = [...(row.closest('table, [role=table], [role=grid]')?.querySelectorAll(ROW) ?? [])].filter((one) => one !== row && !one.closest('thead, tfoot'));
+        // With more than one row under it, nobody can say which one is meant.
+        return under.length === 1 ? { text: clean(`${label} ${under[0]?.children[at] ? this.textOf(under[0].children[at]) : ''}`), row: [] } : null;
+      }
+      const cells = after('nothing')
+        .filter((cell) => !cell.querySelector('button, input, select, textarea, [role=button]'))
+        .map((cell) => clean(this.textOf(cell)))
+        .filter((text) => text !== '');
+      return { text: clean(`${label} ${cells.pop() ?? ''}`), row: cells };
+    }
+    if (box.tagName === 'DT') return { text: clean(`${label} ${after('dt').map((one) => this.textOf(one)).join(' ')}`), row: [] };
+    return box.parentElement && { text: clean(this.textOf(box.parentElement)), row: [] };
+  }
+
+  /** Which of the pages inside this page a person can see, by their place among all of them. */
+  frames(): number[] {
+    return [...this.doc.querySelectorAll('iframe, frame')].flatMap((el, at) => (this.boxSeen(el) ? [at] : []));
   }
 
   /** Nothing to read and nothing to look at. */

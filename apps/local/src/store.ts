@@ -1,9 +1,10 @@
+import type { BrowserContext } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import type { RunResult } from '@qa/core';
-import type { SiteData, SiteProject, SiteProjectInfo } from '@qa/explorer';
+import { withSpokenNames, type SiteData, type SiteProject, type SiteProjectInfo } from '@qa/explorer';
 import { readWorkspace } from '@qa/workspace';
 import { EVIDENCE_KEPT, isEvidenceId, type StoredEvidence } from './evidence';
 import { isSafeId } from './guard';
@@ -29,11 +30,48 @@ function readJson<T>(file: string): T | null {
   }
 }
 
+/** What Playwright calls a storage state. */
+export type SignIn = Awaited<ReturnType<BrowserContext['storageState']>>;
+
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+const areTexts = (value: unknown): boolean => Array.isArray(value) && value.every((one) => typeof one === 'string');
+
+/** A project file that can be used. A damaged one must not take the other projects down with it. */
+const isProject = (value: unknown, id: string): value is Project => isObject(value) && value.id === id && typeof value.name === 'string' && typeof value.startPath === 'string' && typeof value.origin === 'string' && URL.canParse(value.origin) && (value.writes === 'ask' || value.writes === 'allow') && typeof value.createdAt === 'number';
+
+/** What exploring drew, whole enough to be worked with. */
+function isSite(value: unknown): value is SiteData {
+  if (!isObject(value) || !isObject(value.profile) || !isObject(value.map) || !Array.isArray(value.findings)) return false;
+  const { pages, macros } = value.profile;
+  const { states, transitions } = value.map;
+  const lists = ['buttons', 'links', 'fields', 'headings', 'messages', 'values', 'texts'];
+  return Array.isArray(pages) && pages.every((page) => isObject(page) && typeof page.id === 'string' && typeof page.route === 'string' && isObject(page.names) && areTexts(page.names.en) && areTexts(page.names.ar)) && Array.isArray(macros)
+    && Array.isArray(states) && states.every((state) => isObject(state) && isObject(state.survey) && lists.every((list) => Array.isArray((state.survey as Record<string, unknown>)[list]))) && Array.isArray(transitions);
+}
+
+/** How long a file that is open elsewhere is waited for. */
+const HELD_MS = 3000;
+
+/**
+ * Windows does not let a file be replaced while another program has it open, if only to read it for a moment (a virus
+ * scanner, a folder that is synchronised, a backup). That moment is waited for; it must not cost a save.
+ */
+function replaceFile(temp: string, file: string): void {
+  for (const end = Date.now() + HELD_MS; ; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20)) {
+    try {
+      renameSync(temp, file);
+      return;
+    } catch (error) {
+      if (!['EPERM', 'EACCES', 'EBUSY'].includes((error as NodeJS.ErrnoException).code ?? '') || Date.now() > end) throw error;
+    }
+  }
+}
+
 /** Writes the whole file or nothing: a crash never leaves half a file behind. */
 function writeJson(file: string, value: unknown): void {
   const temp = `${file}.${process.pid}.tmp`;
   writeFileSync(temp, JSON.stringify(value), { encoding: 'utf8', mode: 0o600 });
-  renameSync(temp, file);
+  replaceFile(temp, file);
 }
 
 export class Store {
@@ -57,7 +95,14 @@ export class Store {
   }
 
   project(id: string): Project | null {
-    return isSafeId(id) ? readJson<Project>(join(this.dir(id), 'project.json')) : null;
+    const found = isSafeId(id) ? readJson<unknown>(join(this.dir(id), 'project.json')) : null;
+    return isProject(found, id) ? found : null;
+  }
+
+  /** Files that are there and cannot be read. They are named, never changed: a project with one of them must not just be missing from the list. */
+  damaged(): Array<{ id: string; file: 'project.json' | 'site.json' }> {
+    const broken = (id: string, file: string, read: unknown): boolean => read === null && existsSync(join(this.dir(id), file));
+    return readdirSync(join(this.root, 'projects')).filter(isSafeId).flatMap((id): Array<{ id: string; file: 'project.json' | 'site.json' }> => (broken(id, 'project.json', this.project(id)) ? [{ id, file: 'project.json' }] : broken(id, 'site.json', this.site(id)) ? [{ id, file: 'site.json' }] : []));
   }
 
   info(id: string): ProjectInfo | null {
@@ -77,7 +122,9 @@ export class Store {
   }
 
   site(id: string): SiteData | null {
-    return readJson<SiteData>(join(this.dir(id), 'site.json'));
+    const found = readJson<unknown>(join(this.dir(id), 'site.json'));
+    // A website explored by an earlier version gets the names people use for its pages here.
+    return isSite(found) ? { ...found, profile: withSpokenNames(found.profile) } : null;
   }
 
   saveSite(id: string, site: SiteData): void {
@@ -126,7 +173,7 @@ export class Store {
     const file = this.workFile(name);
     const temp = `${file}.${process.pid}.tmp`;
     writeFileSync(temp, text, { encoding: 'utf8', mode: 0o600 });
-    renameSync(temp, file);
+    replaceFile(temp, file);
   }
 
   /* ---------- Work done outside the page, waiting to be taken in (see ./inbox) ---------- */
@@ -203,6 +250,14 @@ export class Store {
 
   hasSession(id: string): boolean {
     return existsSync(this.sessionFile(id));
+  }
+
+  /** The sign-in as the browser takes it, and apart from it what a page kept for one tab only (sessionStorage), by address. */
+  session(id: string): { state: SignIn; tabs: Record<string, Record<string, string>> } | null {
+    const found = readJson<unknown>(this.sessionFile(id));
+    if (!isObject(found) || !Array.isArray(found.cookies) || !Array.isArray(found.origins)) return null;
+    const tabs = Object.entries(isObject(found.tabs) ? found.tabs : {}).flatMap(([origin, kept]) => (isObject(kept) ? [[origin, Object.fromEntries(Object.entries(kept).filter((entry): entry is [string, string] => typeof entry[1] === 'string'))] as const] : []));
+    return { state: { cookies: found.cookies, origins: found.origins } as SignIn, tabs: Object.fromEntries(tabs) };
   }
 
   saveSession(id: string, state: unknown): void {

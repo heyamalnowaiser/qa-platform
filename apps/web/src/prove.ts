@@ -1,17 +1,14 @@
 import { sayStep, secretByName } from '@qa/authoring';
 import type { Locale, Step, TestCase } from '@qa/core';
 import { proveTest, runsAtMost, type Proof } from '@qa/proof';
-import { proofLabel, proofState, proofWords, stamp } from '@qa/reports';
+import { engineMessage, proofLabel, proofState, proofWords, stamp } from '@qa/reports';
 import { DomDriver } from '@qa/runner-web';
-import { checksRunning } from './checks';
 import { IframeHost } from './host';
 import { t, type StringKey } from './i18n';
-import { isRunning } from './lab';
 import { localApi, LocalError } from './local';
-import { personaRunning } from './personas';
-import { trialRunning } from './trial';
 import { currentProfile, currentProject, lexiconFor, workspace } from './session';
 import { h } from './ui';
+import { beginWork, endWork, frameGone, onPage, refused } from './work';
 import type { SavedTest } from './workspace';
 
 /**
@@ -23,8 +20,6 @@ import type { SavedTest } from './workspace';
 const state = { running: false, open: '', flash: '' };
 /** Ends the wait for the job in hand at once. What it still does in its frame or browser is thrown away. */
 let stopNow: (() => void) | null = null;
-
-export const proofRunning = (): boolean => state.running;
 
 const PILL = { proven: 'passed', weak: 'failed', 'not-proven': 'inconclusive', none: '', old: 'inconclusive' } as const;
 
@@ -100,10 +95,12 @@ export function proofBox(locale: Locale, base: string, rerender: () => void): Pr
     stage.replaceChildren(frame);
     stage.hidden = false;
     // The user went to another page: the frame is gone, and what comes back says nothing.
-    return proveTest(test, new DomDriver(new IframeHost(frame, base)), { stopped: () => stopped() || !frame.isConnected, onEvent: (event) => {
+    const work = proveTest(test, new DomDriver(new IframeHost(frame, base)), { stopped: () => stopped() || !frame.isConnected, onEvent: (event) => {
       if (event.type === 'first') status.textContent = tr('pfFirst');
       if (event.type === 'fault') status.textContent = tr('pfFault', { n: event.n, of: event.of });
     } });
+    work.catch(() => undefined);
+    return Promise.race([work, frameGone(frame)]);
   };
   const inBrowser = async (projectId: string, test: TestCase, secrets: Record<string, string>): Promise<Proof | null> => {
     let proof: Proof | null = null;
@@ -125,12 +122,9 @@ export function proofBox(locale: Locale, base: string, rerender: () => void): Pr
   };
 
   const start = async (saved: SavedTest, secrets: Record<string, string>): Promise<void> => {
-    if (state.running) return;
-    if (isRunning() || checksRunning() || personaRunning() || trialRunning()) {
-      status.textContent = tr('localBusy');
-      return;
-    }
+    if (refused()) return;
     state.running = true;
+    beginWork('proof');
     state.open = '';
     let stopped = false;
     const early = new Promise<null>((resolve) => {
@@ -155,11 +149,12 @@ export function proofBox(locale: Locale, base: string, rerender: () => void): Pr
       } else state.flash = tr('pfStopped');
     } catch (error) {
       const code = error instanceof LocalError ? error.code : '';
-      state.flash = code === 'busy' ? tr('localBusy') : tr('localProblem', { message: error instanceof Error ? error.message : String(error) });
+      state.flash = code === 'busy' ? tr('localBusy') : tr('localProblem', { message: engineMessage(locale, error instanceof Error ? error.message : String(error)) });
     } finally {
       state.running = false;
+      endWork('proof');
       stopNow = null;
-      if (window.location.hash === '#/library') {
+      if (onPage('library')) {
         rerender();
         document.querySelector<HTMLElement>('#proof-title')?.focus();
       }
@@ -193,7 +188,10 @@ export function proofBox(locale: Locale, base: string, rerender: () => void): Pr
 
   const opened = workspace.test(state.open);
   if (opened) show(opened, false);
-  if (state.running) status.textContent = tr('pfStill');
+  if (state.running) {
+    status.textContent = tr('pfStill');
+    stop.hidden = false;
+  }
 
   return {
     view,

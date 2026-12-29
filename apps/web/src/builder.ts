@@ -26,7 +26,8 @@ export interface BuilderContext {
   say: (step: DraftStep) => string;
   /** `secrets`: the never-kept values of this run, by the step's place in the list (0 first). */
   onRun: (steps: DraftStep[], secrets: Map<number, string>) => void;
-  busy: () => boolean;
+  /** Something is running already, and the user has been told so. */
+  refused: () => boolean;
 }
 
 export interface Builder {
@@ -237,7 +238,7 @@ export function createBuilder(context: BuilderContext): Builder {
       list.append(item);
     });
     if (steps.length === 0) list.append(h('li', { class: 'muted builder-start' }, tr('bNoSteps')));
-    run.disabled = steps.length === 0 || context.busy();
+    run.disabled = steps.length === 0;
     clear.hidden = steps.length === 0;
     kindPick.value = kind;
     fillOptions();
@@ -263,7 +264,7 @@ export function createBuilder(context: BuilderContext): Builder {
     render();
   });
   run.addEventListener('click', () => {
-    if (steps.length === 0 || context.busy()) return;
+    if (steps.length === 0 || context.refused()) return;
     // The steps stay in the builder after a run, so one more can be added and the test run again.
     const secrets = new Map<number, string>();
     steps.forEach((step, index) => {

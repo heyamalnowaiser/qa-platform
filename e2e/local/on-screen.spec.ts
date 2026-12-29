@@ -19,12 +19,17 @@ type Bare = Step extends infer S ? (S extends Step ? Omit<S, 'id' | 'source'> : 
 const see = (text: string): Bare => ({ kind: 'expectVisible', text });
 const no = (text: string): Bare => ({ kind: 'expectHidden', text });
 const press = (name: string): Bare => ({ kind: 'click', target: { name } });
-const total = (number: number): Bare => ({ kind: 'expectValue', label: 'Total', expected: { number } });
+const total = (number: number, unit?: string): Bare => ({ kind: 'expectValue', label: 'Total', expected: { number, ...(unit ? { unit } : {}) } });
+const fill = (name: string, value: string): Bare => ({ kind: 'fill', target: { name }, value });
+/** A page that says what was done on it. */
+const says = (body: string): string => `<p id="o"></p>${body}`;
 
 interface Case {
   html: string;
   steps: Bare[];
   want: Result;
+  /** The exported code has no word for "could not be done": it stops, or says it is not sure. */
+  code?: Result;
   status?: number;
   /** The site sends the browser here instead. */
   sentTo?: string;
@@ -59,6 +64,58 @@ const CASES: Record<string, Case> = {
   'wide-rtl': { html: '<div dir="rtl" style="width:300px;overflow:auto"><p style="width:900px">تم الطلب</p></div>', steps: [see('تم الطلب')], want: 'passed' },
   'gradient-letters': { html: '<h2 style="background:linear-gradient(red,blue);background-clip:text;-webkit-background-clip:text;color:transparent">Order placed</h2>', steps: [see('Order placed')], want: 'passed' },
   'two-parts': { html: '<p>Your <b>cart</b> is empty</p>', steps: [see('Your cart is empty')], want: 'passed' },
+  // A value where a person finds it: in the row of a table, in a list, with words around it.
+  'value-in-row': { html: '<table><tr><td>Total</td><td>2</td><td>105 SAR</td></tr></table>', steps: [total(105, 'SAR')], want: 'passed' },
+  'value-in-row-wrong': { html: '<table><tr><td>Total</td><td>2</td><td>90 SAR</td></tr></table>', steps: [total(105, 'SAR')], want: 'failed' },
+  'value-in-other-column': { html: '<table><tr><td>Total</td><td>105 SAR</td><td>90 SAR</td></tr></table>', steps: [total(105, 'SAR')], want: 'blocked', code: 'inconclusive' },
+  'value-in-row-hidden': { html: '<table><tr><td>Total</td><td style="display:none">105 SAR</td></tr></table>', steps: [total(105)], want: 'failed' },
+  'value-bold-label': { html: '<table><tr><td><b>Total</b></td><td><b>105 SAR</b></td><td><button>Change</button></td></tr></table>', steps: [total(105, 'SAR')], want: 'passed' },
+  'value-under-heading': { html: '<table><thead><tr><th>Item</th><th>Total</th></tr></thead><tbody><tr><td>Coffee</td><td>105 SAR</td></tr></tbody></table>', steps: [total(105)], want: 'passed' },
+  'value-heading-and-row': { html: '<table><thead><tr><th>Item</th><th>Total</th></tr></thead><tbody><tr><td>Coffee</td><td>35</td></tr><tr><td>Tea</td><td>70</td></tr></tbody><tfoot><tr><td>Total</td><td>105</td></tr></tfoot></table>', steps: [total(105)], want: 'passed' },
+  'value-in-list': { html: '<dl><dt>Subtotal</dt><dd>100 SAR</dd><dt>Total</dt><dd>105 SAR</dd></dl>', steps: [total(105, 'SAR')], want: 'passed' },
+  'value-in-list-wrong': { html: '<dl><dt>Total</dt><dd>100 SAR</dd><dt>Shipping</dt><dd>105 SAR</dd></dl>', steps: [total(105, 'SAR')], want: 'failed' },
+  'value-with-vat': { html: '<p><span>Total</span> <span>105 SAR (VAT included)</span></p>', steps: [total(105, 'SAR')], want: 'passed' },
+  'value-with-vat-rate': { html: '<p><span>Total</span> <span>105 SAR (incl. 15% VAT)</span></p>', steps: [total(105, 'SAR')], want: 'passed' },
+  'value-other-unit': { html: '<p><span>Total</span> <span>105 USD</span></p>', steps: [total(105, 'SAR')], want: 'failed' },
+  'value-with-colon': { html: '<p><span>Total:</span> <span>105 SAR</span></p>', steps: [total(105, 'SAR')], want: 'passed' },
+  'value-browser-currency': { html: `<p><span>Total</span> <span>${new Intl.NumberFormat('ar-SA-u-nu-arab', { style: 'currency', currency: 'SAR' }).format(105)}</span></p>`, steps: [total(105, 'SAR')], want: 'passed' },
+  'value-browser-minus': { html: `<p><span>Total</span> <span>${new Intl.NumberFormat('en', { style: 'currency', currency: 'SAR' }).format(-105)}</span></p>`, steps: [total(105)], want: 'failed' },
+  // Text as it reads, not as it is written.
+  'line-break': { html: '<h2>Welcome<br>Sara</h2>', steps: [see('Welcome Sara')], want: 'passed' },
+  'cells-apart': { html: '<table><tr><td>3</td><td>0</td></tr></table>', steps: [see('30')], want: 'failed' },
+  'letters-one-by-one': { html: '<h2><span style="display:inline-block">W</span><span style="display:inline-block">elcome</span></h2>', steps: [see('Welcome')], want: 'passed' },
+  'arabic-digits': { html: '<p>المجموع ١٠٥ ريال</p>', steps: [see('المجموع 105 ريال')], want: 'passed' },
+  'arabic-digits-longer': { html: '<p>المجموع ١٠٥٠ ريال</p>', steps: [see('المجموع 105')], want: 'failed' },
+  'curly-quote': { html: '<p>You’re in</p>', steps: [see("You're in")], want: 'passed' },
+  'curly-quote-hidden': { html: '<p>You’re in</p>', steps: [no("You're in")], want: 'failed' },
+  // A page inside the page is on the screen as well.
+  'in-a-frame': { html: '<iframe srcdoc="<p>Order placed</p>"></iframe>', steps: [see('Order placed')], want: 'passed' },
+  'in-a-hidden-frame': { html: '<iframe style="display:none" srcdoc="<p>Order placed</p>"></iframe><p>Hello</p>', steps: [see('Order placed')], want: 'failed' },
+  'not-in-the-frame': { html: '<iframe srcdoc="<p>Chat with us</p>"></iframe>', steps: [see('Order placed')], want: 'failed' },
+  'error-in-a-frame': { html: '<iframe srcdoc="<p>Payment failed</p>"></iframe>', steps: [no('Payment failed')], want: 'failed' },
+  'in-a-frame-of-another-site': { html: '<iframe id="f"></iframe><script>f.src = location.origin.replace("127.0.0.1", "localhost") + "/good-page"</script>', steps: [see('Orders'), no('Payment failed')], want: 'passed' },
+  'in-a-hidden-frame-of-another-site': { html: '<iframe id="f" style="opacity:0"></iframe><p>Hello</p><script>f.src = location.origin.replace("127.0.0.1", "localhost") + "/good-page"</script>', steps: [see('Orders')], want: 'failed' },
+  // Names.
+  'button-hidden-words': { html: says('<button onclick="o.textContent=\'Done\'">Log in<span hidden>Please wait</span></button>'), steps: [press('Log in'), see('Done')], want: 'passed' },
+  'button-picture': { html: says('<button onclick="o.textContent=\'Done\'"><img alt="cart" src="data:,">Buy</button>'), steps: [press('Buy'), see('Done')], want: 'passed' },
+  'button-svg-title': { html: says('<button onclick="o.textContent=\'Done\'"><svg width="20" height="20"><title>Search</title><rect width="20" height="20"/></svg></button>'), steps: [press('Search'), see('Done')], want: 'passed' },
+  'button-icon-font': { html: says('<style>.material-icons{font-family:"Material Icons"} .x::before{content:"\\e001"}</style><button class="x" onclick="o.textContent=\'Done\'"><i class="material-icons">shopping_cart</i> Cart</button>'), steps: [press('Cart'), see('Done')], want: 'passed' },
+  'button-two-lines': { html: says('<button onclick="o.textContent=\'Done\'"><div>Add</div><div>to cart</div></button>'), steps: [press('Add to cart'), see('Done')], want: 'passed' },
+  'button-twice': { html: says('<div style="display:none"><button>Save</button></div><button onclick="o.textContent=\'Done\'">Save</button><button aria-hidden="true">Save</button><button>Save</button>'), steps: [press('Save'), see('Done')], want: 'passed' },
+  'summary': { html: '<details><summary>More</summary><p>Order placed</p></details>', steps: [press('More'), see('Order placed')], want: 'passed' },
+  'field-labelled-by': { html: says('<span id="n">Email</span><input aria-labelledby="n" oninput="o.textContent=\'Hi \'+value">'), steps: [fill('Email', 'sara'), see('Hi sara')], want: 'passed' },
+  'fields-same-name': { html: says('<div style="display:none"><label>Email <input></label></div><button aria-label="Email">@</button><label>Email <input oninput="o.textContent=\'Hi \'+value"></label><label>Email <input></label>'), steps: [fill('Email', 'sara'), see('Hi sara')], want: 'passed' },
+  'fields-same-hint': { html: says('<input placeholder="Email" oninput="o.textContent=\'Hi \'+value"><input placeholder="Email">'), steps: [fill('Email', 'sara'), see('Hi sara')], want: 'passed' },
+  'list-by-label': { html: says('<label>City <select onchange="o.textContent=\'In \'+value"><option value="">-</option><option value="r">Riyadh</option><option value="j">Jeddah</option></select></label>'), steps: [fill('City', 'Jeddah'), see('In j')], want: 'passed' },
+  'list-by-value': { html: says('<label for="c">City</label><select id="c" onchange="o.textContent=\'In \'+value"><option value="r">Riyadh</option><option value="j">Jeddah</option></select>'), steps: [fill('City', 'j'), see('In j')], want: 'passed' },
+  'list-without-it': { html: says('<label for="c">City</label><select id="c"><option value="r">Riyadh</option></select>'), steps: [fill('City', 'Paris')], want: 'blocked', code: 'failed' },
+  'box-drawn': { html: says('<style>input{position:absolute;opacity:0;width:0;height:0}i{display:inline-block;width:16px;height:16px;border:1px solid}</style><label><input type="checkbox" onchange="o.textContent=checked?\'Agreed\':\'Not agreed\'"><i></i>I agree to the <a href="/good-page">terms of the shop</a></label>'), steps: [press('I agree to the terms of the shop'), see('Agreed')], want: 'passed' },
+  'box-not-drawn': { html: says('<input id="b" type="checkbox" style="display:none" onchange="o.textContent=checked?\'Agreed\':\'Not agreed\'"><label for="b">I agree</label>'), steps: [press('I agree'), see('Agreed')], want: 'passed' },
+  // What a press does without a change on the page.
+  'box-ticked': { html: `${TOTAL}<label><input type="checkbox"> Gift</label>`, steps: [press('Gift'), total(105)], want: 'passed' },
+  'copy': { html: `${TOTAL}<button onclick="navigator.clipboard.writeText('SAVE10').catch(() => {})">Copy</button>`, steps: [press('Copy'), total(105)], want: 'passed' },
+  'dead-after-typing': { html: `${TOTAL}<label>Coupon <input></label>${DEAD}`, steps: [fill('Coupon', 'x'), press('Apply coupon'), total(105)], want: 'inconclusive' },
+  'new-tab': { html: '<a href="/good-page" target="_blank">Orders page</a>', steps: [press('Orders page'), see('Orders'), no('Orders page')], want: 'passed' },
   // Numbers.
   'longer-number': { html: '<p>Total 1050 SAR</p>', steps: [see('Total 105')], want: 'failed' },
   'decimals': { html: '<p>Total 105.50 SAR</p>', steps: [see('Total 105')], want: 'failed' },
@@ -118,9 +175,12 @@ const all = async <T>(names: string[], work: (name: string) => Promise<T>): Prom
   return out;
 };
 
-test('the engine and the exported code read a page as a person does, and give the same answer', async ({ browser }, info) => {
+// Each case is a run of its own, twice, so they are asked in parts.
+const PARTS = 4;
+for (let part = 0; part < PARTS; part++) test(`the engine and the exported code read a page as a person does, and give the same answer (part ${part + 1} of ${PARTS})`, async ({ browser }, info) => {
+  const cases = Object.entries(CASES).filter((_, at) => at % PARTS === part);
   test.skip(info.project.name !== 'desktop', 'the engine has one browser size of its own');
-  const engine = await all(Object.keys(CASES), async (name): Promise<RunResult> => {
+  const engine = await all(cases.map(([name]) => name), async (name): Promise<RunResult> => {
     const driver = new PlaywrightDriver({ baseUrl: origin, agentSource: AGENT, newContext: () => browser.newContext(), writes: 'allow', timeoutMs: 1500, screenshots: false });
     try {
       return await runTest(testOf(name, CASES[name]!.steps), driver);
@@ -129,7 +189,7 @@ test('the engine and the exported code read a page as a person does, and give th
     }
   });
 
-  const dir = resolve(ROOT, 'e2e/.results/on-screen');
+  const dir = resolve(ROOT, `e2e/.results/on-screen-${part + 1}`);
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   for (const [name, run] of engine) writeFileSync(resolve(dir, `${name}.spec.ts`), generatePlaywright(testOf(name, CASES[name]!.steps), run).code);
@@ -139,9 +199,9 @@ test('the engine and the exported code read a page as a person does, and give th
   const report = JSON.parse(readFileSync(resolve(dir, 'report.json'), 'utf8')) as { suites: Array<{ file: string; specs: Array<{ tests: Array<{ status: string }> }> }> };
   const code = new Map(report.suites.map((suite) => [suite.file.replace(/\.spec\.ts$/, ''), { expected: 'passed', unexpected: 'failed', skipped: 'inconclusive' }[suite.specs[0]?.tests[0]?.status ?? '']]));
 
-  const told = Object.keys(CASES).map((name) => `${name}: engine ${engine.get(name)?.verdict.result}, code ${code.get(name)}`);
-  expect(told).toEqual(Object.entries(CASES).map(([name, one]) => `${name}: engine ${one.want}, code ${one.want}`));
-  expect(engine.get('error-page')?.verdict).toMatchObject({ reason: 'page-in-doubt', cause: null });
+  const told = cases.map(([name]) => `${name}: engine ${engine.get(name)?.verdict.result}, code ${code.get(name)}`);
+  expect(told).toEqual(cases.map(([name, one]) => `${name}: engine ${one.want}, code ${one.code ?? one.want}`));
+  if (engine.has('error-page')) expect(engine.get('error-page')?.verdict).toMatchObject({ reason: 'page-in-doubt', cause: null });
 });
 
 test('an order is never sent a second time to look at a failure again', async ({ browser }, info) => {

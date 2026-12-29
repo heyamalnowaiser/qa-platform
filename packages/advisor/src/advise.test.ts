@@ -145,3 +145,17 @@ it('a difference between the languages asks for a look, until the steps change; 
   expect(codes(advise(work({ tests: [twins(differs)] })), 'review')).toEqual(['twin-differs']);
   expect(advise(work({ tests: [twins({ ...differs, steps: 'other' })] })).answer).toBe('go');
 });
+
+describe('the links check of a page without links', () => {
+  const none: CheckResult = { ...check('inconclusive'), id: 'c2', kind: 'links', why: { code: 'why-nothing', params: {} } };
+  const codes = (checks: CheckResult[]): string[] => {
+    const said = adviseRelease(work({ checks }), APP, NOW);
+    return [...said.untested, ...said.found].map((one) => one.code);
+  };
+  it('speaks neither for a release nor against it', () => {
+    expect(codes([check('passed'), none])).toEqual(codes([check('passed')]));
+    // It is no page check either: with nothing else, none was made.
+    expect(codes([none])).toEqual(codes([]));
+    expect(codes([check('passed'), { ...none, limits: [{ code: 'limit-links-skipped', params: { n: '2' } }] }])).toContain('page-check-open');
+  });
+});

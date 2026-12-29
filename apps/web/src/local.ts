@@ -22,6 +22,8 @@ export const isLocal = TOKEN !== null;
 
 export interface LocalState {
   projects: SiteProjectInfo[];
+  /** Files of a website that are there and cannot be read. */
+  damaged: Array<{ id: string; file: 'project.json' | 'site.json' }>;
   busy: 'explore' | 'run' | 'login' | 'check' | 'prove' | 'persona' | 'failures' | 'twins' | null;
   demoWorkspace: string | null;
   demoRevision: string;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { TestCase } from '@qa/core';
+import type { ResolvedLocator, RunResult, TestCase } from '@qa/core';
 import { parsePlaywright } from './parse';
 import { generatePlaywright } from './playwright';
 
@@ -59,5 +59,35 @@ describe('parsePlaywright (code back to steps)', () => {
     const parsed = parsePlaywright(edited, test, code);
     expect(parsed.problems.map((p) => p.text)).toEqual(["import fs from 'node:fs';"]);
     expect(parsed.steps[1]).toMatchObject({ kind: 'fill', value: "it's" });
+  });
+});
+
+describe('choices, drawn boxes and twins', () => {
+  const steps: TestCase['steps'] = [
+    { id: 's1', kind: 'fill', source: 'choose', target: { name: 'City' }, value: 'Riyadh' },
+    { id: 's2', kind: 'click', source: 'tick', target: { name: 'I agree' } },
+    { id: 's3', kind: 'fill', source: 'type', target: { name: 'Email' }, value: 'a' },
+  ];
+  const locators: ResolvedLocator[] = [
+    { strategy: 'role', role: 'combobox', name: 'City', exact: true },
+    { strategy: 'label', label: 'I agree', exact: true },
+    { strategy: 'label', label: 'Email', exact: true, nth: 1 },
+  ];
+  const run: RunResult = {
+    testId: 't', driver: 'in-page', startedAt: 0, finishedAt: 1,
+    attempts: [{ number: 1, outcome: { result: 'passed', reason: 'all-checks-held' }, steps: steps.map((step, index) => ({ stepId: step.id, index, kind: step.kind, status: 'ok', note: { code: 'x', params: {} }, startedAt: 0, durationMs: 1, locator: locators[index]!, evidence: { takenAt: 0, url: '', title: '', visibleText: '' } })) }],
+    verdict: { result: 'passed', reason: 'all-checks-held', cause: null, expectations: [], citedAttempt: 1, attempts: 1 },
+  };
+
+  it('are written as Playwright does them, and read back when edited', () => {
+    const list = { ...test, steps };
+    const written = generatePlaywright(list, run).code;
+    expect(written).toContain("await page.getByRole('combobox', { name: 'City', exact: true }).selectOption('Riyadh');");
+    expect(written).toContain("await page.getByLabel('I agree', { exact: true }).dispatchEvent('click');");
+    expect(written).toContain("await page.getByLabel('Email', { exact: true }).nth(1).fill('a');");
+    const edited = written.replace("selectOption('Riyadh')", "selectOption('Jeddah')").replace("'I agree'", "'I accept'").replace("fill('a')", "fill('b')");
+    const parsed = parsePlaywright(edited, list, written);
+    expect(parsed.problems).toEqual([]);
+    expect(parsed.steps).toEqual([{ kind: 'fill', name: 'City', value: 'Jeddah' }, { kind: 'click', name: 'I accept' }, { kind: 'fill', name: 'Email', value: 'b' }]);
   });
 });

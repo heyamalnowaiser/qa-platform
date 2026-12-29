@@ -14,7 +14,7 @@ import { checkTest, type Engine, type Send } from './engine';
 import { isRelativePath } from './guard';
 import { putAway, readWork } from './inbox';
 import { evidenceOf } from './evidence';
-import { hideEverywhere, runSecrets } from './secrets';
+import { hideEverywhere, runSecrets, secretsFor } from './secrets';
 import type { Project, ProjectInfo, Store } from './store';
 
 /**
@@ -46,7 +46,7 @@ export type Said =
 /** A refusal with a code the caller words. */
 export class DeskError extends Error {
   constructor(
-    readonly code: 'no-project' | 'many-projects' | 'no-test' | 'many-tests' | 'bad-test' | 'needs-secret' | 'bad-path' | 'action-path' | 'unreadable' | 'stopped' | 'failed',
+    readonly code: 'no-project' | 'many-projects' | 'no-test' | 'many-tests' | 'bad-test' | 'needs-secret' | 'shared-secret' | 'bad-path' | 'action-path' | 'unreadable' | 'stopped' | 'failed',
     readonly detail = '',
   ) {
     super(detail ? `${code}: ${detail}` : code);
@@ -175,9 +175,16 @@ export class Desk {
     return hideSecrets(asked ? sayStep(about.profile, test.locale, step, true) : tellStep(about, test, step, run), [...values]);
   }
 
-  async runSaved(project: Project, wanted: string, secrets: Readonly<Record<string, string>> = {}, onStep?: (line: string, status: string) => void): Promise<Ran> {
+  /** The values of a saved test out of what the caller has. `together`: the tests that run with it, so that no value goes to the wrong one. */
+  private valuesOf(project: Project, saved: SavedTest, secrets: Readonly<Record<string, string>>, together: readonly string[] = []): Record<string, string> {
+    const { values, unsure } = secretsFor(saved.test, this.work(project).tests.filter((one) => together.includes(one.id)).map((one) => one.test), secrets);
+    if (unsure.length > 0) throw new DeskError('shared-secret', unsure.join(', '));
+    return values;
+  }
+
+  async runSaved(project: Project, wanted: string, secrets: Readonly<Record<string, string>> = {}, onStep?: (line: string, status: string) => void, together: readonly string[] = []): Promise<Ran> {
     const saved = this.savedTest(project, wanted);
-    const { test, run, values } = await this.execute(project, saved.test, secrets, onStep);
+    const { test, run, values } = await this.execute(project, saved.test, this.valuesOf(project, saved, secrets, together), onStep);
     const { about } = this.about(project);
     const issue = failureIssue(about, test, run, saved);
     const summary = summariseRun(test, run, 0, saved.fromBug);
@@ -191,7 +198,7 @@ export class Desk {
     const out: Awaited<ReturnType<Desk['runFor']>> = { ran: [], skipped: [] };
     for (const id of ids) {
       try {
-        const ran = await this.runSaved(project, id, secrets);
+        const ran = await this.runSaved(project, id, secrets, undefined, ids);
         const evidence = evidenceOf(ran, Date.now());
         this.store.saveEvidence(project.id, evidence);
         out.ran.push({ ran, evidence: evidence.id });
@@ -247,8 +254,9 @@ export class Desk {
     const { about } = this.about(project);
     const test = checkTest(saved.test, project);
     if (!test || test.steps.length === 0) throw new DeskError('bad-test');
-    const values = runSecrets(secrets, test.steps);
-    if (!values.ok) throw new DeskError('needs-secret', test.steps.filter((step) => step.kind === 'fill' && step.secret === 'ask' && !(step.id in secrets)).map((step) => step.id).join(', '));
+    const given = this.valuesOf(project, saved, secrets);
+    const values = runSecrets(given, test.steps);
+    if (!values.ok) throw new DeskError('needs-secret', test.steps.filter((step) => step.kind === 'fill' && step.secret === 'ask' && !(step.id in given)).map((step) => step.id).join(', '));
     const report = await this.ask(
       (send) => work(test, send, values.values),
       (event) => (event.type === 'done' ? (event.report as T) : undefined),

@@ -64,6 +64,7 @@ const HELP = `QA Platform, command line
   <project> is an id from "projects", or a part of it that only one has.
   --lang ar                      answers in Arabic
   A test that asks for a password reads it from QA_SECRET_<STEP>, for example QA_SECRET_S3.
+  When several tests run together, name the test as well: QA_SECRET_<TEST>_<STEP>, for example QA_SECRET_T_1A2B3C_S3.
   A step that would send or change data on a real site is never done from here.`;
 
 const OPTIONS = { project: { type: 'string' }, lang: { type: 'string' }, as: { type: 'string' }, expected: { type: 'string' }, version: { type: 'string' }, yes: { type: 'boolean' }, save: { type: 'boolean' }, kinds: { type: 'string' }, phone: { type: 'boolean' }, status: { type: 'string' }, contains: { type: 'string' }, field: { type: 'string' }, equals: { type: 'string' }, out: { type: 'string' }, table: { type: 'string' }, pages: { type: 'string' }, help: { type: 'boolean', short: 'h' } } as const;
@@ -87,6 +88,7 @@ const REFUSED: Record<DeskError['code'], string> = {
   'many-tests': 'More than one test fits: {x}',
   'bad-test': 'This test cannot run on a website (it has no steps, or a step only a phone knows).',
   'needs-secret': 'The test asks for a value that is never saved. Put it in the environment for these steps: {x} (for example QA_SECRET_S3), or run the test in the app.',
+  'shared-secret': 'More than one of these tests asks for a value at the same step, and one of them may mean a wrong password on purpose. Name the value of this test: {x}',
   'bad-path': '"{x}" is not a path on this website.',
   'action-path': 'Opening "{x}" does something on the site (it signs out, deletes or adds), and this site is for reading only.',
   unreadable: 'The saved work of "{x}" is there but cannot be read, whole or in part, so nothing is answered from it. The file was not changed. Open the project in the app: it says what is missing and what can be done.',
@@ -122,11 +124,12 @@ async function main(): Promise<number> {
     if (command === 'projects') {
       const all = desk.projects();
       print(...(all.length === 0 ? ['No website has been added yet. Add one: npm run qa -- add <address>'] : all.map((one) => `${one.id}  ${one.origin}${one.startPath}  ${one.explored ? `${one.pages} page(s)` : 'not explored'}`)));
+      for (const one of desk.store.damaged()) aside(one.file === 'project.json' ? `  "${one.id}" is not in the list: its file project.json cannot be read. Nothing was changed.` : `  "${one.id}" counts as not explored: its file site.json cannot be read. Explore it again.`);
       return 0;
     }
     if (command === 'add') {
       const made = projectFrom(wanted, -1);
-      if (typeof made === 'string') throw new Usage('That is not a web address.');
+      if (typeof made === 'string') throw new Usage(made === 'long-address' ? 'That address is too long. A path of at most 300 characters can be opened by a test.' : 'That is not a web address.');
       if (!desk.store.project(made.id)) desk.store.saveProject(made);
       print(`${made.id}  ${made.origin}${made.startPath}`, made.writes === 'allow' ? 'On this computer: tests may press and type freely.' : 'A real site: reading only. A step that would send or change data is held.');
       return 0;
@@ -182,7 +185,7 @@ async function main(): Promise<number> {
       let skipped = false;
       for (const id of ids) {
         try {
-          const ran = await desk.runSaved(project, id, secretsFromEnv(), step);
+          const ran = await desk.runSaved(project, id, secretsFromEnv(), step, ids);
           // A report that did not reproduce is no pass.
           results.push(ran.bug === 'not-reproduced' ? 'inconclusive' : ran.run.verdict.result);
           print(`== ${ran.test.id}`, ...bugLines(locale, ran.bug), ...verdictLines(locale, ran.run), ...evidenceLines(locale, ran), word(locale, 'kept'), '');

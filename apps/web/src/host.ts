@@ -20,7 +20,15 @@ export class IframeHost implements PageHost {
     private readonly loadTimeoutMs = 10_000,
   ) {}
 
+  private closed = false;
+
+  /** The run in this frame was stopped: whatever is still on its way through this host ends at its next look. */
+  close(): void {
+    this.closed = true;
+  }
+
   private url(path: string): URL {
+    if (this.closed) throw new Error('Stopped');
     return demoAddress(this.siteBase, path);
   }
 
@@ -87,6 +95,7 @@ export class IframeHost implements PageHost {
   }
 
   document(): Document {
+    if (this.closed) throw new Error('Stopped');
     const doc = this.frame.contentDocument;
     if (!doc) throw new Error('The page under test is not reachable');
     return doc;

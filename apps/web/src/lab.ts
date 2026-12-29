@@ -2,7 +2,7 @@ import { diffLines, DUMMY_SECRET, exportable, failureIssue, issueOf, keptValues,
 import { generatePlaywright, parsePlaywright } from '@qa/codegen';
 import { pagePath, runTest, type AppProfile, type Locale, type RunResult, type Step, type StepRecord, type StepStatus, type TestCase } from '@qa/core';
 import { DEFAULT_LIMITS, explore, type ExploreOptions } from '@qa/explorer';
-import { buildTestCase, closestChoices, stepSignature, testFromSteps, understand, type Choice, type ChoiceKind, type DraftStep, type Part, type QuestionOption, type Understanding } from '@qa/language';
+import { buildTestCase, closestChoices, saysNot, stepSignature, testFromSteps, understand, type Choice, type ChoiceKind, type DraftStep, type Part, type QuestionOption, type Understanding } from '@qa/language';
 import { lookFor } from '@qa/situations';
 import { DomDriver, HealingDriver, type Heal, type HealStop } from '@qa/runner-web';
 import { scenariosFor as scenariosForTopic, type Scenario, type ScenarioCategory } from '@qa/scenarios';
@@ -17,8 +17,10 @@ import { picturesView } from './pictures';
 import { stepsMark } from '@qa/proof';
 import { createBugReader, resetBugReader } from './from-bug';
 import { healReview } from './heals';
+import { sentenceLocale } from './sentence';
 import { h } from './ui';
-import { bugAnswerLabel, bugAnswerWhy, BUG_TONE } from '@qa/reports';
+import { beginWork, endWork, refused } from './work';
+import { bugAnswerLabel, bugAnswerWhy, BUG_TONE, engineMessage } from '@qa/reports';
 import { codeWithoutSecrets, savedBugAnswer, standingOf, type BugAnswer, type Issue, type Severity } from './workspace';
 
 type Tab = 'scenarios' | 'steps' | 'code' | 'evidence' | 'issues';
@@ -103,6 +105,12 @@ const state = {
   selected: null as { attempt: number; stepId: string } | null,
   draft: '',
   running: false,
+  /** Ends the run in hand; set while one can be stopped. */
+  stop: null as (() => void) | null,
+  /** The user stopped a run: the rest of its list does not start either. */
+  halted: false,
+  /** A list of tests is being run, and more of them may follow the one in hand. */
+  list: false,
   exploring: null as { actions: number; states: number; last: string; stop: boolean } | null,
   category: 'all' as ScenarioCategory | 'all',
   showRejected: false,
@@ -132,8 +140,6 @@ export function resetLab(): void {
   resetBugReader();
 }
 
-export const isRunning = (): boolean => state.running;
-
 /** Lets other pages (Library, Home) start work in the Lab. Set each time the Lab is built. */
 export const labApi: { runTests: (tests: TestCase[]) => Promise<void>; submit: (text: string) => Promise<void>; showIssues: () => void } = {
   runTests: async () => undefined,
@@ -162,6 +168,10 @@ function shortHash(text: string): string {
 
 const progressOf = (p: { actions: number; states: number; last: string }): Params => ({ actions: p.actions, states: p.states, last: p.last });
 const stepsKey = (steps: ReadonlyArray<DraftStep | Step>): string => steps.map((s) => stepSignature(s)).join('>');
+/** How long a stopped browser of the local engine may take to say what it has; then nobody waits for it any more. */
+const STOP_GRACE_MS = 1500;
+/** Exploring still hands over the pages it has read. */
+const EXPLORE_GRACE_MS = 5000;
 /** Set when a website was just added: the Lab that is built next explores it straight away, this many pages. */
 let pendingExplore = 0;
 
@@ -178,11 +188,14 @@ export function createLab(options: LabOptions): HTMLElement {
   let profile: AppProfile = currentProfile();
   /** Set when the app under test is a real website (local app only); the demo apps run inside this page instead. */
   const site = currentProject();
-  const context = (): Parameters<typeof understand>[1] => {
-    const lexicon = lexiconFor(profile, locale);
-    return { profile, locale, glossary: workspace.value.glossary, ...(lexicon ? { lexicon } : {}) };
+  const context = (written: Locale = locale): Parameters<typeof understand>[1] => {
+    const lexicon = lexiconFor(profile, written);
+    return { profile, locale: written, glossary: workspace.value.glossary, ...(lexicon ? { lexicon } : {}) };
   };
-  const isSecret = (field: string): boolean => secretByName(lexiconFor(profile, locale))(field);
+  /** The demo apps exist in both languages, and the words of a sentence are the words of one of them. A website has one language of its own. */
+  const writtenIn = (text: string): Locale => (site ? locale : sentenceLocale(text, locale));
+  /** In either language: a test may be written in the other one. */
+  const isSecret = (field: string): boolean => (['en', 'ar'] as const).some((one) => secretByName(lexiconFor(profile, one))(field));
   /** Read at each use: the app under test can change while the Lab is open. */
   const about = (): About => ({ profile, isSecret });
   const say = (step: Step | DraftStep, forLocale: Locale = locale): string => sayStep(profile, forLocale, { id: '', ...step } as Step, step.kind === 'fill' && (step.secret !== undefined || isSecret(step.target.name)));
@@ -243,6 +256,9 @@ export function createLab(options: LabOptions): HTMLElement {
   input.addEventListener('input', () => {
     state.draft = input.value;
   });
+  /** Beside the box, whichever way the test was made or started. */
+  const stopButton = h('button', { type: 'button', class: 'secondary', hidden: true, 'data-testid': 'lab-stop' }, tr('labStop'));
+  stopButton.addEventListener('click', () => state.stop?.());
   const runButton = h('button', { type: 'submit', class: 'primary', 'data-testid': 'run-button' }, tr('run'));
 
   const bubble = (who: 'user' | 'assistant', ...children: Array<Node | string | null>): HTMLElement =>
@@ -251,7 +267,7 @@ export function createLab(options: LabOptions): HTMLElement {
   const button = (label: string, cls: string, onClick: () => void, attrs: Record<string, string> = {}): HTMLButtonElement => {
     const node = h('button', { type: 'button', class: cls, ...attrs }, label);
     node.addEventListener('click', () => {
-      if (state.running) return;
+      if (refused()) return;
       onClick();
     });
     return node;
@@ -294,19 +310,28 @@ export function createLab(options: LabOptions): HTMLElement {
   const CHOICE_KINDS: Partial<Record<string, ChoiceKind[]>> = { 'which-button': ['button'], 'which-field': ['field'], 'which-text': ['text'], 'which-label': ['text'], 'which-page': ['page'] };
   const CHOICE_STEP: Record<ChoiceKind, BuilderKind> = { button: 'click', field: 'fill', page: 'open', text: 'see' };
   const closestBox = (card: Card, asked: Extract<Part, { status: 'question' }>): HTMLElement | null => {
-    const lexicon = lexiconFor(profile, locale);
+    const written = card.u.locale;
+    const lexicon = lexiconFor(profile, written);
     if (!lexicon) return null;
-    const kinds = CHOICE_KINDS[asked.question.code];
-    const found = closestChoices(asked.question.term || asked.source, { profile, lexicon, locale, ...(kinds ? { kinds } : {}) });
+    // "The cart is not empty": only a text can be said to be absent, and picking one must not turn the sentence round.
+    const absent = saysNot(asked.source);
+    const kinds = absent ? (['text'] as ChoiceKind[]) : CHOICE_KINDS[asked.question.code];
+    if (absent && !(CHOICE_KINDS[asked.question.code] ?? ['text']).includes('text')) return null;
+    const found = closestChoices(asked.question.term || asked.source, { profile, lexicon, locale: written, ...(kinds ? { kinds } : {}) }).filter((choice) => written === locale || choice.kind !== 'field');
     if (found.length === 0) return null;
     const chips = h('div', { class: 'chips', 'data-testid': 'closest' });
     const pick = (choice: Choice) => (): void => {
+      // The lists of the builder are in the language of the interface. A sentence in the other one is completed in its own words.
+      if (written !== locale) {
+        const step: DraftStep = choice.kind === 'button' ? { kind: 'click', source: '', target: { name: choice.name } } : choice.kind === 'page' ? { kind: 'open', source: '', pageId: choice.pageId ?? '', path: '' } : { kind: absent ? 'expectHidden' : 'expectVisible', source: '', text: choice.name };
+        return answer(card, asked, { label: choice.name, rewritePart: say(step, written) });
+      }
       card.done = true;
       // What was understood is kept as steps; the choice is offered as the next step, ready to add.
       const kept = card.u.parts.flatMap((part) => (part.status === 'ok' ? part.steps : []));
       state.mode = 'pick';
       renderComposer();
-      builder.load(kept, { kind: CHOICE_STEP[choice.kind], name: choice.pageId ?? choice.name });
+      builder.load(kept, { kind: absent ? 'nosee' : CHOICE_STEP[choice.kind], name: choice.pageId ?? choice.name });
       renderChat();
       builder.element.scrollIntoView({ block: 'nearest' });
     };
@@ -322,6 +347,7 @@ export function createLab(options: LabOptions): HTMLElement {
     box.setAttribute('data-ready', String(u.ready));
     const ok = u.parts.filter((p): p is Extract<Part, { status: 'ok' }> => p.status === 'ok');
     const asked = u.parts.find((p): p is Extract<Part, { status: 'question' }> => p.status === 'question');
+    if (u.locale !== locale && !site) box.append(h('p', { class: 'match inferred', 'data-testid': 'sentence-language' }, tr('sentenceIn')));
     if (ok.length > 0) box.append(h('p', {}, h('strong', {}, asked ? tr('keptParts') : tr('understoodTitle'))), ...ok.map(partBlock));
     if (u.skipped?.length) box.append(h('p', { class: 'match inferred', dir: 'auto', 'data-testid': 'skipped-note' }, tr('noteSkipped', { flows: u.skipped.map(flowName).join(locale === 'ar' ? '، ' : ', ') })));
     if (asked) {
@@ -495,7 +521,7 @@ export function createLab(options: LabOptions): HTMLElement {
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       const text = expected.value.trim();
-      if (text && !state.running) withCheck(text);
+      if (text && !refused()) withCheck(text);
     });
     box.append(form);
     return box;
@@ -692,7 +718,7 @@ export function createLab(options: LabOptions): HTMLElement {
       const stop = h('button', { type: 'button', class: 'ghost', 'data-testid': 'explore-stop' }, tr('exploreStop'));
       stop.addEventListener('click', () => {
         if (state.exploring) state.exploring.stop = true;
-        if (site) void localApi.stop().catch(() => undefined);
+        state.stop?.();
       });
       nodes.push(bubble('assistant', h('p', { 'data-testid': 'explore-progress' }, tr('exploreRunning', progressOf(state.exploring))), stop));
     }
@@ -1083,7 +1109,7 @@ export function createLab(options: LabOptions): HTMLElement {
   /* ---------- Issues ---------- */
   /** Runs an issue's steps again. Steps written without a secret value cannot run as they stand: the test itself is run, or the words wait in the box for the value. */
   const runIssue = (issue: Issue): void => {
-    if (!linesHideValue(issue.steps)) return void submit(issue.steps.join('\n'));
+    if (!linesHideValue(issue.steps)) return void submit(issue.steps.join('\n'), site ? locale : issue.locale);
     const known = state.messages.flatMap((message) => ('test' in message && message.test && issue.testIds.includes(message.test.id) ? [message.test] : [])).at(-1) ?? issue.testIds.map((id) => workspace.test(id)?.test).find((test) => test !== undefined);
     if (known) return void runTestCase(known, false);
     input.value = issue.steps.join('\n');
@@ -1099,7 +1125,7 @@ export function createLab(options: LabOptions): HTMLElement {
       const steps = h('ol', { class: 'mini-steps' });
       for (const step of issue.steps) steps.append(h('li', { dir: 'auto' }, step));
       const actions = h('div', { class: 'chips' });
-      if (issue.steps.length > 0 && issue.locale === locale && issue.kind !== 'manual' && issue.kind !== 'page-check' && issue.kind !== 'report') actions.append(button(tr('isRerun'), 'secondary', () => runIssue(issue), { 'data-testid': 'issue-rerun' }));
+      if (issue.steps.length > 0 && (issue.locale === locale || !site) && issue.kind !== 'manual' && issue.kind !== 'page-check' && issue.kind !== 'report') actions.append(button(tr('isRerun'), 'secondary', () => runIssue(issue), { 'data-testid': 'issue-rerun' }));
       // The test that guards this issue, or the way to make one. A page check has no steps to repeat.
       const guards = workspace.value.tests.filter((one) => one.fromBug?.issueId === issue.id);
       if (guards.length === 0 && issue.steps.length > 0 && issue.kind !== 'page-check') {
@@ -1161,11 +1187,48 @@ export function createLab(options: LabOptions): HTMLElement {
   /* ---------- Running ---------- */
   const setBusy = (busy: boolean): void => {
     state.running = busy;
+    if (busy) beginWork('lab');
+    else endWork('lab');
+    const onStop = document.activeElement === stopButton;
+    // Exploring has its own Stop, beside what it says about itself.
+    stopButton.hidden = !(busy || (state.list && !state.halted)) || state.exploring !== null;
     runButton.disabled = busy;
     runButton.textContent = busy ? tr('running') : tr('run');
     options.onBusy(busy);
     renderQuick();
+    // The button that had the focus is gone.
+    if (onStop && stopButton.hidden) (state.mode === 'write' ? runButton : state.mode === 'pick' ? modePick : modeBug).focus();
   };
+
+  /**
+   * Does the work until it is done or the user stops it. After a stop nobody waits for it for long, and what it
+   * still brings is thrown away; only exploring may hand over what it has (`part`).
+   */
+  async function untilStopped<T>(work: (stopped: () => boolean) => Promise<T>, graceMs: number, part = false): Promise<T> {
+    let stopped = false;
+    const over = new Promise<never>((_resolve, reject) => {
+      state.stop = () => {
+        if (stopped) return;
+        stopped = true;
+        state.halted = true;
+        if (site) void localApi.stop().catch(() => undefined);
+        window.setTimeout(() => reject(new LocalError('stopped')), graceMs);
+      };
+    });
+    over.catch(() => undefined);
+    try {
+      const going = work(() => stopped);
+      going.catch(() => undefined);
+      const found = await Promise.race([going, over]).catch((error: unknown) => {
+        // A browser that is closed under a run complains. That is the stop, not a problem of its own.
+        throw stopped ? new LocalError('stopped') : error;
+      });
+      if (stopped && !part) throw new LocalError('stopped');
+      return found;
+    } finally {
+      state.stop = null;
+    }
+  }
 
   /** What the screen showed at the failed check, as short lines: enough to recognise it, not the whole page. */
 
@@ -1183,11 +1246,12 @@ export function createLab(options: LabOptions): HTMLElement {
   };
 
   /** A real website: the local engine runs the same test model in a real browser and sends back every step as it happens. */
-  async function executeOnSite(projectId: string, test: TestCase, live: boolean, healing: boolean): Promise<{ run: RunResult; heals: Heal[]; stops: HealStop[] }> {
+  async function executeOnSite(projectId: string, test: TestCase, live: boolean, healing: boolean, stopped: () => boolean): Promise<{ run: RunResult; heals: Heal[]; stops: HealStop[] }> {
     const current = state.current;
     let result: { run: RunResult; heals: Heal[]; stops: HealStop[] } | null = null;
     let problem = '';
     await localApi.run(projectId, test, [...(state.approved.get(test.id) ?? [])], healing, Object.fromEntries(state.secrets.get(test.id) ?? []), (event) => {
+      if (stopped()) return;
       if (event.type === 'done') result = { run: event.run, heals: event.heals, stops: event.stops ?? [] };
       else if (event.type === 'error') problem = event.message;
       else if (event.type === 'stopped') problem = 'stopped';
@@ -1210,19 +1274,29 @@ export function createLab(options: LabOptions): HTMLElement {
     return result;
   }
 
-  async function execute(test: TestCase, live: boolean, healing: boolean): Promise<{ run: RunResult; heals: Heal[]; stops: HealStop[] }> {
-    if (site) return executeOnSite(site.info.id, test, live, healing);
+  const execute = (test: TestCase, live: boolean, healing: boolean): Promise<{ run: RunResult; heals: Heal[]; stops: HealStop[] }> => untilStopped((stopped) => executeNow(test, live, healing, stopped), site ? STOP_GRACE_MS : 0);
+
+  async function executeNow(test: TestCase, live: boolean, healing: boolean, stopped: () => boolean): Promise<{ run: RunResult; heals: Heal[]; stops: HealStop[] }> {
+    if (site) return executeOnSite(site.info.id, test, live, healing, stopped);
     // A value that was left out of an export file is typed again for the run; it goes into this copy only.
     const held = state.secrets.get(test.id);
     const filled: TestCase = held ? { ...test, steps: test.steps.map((step) => (step.kind === 'fill' && step.secret === 'ask' ? { ...step, value: held.get(step.id) ?? '' } : step)) } : test;
     const ready: TestCase = workspace.test(test.id)?.fromBug ? { ...filled, startPath: onThisVariant(filled.startPath), steps: filled.steps.map((step) => (step.kind === 'open' ? { ...step, path: onThisVariant(step.path) } : step)) } : filled;
-    const dom = lookFor(new DomDriver(host, live ? { onTarget: point } : {}), workspace.value.situations.filter((one) => one.appId === test.appId));
+    // Its own way into the frame, closed by a stop: a step that was waiting then never presses anything in the next run.
+    const own = new IframeHost(frame, base);
+    const closing = state.stop;
+    state.stop = () => {
+      own.close();
+      closing?.();
+    };
+    const dom = lookFor(new DomDriver(own, live ? { onTarget: point } : {}), workspace.value.situations.filter((one) => one.appId === test.appId));
     const driver = healing ? new HealingDriver(dom) : dom;
     const current = state.current;
     const run = await runTest(ready, driver, {
       stepDelayMs: live ? 160 : 0,
+      stopped,
       onEvent: (event) => {
-        if (!live || !current) return;
+        if (stopped() || !live || !current) return;
         if (event.type === 'attempt-start') {
           current.liveAttempt = event.attempt;
           current.liveRecords = [];
@@ -1291,7 +1365,7 @@ export function createLab(options: LabOptions): HTMLElement {
   };
 
   async function runTestCase(given: TestCase, vague: boolean): Promise<void> {
-    if (state.running) return;
+    if (refused()) return;
     let test = seal(given);
     // A value that is never saved has to be typed again before the run: a replay after a new visit lands here.
     if (missingSecrets(test).length > 0) {
@@ -1317,12 +1391,17 @@ export function createLab(options: LabOptions): HTMLElement {
       showRun(test, run, vague);
       // An element that is gone may only have been renamed. Look for its replacement, but change nothing yet.
       if (run.verdict.reason === 'element-not-found') {
-        const repair = await execute(test, false, true);
-        state.messages.push({ role: 'heal', records: repair.heals.length > 0 ? workspace.recordHeals(test, repair.heals) : [], test, heals: repair.heals, stops: repair.stops, run: repair.heals.length > 0 ? repair.run : null, state: 'open' });
+        const repair = await execute(test, false, true).catch((error: unknown) => {
+          // The run itself is over and told. Only the look for a replacement was stopped.
+          if (error instanceof LocalError && error.code === 'stopped') return null;
+          throw error;
+        });
+        if (repair) state.messages.push({ role: 'heal', records: repair.heals.length > 0 ? workspace.recordHeals(test, repair.heals) : [], test, heals: repair.heals, stops: repair.stops, run: repair.heals.length > 0 ? repair.run : null, state: 'open' });
       }
     } catch (error) {
       // The run did not happen (the local engine was busy, the browser could not start, it was stopped): said plainly, never shown as a verdict.
       state.current = null;
+      liveStatus.textContent = tr('liveStatusIdle');
       state.messages.push({ role: 'problem', text: problemText(error) });
     } finally {
       overlay.hidden = true;
@@ -1337,19 +1416,21 @@ export function createLab(options: LabOptions): HTMLElement {
     if (code === 'busy') return tr('localBusy');
     if (code === 'stopped') return tr('localStopped');
     if (code === 'bad-address' || code === 'own-address') return tr('siteBadAddress');
-    return tr('localProblem', { message: error instanceof Error ? error.message : String(error) });
+    if (code === 'long-address') return tr('siteLongAddress');
+    return tr('localProblem', { message: engineMessage(locale, error instanceof Error ? error.message : String(error)) });
   };
 
   /* ---------- A real website (local app): exploring by reading only ---------- */
   async function exploreSite(maxPages: number): Promise<void> {
-    if (state.running || !site) return;
+    if (!site || refused()) return;
     state.exploring = { actions: 0, states: 0, last: '', stop: false };
     setBusy(true);
     renderChat();
     try {
       let done: Extract<Parameters<Parameters<typeof localApi.explore>[2]>[0], { type: 'done' }> | null = null;
       let problem = '';
-      await localApi.explore(site.info.id, maxPages, (event) => {
+      await untilStopped((stopped) => localApi.explore(site.info.id, maxPages, (event) => {
+        if (stopped() && event.type !== 'done') return;
         if (event.type === 'progress') {
           if (state.exploring) Object.assign(state.exploring, { actions: event.pages, states: event.pages, last: event.last });
           showShot(event.shot, site.info.origin + site.info.startPath);
@@ -1357,8 +1438,8 @@ export function createLab(options: LabOptions): HTMLElement {
           if (line && state.exploring) line.textContent = tr('siteExploring', { pages: event.pages, last: event.last });
         } else if (event.type === 'done') done = event;
         else problem = event.message;
-      });
-      if (!done) throw new LocalError(problem || 'no-result');
+      }), EXPLORE_GRACE_MS, true);
+      if (!done) throw new LocalError(problem || (state.exploring?.stop ? 'stopped' : 'no-result'));
       const result: Extract<Parameters<Parameters<typeof localApi.explore>[2]>[0], { type: 'done' }> = done;
       const data = result.site;
       if (result.kept) {
@@ -1430,8 +1511,8 @@ export function createLab(options: LabOptions): HTMLElement {
 
   function present(u: Understanding): void {
     if (u.kind === 'goal') {
-      const all = scenariosFor(profile, locale).filter((s) => workspace.value.scenarios[s.id] !== 'rejected');
-      const mine = scenariosForTopic(all, profile, locale, u.goal?.pageId).filter((s) => s.runnable);
+      const all = scenariosFor(profile, u.locale).filter((s) => workspace.value.scenarios[s.id] !== 'rejected');
+      const mine = scenariosForTopic(all, profile, u.locale, u.goal?.pageId).filter((s) => s.runnable);
       const topic = u.goal?.pageId ? (profile.pages.find((p) => p.id === u.goal?.pageId)?.names[locale][0] ?? u.goal.topic) : tr('goalWhole');
       state.messages.push({ role: 'goal', topic, scenarios: mine.slice(0, 6), total: mine.length });
       state.category = 'all';
@@ -1462,29 +1543,36 @@ export function createLab(options: LabOptions): HTMLElement {
     if (option.glossary) workspace.addGlossary(option.glossary);
     const text = option.rewritePart ? rebuild(card.u, part, option.rewritePart) : card.u.source;
     state.messages.push({ role: 'user', text: optionLabel(option) });
-    present(understand(text, context()));
+    present(understand(text, context(card.u.locale)));
   }
 
-  async function submit(text: string): Promise<void> {
+  async function submit(text: string, written?: Locale): Promise<void> {
     const source = text.trim();
-    if (!source || state.running) return;
+    if (!source || refused()) return;
     state.messages.push({ role: 'user', text: source });
     // If a question is waiting, the reply may be the answer to it rather than a new test.
     const waiting = state.messages.findLast((m): m is Extract<Message, { role: 'card' }> => m.role === 'card' && !m.card.done && m.card.u.kind === 'test' && !m.card.u.ready);
     const asked = waiting?.card.u.parts.find((p) => p.status === 'question');
     for (const message of state.messages) if (message.role === 'card' && !message.card.done) message.card.done = true;
     if (waiting && asked) {
-      const merged = understand(rebuild(waiting.card.u, asked, source), context());
+      const merged = understand(rebuild(waiting.card.u, asked, source), context(waiting.card.u.locale));
       if (merged.kind === 'test' && questions(merged) < questions(waiting.card.u)) return present(merged);
     }
-    present(understand(source, context()));
+    present(understand(source, context(written ?? writtenIn(source))));
   }
 
   async function runTests(tests: TestCase[]): Promise<void> {
-    for (const test of tests) {
-      if (test.steps.length === 0) continue;
+    if (refused()) return;
+    state.halted = false;
+    const runnable = tests.filter((test) => test.steps.length > 0);
+    for (const [index, test] of runnable.entries()) {
+      if (state.halted) break;
+      state.list = index < runnable.length - 1;
       await runTestCase(test, false);
     }
+    state.list = false;
+    // The last one may have been waiting for a value and never started: the Stop of the list goes all the same.
+    setBusy(false);
   }
   labApi.runTests = runTests;
   labApi.submit = submit;
@@ -1492,7 +1580,7 @@ export function createLab(options: LabOptions): HTMLElement {
 
   /* ---------- Explore ---------- */
   async function runExplore(limits: ExploreOptions, full: boolean): Promise<void> {
-    if (state.running) return;
+    if (refused()) return;
     state.exploring = { actions: 0, states: 0, last: '', stop: false };
     setBusy(true);
     renderChat();
@@ -1550,7 +1638,7 @@ export function createLab(options: LabOptions): HTMLElement {
     lexicon: lexiconFor(profile, locale),
     realSite: !!site,
     say: (step) => say(step),
-    busy: () => state.running,
+    refused,
     onRun: (drafts, secrets) => {
       const sentence = drafts.map((step) => say(step)).join(locale === 'ar' ? '، ' : ', ');
       const test = testFromSteps(profile, locale, drafts, sentence);
@@ -1569,7 +1657,7 @@ export function createLab(options: LabOptions): HTMLElement {
     glossary: () => workspace.value.glossary,
     isSecret: (field, written) => secretByName(lexiconFor(profile, written))(field),
     say: (step, written) => say(step, written),
-    busy: () => state.running,
+    refused,
     onMade: (made, issue) => {
       workspace.saveBugTest(made.test, made.saw, issue);
       if (made.values.size > 0) state.secrets.set(made.test.id, made.values);
@@ -1603,7 +1691,7 @@ export function createLab(options: LabOptions): HTMLElement {
     renderComposer();
   });
   renderComposer();
-  const form = h('form', { class: 'composer' }, quick, modes, writeBox, builder.element, bugReader.element);
+  const form = h('form', { class: 'composer' }, h('div', { class: 'chips' }, stopButton), quick, modes, writeBox, builder.element, bugReader.element);
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     if (state.mode === 'write') void submit(input.value);
@@ -1649,7 +1737,7 @@ export function createLab(options: LabOptions): HTMLElement {
     }
     const before = picker.value;
     picker.addEventListener('change', () => {
-      if (state.running) {
+      if (refused()) {
         picker.value = before;
         return;
       }
@@ -1680,7 +1768,7 @@ export function createLab(options: LabOptions): HTMLElement {
     siteForm.addEventListener('submit', (event) => {
       event.preventDefault();
       const typed = address.value.trim();
-      if (!typed || state.running) return;
+      if (!typed || refused()) return;
       go.disabled = true;
       void localApi
         .createProject(typed)

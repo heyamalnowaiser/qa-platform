@@ -43,3 +43,40 @@ describe('a number is a whole number', () => {
     expect(valueMatches('Total -105', 'Total', { number: -105 })).toBe(true);
   });
 });
+
+describe('a value as sites really write it', () => {
+  const sar = { number: 105, unit: 'SAR' };
+  it('reads the currency the way the browser writes it, in either language', () => {
+    for (const locale of ['ar-SA', 'ar-SA-u-nu-arab', 'ar-SA-u-nu-latn', 'ar-EG', 'en', 'en-SA'])
+      for (const currencyDisplay of ['symbol', 'code'] as const) {
+        const shown = new Intl.NumberFormat(locale, { style: 'currency', currency: 'SAR', currencyDisplay }).format(105);
+        expect(valueMatches(`Total ${shown}`, 'Total', sar), JSON.stringify(shown)).toBe(true);
+        const minus = new Intl.NumberFormat(locale, { style: 'currency', currency: 'SAR', currencyDisplay }).format(-105);
+        for (const wanted of [sar, { number: 105 }]) expect(valueMatches(`Total ${minus}`, 'Total', wanted), JSON.stringify(minus)).toBe(false);
+      }
+    for (const shown of ['105 \uFDFC', '\u06F1\u06F0\u06F5 ريال', '105 ر.س.', '105 ريالاً', '\u20C1 105']) expect(valueMatches(`Total ${shown}`, 'Total', sar), shown).toBe(true);
+    expect(valueMatches('Discount 10\u066A', 'Discount', { number: 10, unit: '%' })).toBe(true);
+  });
+
+  it('allows a remark beside the value, and still no other number', () => {
+    for (const shown of ['105 SAR (VAT included)', '105 SAR (incl. 15% VAT)', '(3 items) 105 SAR', '105 SAR incl. VAT', '(105 SAR)']) {
+      expect(valueMatches(`Total ${shown}`, 'Total', sar), shown).toBe(true);
+      expect(valueMatches(`Total ${shown}`, 'Total', { number: 105 }), shown).toBe(true);
+    }
+    for (const shown of ['90 SAR (was 105 SAR)', '2 105 SAR', '105 SAR 90 SAR', '105 USD', '105 SARX', '105', '1050 SAR', '(105 SAR) 90 SAR']) expect(valueMatches(`Total ${shown}`, 'Total', sar), shown).toBe(false);
+  });
+
+  it('is quick on a long text that does not match', () => {
+    const began = Date.now();
+    expect(valueMatches(`Total ${'(a) (b '.repeat(3000)}`, 'Total', sar)).toBe(false);
+    expect(Date.now() - began).toBeLessThan(1000);
+  });
+
+  it('a text is the same in either script of digits and with either kind of quote', () => {
+    expect(textHolds('المجموع \u0661\u0660\u0665 ريال', 'المجموع 105 ريال')).toBe(true);
+    expect(textHolds('Total 105', 'total \u0661\u0660\u0665')).toBe(true);
+    expect(textHolds('You\u2019re in', "You're in")).toBe(true);
+    expect(textHolds('\u200F105\u00A0ر.س.\u200F', '105 ر.س')).toBe(true);
+    expect(valueMatches('Code \u201CA\u0661\u201D', 'Code', { text: '"A1"' })).toBe(true);
+  });
+});

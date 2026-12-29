@@ -17,7 +17,8 @@ export interface BugReaderContext {
   glossary: () => readonly GlossaryEntry[];
   isSecret: (field: string, locale: Locale) => boolean;
   say: (step: DraftStep, locale: Locale) => string;
-  busy: () => boolean;
+  /** Something is running already, and the user has been told so. */
+  refused: () => boolean;
   /** Keep the test, tie it to its issue, and run it. */
   onMade: (made: MadeTest, issue: NewIssue | { id: string }) => void;
 }
@@ -51,7 +52,7 @@ export function createBugReader(context: BugReaderContext): BugReader {
   const button = (label: string, cls: string, onClick: () => void, attrs: Record<string, string> = {}): HTMLButtonElement => {
     const node = h('button', { type: 'button', class: cls, ...attrs }, label);
     node.addEventListener('click', () => {
-      if (!context.busy()) onClick();
+      if (!context.refused()) onClick();
     });
     return node;
   };
@@ -103,7 +104,7 @@ export function createBugReader(context: BugReaderContext): BugReader {
     });
     const words = h('input', { type: 'text', id: `bug-words-${line.id}`, dir: 'auto', autocomplete: 'off', value: line.said, 'data-testid': 'bug-words' });
     const change = (): void => {
-      if (words.value.trim() === '' || context.busy()) return;
+      if (words.value.trim() === '' || context.refused()) return;
       const next: LineAnswer = { ...mine, text: words.value.trim() };
       // Yes was said to the old words.
       for (const key of ['ok', 'result', 'take'] as const) delete next[key];
@@ -145,7 +146,7 @@ export function createBugReader(context: BugReaderContext): BugReader {
     if (now.missing.includes('expected')) {
       const wanted = h('input', { type: 'text', id: 'bug-expected', dir: 'auto', autocomplete: 'off', 'data-testid': 'bug-expected' });
       const add = (): void => {
-        if (!wanted.value.trim() || context.busy()) return;
+        if (!wanted.value.trim() || context.refused()) return;
         state.answers.expected = wanted.value.trim();
         draw();
         view.querySelector<HTMLElement>(`[data-line="${ADDED}"]`)?.focus();
@@ -186,7 +187,7 @@ export function createBugReader(context: BugReaderContext): BugReader {
     view.replaceChildren();
   });
   read.addEventListener('click', () => {
-    if (context.busy() || box.value.trim() === '') return;
+    if (context.refused() || box.value.trim() === '') return;
     state.text = box.value;
     state.read = true;
     draw();

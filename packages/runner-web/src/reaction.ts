@@ -9,6 +9,26 @@ import { HELD_UP_CAP_MS, HELD_UP_MS, OWN_BEAT_MS, OWN_CHANGE_MS } from '@qa/core
  * Generated Playwright code follows the same rule with the same numbers (WATCH_HELPER in @qa/codegen).
  */
 
+const COPIED = 'qa-copied';
+const ANSWERS = ['change', 'copy', COPIED] as const;
+
+/** Copying by script says nothing by itself, so the page is made to say it. */
+function tellCopies(doc: Document): void {
+  const clipboard = (doc.defaultView as (Window & { Clipboard?: { prototype: Record<string, unknown> } }) | null)?.Clipboard?.prototype;
+  if (!clipboard) return;
+  for (const name of ['writeText', 'write']) {
+    const write = clipboard[name] as ((...given: unknown[]) => unknown) & { told?: true };
+    if (typeof write !== 'function' || write.told) continue;
+    clipboard[name] = Object.assign(
+      function (this: unknown, ...given: unknown[]) {
+        doc.dispatchEvent(new Event(COPIED));
+        return write.apply(this, given);
+      },
+      { told: true },
+    );
+  }
+}
+
 export class Reactions {
   private readonly own = new WeakSet<Element>();
   private inHand = false;
@@ -24,8 +44,21 @@ export class Reactions {
   constructor(private readonly doc: Document) {
     const Observer = (doc.defaultView as (Window & typeof globalThis) | null)?.MutationObserver ?? MutationObserver;
     this.observer = new Observer((records) => this.take(records));
+    for (const name of ANSWERS) doc.addEventListener(name, this.answer, true);
+    tellCopies(doc);
     this.observer.observe(doc, { childList: true, subtree: true, attributes: true, characterData: true });
   }
+
+  /** A press can answer without a change in the page: a box is ticked, or something is copied. */
+  private readonly answer = (event: Event): void => {
+    // A field that was typed into says "change" when the press takes the focus from it. That is no answer.
+    if (!this.inHand || (event.type === 'change' && !(event.target as Element).matches('input[type=checkbox], input[type=radio]'))) return;
+    const now = Date.now();
+    this.answered = true;
+    this.since ||= now;
+    this.first ||= now;
+    this.last = now;
+  };
 
   private take(records: MutationRecord[]): void {
     const now = Date.now();
@@ -58,6 +91,7 @@ export class Reactions {
 
   stop(): void {
     this.observer.disconnect();
+    for (const name of ANSWERS) this.doc.removeEventListener(name, this.answer, true);
   }
 
   /** The same element, again and again at an even pace, or without a pause. */

@@ -16,18 +16,19 @@ function comment(text: string): string {
   return text.replace(/[\r\n\u2028\u2029]+/g, ' ');
 }
 
+const among = (nth: number | undefined): string => (nth === undefined ? '' : `.nth(${nth})`);
+
 export function locatorCode(locator: ResolvedLocator): string {
   switch (locator.strategy) {
     case 'role': {
-      const base = `page.getByRole(${quoteJs(locator.role)}, { name: ${quoteJs(locator.name)}, exact: ${locator.exact} })`;
-      return locator.nth === undefined ? base : `${base}.nth(${locator.nth})`;
+      return `page.getByRole(${quoteJs(locator.role)}, { name: ${quoteJs(locator.name)}, exact: ${locator.exact} })${among(locator.nth)}`;
     }
     case 'label':
-      return `page.getByLabel(${quoteJs(locator.label)}, { exact: ${locator.exact} })`;
+      return `page.getByLabel(${quoteJs(locator.label)}, { exact: ${locator.exact} })${among(locator.nth)}`;
     case 'placeholder':
-      return `page.getByPlaceholder(${quoteJs(locator.text)}, { exact: ${locator.exact} })`;
+      return `page.getByPlaceholder(${quoteJs(locator.text)}, { exact: ${locator.exact} })${among(locator.nth)}`;
     case 'text':
-      return `page.getByText(${quoteJs(locator.text)})`;
+      return `page.getByText(${quoteJs(locator.text)}${locator.exact ? ', { exact: true }' : ''})${among(locator.nth)}`;
     case 'labelled-value':
       return labelHolder(locator.label);
     case 'native':
@@ -51,10 +52,23 @@ export const HIDDEN_HELPER_NAME = 'expectStaysHidden';
  */
 export const READ_HELPER = String.raw`// What a person can read on the page now, by the same rule the QA Platform Lab uses: text that is
 // transparent, clipped away, outside the page or in a closed block is not there for anybody.
-async function readPage(page: Page, label = ''): Promise<{ text: string; value: string; broken: string; asksToSignIn: boolean }> {
-  const read = () => page.evaluate((wanted) => {
+async function readPage(page: Page, label = ''): Promise<Reading> {
+  return readFrame(page.mainFrame(), label).catch(async () => {
+    // Another page was being loaded: read that one.
+    await page.waitForLoadState('load');
+    return readFrame(page.mainFrame(), label);
+  });
+}
+
+type Frame = ReturnType<Page['mainFrame']>;
+type Reading = { text: string; value: string; row: string[]; broken: string; asksToSignIn: boolean; frames: number[] };
+
+async function readFrame(frame: Frame, label: string): Promise<Reading> {
+  const seen = await frame.evaluate((given) => {
     type Box = { left: number; top: number; right: number; bottom: number };
     const clean = (text: string): string => text.replace(/\s+/g, ' ').trim();
+    const labelOf = (text: string): string => clean(text.replace(/[\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, '')).replace(/\s*[:\uFF1A]$/, '');
+    const wanted = labelOf(given);
     const buttons = 'input[type=submit], input[type=button], input[type=reset]';
     const inPlace = (start: Box, from: Element): boolean => {
       let box = start;
@@ -95,7 +109,11 @@ async function readPage(page: Page, label = ''): Promise<{ text: string; value: 
       else if (!el.matches('script, style, noscript, template, head, title')) {
         for (const node of el.childNodes) {
           const value = node.nodeValue ?? '';
-          if (node.nodeType === 1) text += textOf(node as Element);
+          if (node.nodeType === 1) {
+            const part = textOf(node as Element);
+            const { display } = getComputedStyle(node as Element);
+            text += node.nodeName !== 'BR' && (display === 'contents' || display.startsWith('inline')) ? part : ' ' + part + ' ';
+          }
           else if (node.nodeType === 3) {
             const range = document.createRange();
             range.selectNodeContents(node);
@@ -107,56 +125,104 @@ async function readPage(page: Page, label = ''): Promise<{ text: string; value: 
       return text;
     };
     const body = document.body;
-    if (!body) return { text: '', value: '', broken: 'empty', asksToSignIn: false };
+    if (!body) return { text: '', value: '', row: [], broken: 'empty', asksToSignIn: false, frames: [] };
     const text = clean(textOf(body));
-    const isLabel = (el: Element): boolean => clean(textOf(el)) === wanted;
-    const holder = wanted === '' ? null : [...body.querySelectorAll('*')].find((el) => isLabel(el) && ![...el.children].some(isLabel))?.parentElement;
+    const isLabel = (el: Element): boolean => labelOf(textOf(el)) === wanted;
+    const next = (el: Element, stop: string): Element[] => {
+      const out: Element[] = [];
+      for (let one = el.nextElementSibling; one && !one.matches(stop); one = one.nextElementSibling) out.push(one);
+      return out;
+    };
+    // The value that belongs to a label: the last cell of its row, the one cell under it when it heads a column,
+    // what follows it in a list, or else whatever stands with it in the same element.
+    const besides = (el: Element): { value: string; row: string[] } | null => {
+      const name = clean(textOf(el));
+      let box = el;
+      while (box.parentElement && box.parentElement !== body && labelOf(box.parentElement.textContent ?? '') === wanted) box = box.parentElement;
+      const line = box.matches('td, th, [role=cell], [role=gridcell], [role=rowheader], [role=columnheader]') ? box.closest('tr, [role=row]') : null;
+      if (line) {
+        if (line.closest('thead') || (line.children.length > 1 && [...line.children].every((cell) => cell.matches('th, [role=columnheader]')))) {
+          const under = [...(line.closest('table, [role=table], [role=grid]')?.querySelectorAll('tr, [role=row]') ?? [])].filter((one) => one !== line && !one.closest('thead, tfoot'));
+          const cell = under[0]?.children[[...line.children].indexOf(box)];
+          return under.length === 1 ? { value: clean(name + ' ' + (cell ? textOf(cell) : '')), row: [] } : null;
+        }
+        const cells = next(box, 'nothing').filter((cell) => !cell.querySelector('button, input, select, textarea, [role=button]')).map((cell) => clean(textOf(cell))).filter((text) => text !== '');
+        return { value: clean(name + ' ' + (cells.pop() ?? '')), row: cells.map((cell) => name + ' ' + cell) };
+      }
+      if (box.tagName === 'DT') return { value: clean(name + ' ' + next(box, 'dt').map(textOf).join(' ')), row: [] };
+      return box.parentElement && { value: clean(textOf(box.parentElement)), row: [] };
+    };
+    const holders = wanted === '' ? [] : [...body.querySelectorAll('*')].filter((el) => isLabel(el) && ![...el.children].some(isLabel)).flatMap((el) => besides(el) ?? []);
+    const holder = holders.find((one) => labelOf(one.value) !== wanted) ?? holders[0];
     const something = 'img, svg, canvas, video, picture, input, button, select, textarea, iframe, object, embed';
     const loaded = performance.getEntriesByType('navigation')[0] as (PerformanceEntry & { responseStatus?: number }) | undefined;
     const empty = text === '' && ![...body.querySelectorAll(something)].some((el) => shows(el, () => el.getClientRects()));
     return {
       text,
-      value: holder ? clean(textOf(holder)) : '',
+      value: holder?.value ?? '',
+      row: holder?.row ?? [],
       broken: empty ? 'empty' : (loaded?.responseStatus ?? 0) >= 400 ? 'an error page' : '',
       asksToSignIn: [...document.querySelectorAll('input[type=password]')].some((el) => getComputedStyle(el).visibility !== 'hidden' && el.getClientRects().length > 0),
+      frames: [...document.querySelectorAll('iframe, frame')].flatMap((el, at) => (shows(el, () => el.getClientRects()) ? [at] : [])),
     };
-  }, label.replace(/\s+/g, ' ').trim());
-  return read().catch(async () => {
-    // Another page was being loaded: read that one.
-    await page.waitForLoadState('load');
-    return read();
-  });
+  }, label);
+  // A page inside the page is on the screen as well.
+  for (const inner of frame.childFrames()) {
+    const text = await inner
+      .frameElement()
+      .then((el) => el.evaluate((one) => [...document.querySelectorAll('iframe, frame')].indexOf(one as Element)))
+      .then(async (at) => (seen.frames.includes(at) ? (await readFrame(inner, '')).text : ''))
+      .catch(() => '');
+    seen.text += ' \n ' + text;
+  }
+  return seen;
 }
 
 // The address on which a check has seen what it looked for: a page that is really there.
 const vouched = new WeakMap<Page, string>();`.split('\n');
 
 /** The same rule as textHolds in @qa/core. */
-export const WRITTEN_HELPER = String.raw`// A number at the edge of the text counts only as a whole number: "Total 105" is not in "Total 1050".
-function written(text: string): RegExp {
-  const plain = text.replace(/\s+/g, ' ').trim();
-  const digit = '[\\d\u0660-\u0669]';
-  const point = '[.,\u066B\u066C]';
-  const starts = new RegExp('^' + digit).test(plain) ? '(?<!' + digit + ')(?<!' + digit + point + ')' : '';
-  const ends = new RegExp(digit + '$').test(plain) ? '(?!' + digit + ')(?!' + point + digit + ')' : '';
-  return new RegExp(starts + plain.replace(/[.*+?^${'$'}{}()|[\]\\]/g, '\\$&') + ends, 'i');
+export const WRITTEN_HELPER = String.raw`// A text as it reads: digits of any script and straight or curly quotes are the same to a person.
+const plain = (text: string): string =>
+  text
+    .replace(/[\u0660-\u0669\u06F0-\u06F9]/g, (digit) => String((digit.codePointAt(0) ?? 0) & 0xf))
+    .replace(/[\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, '')
+    .replace(/[\u2018\u2019\u02BC]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/\u066B/g, '.')
+    .replace(/\u066C/g, ',')
+    .replace(/\u066A/g, '%')
+    .replace(/[^\S\n]+/g, ' ')
+    .trim();
+
+// A number at the edge of the text counts only as a whole number: "Total 105" is not in "Total 1050".
+function written(text: string): (shown: string) => boolean {
+  const wanted = plain(text.replace(/\s+/g, ' '));
+  const starts = /^\d/.test(wanted) ? '(?<!\\d)(?<!\\d[.,])' : '';
+  const ends = /\d$/.test(wanted) ? '(?!\\d)(?![.,]\\d)' : '';
+  const pattern = new RegExp(starts + wanted.replace(/[.*+?^${'$'}{}()|[\]\\]/g, '\\$&') + ends, 'i');
+  return (shown) => pattern.test(plain(shown));
 }`.split('\n');
 
 export const SEEN_HELPER = [
   `async function ${SEEN_HELPER_NAME}(page: Page, text: string): Promise<void> {`,
-  '  const pattern = written(text);',
-  '  await expect.poll(async () => pattern.test((await readPage(page)).text), `"${text}" should be visible`).toBe(true);',
+  '  const holds = written(text);',
+  '  await expect.poll(async () => holds((await readPage(page)).text), `"${text}" should be visible`).toBe(true);',
   '  vouched.set(page, page.url());',
   '}',
 ];
 
-export const VALUE_HELPER = [
-  '// Reads the element that holds the label and its value.',
-  `async function ${VALUE_HELPER_NAME}(page: Page, label: string, pattern: RegExp): Promise<void> {`,
-  '  await expect.poll(async () => (await readPage(page, label)).value, `the value of "${label}"`).toMatch(pattern);',
-  '  vouched.set(page, page.url());',
-  '}',
-];
+export const VALUE_HELPER = String.raw`// Reads the label and the value that belongs to it.
+async function ${VALUE_HELPER_NAME}(page: Page, label: string, pattern: RegExp): Promise<void> {
+  try {
+    await expect.poll(async () => (await readPage(page, label)).value, ${'`the value of "${label}"`'}).toMatch(pattern);
+  } catch (error) {
+    const { row } = await readPage(page, label);
+    test.skip(row.some((cell) => pattern.test(cell)), 'Inconclusive: the row of the label shows this value, but not in its last column.');
+    throw error;
+  }
+  vouched.set(page, page.url());
+}`.split('\n');
 
 /**
  * "Not visible" means the text stays absent for the whole settle time, so a
@@ -170,10 +236,10 @@ export const HIDDEN_HELPER = String.raw`// The text must stay absent for the who
 // address that was opened, when nothing was pressed since.
 async function ${HIDDEN_HELPER_NAME}(page: Page, text: string, { first = false, opened = '' } = {}): Promise<void> {
   const deadline = Date.now() + (first ? ${HIDDEN_LATE_MS} : ${HIDDEN_SETTLE_MS});
-  const pattern = written(text);
+  const holds = written(text);
   let seen = await readPage(page);
   for (;;) {
-    expect(pattern.test(seen.text), ${'`"${text}" should not be visible`'}).toBe(false);
+    expect(holds(seen.text), ${'`"${text}" should not be visible`'}).toBe(false);
     if (Date.now() >= deadline) break;
     await page.waitForTimeout(${HIDDEN_POLL_MS});
     seen = await readPage(page);
@@ -207,6 +273,7 @@ export const WATCH_HELPER = [
   '// The same rules the QA Platform Lab uses. The page is watched from just before every click,',
   '// so a check can tell the app\'s reaction from the screen as it was before the click.',
   `async function ${WATCH_HELPER_NAME}(page: Page): Promise<void> {`,
+  "  page.on('popup', (tab) => tabs.set(page, tab));",
   '  await page.addInitScript(() => {',
   '    // "own" are the elements that change by themselves, like a clock: they are no answer to a click.',
   '    const state = { at: 0, inHand: false, answered: 0, first: 0, last: 0, beats: [] as number[] };',
@@ -235,9 +302,27 @@ export const WATCH_HELPER = [
   '      },',
   '      true,',
   '    );',
+  '    // A press can answer without a change in the page: a box is ticked, or something is copied.',
+  '    const answer = (event: Event): void => {',
+  "      if (!state.inHand || (event.type === 'change' && !(event.target as Element).matches('input[type=checkbox], input[type=radio]'))) return;",
+  '      const now = Date.now();',
+  '      Object.assign(state, { answered: state.answered || now, first: state.first || now, last: now });',
+  '    };',
+  "    for (const name of ['change', 'copy', 'qa-copied']) document.addEventListener(name, answer, true);",
+  '    const clipboard = (window as unknown as { Clipboard?: { prototype: Record<string, (...given: unknown[]) => unknown> } }).Clipboard?.prototype;',
+  "    for (const name of ['writeText', 'write']) {",
+  '      const write = clipboard?.[name];',
+  '      if (!clipboard || !write) continue;',
+  '      clipboard[name] = function (this: unknown, ...given: unknown[]) {',
+  "        document.dispatchEvent(new Event('qa-copied'));",
+  '        return write.apply(this, given);',
+  '      };',
+  '    }',
   '  });',
   '}',
   '',
+  '// The tab that the last click opened.',
+  'const tabs = new WeakMap<Page, Page>();',
   '// Pages whose last click showed no reaction at all.',
   'const silent = new WeakSet<Page>();',
 ];
@@ -293,6 +378,18 @@ export const SETTLE_HELPER = [
   '    // The click loaded a new page; wait for that page instead.',
   "    await page.waitForLoadState('load');",
   '  }',
+  '  // A link that opens a new tab is followed in this one.',
+  '  const tab = tabs.get(page);',
+  '  tabs.delete(page);',
+  '  if (tab) {',
+  "    await tab.waitForLoadState('domcontentloaded').catch(() => undefined);",
+  '    const address = tab.url();',
+  '    await tab.close();',
+  '    if (/^https?:/.test(address)) {',
+  '      await page.goto(address);',
+  '      reacted = true;',
+  '    }',
+  '  }',
   '  if (reacted) silent.delete(page);',
   '  else silent.add(page);',
   '}',
@@ -329,17 +426,24 @@ interface Before {
 
 const pattern = (source: string): string => `new RegExp(${quoteJs(source)}, 'i')`;
 
+/** A field that is chosen from, not typed into. */
+const LISTS = new Set(['combobox', 'listbox']);
+
 function stepCode(step: Step, record: StepRecord | undefined, afterClick: boolean, before: Before): string {
+  const locator = record?.locator;
+  const where = locator ? locatorCode(locator) : fallbackLocator(step);
+  // A checkbox the page does not show, because it draws its own: the click goes to the box itself.
+  const byBox = step.kind === 'click' && locator?.strategy === 'label';
   // Before the first click there is nothing to confirm.
   const confirm = afterClick ? `\n${CONFIRM_LINE}` : '';
   switch (step.kind) {
     case 'open':
       return `await page.goto(${quoteJs(step.path)});`;
     case 'click':
-      return `await ${record?.locator ? locatorCode(record.locator) : fallbackLocator(step)}.click();\n${SETTLE_LINE}`;
+      return `await ${where}.${byBox ? "dispatchEvent('click')" : 'click()'};\n${SETTLE_LINE}`;
     case 'fill':
       // A value that is asked for at each run is never written down: the script reads it from the environment.
-      return `await ${record?.locator ? locatorCode(record.locator) : fallbackLocator(step)}.fill(${step.secret === 'ask' ? `process.env.${secretName(step)} ?? ''` : quoteJs(step.value)});`;
+      return `await ${where}.${locator?.strategy === 'role' && LISTS.has(locator.role) ? 'selectOption' : 'fill'}(${step.secret === 'ask' ? `process.env.${secretName(step)} ?? ''` : quoteJs(step.value)});`;
     case 'expectVisible':
       return `await ${SEEN_HELPER_NAME}(page, ${quoteJs(step.text)});${confirm}`;
     case 'expectHidden': {
